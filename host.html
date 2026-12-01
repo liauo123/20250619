@@ -636,7 +636,7 @@ function attachRoom(ref, keys) {
   stopRoom = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
     if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
     if (!snapshot.exists) {
-      location.replace("index.html");
+      closeHostPage();
       return;
     }
     room = snapshot.data();
@@ -1255,8 +1255,8 @@ async function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function clearCollection(name) {
-  const collection = roomRef.collection(name);
+async function clearCollection(name, targetRef = roomRef) {
+  const collection = targetRef.collection(name);
   while (true) {
     const snapshot = await collection.limit(15).get({ source: "server" });
     if (snapshot.empty) return;
@@ -1266,17 +1266,39 @@ async function clearCollection(name) {
   }
 }
 
+function closeHostPage() {
+  resetListeners();
+  try { window.close(); } catch {}
+  try { const selfWin = window.open("", "_self"); selfWin?.close?.(); } catch {}
+  try { window.top?.close?.(); } catch {}
+  setTimeout(() => {
+    document.title = "主持已結束";
+    document.body.innerHTML = `
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:linear-gradient(145deg,#46178f,#25076b);color:#fff;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif">
+        <div style="font-size:64px;margin-bottom:12px">✅</div>
+        <h2 style="margin:0 0 10px;font-size:28px">遊戲已結束並清除房間資料</h2>
+        <p style="margin:0 0 20px;opacity:.88;font-size:16px">若瀏覽器未自動關閉此分頁，請點擊下方按鈕或直接關閉分頁。</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+          <button type="button" onclick="window.close()" style="border:0;border-radius:12px;padding:12px 24px;font-weight:900;font-size:16px;cursor:pointer;background:#fff;color:#25076b">關閉此分頁</button>
+          <a href="index.html" style="border-radius:12px;padding:12px 24px;font-weight:900;font-size:16px;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.4)">返回題庫管理</a>
+        </div>
+      </div>
+    `;
+  }, 180);
+}
+
 function closeRoom() {
   if (busy || !roomRef || !confirm("確定清除這場遊戲的所有玩家與作答紀錄？請先匯出需要保留的成績。")) return;
   return run(async () => {
-    await roomRef.update({ status: "closed" });
-    for (const collection of ["answers", "seats", "players"]) await clearCollection(collection);
-    const batch = db.batch();
-    batch.delete(roomRef.collection("private").doc("key"));
-    batch.delete(roomRef);
-    await batch.commit();
+    const ref = roomRef;
     resetListeners();
-    location.replace("index.html");
+    await ref.update({ status: "closed" });
+    for (const collection of ["answers", "seats", "players"]) await clearCollection(collection, ref);
+    const batch = db.batch();
+    batch.delete(ref.collection("private").doc("key"));
+    batch.delete(ref);
+    await batch.commit();
+    closeHostPage();
   });
 }
 

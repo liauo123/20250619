@@ -613,24 +613,39 @@ function connect(ref) {
   stopRoom = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
     if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
     if (!snapshot.exists || snapshot.data().status === "closed") {
-      resetSession("這個房間已關閉。");
+      closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
       return;
     }
     room = snapshot.data();
     if (!room.selfPaced && ["question", "grading", "reveal", "leaderboard"].includes(room.status)) watchAnswer(room.currentIndex);
     render();
-  }, error => resetSession("無法讀取房間：" + error.message, true));
+  }, error => {
+    if (playerSeen && room && room.status !== "lobby") {
+      closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
+    } else {
+      resetSession("無法讀取房間：" + error.message, true);
+    }
+  });
 
   stopPlayer = playerRef.onSnapshot({ includeMetadataChanges: true }, snapshot => {
     if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
     if (!snapshot.exists) {
-      if (playerSeen) resetSession("你已離開房間，請向主持人確認。", true);
+      if (playerSeen) {
+        if (room && room.status !== "lobby") closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
+        else resetSession("你已離開房間，請向主持人確認。", true);
+      }
       return;
     }
     playerSeen = true;
     player = snapshot.data();
     render();
-  }, error => resetSession("無法讀取玩家資料：" + error.message, true));
+  }, error => {
+    if (playerSeen && room && room.status !== "lobby") {
+      closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
+    } else {
+      resetSession("無法讀取玩家資料：" + error.message, true);
+    }
+  });
 }
 
 async function joinRoom() {
@@ -1336,12 +1351,47 @@ document.addEventListener("click", () => {
   unlockAudio();
   retryRemoteNarration();
 });
-$("leaveBtn").onclick = async () => {
+let playPageClosing = false;
+function closePlayPage(reason = "遊戲已結束，搶答畫面已自動關閉。") {
+  if (playPageClosing) return;
+  playPageClosing = true;
+  generation++;
+  clearThreeSecCountdown();
+  stopVoiceRecognition();
+  stopRemoteSpeech();
+  clearTimeout(remoteFeedbackTimer);
+  remoteFeedbackTimer = null;
+  stopSeats?.();
+  stopRoom?.();
+  stopPlayer?.();
+  stopAnswer?.();
+  stopSeats = stopRoom = stopPlayer = stopAnswer = null;
+  roomRef = playerRef = room = player = answer = null;
+  setPinInUrl("");
+
+  try { window.liff?.closeWindow?.(); } catch {}
+  try { window.WeixinJSBridge?.call?.("closeWindow"); } catch {}
+  try { window.close(); } catch {}
+  try { const selfWin = window.open("", "_self"); selfWin?.close?.(); } catch {}
+  try { window.top?.close?.(); } catch {}
+
+  setTimeout(() => {
+    document.title = "遊戲已結束";
+    document.body.innerHTML = `
+      <div style="min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:linear-gradient(145deg,#46178f,#25076b);color:#fff;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif">
+        <div style="font-size:68px;margin-bottom:12px">👋</div>
+        <h2 style="margin:0 0 10px;font-size:26px">${reason}</h2>
+        <p style="margin:0 0 20px;opacity:.88;font-size:15px;line-height:1.6">感謝參與！若瀏覽器未自動關閉此分頁，請點擊下方按鈕或直接關閉分頁。</p>
+        <button type="button" onclick="window.close()" style="border:0;border-radius:14px;padding:12px 26px;font-weight:900;font-size:16px;cursor:pointer;background:#fff;color:#25076b">關閉此分頁</button>
+      </div>
+    `;
+  }, 160);
+}
+
+$("leaveBtn").onclick = () => {
   const ref = playerRef;
-  resetSession("已離開遊戲，可以輸入新的房號。");
-  try {
-    await ref?.update({ onlineStatus: "left" });
-  } catch {}
+  try { ref?.update({ onlineStatus: "left" }).catch(() => {}); } catch {}
+  closePlayPage("已離開遊戲，搶答畫面已自動關閉。");
 };
 
 function initialAuthState() {

@@ -89,7 +89,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     </div>
     <div id="userBar" class="hidden" style="display:flex;align-items:center;gap:10px">
       <span id="teacherEmail" style="font-size:13px;opacity:.9"></span>
-      <a class="btnLink btnLight" href="host.html" target="_blank" rel="noopener">開啟主持大螢幕</a>
+      <a class="btnLink btnLight" href="host.html" target="_blank" data-open-host="1">開啟主持大螢幕</a>
       <button id="logoutBtn" class="btnLight">登出</button>
     </div>
   </div>
@@ -817,7 +817,7 @@ function listenMyQuizzes() {
             <div class="quizTitle">${esc(d.title || "未命名題庫")}</div>
             <div class="quizMeta">共 ${count} 題・${modeText}</div>
             <div class="quizActions">
-              <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(doc.id))}" target="_blank" rel="noopener">▶ 開始主持</a>
+              <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(doc.id))}" target="_blank" data-open-host="1">▶ 開始主持</a>
               <button type="button" class="btnLight" data-quiz-action="loadQuizToEditor" data-quiz-id="${esc(doc.id)}">編輯</button>
               <button type="button" class="btnLight" data-quiz-action="duplicateQuiz" data-quiz-id="${esc(doc.id)}">複製</button>
               <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(doc.id)}">刪除</button>
@@ -931,6 +931,13 @@ $("loginBtn").onclick = async () => {
     setStatus("authStatus", "登入失敗：\n" + e.message, "err");
   }
 };
+
+document.addEventListener("click", event => {
+  const hostLink = event.target.closest?.('a[data-open-host="1"]');
+  if (!hostLink) return;
+  const opened = window.open(hostLink.href, "_blank");
+  if (opened) event.preventDefault();
+});
 
 $("logoutBtn").onclick = () => {
   saveDraft();
