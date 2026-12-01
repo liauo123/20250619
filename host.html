@@ -50,7 +50,11 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .questionBox{background:#fff;border-radius:20px;padding:24px;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.07);margin-bottom:18px}
 .questionText{font-size:clamp(24px,3.6vw,38px);font-weight:1000;line-height:1.4;margin:0}
 .questionImg{max-height:240px;max-width:100%;border-radius:14px;margin-top:14px;object-fit:contain;border:1px solid #e2e8f0}
-.stageVideo{display:block;width:min(100%,520px);height:min(27vh,290px);margin:8px auto;border:0}.hostOptionImage{width:clamp(44px,10vw,140px);height:clamp(42px,11vh,110px);object-fit:contain;background:white;border-radius:8px;flex-shrink:0}
+.stageVideo{display:block;width:min(100%,640px);height:min(36vw,360px);max-height:38vh;aspect-ratio:16/9;margin:10px auto;border:0;border-radius:12px;background:#000}
+.hostOptionImage{width:clamp(115px,19vw,250px);height:clamp(105px,19vh,200px);object-fit:contain;background:#fff;border-radius:12px;padding:4px;border:2px solid rgba(255,255,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.18);flex-shrink:0}
+.optCard.noOptText{justify-content:center;padding:16px}
+.optCard.noOptText .hostOptionImage{width:min(82%,300px);height:clamp(140px,24vh,235px)}
+.optBadge{width:44px;height:44px;border-radius:12px;background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.8);display:grid;place-items:center;font-size:20px;font-weight:1000;flex-shrink:0}
 .midHUD{display:flex;justify-content:space-between;align-items:center;margin:14px 0;gap:16px}
 .timerCircle{width:86px;height:86px;border-radius:50%;background:var(--purple);color:#fff;font-size:34px;font-weight:1000;display:grid;place-items:center;box-shadow:0 8px 20px rgba(70,23,143,.28);flex:none}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
@@ -62,10 +66,10 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .progressTable th:last-child,.progressTable td:last-child{text-align:right}
 .progressTable td:last-child{font-weight:900;color:var(--purple);font-variant-numeric:tabular-nums}
 
-/* 四色選項卡 */
-.optionsGrid{display:grid;grid-template-columns:1fr;gap:14px}
-@media(min-width:720px){.optionsGrid{grid-template-columns:1fr 1fr}}
-.optCard{border-radius:16px;padding:20px 22px;color:#fff;font-size:clamp(20px,2.5vw,28px);font-weight:900;display:flex;align-items:center;gap:14px;min-height:92px;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:.25s}
+/* 四色選項卡（加大間距與白邊區隔，讓每個選項清晰獨立） */
+.optionsGrid{display:grid;grid-template-columns:1fr;gap:20px;padding:6px}
+@media(min-width:720px){.optionsGrid{grid-template-columns:1fr 1fr;gap:24px}}
+.optCard{border-radius:20px;padding:20px 22px;color:#fff;font-size:clamp(20px,2.5vw,28px);font-weight:900;display:flex;align-items:center;gap:16px;min-height:115px;border:3px solid rgba(255,255,255,.9);box-shadow:0 8px 0 rgba(0,0,0,.22),0 12px 24px rgba(15,23,42,.12);transition:.25s}
 .opt0{background:var(--red)}.opt1{background:var(--blue)}.opt2{background:var(--yellow)}.opt3{background:var(--green)}
 .optCard.dimmed{opacity:.32;transform:scale(.98)}
 .optCard.correctGlow{box-shadow:0 0 0 6px #bbf7d0,0 10px 25px rgba(22,163,74,.4);transform:scale(1.02)}
@@ -77,12 +81,30 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .optionsGrid.showCounts .optCard.dimmed::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--bg);opacity:.68;pointer-events:none}
 .optionsGrid.showCounts .optCard.dimmed .optCount{z-index:1}
 
-/* 排行榜與頒獎台 */
-.rankList{display:grid;gap:10px;max-width:780px;margin:16px auto}
-.rankRow{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-radius:14px;background:#fff;font-size:20px;font-weight:900;box-shadow:0 4px 12px rgba(15,23,42,.06)}
+/* 活潑有趣的排行榜與頒獎台 */
+.podiumStage{display:flex;justify-content:center;align-items:flex-end;gap:14px;max-width:780px;margin:18px auto 22px;padding:12px 8px 0}
+.podiumCol{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;animation:podiumRise .65s cubic-bezier(.22,1.25,.36,1) both}
+.podiumCol.p1{order:2;animation-delay:.25s}.podiumCol.p2{order:1;animation-delay:.12s}.podiumCol.p3{order:3;animation-delay:.02s}
+.podiumAvatar{font-size:44px;margin-bottom:4px;animation:trophyBounce 1.6s ease-in-out infinite}
+.podiumName{font-size:18px;font-weight:1000;color:var(--ink);margin-bottom:4px;word-break:break-word}
+.podiumScore{font-size:15px;font-weight:900;color:var(--purple);background:#f3e8ff;padding:3px 12px;border-radius:999px;margin-bottom:8px}
+.podiumBlock{width:100%;border-radius:16px 16px 6px 6px;color:#fff;font-weight:1000;font-size:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(15,23,42,.15)}
+.p1 .podiumBlock{height:132px;background:linear-gradient(180deg,#facc15,#ca8a04)}
+.p2 .podiumBlock{height:98px;background:linear-gradient(180deg,#94a3b8,#475569)}
+.p3 .podiumBlock{height:76px;background:linear-gradient(180deg,#fb923c,#c2410c)}
+@keyframes podiumRise{from{opacity:0;transform:translateY(34px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes trophyBounce{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+.rankList{display:grid;gap:12px;max-width:780px;margin:16px auto}
+.rankRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-radius:16px;background:#fff;font-size:20px;font-weight:900;box-shadow:0 6px 16px rgba(15,23,42,.08);animation:rankSlideIn .45s ease both}
+@keyframes rankSlideIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
 .rank1{background:linear-gradient(90deg,#fef08a,#fde047);border:2px solid #eab308;font-size:24px}
 .rank2{background:linear-gradient(90deg,#f1f5f9,#e2e8f0);border:2px solid #94a3b8;font-size:22px}
 .rank3{background:linear-gradient(90deg,#ffedd5,#fed7aa);border:2px solid #f97316;font-size:21px}
+.rankMeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.streakBadge{background:#fef3c7;color:#b45309;border:1px solid #f59e0b;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:900}
+.scoreBarWrap{flex:1;max-width:180px;height:10px;background:rgba(15,23,42,.1);border-radius:999px;overflow:hidden}
+.scoreBarFill{height:100%;background:linear-gradient(90deg,#7c3aed,#ec4899);border-radius:999px;transition:width .7s ease}
+@media(prefers-reduced-motion:reduce){.podiumCol,.podiumAvatar,.rankRow{animation:none!important}}
 </style>
 </head>
 <body>
@@ -181,19 +203,19 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
     <!-- 四色選項顯示 -->
     <div id="optionsGrid" class="optionsGrid">
       <div id="optCard_0" class="optCard opt0">
-        <span id="optText_0"></span><span id="optMark_0" class="optMark"></span>
+        <span class="optBadge">▲ 1</span><span id="optText_0"></span><span id="optMark_0" class="optMark"></span>
         <span id="optCount_0" class="optCount hidden"></span>
       </div>
       <div id="optCard_1" class="optCard opt1">
-        <span id="optText_1"></span><span id="optMark_1" class="optMark"></span>
+        <span class="optBadge">◆ 2</span><span id="optText_1"></span><span id="optMark_1" class="optMark"></span>
         <span id="optCount_1" class="optCount hidden"></span>
       </div>
       <div id="optCard_2" class="optCard opt2">
-        <span id="optText_2"></span><span id="optMark_2" class="optMark"></span>
+        <span class="optBadge">● 3</span><span id="optText_2"></span><span id="optMark_2" class="optMark"></span>
         <span id="optCount_2" class="optCount hidden"></span>
       </div>
       <div id="optCard_3" class="optCard opt3">
-        <span id="optText_3"></span><span id="optMark_3" class="optMark"></span>
+        <span class="optBadge">■ 4</span><span id="optText_3"></span><span id="optMark_3" class="optMark"></span>
         <span id="optCount_3" class="optCount hidden"></span>
       </div>
     </div>
@@ -202,6 +224,7 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
   <!-- 3. 排行榜與最終頒獎台 -->
   <section id="leaderboardView" class="card hidden" style="text-align:center">
     <h2 id="boardHeading" style="font-size:32px;color:var(--purple);margin-top:0">🏆 即時積分排行榜</h2>
+    <div id="podiumStage" class="podiumStage hidden"></div>
     <div id="rankList" class="rankList"></div>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px">
       <button id="nextQuestionBtn" class="btnPrimary" style="font-size:18px;padding:14px 28px">▶ 下一題</button>
@@ -324,6 +347,33 @@ async function updateClassroomPhase(index, expected, next, ref = roomRef) {
   }
 }
 
+let speechPrimed = false;
+function getChineseVoice(synth) {
+  try {
+    const voices = synth?.getVoices?.() || [];
+    return voices.find(v => /zh[-_]TW/i.test(v.lang)) ||
+      voices.find(v => /zh[-_](HK|CN|Hant|Hans)/i.test(v.lang)) ||
+      voices.find(v => /^zh/i.test(v.lang)) || null;
+  } catch {
+    return null;
+  }
+}
+
+function primeClassroomSpeech() {
+  if (speechPrimed) return;
+  const synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
+  try {
+    synth.getVoices?.();
+    const silent = new SpeechSynthesisUtterance("準備");
+    silent.lang = "zh-TW";
+    silent.volume = 0;
+    synth.resume?.();
+    synth.speak(silent);
+    speechPrimed = true;
+  } catch {}
+}
+
 function stopClassroomSpeech() {
   if (!narration) return;
   clearTimeout(narration.startTimer);
@@ -338,7 +388,8 @@ function splitNarration(text) {
   for (const char of text) {
     chunk += char;
     length++;
-    if (length >= 42 || /[。！？；!?\n]/.test(char)) {
+    if (length >= 42 || /[。！？；!?
+]/.test(char)) {
       if (chunk.trim()) chunks.push(chunk);
       chunk = "";
       length = 0;
@@ -381,8 +432,15 @@ function speakClassroomQuestion(index, text) {
       return;
     }
     try {
+      if (part === 0) {
+        try { synth.cancel(); } catch {}
+      }
       const utter = new SpeechSynthesisUtterance(chunks[part]);
       utter.lang = "zh-TW";
+      const zhVoice = getChineseVoice(synth);
+      if (zhVoice) utter.voice = zhVoice;
+      utter.volume = 1;
+      utter.rate = 1;
       session.utterance = utter;
       const isCurrentPart = () => isCurrent() && session.utterance === utter;
       const clearStartTimer = () => {
@@ -395,16 +453,34 @@ function speakClassroomQuestion(index, text) {
         clearStartTimer();
         speakNext(part + 1);
       };
-      utter.onerror = () => { if (isCurrentPart()) fail(); };
+      utter.onerror = event => {
+        if (!isCurrentPart()) return;
+        if (event?.error === "interrupted" || event?.error === "canceled") return;
+        fail();
+      };
       // 只限制等待語音啟動的時間。開始念題後，等該段實際念完再進入下一段。
       session.startTimer = setTimeout(() => { if (isCurrentPart()) fail(); }, 8000);
+      synth.resume?.();
       synth.speak(utter);
     } catch {
       fail();
     }
   }
 
-  speakNext(0);
+  const voices = synth.getVoices?.() || [];
+  if (!voices.length && "onvoiceschanged" in synth) {
+    let started = false;
+    const launch = () => {
+      if (started) return;
+      started = true;
+      clearTimeout(waitVoiceTimer);
+      speakNext(0);
+    };
+    const waitVoiceTimer = setTimeout(launch, 280);
+    synth.addEventListener("voiceschanged", launch, { once: true });
+  } else {
+    setTimeout(() => speakNext(0), 60);
+  }
 }
 
 const canFinishAll = status => ["question", "grading", "reveal", "leaderboard"].includes(status);
@@ -468,6 +544,7 @@ async function createRoom(quizId) {
     }));
     const voiceOnly = quiz.voiceOnly === true;
     const voiceAnswer = quiz.voiceAnswer === true || voiceOnly;
+    const hideOptionText = quiz.hideOptionText === true;
     const playMode = quiz.playMode === "remote" ? "remote" : "classroom";
     const data = {
       teacherId: teacher.uid,
@@ -477,6 +554,7 @@ async function createRoom(quizId) {
       ...(playMode === "remote" ? { selfPaced: true } : {}),
       ...(voiceAnswer ? { voiceAnswer: true } : {}),
       ...(voiceOnly ? { voiceOnly: true } : {}),
+      ...(hideOptionText ? { hideOptionText: true } : {}),
       narrationDoneIndex: -1,
       questions,
       status: "lobby",
@@ -568,7 +646,7 @@ function attachRoom(ref, keys) {
 }
 
 function renderLobby() {
-  const voiceLabel = room.voiceOnly === true ? "・只能語音回答" : room.voiceAnswer === true ? "・語音辨識" : "";
+  const voiceLabel = (room.voiceOnly === true ? "・只能語音回答" : room.voiceAnswer === true ? "・語音辨識" : "") + (room.hideOptionText === true ? "・不顯示選項文字" : "");
   const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
   $("lobbyQuizTitle").textContent = room.title + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
   $("lobbyPlayerCount").textContent = "目前等待人數：" + players.length + " 人";
@@ -742,6 +820,8 @@ function renderQuestion() {
   else image.removeAttribute("src");
   const vid = mediaId(question.videoDriveId), frame = $("stageVideo"), videoLink = $("stageVideoLink");
   const videoSrc = vid ? `https://drive.google.com/file/d/${vid}/preview` : "";
+  frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
+  frame.setAttribute("playsinline", "");
   frame.classList.toggle("hidden", !vid); videoLink.classList.toggle("hidden", !vid);
   if (vid) { if (frame.getAttribute("src") !== videoSrc) frame.src = videoSrc; videoLink.href = `https://drive.google.com/file/d/${vid}/view`; } else { frame.removeAttribute("src"); videoLink.removeAttribute("href"); }
 
@@ -751,15 +831,19 @@ function renderQuestion() {
     ? "請學生在手機上透過語音說出答案！"
     : "請學生在手機上點擊對應的選項！";
 
+  const hideText = room.hideOptionText === true;
   question.options.forEach((option, index) => {
     const card = $("optCard_" + index), id = mediaId(question.optionImageDriveIds?.[index]);
     const hasContent = Boolean(String(option || "").trim() || id);
     card.classList.toggle("hidden", !hasContent);
-    $("optText_" + index).textContent = option;
+    const displayText = hideText ? "" : option;
+    $("optText_" + index).textContent = displayText;
+    $("optText_" + index).classList.toggle("hidden", !displayText);
+    card.classList.toggle("noOptText", !displayText && Boolean(id));
     let picture = card.querySelector(".hostOptionImage");
     if (!picture) { picture = document.createElement("img"); picture.className = "hostOptionImage hidden"; picture.alt = `選項 ${index+1} 圖片`; card.insertBefore(picture, $("optText_" + index)); }
     picture.classList.toggle("hidden", !id);
-    if (id) { const url = `https://drive.google.com/thumbnail?id=${id}&sz=w540`; if (picture.getAttribute("src") !== url) picture.src = url; } else picture.removeAttribute("src");
+    if (id) { const url = `https://drive.google.com/thumbnail?id=${id}&sz=w800`; if (picture.getAttribute("src") !== url) picture.src = url; } else picture.removeAttribute("src");
     const correct = isReveal && index === room.revealedAnswer;
     card.classList.toggle("correctGlow", correct);
     card.classList.toggle("dimmed", isReveal && !correct);
@@ -1042,16 +1126,65 @@ function advanceFromReveal() {
 }
 
 function renderLeaderboard(ranked, final, index) {
-  $("boardHeading").textContent = final ? "🏆 最終頒獎台與總成績" : "📊 第 " + (index + 1) + " 題後即時排行榜";
-  $("rankList").replaceChildren(...ranked.map(player => {
+  $("boardHeading").textContent = final ? "🎉🏆 最終榮耀頒獎台與總成績 🏆🎉" : "🚀 第 " + (index + 1) + " 題後即時戰況榜";
+  const podium = $("podiumStage");
+  const topThree = ranked.filter(p => p.rank >= 1 && p.rank <= 3 && p.totalScore > 0).slice(0, 3);
+  if (topThree.length) {
+    podium.classList.remove("hidden");
+    const avatars = ["", "👑", "🌟", "🔥"];
+    podium.replaceChildren(...topThree.map(p => {
+      const col = document.createElement("div");
+      col.className = "podiumCol p" + p.rank;
+      const av = document.createElement("div");
+      av.className = "podiumAvatar";
+      av.textContent = avatars[p.rank] || "🏅";
+      const nm = document.createElement("div");
+      nm.className = "podiumName";
+      nm.textContent = playerLabel(p);
+      const sc = document.createElement("div");
+      sc.className = "podiumScore";
+      sc.textContent = p.totalScore + " 分";
+      const blk = document.createElement("div");
+      blk.className = "podiumBlock";
+      blk.textContent = ["", "🥇 1", "🥈 2", "🥉 3"][p.rank];
+      col.append(av, nm, sc, blk);
+      return col;
+    }));
+  } else {
+    podium.classList.add("hidden");
+    podium.replaceChildren();
+  }
+
+  const maxScore = Math.max(1, ...ranked.map(p => Number(p.totalScore || 0)));
+  $("rankList").replaceChildren(...ranked.map((player, idx) => {
     const row = document.createElement("div");
     row.className = "rankRow" + (player.rank <= 3 ? " rank" + player.rank : "");
+    row.style.animationDelay = Math.min(idx * 0.06, 0.6) + "s";
+
+    const meta = document.createElement("div");
+    meta.className = "rankMeta";
     const name = document.createElement("span");
-    const score = document.createElement("span");
     const medal = ["", "🥇", "🥈", "🥉"][player.rank];
-    name.textContent = (medal || ("第 " + player.rank + " 名")) + " " + playerLabel(player);
-    score.textContent = player.totalScore + " 分";
-    row.append(name, score);
+    name.textContent = (medal || ("🎯 第 " + player.rank + " 名")) + " " + playerLabel(player);
+    meta.append(name);
+
+    if ((player.streak || 0) >= 2) {
+      const streak = document.createElement("span");
+      streak.className = "streakBadge";
+      streak.textContent = "🔥 連對 " + player.streak + " 題";
+      meta.append(streak);
+    }
+
+    const barWrap = document.createElement("div");
+    barWrap.className = "scoreBarWrap";
+    const barFill = document.createElement("div");
+    barFill.className = "scoreBarFill";
+    barFill.style.width = Math.max(6, Math.round((Number(player.totalScore || 0) / maxScore) * 100)) + "%";
+    barWrap.append(barFill);
+
+    const score = document.createElement("span");
+    score.textContent = "⭐ " + player.totalScore + " 分";
+    row.append(meta, barWrap, score);
     return row;
   }));
   if (!ranked.length) $("rankList").textContent = "尚無玩家分數資料";
@@ -1206,7 +1339,7 @@ async function loadSetup() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btnPrimary";
-    const voiceText = quiz.voiceOnly === true ? "・只能語音回答" : quiz.voiceAnswer === true ? "・語音辨識" : "";
+    const voiceText = (quiz.voiceOnly === true ? "・只能語音回答" : quiz.voiceAnswer === true ? "・語音辨識" : "") + (quiz.hideOptionText === true ? "・不顯示選項文字" : "");
     const modeText = (quiz.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceText;
     button.textContent = (quiz.title || "未命名題庫") + "（" + (quiz.questions?.length || 0) + " 題・" + modeText + "）▶";
     button.onclick = () => createRoom(doc.id);
@@ -1241,7 +1374,7 @@ auth.onAuthStateChanged(user => {
 });
 
 $("retrySetupBtn").onclick = () => setup(true);
-document.addEventListener("click", unlockAudio);
+document.addEventListener("click", () => { unlockAudio(); primeClassroomSpeech(); });
 $("soundToggleBtn").onclick = () => {
   soundEnabled = !soundEnabled;
   $("soundToggleBtn").textContent = soundEnabled ? "🔊 音效：開" : "🔇 音效：關";
@@ -1258,7 +1391,7 @@ $("copyJoinUrlBtn").onclick = async () => {
     notice("目前無法自動複製，請選取下方網址手動複製。");
   }
 };
-$("startGameBtn").onclick = () => startQuestion(0);
+$("startGameBtn").onclick = () => { unlockAudio(); primeClassroomSpeech(); startQuestion(0); };
 $("revealNowBtn").onclick = () => closeQuestion();
 $("endAllBtn").onclick = () => closeQuestion(true);
 $("stageNextQuestionBtn").onclick = () => closeQuestion(false, "next");

@@ -58,7 +58,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .imgDrop:hover,.imgDrop.dragover,.imgDrop:focus{border-color:var(--purple);background:#f5f3ff;outline:none}
 .imgPreviewWrap{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 .imgPreview{max-height:130px;max-width:220px;border-radius:10px;border:1px solid #cbd5e1;object-fit:contain}
-.mediaPreviewFrame{display:block;width:min(100%,280px);aspect-ratio:16/9;border:0;border-radius:10px}
+.mediaPreviewFrame{display:block;width:min(100%,320px);height:180px;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
 .optGrid{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}
 @media(min-width:640px){.optGrid{grid-template-columns:1fr 1fr}}
 .optBox{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;color:#fff;font-weight:800;transition:.15s}
@@ -119,6 +119,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <label class="modeCheckLabel"><input id="modeRemote" type="checkbox"> 遠端使用</label>
             <label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
             <label class="modeCheckLabel"><input id="voiceOnly" type="checkbox" aria-describedby="voiceAnswerHint"> 只能語音回答</label>
+            <label class="modeCheckLabel"><input id="hideOptionText" type="checkbox"> 不顯示選項文字</label>
           </div>
         </div>
         <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
@@ -274,6 +275,10 @@ function setVoiceOnly(value) {
   updateVoiceHint();
 }
 
+function setHideOptionText(value) {
+  $("hideOptionText").checked = value === true;
+}
+
 $("voiceAnswer").addEventListener("change", () => {
   setVoiceAnswer($("voiceAnswer").checked);
   scheduleDraftSave();
@@ -281,6 +286,11 @@ $("voiceAnswer").addEventListener("change", () => {
 
 $("voiceOnly").addEventListener("change", () => {
   setVoiceOnly($("voiceOnly").checked);
+  scheduleDraftSave();
+});
+
+$("hideOptionText").addEventListener("change", () => {
+  setHideOptionText($("hideOptionText").checked);
   scheduleDraftSave();
 });
 
@@ -359,6 +369,7 @@ function saveDraft() {
       playMode,
       voiceAnswer: $("voiceAnswer").checked,
       voiceOnly: $("voiceOnly").checked,
+      hideOptionText: $("hideOptionText").checked,
       title: $("quizTitle").value,
       questions
     }));
@@ -400,6 +411,7 @@ function restoreDraft() {
     applyPlayModeUI(data.playMode);
     setVoiceAnswer(data.voiceAnswer);
     setVoiceOnly(data.voiceOnly);
+    setHideOptionText(data.hideOptionText);
     $("quizTitle").value = data.title || "";
     questions = data.questions.map(normalizeQuestion);
     $("editorHeading").textContent = "編輯雲端題庫";
@@ -429,7 +441,7 @@ function renderQuestions() {
         ${(q.imageBase64 || q.imageDriveId || q.videoDriveId) ? `
           <div class="imgPreviewWrap">
             ${q.videoDriveId
-              ? `<iframe class="mediaPreviewFrame" title="題目影片預覽" src="https://drive.google.com/file/d/${esc(q.videoDriveId)}/preview" allowfullscreen></iframe><a href="${esc(driveView(q.videoDriveId))}" target="_blank" rel="noopener noreferrer">開啟影片</a>`
+              ? `<iframe class="mediaPreviewFrame" title="題目影片預覽" src="https://drive.google.com/file/d/${esc(q.videoDriveId)}/preview" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen playsinline></iframe><a href="${esc(driveView(q.videoDriveId))}" target="_blank" rel="noopener noreferrer">開啟影片</a>`
               : `<img class="imgPreview" src="${esc(q.imageBase64 || driveImage(q.imageDriveId))}" alt="題目插圖">${q.imageDriveId && !q.imageBase64 ? `<a href="${esc(driveView(q.imageDriveId))}" target="_blank" rel="noopener noreferrer">開啟雲端圖片</a>` : ""}`
             }
             <div style="display:grid;gap:6px">
@@ -675,6 +687,7 @@ $("newQuizBtn").onclick = () => {
   applyPlayModeUI("classroom");
   setVoiceAnswer(false);
   setVoiceOnly(false);
+  setHideOptionText(false);
   $("editorHeading").textContent = "編輯雲端題庫";
   $("quizTitle").value = "";
   questions = [createEmptyQuestion()];
@@ -731,6 +744,7 @@ $("saveQuizBtn").onclick = async () => {
     playMode,
     voiceAnswer: $("voiceAnswer").checked || voiceOnly,
     voiceOnly,
+    hideOptionText: $("hideOptionText").checked,
     questionCount: questions.length,
     questions: questions.map(q => ({
       text: q.text.trim(),
@@ -796,7 +810,7 @@ function listenMyQuizzes() {
       $("quizList").innerHTML = cachedNotice + docs.map(doc => {
         const d = doc.data();
         const count = Array.isArray(d.questions) ? d.questions.length : 0;
-        const voiceLabel = d.voiceOnly === true ? "・只能語音回答" : d.voiceAnswer === true ? "・語音辨識" : "";
+        const voiceLabel = (d.voiceOnly === true ? "・只能語音回答" : d.voiceAnswer === true ? "・語音辨識" : "") + (d.hideOptionText === true ? "・不顯示選項文字" : "");
         const modeText = (normalizePlayMode(d.playMode) === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
         return `
           <div class="quizItem">
@@ -833,6 +847,7 @@ async function loadQuizToEditor(id) {
     applyPlayModeUI(d.playMode);
     setVoiceAnswer(d.voiceAnswer);
     setVoiceOnly(d.voiceOnly);
+    setHideOptionText(d.hideOptionText);
     $("editorHeading").textContent = "編輯雲端題庫";
     $("quizTitle").value = d.title || "";
     questions = Array.isArray(d.questions) ? d.questions.map(normalizeQuestion) : [];
@@ -894,6 +909,7 @@ auth.onAuthStateChanged(user => {
       applyPlayModeUI("classroom");
       setVoiceAnswer(false);
       setVoiceOnly(false);
+      setHideOptionText(false);
       $("quizTitle").value = "";
       $("editorHeading").textContent = "編輯雲端題庫";
       questions = [createEmptyQuestion()];

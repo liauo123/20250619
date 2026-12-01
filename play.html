@@ -15,7 +15,7 @@
   --yellow:#d89e00;--green:#26890c;--ink:#1e293b;--muted:#64748b;--bg:#f2f4f8;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100dvh;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}
+html,body{margin:0;min-height:100vh;min-height:100dvh;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}
 body{display:flex;flex-direction:column}
 .hidden{display:none!important}
 .wrap{max-width:560px;width:100%;margin:auto;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column}
@@ -39,13 +39,14 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .topHud{background:#fff;padding:10px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;font-weight:900;box-shadow:0 4px 12px rgba(15,23,42,.06);margin-bottom:12px}
 .scorePill{background:var(--purple);color:#fff;padding:5px 12px;border-radius:999px;font-size:14px}
 
-/* 四色作答按鈕 */
-.padGrid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:12px;min-height:360px}
-.padBtn{color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;box-shadow:0 7px 0 rgba(0,0,0,.22);word-break:break-word;text-align:center}
+/* 四色作答按鈕（加大間距、邊框與編號徽章，讓選項區分更清楚） */
+.padGrid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px;padding:4px;min-height:360px}
+.padBtn{position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 7px 0 rgba(0,0,0,.24),0 8px 18px rgba(15,23,42,.12);word-break:break-word;text-align:center}
 .padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
 .padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}
 .padBtn.voiceOnlyLocked:active{transform:none}
 .pad0{background:var(--red)}.pad1{background:var(--blue)}.pad2{background:var(--yellow)}.pad3{background:var(--green)}
+.padNum{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.28);border:1.5px solid rgba(255,255,255,.75);color:#fff;font-size:13px;font-weight:1000;padding:2px 8px;border-radius:999px;line-height:1.2}
 .padLabel{font-size:clamp(16px,4.5vw,21px);line-height:1.25}
 
 /* 全螢幕狀態回饋與 3 秒倒數特效 */
@@ -67,7 +68,7 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
 .inGame #studentQuestion{padding:6px;margin:0 0 5px!important;text-align:center}
 #studentQuestionText{font-size:clamp(14px,3.5vw,20px)!important}
 #studentQuestionImg{max-height:min(20dvh,180px)!important;margin-top:3px!important}
-.studentVideo{display:block;width:min(100%,480px);height:min(25dvh,240px);margin:3px auto;border:0}
+.studentVideo{display:block;width:min(100%,560px);height:min(32vw,280px);max-height:30dvh;aspect-ratio:16/9;margin:6px auto;border:0;border-radius:12px;background:#000}
 .readQuestionBtn{margin:4px auto;padding:5px 12px;border-radius:8px;background:#ede9fe;color:var(--purple);font-size:13px}
 .remoteFeedback.bannerCorrect #resultIcon{animation:answerPop .55s ease-out}
 .remoteFeedback.bannerWrong #resultIcon{animation:answerShake .45s ease-in-out}
@@ -75,26 +76,37 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
 @keyframes answerShake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
 @media(prefers-reduced-motion:reduce){.remoteFeedback #resultIcon{animation:none!important}}
 .answerControls{min-width:0;flex:1;display:flex;flex-direction:column}
-#voiceAnswerPanel{text-align:center;margin:0 0 8px}
-#voiceListeningAnimation{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-right:8px;color:var(--purple);vertical-align:middle}
-#voiceListeningAnimation i{display:block;width:6px;height:26px;border-radius:4px;background:currentColor;animation:voiceWave .8s ease-in-out infinite alternate}
-#voiceListeningAnimation i:nth-child(2){animation-delay:.12s}
-#voiceListeningAnimation i:nth-child(3){animation-delay:.24s}
-#voiceListeningAnimation i:nth-child(4){animation-delay:.36s}
-@keyframes voiceWave{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
-@media(prefers-reduced-motion:reduce){#voiceListeningAnimation i{animation:none}}
-#startVoiceBtn{background:var(--purple);color:white;padding:8px 14px;min-height:42px;font-size:15px}
-#voiceAnswerStatus{font-size:13px;margin:5px 0 0;font-weight:800;color:var(--purple)}
+#voiceAnswerPanel{text-align:center;margin:0 0 10px;padding:10px 12px;border-radius:16px;background:#fff;border:2px solid #ddd6fe;box-shadow:0 4px 14px rgba(70,23,143,.1)}
+#voiceListeningAnimation{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-right:10px;padding:8px 14px;border-radius:999px;background:#f3e8ff;border:2px solid #9333ea;color:#7e22ce;vertical-align:middle;box-shadow:0 0 0 0 rgba(147,51,234,.45);animation:micPulseRing 1.3s ease-out infinite}
+#voiceListeningAnimation i{display:block;width:7px;height:32px;border-radius:5px;background:linear-gradient(180deg,#ec4899,#7c3aed);animation:voiceWave .55s ease-in-out infinite alternate}
+#voiceListeningAnimation i:nth-child(2){animation-delay:.1s}
+#voiceListeningAnimation i:nth-child(3){animation-delay:.2s}
+#voiceListeningAnimation i:nth-child(4){animation-delay:.3s}
+#voiceListeningAnimation i:nth-child(5){animation-delay:.4s}
+@keyframes voiceWave{from{transform:scaleY(.22)}to{transform:scaleY(1.12)}}
+@keyframes micPulseRing{0%{box-shadow:0 0 0 0 rgba(147,51,234,.5)}70%{box-shadow:0 0 0 12px rgba(147,51,234,0)}100%{box-shadow:0 0 0 0 rgba(147,51,234,0)}}
+@media(prefers-reduced-motion:reduce){#voiceListeningAnimation,#voiceListeningAnimation i{animation:none}}
+#startVoiceBtn{background:var(--purple);color:white;padding:10px 18px;min-height:46px;font-size:16px;box-shadow:0 4px 12px rgba(70,23,143,.25)}
+#voiceAnswerStatus{font-size:14px;margin:7px 0 0;font-weight:900;color:var(--purple)}
 #studentQuestion a{font-size:12px;display:inline-block}
-.inGame .padGrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:7px;min-height:clamp(142px,36dvh,380px)}
-.inGame .padBtn{min-width:0;min-height:58px;padding:4px;gap:3px;box-shadow:0 3px 0 rgba(0,0,0,.22)}
-.inGame .padLabel{font-size:clamp(12px,3vw,19px);overflow-wrap:anywhere}
-.padImage,#resultImage{display:block;width:100%;object-fit:contain;background:white;border-radius:6px}
-.padImage{height:clamp(105px,25dvh,280px)}
+.inGame .padGrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:14px;padding:4px;min-height:clamp(160px,40dvh,420px)}
+.inGame .padBtn{min-width:0;min-height:72px;padding:8px;gap:6px;box-shadow:0 5px 0 rgba(0,0,0,.24)}
+.inGame .padLabel{font-size:clamp(13px,3.2vw,20px);overflow-wrap:anywhere}
+.padImage,#resultImage{display:block;width:100%;object-fit:contain;background:white;border-radius:10px;padding:3px}
+.padImage{height:clamp(135px,30dvh,320px)}
+.padBtn.imgOnly .padImage{height:clamp(165px,35dvh,360px)}
 #resultImage{width:min(100%,620px);height:clamp(120px,42dvh,440px)}
 .inGame .fullBanner{padding:12px;overflow-wrap:anywhere}
 .inGame .bigIcon{font-size:clamp(33px,10dvh,84px)}
-@media (orientation:landscape) and (max-height:600px){.padImage{height:clamp(68px,23dvh,135px)}}
+@media (orientation:landscape) and (max-height:600px){.padImage{height:clamp(85px,28dvh,165px)}}
+/* 活潑有趣的學生結算畫面 */
+.finishCard{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);border-radius:22px;padding:18px 24px;margin:12px 0;backdrop-filter:blur(6px);animation:finishPop .6s cubic-bezier(.22,1.25,.36,1) both}
+.finishTrophy{font-size:clamp(56px,15dvh,96px);animation:trophyFloat 1.8s ease-in-out infinite}
+.finishStats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.statChip{background:rgba(0,0,0,.25);padding:7px 14px;border-radius:999px;font-size:15px;font-weight:900}
+@keyframes finishPop{from{opacity:0;transform:scale(.82) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes trophyFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.finishCard,.finishTrophy{animation:none!important}}
 @media (orientation:landscape) and (max-height:600px){
   .inGame #playView.remote:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto 1fr;gap:6px}
   .remote .topHud,.remote #playStatus{grid-column:1/-1}
@@ -156,7 +168,7 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
       <button id="readQuestionBtn" class="readQuestionBtn" type="button">🔊 朗讀題目</button>
       <img id="studentQuestionImg" class="hidden" style="max-width:100%;max-height:200px;object-fit:contain;margin-top:8px" alt="題目圖片">
       <a id="studentDriveLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟雲端圖片（若未顯示）</a>
-      <iframe id="studentVideo" class="studentVideo hidden" title="題目影片" allowfullscreen></iframe><a id="studentVideoLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟影片</a>
+      <iframe id="studentVideo" class="studentVideo hidden" title="題目影片" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen playsinline></iframe><a id="studentVideoLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟影片</a>
     </div>
     <div id="playStatus" class="status hidden" role="status" style="margin:0 0 12px"></div>
 
@@ -170,24 +182,28 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
     <!-- 四色按鍵區 -->
     <div id="answerControls" class="answerControls hidden">
       <div id="voiceAnswerPanel" class="hidden">
-        <span id="voiceListeningAnimation" class="hidden" role="img" aria-label="麥克風收音中"><i></i><i></i><i></i><i></i></span>
+        <span id="voiceListeningAnimation" class="hidden" role="img" aria-label="麥克風收音中"><i></i><i></i><i></i><i></i><i></i></span>
         <button id="startVoiceBtn" type="button">🎙 開始說答案</button>
         <p id="voiceAnswerStatus" role="status">請說「選項一」到「選項四」，也可以說出選項文字。</p>
       </div>
       <div id="padGrid" class="padGrid hidden">
         <button type="button" class="padBtn pad0" data-choice="0" aria-label="選項 1">
+          <span class="padNum">▲ 1</span>
           <span id="padLabel_0" class="padLabel"></span>
           <img id="padImage_0" class="padImage hidden" alt="選項 1 圖片">
         </button>
         <button type="button" class="padBtn pad1" data-choice="1" aria-label="選項 2">
+          <span class="padNum">◆ 2</span>
           <span id="padLabel_1" class="padLabel"></span>
           <img id="padImage_1" class="padImage hidden" alt="選項 2 圖片">
         </button>
         <button type="button" class="padBtn pad2" data-choice="2" aria-label="選項 3">
+          <span class="padNum">● 3</span>
           <span id="padLabel_2" class="padLabel"></span>
           <img id="padImage_2" class="padImage hidden" alt="選項 3 圖片">
         </button>
         <button type="button" class="padBtn pad3" data-choice="3" aria-label="選項 4">
+          <span class="padNum">■ 4</span>
           <span id="padLabel_3" class="padLabel"></span>
           <img id="padImage_3" class="padImage hidden" alt="選項 4 圖片">
         </button>
@@ -213,11 +229,15 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
 
   <!-- 4. 遊戲結束畫面 -->
   <section id="finishView" class="fullBanner bannerWait hidden">
-    <div class="bigIcon">🏆</div>
-    <h2 style="font-size:30px;margin:0 0 8px">遊戲結束！</h2>
-    <div id="finalRankText" style="font-size:36px;font-weight:1000;color:#fde047;margin:10px 0"></div>
-    <div id="finalScoreText" style="font-size:22px;font-weight:900"></div>
-    <button id="leaveBtn" type="button" style="margin-top:24px;padding:14px 28px;background:#fff;color:var(--purple);font-size:17px">離開遊戲</button>
+    <div id="finishTrophy" class="finishTrophy">🏆</div>
+    <h2 id="finishTitle" style="font-size:30px;margin:4px 0">挑戰完成！太棒了！</h2>
+    <div class="finishCard">
+      <div id="finalRankText" style="font-size:clamp(34px,9vw,48px);font-weight:1000;color:#fde047;margin:6px 0"></div>
+      <div id="finalScoreText" style="font-size:24px;font-weight:900"></div>
+      <div id="finalPraiseText" style="font-size:16px;margin-top:8px;opacity:.95"></div>
+      <div id="finalStatsChips" class="finishStats"></div>
+    </div>
+    <button id="leaveBtn" type="button" style="margin-top:18px;padding:14px 28px;background:#fff;color:var(--purple);font-size:17px">離開遊戲</button>
   </section>
 </div>
 
@@ -338,6 +358,9 @@ function speakRemoteQuestion(index, text, replay = false) {
     }
     const utterance = new SpeechSynthesisUtterance(chunks[part]);
     utterance.lang = "zh-TW";
+    const voices = speech.getVoices?.() || [];
+    const zhVoice = voices.find(v => /zh[-_]TW/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
+    if (zhVoice) utterance.voice = zhVoice;
     remoteUtterance = utterance;
     const active = () => remoteUtterance === utterance;
     const clearStartTimer = () => {
@@ -416,8 +439,10 @@ function showView(active) {
   if (active === "joinView") {
     if (!joinViewElement.isConnected) wrap.prepend(joinViewElement);
     joinViewElement.classList.remove("hidden");
+    joinViewElement.style.display = "";
   } else {
     joinViewElement.classList.add("hidden");
+    joinViewElement.style.display = "none";
     if (joinViewElement.isConnected) joinViewElement.remove();
   }
   wrap.classList.toggle("inGame", active !== "joinView");
@@ -740,8 +765,18 @@ function render() {
     return;
   }
   if (room.status === "finished") {
-    $("finalRankText").textContent = player.finalRank ? "第 " + player.finalRank + " 名" : "正在同步名次…";
-    $("finalScoreText").textContent = "總積分 " + player.totalScore + " 分";
+    const rank = Number(player.finalRank || 0);
+    const medals = ["", "🥇 冠軍王者！", "🥈 亞軍之星！", "🥉 季軍高手！"];
+    $("finishTrophy").textContent = rank === 1 ? "👑" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "🎉";
+    $("finishTitle").textContent = rank >= 1 && rank <= 3 ? "恭喜登上榮耀頒獎台！" : "精彩完成所有挑戰！";
+    $("finalRankText").textContent = rank ? (medals[rank] || ("🎯 第 " + rank + " 名")) : "正在同步名次…";
+    $("finalScoreText").textContent = "⭐ 總積分 " + player.totalScore + " 分";
+    const totalQ = room.questions?.length || 0;
+    const correctQ = Number(player.correctCount || 0);
+    $("finalPraiseText").textContent = correctQ === totalQ && totalQ > 0
+      ? "💯 全部答對！太神啦！"
+      : correctQ > 0 ? "👏 表現很棒，繼續保持！" : "💪 再接再厲，下次會更好！";
+    $("finalStatsChips").innerHTML = `<span class="statChip">✅ 答對 ${correctQ} / ${totalQ} 題</span>`;
     showView("finishView");
     return;
   }
@@ -818,6 +853,7 @@ function render() {
     }
 
     const isVoiceOnly = room.voiceOnly === true;
+    const hideText = room.hideOptionText === true;
     const voiceEnabled = choices && (room.voiceAnswer === true || isVoiceOnly);
 
     for (const button of buttons) {
@@ -825,10 +861,13 @@ function render() {
       const label = question.options[choice];
       const optImgId = mediaId(question.optionImageDriveIds?.[choice]);
       const hasContent = Boolean(String(label || "").trim() || optImgId);
+      const displayLabel = hideText ? "" : label;
       button.classList.toggle("hidden", !hasContent);
       button.classList.toggle("voiceOnlyLocked", isVoiceOnly && hasContent);
-      $("padLabel_" + choice).textContent = label;
-      button.setAttribute("aria-label", label || "選項 " + (choice + 1));
+      button.classList.toggle("imgOnly", !displayLabel && Boolean(optImgId));
+      $("padLabel_" + choice).textContent = displayLabel;
+      $("padLabel_" + choice).classList.toggle("hidden", !displayLabel);
+      button.setAttribute("aria-label", displayLabel || "選項 " + (choice + 1));
       showOptionImage($("padImage_" + choice), optImgId);
       button.disabled = isVoiceOnly || !hasContent || !answerReady || countingDown || waitingForNarration || sending || Boolean(answer);
     }
@@ -872,7 +911,10 @@ function render() {
   $("resultTitle").textContent = correct ? "答對了！" : answer ? "答錯了" : "本題未作答";
   $("resultPoints").textContent = "+" + (player.lastPoints || 0) + " 分";
   showOptionImage($("resultImage"), question.optionImageDriveIds?.[room.revealedAnswer]);
-  $("resultSub").textContent = "正解：" + (question.options[room.revealedAnswer] || `選項 ${room.revealedAnswer+1}`) +
+  const revealedText = room.hideOptionText === true
+    ? `選項 ${room.revealedAnswer + 1}`
+    : (question.options[room.revealedAnswer] || `選項 ${room.revealedAnswer + 1}`);
+  $("resultSub").textContent = "正解：" + revealedText +
     (room.status === "leaderboard" ? "｜請看大螢幕排行榜" : "");
   if (feedbackIndex !== index) {
     feedbackIndex = index;
@@ -1310,7 +1352,10 @@ function initialAuthState() {
 
 async function init() {
   const pin = new URLSearchParams(location.search).get("pin") || "";
-  if (/^\d{6}$/.test(pin)) $("pinInput").value = pin;
+  if (/^\d{6}$/.test(pin)) {
+    $("pinInput").value = pin;
+    joinStatus("正在確認房間連線…");
+  }
   try {
     student = await initialAuthState() || (await auth.signInAnonymously()).user;
     if (!student.isAnonymous) throw new Error("無法使用學生身分登入。");
