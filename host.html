@@ -388,8 +388,7 @@ function splitNarration(text) {
   for (const char of text) {
     chunk += char;
     length++;
-    if (length >= 42 || /[。！？；!?
-]/.test(char)) {
+    if (length >= 42 || /[。！？；!?\n]/.test(char)) {
       if (chunk.trim()) chunks.push(chunk);
       chunk = "";
       length = 0;
