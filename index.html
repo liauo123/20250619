@@ -47,8 +47,9 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .modeChecks{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;padding:6px 12px;border-radius:10px}
 .modeCheckLabel{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:var(--purple);cursor:pointer;user-select:none}
 .modeCheckLabel input[type="checkbox"]{width:16px;height:16px;margin:0;accent-color:var(--purple);cursor:pointer}
-.driveConfigBox{background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px 14px;margin:10px 0}
-.driveConfigRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.driveConfigBox{background:linear-gradient(180deg,#faf5ff,#f8fafc);border:1.5px solid #d8b4fe;border-radius:16px;padding:16px 20px;box-shadow:0 6px 20px rgba(70,23,143,.06);grid-column:1/-1;margin-bottom:2px}
+.driveConfigHead{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;color:var(--purple);margin-bottom:4px}
+.driveConfigRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .driveConfigRow input{flex:1;min-width:220px}
 
 /* 題目卡片 */
@@ -112,6 +113,17 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
   <!-- 主工作區 -->
   <div id="appArea" class="workspace hidden">
+    <!-- 頂部：連結 Google 雲端硬碟區域（移至編輯雲端題庫上方） -->
+    <section class="driveConfigBox" aria-label="Google 雲端硬碟連結設定">
+      <div class="driveConfigHead">☁️ 連結 Google 雲端硬碟（教材圖片／影片儲存區）</div>
+      <label for="driveFolderInput" style="font-size:13px;font-weight:800;color:var(--muted)">指定雲端硬碟資料夾（選填：可輸入資料夾名稱自動建立，或貼上資料夾網址／ID；留白則使用預設「互動教學平台-題目圖片」）</label>
+      <div class="driveConfigRow">
+        <input id="driveFolderInput" type="text" placeholder="留白使用預設資料夾，或輸入資料夾名稱／貼上雲端資料夾網址">
+        <button id="driveConnectBtn" class="btnPrimary" type="button">🔗 連結 Google 雲端硬碟</button>
+      </div>
+      <div id="driveStatus" class="status" role="status">題目圖片、選項圖片與影片皆儲存在指定的 Google Drive 資料夾；僅教材開放知道連結的人讀取，請勿上傳學生個資。</div>
+    </section>
+
     <!-- 左側：題庫編輯器 -->
     <section class="card">
       <div class="editorTitleRow">
@@ -121,7 +133,6 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <label class="modeCheckLabel"><input id="modeClassroom" type="checkbox" checked> 教室內使用</label>
             <label class="modeCheckLabel"><input id="modeRemote" type="checkbox"> 遠端使用</label>
             <label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
-            <label class="modeCheckLabel"><input id="voiceOnly" type="checkbox" aria-describedby="voiceAnswerHint"> 只能語音回答</label>
             <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
             <label class="modeCheckLabel"><input id="hideOptionText" type="checkbox"> 不顯示選項文字</label>
           </div>
@@ -129,19 +140,10 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
       </div>
 
-      <p id="voiceAnswerHint" class="status hidden">開放作答後，學生端會自動啟動語音辨識；若勾選「只能語音回答」，學生端將無法點擊選項按鈕，僅能透過語音作答。</p>
-      <p id="handwritingHint" class="status hidden">啟用「手寫輸入」後，學生端會顯示中文手寫板，學生寫字後點選候選字並按「確認送出」作答（亦可搭配點選選項）。</p>
+      <p id="voiceAnswerHint" class="status hidden">啟用「語音辨識」後，學生端不顯示答案選項按鈕，開放作答時將自動啟動語音辨識，僅透過語音回答。</p>
+      <p id="handwritingHint" class="status hidden">啟用「手寫輸入」後，學生端不顯示答案選項按鈕，改以畫面手寫板寫字、點選上方挑選字並按「確認送出」回答。</p>
       <label for="quizTitle" style="font-size:13px;font-weight:800;color:var(--muted)">題庫名稱</label>
       <input id="quizTitle" placeholder="例如：三年級自然科－認識植物隨堂搶答">
-
-      <div class="driveConfigBox">
-        <label for="driveFolderInput" style="font-size:13px;font-weight:800;color:var(--purple)">指定 Google 雲端硬碟資料夾（選填：可輸入資料夾名稱自動建立，或貼上資料夾網址／ID；留白則使用預設「互動教學平台-題目圖片」）</label>
-        <div class="driveConfigRow">
-          <input id="driveFolderInput" type="text" placeholder="留白使用預設資料夾，或輸入資料夾名稱／貼上雲端資料夾網址">
-          <button id="driveConnectBtn" class="btnLight" type="button">🔗 連結 Google 雲端硬碟</button>
-        </div>
-        <div id="driveStatus" class="status" role="status">題目圖片、選項圖片與影片皆儲存在指定的 Google Drive 資料夾；僅教材開放知道連結的人讀取，請勿上傳學生個資。</div>
-      </div>
 
       <div id="questionsContainer"></div>
 
@@ -379,24 +381,17 @@ function applyPlayModeUI(mode) {
 }
 
 function updateVoiceHint() {
-  const show = $("voiceAnswer").checked || $("voiceOnly").checked;
-  $("voiceAnswerHint").classList.toggle("hidden", !show);
-}
-
-function setVoiceAnswer(value) {
-  $("voiceAnswer").checked = value === true;
-  if (!value) $("voiceOnly").checked = false;
-  updateVoiceHint();
+  $("voiceAnswerHint").classList.toggle("hidden", !$("voiceAnswer").checked);
 }
 
 function updateHandwritingHint() {
   $("handwritingHint").classList.toggle("hidden", !$("handwritingInput").checked);
 }
 
-function setVoiceOnly(value) {
-  $("voiceOnly").checked = value === true;
-  if (value) {
-    $("voiceAnswer").checked = true;
+function setVoiceAnswer(value) {
+  const checked = value === true;
+  $("voiceAnswer").checked = checked;
+  if (checked) {
     $("handwritingInput").checked = false;
     updateHandwritingHint();
   }
@@ -404,9 +399,10 @@ function setVoiceOnly(value) {
 }
 
 function setHandwritingInput(value) {
-  $("handwritingInput").checked = value === true;
-  if (value) {
-    $("voiceOnly").checked = false;
+  const checked = value === true;
+  $("handwritingInput").checked = checked;
+  if (checked) {
+    $("voiceAnswer").checked = false;
     updateVoiceHint();
   }
   updateHandwritingHint();
@@ -417,19 +413,15 @@ function setHideOptionText(value) {
 }
 
 function formatModeSummary(d) {
-  const voiceLabel = d.voiceOnly === true ? "・只能語音回答" : d.voiceAnswer === true ? "・語音辨識" : "";
-  const hwLabel = d.handwritingInput === true ? "・手寫輸入" : "";
+  const isVoice = d.voiceAnswer === true || d.voiceOnly === true;
+  const isHw = !isVoice && d.handwritingInput === true;
+  const inputLabel = isVoice ? "・語音辨識" : isHw ? "・手寫輸入" : "";
   const hideLabel = d.hideOptionText === true ? "・不顯示選項文字" : "";
-  return (normalizePlayMode(d.playMode) === "remote" ? "遠端使用" : "教室內使用") + voiceLabel + hwLabel + hideLabel;
+  return (normalizePlayMode(d.playMode) === "remote" ? "遠端使用" : "教室內使用") + inputLabel + hideLabel;
 }
 
 $("voiceAnswer").addEventListener("change", () => {
   setVoiceAnswer($("voiceAnswer").checked);
-  scheduleDraftSave();
-});
-
-$("voiceOnly").addEventListener("change", () => {
-  setVoiceOnly($("voiceOnly").checked);
   scheduleDraftSave();
 });
 
@@ -517,7 +509,6 @@ function saveDraft() {
       editingQuizId,
       playMode,
       voiceAnswer: $("voiceAnswer").checked,
-      voiceOnly: $("voiceOnly").checked,
       handwritingInput: $("handwritingInput").checked,
       hideOptionText: $("hideOptionText").checked,
       driveFolderSpec: $("driveFolderInput").value,
@@ -560,9 +551,9 @@ function restoreDraft() {
     if (!data || !Array.isArray(data.questions) || !data.questions.length) return false;
     editingQuizId = data.editingQuizId || "";
     applyPlayModeUI(data.playMode);
-    setVoiceAnswer(data.voiceAnswer);
-    setVoiceOnly(data.voiceOnly);
-    setHandwritingInput(data.handwritingInput);
+    const draftVoice = Boolean(data.voiceAnswer || data.voiceOnly);
+    setVoiceAnswer(draftVoice);
+    setHandwritingInput(!draftVoice && Boolean(data.handwritingInput));
     setHideOptionText(data.hideOptionText);
     $("driveFolderInput").value = data.driveFolderSpec || "";
     $("quizTitle").value = data.title || "";
@@ -892,7 +883,6 @@ $("newQuizBtn").onclick = () => {
   editingQuizId = "";
   applyPlayModeUI("classroom");
   setVoiceAnswer(false);
-  setVoiceOnly(false);
   setHandwritingInput(false);
   setHideOptionText(false);
   $("editorHeading").textContent = "編輯雲端題庫";
@@ -943,15 +933,15 @@ $("saveQuizBtn").onclick = async () => {
     if (pending.length) renderQuestions();
     if (questions.some(q => q.imageBase64)) throw new Error("有新圖片尚未上傳，請再次儲存。");
   } catch(e) { setStatus("editorStatus", e.message, "err"); $("saveQuizBtn").disabled = false; return; }
-  const voiceOnly = $("voiceOnly").checked;
-  const handwritingInput = $("handwritingInput").checked && !voiceOnly;
+  const voiceAnswer = $("voiceAnswer").checked;
+  const handwritingInput = !voiceAnswer && $("handwritingInput").checked;
   const payload = {
     teacherId: currentUser.uid,
     teacherEmail: currentUser.email || "",
     title,
     playMode,
-    voiceAnswer: $("voiceAnswer").checked || voiceOnly,
-    voiceOnly,
+    voiceAnswer,
+    voiceOnly: voiceAnswer,
     handwritingInput,
     driveFolderSpec: $("driveFolderInput").value.trim(),
     hideOptionText: $("hideOptionText").checked,
@@ -1054,9 +1044,9 @@ async function loadQuizToEditor(id) {
     const d = snap.data();
     editingQuizId = snap.id;
     applyPlayModeUI(d.playMode);
-    setVoiceAnswer(d.voiceAnswer);
-    setVoiceOnly(d.voiceOnly);
-    setHandwritingInput(d.handwritingInput);
+    const loadedVoice = Boolean(d.voiceAnswer || d.voiceOnly);
+    setVoiceAnswer(loadedVoice);
+    setHandwritingInput(!loadedVoice && Boolean(d.handwritingInput));
     setHideOptionText(d.hideOptionText);
     $("driveFolderInput").value = d.driveFolderSpec || "";
     driveFolder = ""; driveFolderCacheKey = "";
@@ -1120,7 +1110,6 @@ auth.onAuthStateChanged(user => {
       editingQuizId = "";
       applyPlayModeUI("classroom");
       setVoiceAnswer(false);
-      setVoiceOnly(false);
       setHandwritingInput(false);
       setHideOptionText(false);
       $("driveFolderInput").value = "";

@@ -44,22 +44,20 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .padBtn{position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 7px 0 rgba(0,0,0,.24),0 8px 18px rgba(15,23,42,.12);word-break:break-word;text-align:center}
 .padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
 .padBtn.selectedChoice{outline:5px solid #fde047;outline-offset:1px;transform:scale(1.02)}
-.handwritingPanel{background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 6px 18px rgba(70,23,143,.08)}
-.hwHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-.hwTitle{font-size:15px;font-weight:900;color:var(--purple)}
-.hwBody{display:grid;gap:12px}
-@media(min-width:600px){.hwBody{grid-template-columns:220px 1fr;align-items:start}}
-.hwCanvasWrap{display:flex;flex-direction:column;align-items:center;gap:6px}
-#handwritingCanvas{width:204px;height:204px;border:2.5px solid #7c3aed;border-radius:14px;background:#faf5ff;touch-action:none;cursor:crosshair;display:block}
-.hwActions{display:flex;gap:6px;flex-wrap:wrap}
-.hwBtnTool{background:#f1f5f9;color:var(--ink);padding:8px 12px;border-radius:10px;font-size:13px}
-.hwBtnConfirm{background:var(--green);color:#fff;padding:8px 16px;border-radius:10px;font-size:15px;box-shadow:0 4px 10px rgba(38,137,12,.25)}
-.hwWrittenBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px;margin-bottom:8px;min-height:38px}
-.hwWrittenText{font-size:18px;font-weight:900;color:var(--purple-dark);letter-spacing:.06em}
-.hwCandidates{display:flex;gap:8px;flex-wrap:wrap;min-height:44px;align-items:center}
-.hwCandBtn{background:#ede9fe;color:var(--purple-dark);border:2px solid #c4b5fd;padding:7px 13px;border-radius:11px;font-size:17px;font-weight:900}
-.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}
-.hwCandTag{font-size:12px;font-weight:800;opacity:.86;margin-left:4px}
+.handwritingPanel{flex:1;display:flex;flex-direction:column;gap:10px;background:#fff;border:2px solid #ddd6fe;border-radius:20px;padding:14px;box-shadow:0 6px 20px rgba(70,23,143,.09)}
+.hwCandidateSection{background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:14px;padding:10px 12px}
+.hwSectionLabel{font-size:13px;font-weight:900;color:var(--purple);margin-bottom:6px}
+.hwCandidates{display:flex;gap:8px;flex-wrap:wrap;min-height:48px;align-items:center}
+.hwCandBtn{background:#fff;color:var(--purple-dark);border:2px solid #c4b5fd;padding:7px 15px;min-height:44px;border-radius:12px;font-size:19px;font-weight:900;box-shadow:0 2px 6px rgba(70,23,143,.08)}
+.hwCandBtn:active,.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}
+.hwWrittenBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:14px;padding:8px 12px;min-height:50px}
+.hwWrittenText{font-size:21px;font-weight:1000;color:var(--purple-dark);letter-spacing:.06em;margin-right:auto;word-break:break-all}
+.hwActions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.hwBtnTool{background:#e2e8f0;color:var(--ink);padding:8px 12px;border-radius:10px;font-size:13px}
+.hwBtnConfirm{background:var(--green);color:#fff;padding:9px 18px;border-radius:11px;font-size:15px;box-shadow:0 4px 10px rgba(38,137,12,.25)}
+.hwCanvasWrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:4px 0}
+#handwritingCanvas{width:clamp(204px,min(68vw,38dvh),276px);height:clamp(204px,min(68vw,38dvh),276px);border:2.5px solid #7c3aed;border-radius:16px;background:#faf5ff;touch-action:none;cursor:crosshair;display:block;box-shadow:inset 0 2px 8px rgba(70,23,143,.06)}
+.hwCanvasFooter{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 .hwHint{font-size:13px;font-weight:800;color:var(--muted)}
 .wrongReviewBox{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;text-align:left;line-height:1.55;max-height:28dvh;overflow-y:auto}
 .padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}
@@ -201,40 +199,46 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
     <div id="countdownBanner" class="fullBanner bannerWait hidden">
       <div style="font-size:18px;font-weight:900;opacity:.92;margin-bottom:10px">題目已念完，準備作答！</div>
       <div id="threeSecNum" class="countdownNum">3</div>
-      <p style="margin-top:14px;opacity:.88">倒數結束後顯示選項</p>
+      <p id="countdownSubText" style="margin-top:14px;opacity:.88">倒數結束後開始作答</p>
     </div>
 
-    <!-- 四色按鍵區 -->
+    <!-- 作答控制區 -->
     <div id="answerControls" class="answerControls hidden">
-      <div id="voiceAnswerPanel" class="hidden">
-        <span id="voiceListeningAnimation" class="hidden" role="img" aria-label="麥克風收音中"><i></i><i></i><i></i><i></i><i></i></span>
-        <button id="startVoiceBtn" type="button">🎙 開始說答案</button>
-        <p id="voiceAnswerStatus" role="status">請說「選項一」到「選項四」，也可以說出選項文字。</p>
+      <div id="voiceAnswerPanel" class="fullBanner bannerWait hidden" style="background:#fff;color:var(--ink);border:2px solid #ddd6fe;box-shadow:0 6px 20px rgba(70,23,143,.09);gap:14px">
+        <div style="font-size:18px;font-weight:900;color:var(--purple)">🎙 語音辨識作答</div>
+        <div>
+          <span id="voiceListeningAnimation" class="hidden" role="img" aria-label="麥克風收音中"><i></i><i></i><i></i><i></i><i></i></span>
+          <button id="startVoiceBtn" type="button">🎙 開始說答案</button>
+        </div>
+        <p id="voiceAnswerStatus" role="status" style="font-size:16px">請直接說出答案內容，或說「選項一」到「選項四」。</p>
       </div>
+
       <div id="handwritingPanel" class="handwritingPanel hidden">
-        <div class="hwHeader">
-          <span class="hwTitle">✍️ 中文手寫板：請寫字 → 點選候選字 → 按「確認送出」</span>
+        <!-- 上方：挑選字（候選字）顯示區 -->
+        <div class="hwCandidateSection">
+          <div class="hwSectionLabel">👆 挑選字區（手寫後請點選上方文字加入答案）：</div>
+          <div id="handwritingCandidates" class="hwCandidates">
+            <span class="hwHint">請在下方手寫板寫字，候選字會顯示於此處上方</span>
+          </div>
+        </div>
+
+        <!-- 中間：已選字詞與送出控制列 -->
+        <div class="hwWrittenBar">
+          <span style="font-size:13px;font-weight:900;color:var(--muted)">作答內容：</span>
+          <span id="hwWrittenText" class="hwWrittenText">（尚未選字）</span>
           <div class="hwActions">
-            <button id="undoStrokeBtn" class="hwBtnTool" type="button">↶ 退一筆</button>
-            <button id="clearHandwritingBtn" class="hwBtnTool" type="button">清除手寫</button>
+            <button id="backCharBtn" class="hwBtnTool" type="button">⌫ 刪字</button>
+            <button id="clearHandwritingBtn" class="hwBtnTool" type="button">清空重寫</button>
             <button id="confirmHandwritingBtn" class="hwBtnConfirm" type="button" disabled>✓ 確認送出</button>
           </div>
         </div>
-        <div class="hwBody">
-          <div class="hwCanvasWrap">
-            <canvas id="handwritingCanvas" width="204" height="204" aria-label="中文手寫輸入畫布"></canvas>
-            <div id="hwSelectedInfo" class="hwHint">請在方格內手寫中文字或 1～4</div>
-          </div>
-          <div>
-            <div class="hwWrittenBar">
-              <span style="font-size:12px;font-weight:800;color:var(--muted)">已選字詞：</span>
-              <span id="hwWrittenText" class="hwWrittenText">（尚未選字）</span>
-              <button id="backCharBtn" class="hwBtnTool" type="button" style="margin-left:auto;padding:4px 9px;font-size:12px">⌫ 刪字</button>
-            </div>
-            <div style="font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px">點選下方候選字以對應選項：</div>
-            <div id="handwritingCandidates" class="hwCandidates">
-              <span class="hwHint">寫完筆畫後，這裡會出現中文候選字。</span>
-            </div>
+
+        <!-- 下方：手寫畫布區 -->
+        <div class="hwCanvasWrap">
+          <canvas id="handwritingCanvas" width="204" height="204" aria-label="中文手寫輸入畫布"></canvas>
+          <div class="hwCanvasFooter">
+            <span id="hwSelectedInfo" class="hwHint">請在方格內手寫中文字或 1～4</span>
+            <button id="undoStrokeBtn" class="hwBtnTool" type="button">↶ 退一筆</button>
           </div>
         </div>
       </div>
@@ -347,8 +351,9 @@ const REMOTE_FEEDBACK_MS = 900;
 let voiceRecognition = null;
 let voiceAutoIndex = -1;
 let voiceSubmitting = false;
-const VOICE_HINT = "請說「選項一」到「選項四」，也可以說出選項文字。";
-const VOICE_ONLY_HINT = "此題限用語音作答，請說「選項一」到「選項四」或選項文字（不可點選）。";
+let hwSubmitting = false;
+const VOICE_HINT = "請直接說出答案內容，或說「選項一」到「選項四」。";
+const VOICE_ONLY_HINT = "請直接說出答案內容，或說「選項一」到「選項四」。";
 
 /* --- 本場次學生端錯題紀錄（僅限當場次，不跨場次留存） --- */
 let localWrongSet = new Set();
@@ -884,20 +889,12 @@ function matchWrittenToChoice(text, question) {
 
 function syncHandwritingSelectionUI(question) {
   $("hwWrittenText").textContent = hwComposedText || "（尚未選字）";
-  for (const padBtn of buttons) {
-    padBtn.classList.toggle("selectedChoice", hwPickedChoice >= 0 && Number(padBtn.dataset.choice) === hwPickedChoice);
-  }
-  if (hwPickedChoice >= 0) {
-    const hideText = room?.hideOptionText === true;
-    const optLabel = !hideText && question?.options?.[hwPickedChoice]
-      ? `（${question.options[hwPickedChoice]}）`
-      : "";
-    $("hwSelectedInfo").textContent = `已對應「選項 ${hwPickedChoice + 1}」${optLabel}，請按「確認送出」！`;
+  if (hwComposedText) {
+    hwPickedChoice = matchWrittenToChoice(hwComposedText, question);
+    $("hwSelectedInfo").textContent = `已挑選「${hwComposedText}」，可繼續寫下一個字，或按「✓ 確認送出」`;
     $("confirmHandwritingBtn").disabled = false;
-  } else if (hwComposedText) {
-    $("hwSelectedInfo").textContent = `已選「${hwComposedText}」，可繼續寫下一個字，或點選對應選項再按確認送出。`;
-    $("confirmHandwritingBtn").disabled = true;
   } else {
+    hwPickedChoice = -1;
     $("hwSelectedInfo").textContent = "請在方格內手寫中文字或 1～4";
     $("confirmHandwritingBtn").disabled = true;
   }
@@ -910,7 +907,7 @@ function resetHandwritingAll() {
   hwComposedText = "";
   hwPickedChoice = -1;
   redrawHandwritingCanvas();
-  $("handwritingCandidates").innerHTML = '<span class="hwHint">寫完筆畫後，這裡會出現中文候選字。</span>';
+  $("handwritingCandidates").innerHTML = '<span class="hwHint">請在下方手寫板寫字，候選字會顯示於此處上方</span>';
   syncHandwritingSelectionUI(room?.questions?.[activeQuestionIndex()]);
 }
 
@@ -923,28 +920,15 @@ function clearHandwritingStrokesOnly() {
 
 function renderCandidateButtons(topChars, question) {
   const container = $("handwritingCandidates");
-  const hideText = room?.hideOptionText === true;
   container.replaceChildren(...topChars.map(ch => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "hwCandBtn";
-    const previewComposed = hwComposedText + ch;
-    const mappedChoice = matchWrittenToChoice(previewComposed, question);
-    const singleChoice = mappedChoice >= 0 ? mappedChoice : matchWrittenToChoice(ch, question);
     btn.textContent = ch;
-    if (singleChoice >= 0 && !hideText) {
-      const tag = document.createElement("span");
-      tag.className = "hwCandTag";
-      tag.textContent = `→選項${singleChoice + 1}`;
-      btn.append(tag);
-    }
     btn.onclick = () => {
       hwComposedText += ch;
-      const resolved = matchWrittenToChoice(hwComposedText, question);
-      hwPickedChoice = resolved >= 0 ? resolved : matchWrittenToChoice(ch, question);
       clearHandwritingStrokesOnly();
-      for (const b of container.querySelectorAll(".hwCandBtn")) b.classList.remove("picked");
-      btn.classList.add("picked");
+      container.innerHTML = '<span class="hwHint">已選入答案！可繼續手寫下一個字，或按「✓ 確認送出」</span>';
       syncHandwritingSelectionUI(question);
     };
     return btn;
@@ -1078,15 +1062,15 @@ function computeCandidates(question, hlScores = null) {
     // 幾何直判加權（1~4 / 一~四 / A~D / ○ / ✕）
     const geoBonus = geoBoosts.get(ch) || 0;
 
-    // 題目選項與多字詞上下文預測加權（僅在未勾選「不顯示選項文字」時啟用，確保隱藏選項時絕不洩漏答案）
+    // 題目選項與多字詞上下文加權（須具備一定筆跡相似度才加權，確保隱藏選項時亂畫不會洩漏答案，但認真寫字高準度命中）
+    const hlVal = hlScores?.get(ch) || 0;
     let contextBonus = 0;
-    if (!hideText) {
-      if (nextPrefixCharSet.has(ch)) contextBonus += 0.22;
-      else if (optionCharSet.has(ch) && localSim > 0.34) contextBonus += 0.10;
+    if (!hideText && (localSim > 0.32 || hlVal > 0.22)) {
+      if (nextPrefixCharSet.has(ch)) contextBonus += 0.18;
+      else if (optionCharSet.has(ch)) contextBonus += 0.10;
     }
 
     // 融合 HanziLookupJS 筆跡結構分數與內建 HOG 特徵分數
-    const hlVal = hlScores?.get(ch) || 0;
     let finalScore;
     if (hlScores && hlScores.size > 0) {
       const tradBonus = ALL_TRAD_SET.has(ch) || optionCharSet.has(ch) ? 0.06 : -0.08;
@@ -1105,7 +1089,7 @@ function computeCandidates(question, hlScores = null) {
 function updateHandwritingCandidates(question) {
   const container = $("handwritingCandidates");
   if (!hwStrokes.length || !question) {
-    container.innerHTML = '<span class="hwHint">寫完筆畫後，這裡會出現中文候選字。</span>';
+    container.innerHTML = '<span class="hwHint">請在下方手寫板寫字，候選字會顯示於此處上方</span>';
     return;
   }
   ensureHanziLookupLoaded();
@@ -1177,8 +1161,16 @@ $("backCharBtn").onclick = () => {
   hwPickedChoice = hwComposedText ? matchWrittenToChoice(hwComposedText, q) : -1;
   syncHandwritingSelectionUI(q);
 };
-$("confirmHandwritingBtn").onclick = () => {
-  if (hwPickedChoice >= 0 && hwPickedChoice <= 3) submitChoice(hwPickedChoice);
+$("confirmHandwritingBtn").onclick = async () => {
+  if (!hwComposedText) return;
+  const q = room?.questions?.[activeQuestionIndex()];
+  const resolved = matchWrittenToChoice(hwComposedText, q);
+  hwSubmitting = true;
+  try {
+    await submitChoice(resolved >= 0 ? resolved : -1);
+  } finally {
+    hwSubmitting = false;
+  }
 };
 
 function currentVoiceHint() {
@@ -1697,9 +1689,12 @@ function watchAnswer(index) {
 }
 
 function setPlaySections({ countdown = false, choices = false, waiting = false, result = false }) {
+  const isVoiceMode = room?.voiceAnswer === true || room?.voiceOnly === true;
+  const isHwMode = !isVoiceMode && room?.handwritingInput === true;
+  const showPads = choices && !isVoiceMode && !isHwMode;
   $("countdownBanner").classList.toggle("hidden", !countdown);
   $("answerControls").classList.toggle("hidden", !choices);
-  $("padGrid").classList.toggle("hidden", !choices);
+  $("padGrid").classList.toggle("hidden", !showPads);
   if (!choices) stopVoiceRecognition();
   $("submittedBanner").classList.toggle("hidden", !waiting);
   $("resultBanner").classList.toggle("hidden", !result);
@@ -1859,10 +1854,25 @@ function render() {
       $("submittedMessage").textContent = isRemote ? "全員作答後會自動進入下一題或顯示最終成績。" : "正在等待其他同學作答與大螢幕揭曉…";
     }
 
-    const isVoiceOnly = room.voiceOnly === true;
+    const isVoiceMode = room.voiceAnswer === true || room.voiceOnly === true;
+    const isHwMode = !isVoiceMode && room.handwritingInput === true;
     const hideText = room.hideOptionText === true;
-    const voiceEnabled = choices && (room.voiceAnswer === true || isVoiceOnly);
-    const hwEnabled = choices && room.handwritingInput === true && !isVoiceOnly;
+    const voiceEnabled = choices && isVoiceMode;
+    const hwEnabled = choices && isHwMode;
+    const padsEnabled = choices && !isVoiceMode && !isHwMode;
+
+    $("countdownSubText").textContent = isVoiceMode
+      ? "倒數結束後開始語音作答"
+      : isHwMode
+        ? "倒數結束後顯示手寫輸入板"
+        : "倒數結束後顯示選項";
+    if (waitingForNarration) {
+      $("submittedMessage").textContent = isVoiceMode
+        ? "題目念完後將倒數 3 秒並開啟語音作答"
+        : isHwMode
+          ? "題目念完後將倒數 3 秒並開啟手寫輸入板"
+          : "題目念完後將倒數 3 秒並顯示選項";
+    }
 
     const qKey = (roomRef?.id || "") + ":" + index;
     if (hwEnabled && hwQuestionKey !== qKey) {
@@ -1878,24 +1888,28 @@ function render() {
       $("undoStrokeBtn").disabled = !canEdit;
       $("clearHandwritingBtn").disabled = !canEdit;
       $("backCharBtn").disabled = !canEdit;
-      $("confirmHandwritingBtn").disabled = !canEdit || hwPickedChoice < 0;
+      $("confirmHandwritingBtn").disabled = !canEdit || !hwComposedText;
     }
 
-    for (const button of buttons) {
-      const choice = Number(button.dataset.choice);
-      const label = question.options[choice];
-      const optImgId = mediaId(question.optionImageDriveIds?.[choice]);
-      const hasContent = Boolean(String(label || "").trim() || optImgId);
-      const displayLabel = hideText ? "" : label;
-      button.classList.toggle("hidden", !hasContent);
-      button.classList.toggle("voiceOnlyLocked", isVoiceOnly && hasContent);
-      button.classList.toggle("selectedChoice", hwEnabled && hwPickedChoice === choice);
-      button.classList.toggle("imgOnly", !displayLabel && Boolean(optImgId));
-      $("padLabel_" + choice).textContent = displayLabel;
-      $("padLabel_" + choice).classList.toggle("hidden", !displayLabel);
-      button.setAttribute("aria-label", displayLabel || "選項 " + (choice + 1));
-      showOptionImage($("padImage_" + choice), optImgId);
-      button.disabled = isVoiceOnly || !hasContent || !answerReady || countingDown || waitingForNarration || sending || Boolean(answer);
+    $("padGrid").classList.toggle("hidden", !padsEnabled);
+    if (padsEnabled) {
+      for (const button of buttons) {
+        const choice = Number(button.dataset.choice);
+        const label = question.options[choice];
+        const optImgId = mediaId(question.optionImageDriveIds?.[choice]);
+        const hasContent = Boolean(String(label || "").trim() || optImgId);
+        const displayLabel = hideText ? "" : label;
+        button.classList.toggle("hidden", !hasContent);
+        button.classList.remove("voiceOnlyLocked", "selectedChoice");
+        button.classList.toggle("imgOnly", !displayLabel && Boolean(optImgId));
+        $("padLabel_" + choice).textContent = displayLabel;
+        $("padLabel_" + choice).classList.toggle("hidden", !displayLabel);
+        button.setAttribute("aria-label", displayLabel || "選項 " + (choice + 1));
+        showOptionImage($("padImage_" + choice), optImgId);
+        button.disabled = !hasContent || !answerReady || countingDown || waitingForNarration || sending || Boolean(answer);
+      }
+    } else {
+      for (const button of buttons) button.disabled = true;
     }
 
     $("voiceAnswerPanel").classList.toggle("hidden", !voiceEnabled);
@@ -1903,9 +1917,7 @@ function render() {
       const supported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
       $("startVoiceBtn").disabled = !supported || !answerReady;
       if (!supported) {
-        $("voiceAnswerStatus").textContent = isVoiceOnly
-          ? "此題限用語音作答，但此瀏覽器不支援語音辨識，請更換支援語音的瀏覽器。"
-          : "此瀏覽器不支援語音辨識，請點選答案。";
+        $("voiceAnswerStatus").textContent = "此瀏覽器不支援語音辨識，請改用支援語音的瀏覽器（如 Chrome / Safari）。";
       } else {
         if (!voiceRecognition) $("voiceAnswerStatus").textContent = currentVoiceHint();
         maybeStartVoiceAnswer();
@@ -2250,31 +2262,27 @@ function startVoiceAnswer() {
       if (voiceRecognition !== session) return;
       stopVoiceRecognition();
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        status.textContent = isVoiceOnly
-          ? "此題限用語音作答，請點「開始說答案」並允許麥克風。"
-          : "請點「開始說答案」並允許麥克風，或直接點選答案。";
+        status.textContent = "請點「🎙 開始說答案」並允許麥克風權限。";
       } else {
-        status.textContent = isVoiceOnly
-          ? "這次沒有辨識成功，請點「開始說答案」再試一次。"
-          : "這次沒有辨識成功，請再試一次，或點選答案。";
+        status.textContent = "這次沒有辨識成功，請點「🎙 開始說答案」再試一次。";
       }
     };
     session.onend = () => {
       if (voiceRecognition !== session) return;
       stopVoiceRecognition();
-      status.textContent = "沒有聽到答案，請再試一次。";
+      status.textContent = "沒有聽到答案，請點「🎙 開始說答案」再說一次。";
     };
     session.start();
   } catch {
     stopVoiceRecognition();
-    status.textContent = isVoiceOnly
-      ? "無法自動啟動辨識，請點「開始說答案」。"
-      : "無法自動啟動辨識，請點「開始說答案」，或直接點選答案。";
+    status.textContent = "無法自動啟動辨識，請點「🎙 開始說答案」。";
   }
 }
 
 function submissionWarning(error) {
   switch (error?.code) {
+    case "unmatched-handwriting":
+      return "手寫字詞未能對應答案，請檢查是否有錯別字，或改寫選項編號 1～4 再送出。";
     case "permission-denied":
       return "Firebase 拒絕寫入答案。請通知主持人確認已發布新版 Firestore 規則。";
     case "unavailable":
@@ -2290,22 +2298,19 @@ function submissionWarning(error) {
 }
 
 $("padGrid").onclick = event => {
-  if (room?.voiceOnly === true) return;
+  if (room?.voiceAnswer === true || room?.voiceOnly === true || room?.handwritingInput === true) return;
   const button = event.target.closest(".padBtn");
   if (!button || button.disabled) return;
-  const choice = Number(button.dataset.choice);
-  if (room?.handwritingInput === true) {
-    hwPickedChoice = choice;
-    syncHandwritingSelectionUI(room?.questions?.[activeQuestionIndex()]);
-    return;
-  }
-  return submitChoice(choice);
+  return submitChoice(Number(button.dataset.choice));
 };
 
 async function submitChoice(choice) {
-  if (room?.voiceOnly === true && !voiceSubmitting) return;
+  const isVoiceMode = room?.voiceAnswer === true || room?.voiceOnly === true;
+  const isHwMode = !isVoiceMode && room?.handwritingInput === true;
+  if (isVoiceMode && !voiceSubmitting) return;
+  if (isHwMode && !hwSubmitting) return;
   const index = activeQuestionIndex();
-  if (!Number.isInteger(choice) || choice < 0 || choice > 3 ||
+  if (!Number.isInteger(choice) || choice < -1 || choice > 3 ||
       room?.status !== "question" || !answerReady || answer ||
       index !== answerIndex || sendingIndex === index) return;
   unlockAudio();
@@ -2316,11 +2321,12 @@ async function submitChoice(choice) {
   playStatus();
   render();
   let warning = "";
-  try {
-    const data = { uid: student.uid, qIndex: index, choiceIndex: choice, submittedAt: stamp() };
+
+  const writeAnswerTx = async targetChoice => {
+    const data = { uid: student.uid, qIndex: index, choiceIndex: targetChoice, submittedAt: stamp() };
     const activeRoom = roomRef;
     const activeMember = playerRef;
-    const savedAnswer = await db.runTransaction(async transaction => {
+    return db.runTransaction(async transaction => {
       const [roomSnapshot, stored] = await Promise.all([transaction.get(activeRoom), transaction.get(ref)]);
       if (stored.exists) return stored.data();
       const latest = roomSnapshot.data();
@@ -2338,6 +2344,25 @@ async function submitChoice(choice) {
       transaction.set(ref, data);
       return data;
     });
+  };
+
+  try {
+    let savedAnswer;
+    try {
+      savedAnswer = await writeAnswerTx(choice);
+    } catch (innerErr) {
+      if (choice === -1 && innerErr?.code === "permission-denied") {
+        const q = room?.questions?.[index];
+        const emptySlot = [0, 1, 2, 3].find(i => !String(q?.options?.[i] || "").trim() && !mediaId(q?.optionImageDriveIds?.[i]));
+        if (emptySlot !== undefined) {
+          savedAnswer = await writeAnswerTx(emptySlot);
+        } else {
+          throw Object.assign(new Error("手寫內容未對應選項"), { code: "unmatched-handwriting" });
+        }
+      } else {
+        throw innerErr;
+      }
+    }
     if (generation === activeSession && index === answerIndex) answer = savedAnswer;
   } catch (error) {
     warning = submissionWarning(error);

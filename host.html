@@ -253,7 +253,7 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
     <div id="rankList" class="rankList"></div>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px">
       <button id="nextQuestionBtn" class="btnPrimary" style="font-size:18px;padding:14px 28px">▶ 下一題</button>
-      <button id="exportCsvBtn" class="btnGreen hidden" style="font-size:16px;padding:14px 22px">📥 匯出全班成績 CSV</button>
+      <button id="exportWordBtn" class="btnGreen hidden" type="button" style="font-size:16px;padding:14px 22px">📄 匯出學生評量 Word (.docx)</button>
       <button id="finishCleanupBtn" class="btnDanger hidden" style="font-size:16px;padding:14px 22px">🗑️ 結束並清除房間資料</button>
     </div>
   </section>
@@ -592,7 +592,7 @@ function setControls() {
   $("endAllBtn").classList.toggle("hidden", !canFinish);
   $("endAllBtn").disabled = busy || !canFinish;
   $("startGameBtn").disabled = busy || !playersReady || !players.length;
-  for (const id of ["revealNowBtn", "stageNextQuestionBtn", "nextStepBtn", "nextQuestionBtn", "exportCsvBtn", "endRoomBtn", "finishCleanupBtn"]) {
+  for (const id of ["revealNowBtn", "stageNextQuestionBtn", "nextStepBtn", "nextQuestionBtn", "exportWordBtn", "endRoomBtn", "finishCleanupBtn"]) {
     $(id).disabled = busy;
   }
   const classroom = room && (room.playMode || "classroom") === "classroom";
@@ -644,9 +644,8 @@ async function createRoom(quizId) {
       timeLimit: STANDARD_SCORING_MS / 1000,
       pointsMode: "standard"
     }));
-    const voiceOnly = quiz.voiceOnly === true;
-    const voiceAnswer = quiz.voiceAnswer === true || voiceOnly;
-    const handwritingInput = quiz.handwritingInput === true && !voiceOnly;
+    const voiceAnswer = quiz.voiceAnswer === true || quiz.voiceOnly === true;
+    const handwritingInput = !voiceAnswer && quiz.handwritingInput === true;
     const hideOptionText = quiz.hideOptionText === true;
     const playMode = quiz.playMode === "remote" ? "remote" : "classroom";
     const data = {
@@ -655,8 +654,7 @@ async function createRoom(quizId) {
       title: quiz.title || "即時搶答",
       playMode,
       ...(playMode === "remote" ? { selfPaced: true } : {}),
-      ...(voiceAnswer ? { voiceAnswer: true } : {}),
-      ...(voiceOnly ? { voiceOnly: true } : {}),
+      ...(voiceAnswer ? { voiceAnswer: true, voiceOnly: true } : {}),
       ...(handwritingInput ? { handwritingInput: true } : {}),
       ...(hideOptionText ? { hideOptionText: true } : {}),
       narrationDoneIndex: -1,
@@ -751,7 +749,8 @@ function attachRoom(ref, keys) {
 }
 
 function renderLobby() {
-  const voiceLabel = (room.voiceOnly === true ? "・只能語音回答" : room.voiceAnswer === true ? "・語音辨識" : "") + (room.handwritingInput === true ? "・手寫輸入" : "") + (room.hideOptionText === true ? "・不顯示選項文字" : "");
+  const isVoice = room.voiceAnswer === true || room.voiceOnly === true;
+  const voiceLabel = (isVoice ? "・語音辨識" : room.handwritingInput === true ? "・手寫輸入" : "") + (room.hideOptionText === true ? "・不顯示選項文字" : "");
   const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
   $("lobbyQuizTitle").textContent = room.title + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
   $("lobbyPlayerCount").textContent = "目前等待人數：" + players.length + " 人";
@@ -931,10 +930,10 @@ function renderQuestion() {
 
   // 教室內使用：直接顯示題目及有內容的選項，揭曉時才標示正解。
   $("optionsGrid").classList.remove("hidden");
-  $("livePromptText").textContent = room.voiceOnly === true
+  $("livePromptText").textContent = (room.voiceAnswer === true || room.voiceOnly === true)
     ? "請學生在手機上透過語音說出答案！"
     : room.handwritingInput === true
-      ? "請學生在手機上手寫中文字並點選候選字確認送出！"
+      ? "請學生在手機上手寫輸入答案，點選上方挑選字後按確認送出！"
       : "請學生在手機上點擊對應的選項！";
 
   const hideText = room.hideOptionText === true;
@@ -1014,7 +1013,7 @@ function renderRevealStudentResults() {
       } else {
         wrongCount++;
         chip.className = "studentResultChip wrong";
-        stateEl.textContent = `✕ 答錯（選 ${ans.choiceIndex + 1}）`;
+        stateEl.textContent = ans.choiceIndex >= 0 ? `✕ 答錯（選 ${ans.choiceIndex + 1}）` : "✕ 答錯";
       }
     } else {
       noneCount++;
@@ -1040,10 +1039,10 @@ function renderOptionCounts() {
 
 function showOpenQuestion() {
   $("timerCircle").textContent = "∞";
-  $("livePromptText").textContent = room?.voiceOnly === true
+  $("livePromptText").textContent = (room?.voiceAnswer === true || room?.voiceOnly === true)
     ? "不限時作答，請學生在手機上用語音說出答案。"
     : room?.handwritingInput === true
-      ? "不限時作答，請學生在手機上手寫中文並點選候選字確認送出。"
+      ? "不限時作答，請學生在手機上手寫輸入答案並按確認送出。"
       : "不限時作答，請在手機上點擊對應選項。";
 }
 
@@ -1289,7 +1288,7 @@ async function readRanksWithAssessment() {
         wrongIndices.push(qi);
       }
     }
-    return { ...data, id: doc.id, wrongIndices, unansweredIndices, evaluatedCount: qCount };
+    return { ...data, id: doc.id, wrongIndices, unansweredIndices, choicesMap: pMap, evaluatedCount: qCount };
   });
   return rankPlayers(members);
 }
@@ -1453,7 +1452,7 @@ function renderRoom() {
       const final = room.status === "finished";
       $("rankList").textContent = "正在讀取排行榜…";
       $("nextQuestionBtn").classList.toggle("hidden", final);
-      $("exportCsvBtn").classList.toggle("hidden", !final);
+      $("exportWordBtn").classList.toggle("hidden", !final);
       $("finishCleanupBtn").classList.toggle("hidden", !final);
       showView("leaderboardView");
       readRanks().then(ranks => {
@@ -1473,40 +1472,393 @@ function renderRoom() {
   }
 }
 
-function csvCell(value) {
-  let text = String(value ?? "");
-  if (typeof value === "string" && /^[\s\uFEFF]*[=+@-]/.test(text)) text = "'" + text;
-  return '"' + text.replace(/"/g, '""') + '"';
+function xmlEsc(value) {
+  return String(value ?? "")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
-async function exportCsv() {
-  const ranks = await readRanksWithAssessment();
-  const header = ["名次", "座號", "玩家名稱", "總積分", "答對題數", "已評量題數", "答錯／未作答題號", "答錯／未作答題目明細", "連線狀態"];
-  const rows = ranks.map(p => {
-    const wrongs = Array.isArray(p.wrongIndices) ? p.wrongIndices : [];
-    const unans = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
-    const wrongNums = wrongs.length
-      ? wrongs.map(qi => `第${qi + 1}題${unans.has(qi) ? "(未作答)" : ""}`).join("、")
-      : "無（全對）";
-    const wrongTexts = wrongs.length
-      ? wrongs.map(qi => `第${qi + 1}題${unans.has(qi) ? "(未作答)" : ""}：${String(room.questions?.[qi]?.text || "").trim()}`).join("；")
-      : "無";
-    return [
-      p.rank, p.seatNumber, p.displayName, p.totalScore, p.correctCount || 0,
-      p.evaluatedCount || room.questions.length, wrongNums, wrongTexts,
-      p.onlineStatus === "left" ? "曾離開頁面" : "未回報離開"
-    ];
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32Bytes(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZipStoreBlob(entries) {
+  const enc = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const [name, content] of entries) {
+    const nameBytes = enc.encode(name);
+    const dataBytes = typeof content === "string" ? enc.encode(content) : content;
+    const crc = crc32Bytes(dataBytes);
+    const size = dataBytes.length;
+
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const lhv = new DataView(lh.buffer);
+    lhv.setUint32(0, 0x04034B50, true);
+    lhv.setUint16(4, 20, true);
+    lhv.setUint16(6, 0x0800, true);
+    lhv.setUint16(8, 0, true);
+    lhv.setUint16(10, 0, true);
+    lhv.setUint16(12, 0x2100, true);
+    lhv.setUint32(14, crc, true);
+    lhv.setUint32(18, size, true);
+    lhv.setUint32(22, size, true);
+    lhv.setUint16(26, nameBytes.length, true);
+    lhv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+
+    localParts.push(lh, dataBytes);
+
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const chv = new DataView(ch.buffer);
+    chv.setUint32(0, 0x02014B50, true);
+    chv.setUint16(4, 20, true);
+    chv.setUint16(6, 20, true);
+    chv.setUint16(8, 0x0800, true);
+    chv.setUint16(10, 0, true);
+    chv.setUint16(12, 0, true);
+    chv.setUint16(14, 0x2100, true);
+    chv.setUint32(16, crc, true);
+    chv.setUint32(20, size, true);
+    chv.setUint32(24, size, true);
+    chv.setUint16(28, nameBytes.length, true);
+    chv.setUint16(30, 0, true);
+    chv.setUint16(32, 0, true);
+    chv.setUint16(34, 0, true);
+    chv.setUint16(36, 0, true);
+    chv.setUint32(38, 0, true);
+    chv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+
+    centralParts.push(ch);
+    offset += lh.length + size;
+  }
+
+  let centralSize = 0;
+  for (const part of centralParts) centralSize += part.length;
+
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054B50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...localParts, ...centralParts, eocd], {
+    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   });
-  const blob = new Blob(["\uFEFF" + [header, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n")],
-    { type: "text/csv;charset=utf-8" });
+}
+
+function wPara(text, opts = {}) {
+  const { bold = false, size = 22, color = "1E293B", align = "left", spaceBefore = 60, spaceAfter = 80, shading = "" } = opts;
+  const pShd = shading ? `<w:shd w:val="clear" w:color="auto" w:fill="${shading}"/>` : "";
+  return `<w:p>
+    <w:pPr>
+      <w:jc w:val="${align}"/>
+      <w:spacing w:before="${spaceBefore}" w:after="${spaceAfter}"/>
+      ${pShd}
+    </w:pPr>
+    <w:r>
+      <w:rPr>
+        ${bold ? "<w:b/><w:bCs/>" : ""}
+        <w:color w:val="${color}"/>
+        <w:sz w:val="${size}"/><w:szCs w:val="${size}"/>
+      </w:rPr>
+      <w:t xml:space="preserve">${xmlEsc(text)}</w:t>
+    </w:r>
+  </w:p>`;
+}
+
+function wCell(text, widthDxa, opts = {}) {
+  const { fill = "", color = "1E293B", bold = false, size = 20, align = "left" } = opts;
+  const shd = fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : "";
+  return `<w:tc>
+    <w:tcPr>
+      <w:tcW w:w="${widthDxa}" w:type="dxa"/>
+      ${shd}
+      <w:tcMar>
+        <w:top w:w="100" w:type="dxa"/>
+        <w:bottom w:w="100" w:type="dxa"/>
+        <w:left w:w="130" w:type="dxa"/>
+        <w:right w:w="130" w:type="dxa"/>
+      </w:tcMar>
+      <w:vAlign w:val="center"/>
+    </w:tcPr>
+    ${wPara(text, { bold, size, color, align, spaceBefore: 20, spaceAfter: 20 })}
+  </w:tc>`;
+}
+
+function wTable(colWidthsDxa, rowsXml, borderColor = "CBD5E1") {
+  const totalW = colWidthsDxa.reduce((a, b) => a + b, 0);
+  const gridCols = colWidthsDxa.map(w => `<w:gridCol w:w="${w}"/>`).join("");
+  return `<w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="${totalW}" w:type="dxa"/>
+      <w:tblLayout w:type="fixed"/>
+      <w:tblBorders>
+        <w:top w:val="single" w:sz="6" w:space="0" w:color="${borderColor}"/>
+        <w:bottom w:val="single" w:sz="6" w:space="0" w:color="${borderColor}"/>
+        <w:left w:val="single" w:sz="6" w:space="0" w:color="${borderColor}"/>
+        <w:right w:val="single" w:sz="6" w:space="0" w:color="${borderColor}"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
+        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
+      </w:tblBorders>
+    </w:tblPr>
+    <w:tblGrid>${gridCols}</w:tblGrid>
+    ${rowsXml.join("")}
+  </w:tbl>`;
+}
+
+function formatOptionDesc(q, choiceIdx) {
+  if (choiceIdx === undefined || choiceIdx === null) return "未作答";
+  if (choiceIdx < 0 || choiceIdx > 3) return "手寫作答（非預設選項）";
+  const txt = String(q?.options?.[choiceIdx] || "").trim();
+  const hasImg = Boolean(mediaId(q?.optionImageDriveIds?.[choiceIdx]));
+  if (txt) return `選項 ${choiceIdx + 1}：${txt}`;
+  if (hasImg) return `選項 ${choiceIdx + 1}（圖片選項）`;
+  return `選項 ${choiceIdx + 1}`;
+}
+
+async function exportWord() {
+  const ranks = await readRanksWithAssessment();
+  const qCount = evaluatedQuestionCount();
+  const now = new Date();
+  const pad2 = n => String(n).padStart(2, "0");
+  const dateStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+
+  const isVoice = room.voiceAnswer === true || room.voiceOnly === true;
+  const modeDesc = (room.playMode === "remote" ? "遠端使用" : "教室內使用") +
+    (isVoice ? "・語音辨識作答" : room.handwritingInput === true ? "・手寫輸入作答" : "・四色選項作答");
+
+  const totalStudents = ranks.length;
+  const totalCorrectSum = ranks.reduce((acc, p) => acc + Number(p.correctCount || 0), 0);
+  const avgAccuracy = (totalStudents > 0 && qCount > 0)
+    ? Math.round((totalCorrectSum / (totalStudents * qCount)) * 100) + "%"
+    : "0%";
+
+  const bodyParts = [];
+
+  // 大標題與副標題
+  bodyParts.push(wPara("學生互動搶答評量結果報告", { bold: true, size: 36, color: "46178F", align: "center", spaceBefore: 0, spaceAfter: 80 }));
+  bodyParts.push(wPara(`題庫名稱：${room.title || "未命名題庫"}　｜　房號 PIN：${roomRef.id}　｜　匯出時間：${dateStr}`, { size: 20, color: "475569", align: "center", spaceBefore: 0, spaceAfter: 180 }));
+
+  // 測驗摘要資訊表 (總寬 9638 dxa = A4 扣除左右各 2cm 邊界)
+  const metaWidths = [2409, 2410, 2409, 2410];
+  bodyParts.push(wTable(metaWidths, [
+    `<w:tr>
+      ${wCell("作答模式", metaWidths[0], { fill: "F3E8FF", color: "46178F", bold: true, align: "center" })}
+      ${wCell("參與學生人數", metaWidths[1], { fill: "F3E8FF", color: "46178F", bold: true, align: "center" })}
+      ${wCell("已評量題數", metaWidths[2], { fill: "F3E8FF", color: "46178F", bold: true, align: "center" })}
+      ${wCell("全班平均正確率", metaWidths[3], { fill: "F3E8FF", color: "46178F", bold: true, align: "center" })}
+    </w:tr>`,
+    `<w:tr>
+      ${wCell(modeDesc, metaWidths[0], { bold: true, align: "center" })}
+      ${wCell(`${totalStudents} 人`, metaWidths[1], { bold: true, align: "center" })}
+      ${wCell(`共 ${qCount} 題`, metaWidths[2], { bold: true, align: "center" })}
+      ${wCell(avgAccuracy, metaWidths[3], { bold: true, color: "166534", align: "center" })}
+    </w:tr>`
+  ]));
+
+  // 第一部分：全班成績與錯題總表
+  bodyParts.push(wPara("一、全班學生評量成績總表", { bold: true, size: 28, color: "25076B", spaceBefore: 260, spaceAfter: 100 }));
+  const sumWidths = [900, 950, 2000, 1200, 1700, 2888];
+  const sumRows = [
+    `<w:tr><w:trPr><w:tblHeader/></w:trPr>
+      ${wCell("名次", sumWidths[0], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
+      ${wCell("座號", sumWidths[1], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
+      ${wCell("學生姓名", sumWidths[2], { fill: "46178F", color: "FFFFFF", bold: true })}
+      ${wCell("總積分", sumWidths[3], { fill: "46178F", color: "FFFFFF", bold: true, align: "right" })}
+      ${wCell("答對／正確率", sumWidths[4], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
+      ${wCell("需加強（答錯／未作答）題號", sumWidths[5], { fill: "46178F", color: "FFFFFF", bold: true })}
+    </w:tr>`
+  ];
+
+  if (!ranks.length) {
+    sumRows.push(`<w:tr>${wCell("尚無學生作答紀錄", 9638, { align: "center" })}</w:tr>`);
+  } else {
+    ranks.forEach((p, idx) => {
+      const zebra = idx % 2 === 1 ? "F8FAFC" : "FFFFFF";
+      const wrongs = Array.isArray(p.wrongIndices) ? p.wrongIndices : [];
+      const unans = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
+      const cCount = Number(p.correctCount || 0);
+      const rate = qCount > 0 ? Math.round((cCount / qCount) * 100) + "%" : "0%";
+      const wrongLabel = wrongs.length
+        ? wrongs.map(qi => `第${qi + 1}題${unans.has(qi) ? "(未作答)" : ""}`).join("、")
+        : "全數答對";
+      sumRows.push(`<w:tr>
+        ${wCell(`第 ${p.rank} 名`, sumWidths[0], { fill: zebra, bold: p.rank <= 3, align: "center" })}
+        ${wCell(p.seatNumber ? `${p.seatNumber} 號` : "—", sumWidths[1], { fill: zebra, align: "center" })}
+        ${wCell(p.displayName || "玩家", sumWidths[2], { fill: zebra, bold: true })}
+        ${wCell(`${p.totalScore || 0} 分`, sumWidths[3], { fill: zebra, align: "right" })}
+        ${wCell(`${cCount} / ${qCount}（${rate}）`, sumWidths[4], { fill: zebra, align: "center" })}
+        ${wCell(wrongLabel, sumWidths[5], { fill: wrongs.length ? "FFF1F2" : "DCFCE7", color: wrongs.length ? "991B1B" : "166534", bold: true })}
+      </w:tr>`);
+    });
+  }
+  bodyParts.push(wTable(sumWidths, sumRows));
+
+  // 第二部分：各題全班答對率與錯題學生分析
+  bodyParts.push(wPara("二、各題答對率與錯題學生分析", { bold: true, size: 28, color: "25076B", spaceBefore: 280, spaceAfter: 100 }));
+  const qWidths = [850, 3388, 1950, 1350, 2100];
+  const qRows = [
+    `<w:tr><w:trPr><w:tblHeader/></w:trPr>
+      ${wCell("題號", qWidths[0], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
+      ${wCell("題目內容", qWidths[1], { fill: "46178F", color: "FFFFFF", bold: true })}
+      ${wCell("正確答案", qWidths[2], { fill: "46178F", color: "FFFFFF", bold: true })}
+      ${wCell("全班答對率", qWidths[3], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
+      ${wCell("答錯／未作答學生", qWidths[4], { fill: "46178F", color: "FFFFFF", bold: true })}
+    </w:tr>`
+  ];
+  for (let qi = 0; qi < qCount; qi++) {
+    const q = room.questions?.[qi] || {};
+    const rightIdx = correctIndexes?.[qi];
+    let passNum = 0;
+    const missedNames = [];
+    for (const p of ranks) {
+      const ch = p.choicesMap?.get(qi);
+      if (ch !== undefined && ch !== null && ch === rightIdx) passNum++;
+      else missedNames.push(playerLabel(p));
+    }
+    const qRate = totalStudents > 0 ? Math.round((passNum / totalStudents) * 100) + "%" : "0%";
+    const zebra = qi % 2 === 1 ? "F8FAFC" : "FFFFFF";
+    qRows.push(`<w:tr>
+      ${wCell(`第 ${qi + 1} 題`, qWidths[0], { fill: zebra, bold: true, align: "center" })}
+      ${wCell(q.text || "", qWidths[1], { fill: zebra })}
+      ${wCell(formatOptionDesc(q, rightIdx), qWidths[2], { fill: zebra, color: "166534", bold: true })}
+      ${wCell(`${passNum}/${totalStudents}（${qRate}）`, qWidths[3], { fill: zebra, align: "center", bold: true })}
+      ${wCell(missedNames.length ? missedNames.join("、") : "全班皆答對", qWidths[4], { fill: zebra, color: missedNames.length ? "991B1B" : "166534" })}
+    </w:tr>`);
+  }
+  bodyParts.push(wTable(qWidths, qRows));
+
+  // 第三部分：個別學生逐題評量明細
+  bodyParts.push(wPara("三、個別學生逐題評量紀錄明細", { bold: true, size: 28, color: "25076B", spaceBefore: 300, spaceAfter: 80 }));
+  const dWidths = [850, 3588, 2100, 1950, 1150];
+
+  for (const p of ranks) {
+    const cCount = Number(p.correctCount || 0);
+    const rate = qCount > 0 ? Math.round((cCount / qCount) * 100) + "%" : "0%";
+    bodyParts.push(wPara(
+      `【${playerLabel(p)}】 名次：第 ${p.rank} 名 ｜ 總積分：${p.totalScore || 0} 分 ｜ 答對：${cCount} / ${qCount} 題（${rate}）`,
+      { bold: true, size: 23, color: "46178F", spaceBefore: 200, spaceAfter: 60, shading: "F5F3FF" }
+    ));
+
+    const pRows = [
+      `<w:tr><w:trPr><w:tblHeader/></w:trPr>
+        ${wCell("題號", dWidths[0], { fill: "EDE9FE", color: "25076B", bold: true, align: "center" })}
+        ${wCell("題目內容", dWidths[1], { fill: "EDE9FE", color: "25076B", bold: true })}
+        ${wCell("學生作答", dWidths[2], { fill: "EDE9FE", color: "25076B", bold: true })}
+        ${wCell("正確答案", dWidths[3], { fill: "EDE9FE", color: "25076B", bold: true })}
+        ${wCell("評量結果", dWidths[4], { fill: "EDE9FE", color: "25076B", bold: true, align: "center" })}
+      </w:tr>`
+    ];
+
+    for (let qi = 0; qi < qCount; qi++) {
+      const q = room.questions?.[qi] || {};
+      const rightIdx = correctIndexes?.[qi];
+      const ch = p.choicesMap?.get(qi);
+      const unans = ch === undefined || ch === null;
+      const isRight = !unans && ch === rightIdx;
+      const rowFill = isRight ? "FFFFFF" : unans ? "F8FAFC" : "FFF1F2";
+      const statusText = isRight ? "✓ 答對" : unans ? "— 未作答" : "✕ 答錯";
+      const statusColor = isRight ? "166534" : unans ? "475569" : "991B1B";
+      const statusBg = isRight ? "DCFCE7" : unans ? "E2E8F0" : "FEE2E2";
+
+      pRows.push(`<w:tr>
+        ${wCell(`第 ${qi + 1} 題`, dWidths[0], { fill: rowFill, align: "center", bold: true })}
+        ${wCell(q.text || "", dWidths[1], { fill: rowFill })}
+        ${wCell(formatOptionDesc(q, ch), dWidths[2], { fill: rowFill, color: isRight ? "1E293B" : statusColor, bold: !isRight })}
+        ${wCell(formatOptionDesc(q, rightIdx), dWidths[3], { fill: rowFill, color: "166534" })}
+        ${wCell(statusText, dWidths[4], { fill: statusBg, color: statusColor, bold: true, align: "center" })}
+      </w:tr>`);
+    }
+    bodyParts.push(wTable(dWidths, pRows));
+  }
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`;
+
+  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+  const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei" w:eastAsia="Microsoft JhengHei" w:cs="Microsoft JhengHei"/>
+        <w:sz w:val="21"/>
+        <w:szCs w:val="21"/>
+        <w:lang w:val="en-US" w:eastAsia="zh-TW"/>
+      </w:rPr>
+    </w:rPrDefault>
+  </w:docDefaults>
+</w:styles>`;
+
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    ${bodyParts.join("\n")}
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+  const blob = buildZipStoreBlob([
+    ["[Content_Types].xml", contentTypesXml],
+    ["_rels/.rels", rootRelsXml],
+    ["word/_rels/document.xml.rels", docRelsXml],
+    ["word/styles.xml", stylesXml],
+    ["word/document.xml", documentXml]
+  ]);
+
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = room.title.replace(/[\/:*?"<>|]/g, "_") + "_" + roomRef.id + ".csv";
+  const safeTitle = String(room.title || "評量結果").replace(/[\\/:*?"<>|]/g, "_");
+  link.download = `${safeTitle}_學生評量報告_${roomRef.id}.docx`;
   document.body.append(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 async function clearCollection(name, targetRef = roomRef) {
@@ -1614,7 +1966,8 @@ async function loadSetup() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btnPrimary";
-    const voiceText = (quiz.voiceOnly === true ? "・只能語音回答" : quiz.voiceAnswer === true ? "・語音辨識" : "") + (quiz.handwritingInput === true ? "・手寫輸入" : "") + (quiz.hideOptionText === true ? "・不顯示選項文字" : "");
+    const isVoice = quiz.voiceAnswer === true || quiz.voiceOnly === true;
+    const voiceText = (isVoice ? "・語音辨識" : quiz.handwritingInput === true ? "・手寫輸入" : "") + (quiz.hideOptionText === true ? "・不顯示選項文字" : "");
     const modeText = (quiz.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceText;
     button.textContent = (quiz.title || "未命名題庫") + "（" + (quiz.questions?.length || 0) + " 題・" + modeText + "）▶";
     button.onclick = () => createRoom(doc.id);
@@ -1675,7 +2028,7 @@ $("nextStepBtn").onclick = () => {
   else advanceFromReveal();
 };
 $("nextQuestionBtn").onclick = () => startQuestion(room.currentIndex + 1);
-$("exportCsvBtn").onclick = () => run(exportCsv);
+$("exportWordBtn").onclick = () => run(exportWord);
 $("stageSwitchVideoBtn").onclick = () => {
   if (!currentStageVid) return;
   const nextMode = $("stageNativeVideo").dataset.mode === "native" ? "iframe" : "native";
