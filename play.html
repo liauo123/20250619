@@ -43,6 +43,25 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .padGrid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px;padding:4px;min-height:360px}
 .padBtn{position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 7px 0 rgba(0,0,0,.24),0 8px 18px rgba(15,23,42,.12);word-break:break-word;text-align:center}
 .padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.padBtn.selectedChoice{outline:5px solid #fde047;outline-offset:1px;transform:scale(1.02)}
+.handwritingPanel{background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 6px 18px rgba(70,23,143,.08)}
+.hwHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.hwTitle{font-size:15px;font-weight:900;color:var(--purple)}
+.hwBody{display:grid;gap:12px}
+@media(min-width:600px){.hwBody{grid-template-columns:220px 1fr;align-items:start}}
+.hwCanvasWrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+#handwritingCanvas{width:204px;height:204px;border:2.5px solid #7c3aed;border-radius:14px;background:#faf5ff;touch-action:none;cursor:crosshair;display:block}
+.hwActions{display:flex;gap:6px;flex-wrap:wrap}
+.hwBtnTool{background:#f1f5f9;color:var(--ink);padding:8px 12px;border-radius:10px;font-size:13px}
+.hwBtnConfirm{background:var(--green);color:#fff;padding:8px 16px;border-radius:10px;font-size:15px;box-shadow:0 4px 10px rgba(38,137,12,.25)}
+.hwWrittenBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:6px 10px;margin-bottom:8px;min-height:38px}
+.hwWrittenText{font-size:18px;font-weight:900;color:var(--purple-dark);letter-spacing:.06em}
+.hwCandidates{display:flex;gap:8px;flex-wrap:wrap;min-height:44px;align-items:center}
+.hwCandBtn{background:#ede9fe;color:var(--purple-dark);border:2px solid #c4b5fd;padding:7px 13px;border-radius:11px;font-size:17px;font-weight:900}
+.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}
+.hwCandTag{font-size:12px;font-weight:800;opacity:.86;margin-left:4px}
+.hwHint{font-size:13px;font-weight:800;color:var(--muted)}
+.wrongReviewBox{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;text-align:left;line-height:1.55;max-height:28dvh;overflow-y:auto}
 .padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}
 .padBtn.voiceOnlyLocked:active{transform:none}
 .pad0{background:var(--red)}.pad1{background:var(--blue)}.pad2{background:var(--yellow)}.pad3{background:var(--green)}
@@ -186,6 +205,34 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
         <button id="startVoiceBtn" type="button">🎙 開始說答案</button>
         <p id="voiceAnswerStatus" role="status">請說「選項一」到「選項四」，也可以說出選項文字。</p>
       </div>
+      <div id="handwritingPanel" class="handwritingPanel hidden">
+        <div class="hwHeader">
+          <span class="hwTitle">✍️ 中文手寫板：請寫字 → 點選候選字 → 按「確認送出」</span>
+          <div class="hwActions">
+            <button id="undoStrokeBtn" class="hwBtnTool" type="button">↶ 退一筆</button>
+            <button id="clearHandwritingBtn" class="hwBtnTool" type="button">清除手寫</button>
+            <button id="confirmHandwritingBtn" class="hwBtnConfirm" type="button" disabled>✓ 確認送出</button>
+          </div>
+        </div>
+        <div class="hwBody">
+          <div class="hwCanvasWrap">
+            <canvas id="handwritingCanvas" width="204" height="204" aria-label="中文手寫輸入畫布"></canvas>
+            <div id="hwSelectedInfo" class="hwHint">請在方格內手寫中文字或 1～4</div>
+          </div>
+          <div>
+            <div class="hwWrittenBar">
+              <span style="font-size:12px;font-weight:800;color:var(--muted)">已選字詞：</span>
+              <span id="hwWrittenText" class="hwWrittenText">（尚未選字）</span>
+              <button id="backCharBtn" class="hwBtnTool" type="button" style="margin-left:auto;padding:4px 9px;font-size:12px">⌫ 刪字</button>
+            </div>
+            <div style="font-size:13px;font-weight:800;color:var(--muted);margin-bottom:6px">點選下方候選字以對應選項：</div>
+            <div id="handwritingCandidates" class="hwCandidates">
+              <span class="hwHint">寫完筆畫後，這裡會出現中文候選字。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="padGrid" class="padGrid hidden">
         <button type="button" class="padBtn pad0" data-choice="0" aria-label="選項 1">
           <span class="padNum">▲ 1</span>
@@ -236,6 +283,7 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
       <div id="finalScoreText" style="font-size:24px;font-weight:900"></div>
       <div id="finalPraiseText" style="font-size:16px;margin-top:8px;opacity:.95"></div>
       <div id="finalStatsChips" class="finishStats"></div>
+      <div id="finalWrongBox" class="wrongReviewBox hidden"></div>
     </div>
     <button id="leaveBtn" type="button" style="margin-top:18px;padding:14px 28px;background:#fff;color:var(--purple);font-size:17px">離開遊戲</button>
   </section>
@@ -295,6 +343,348 @@ let voiceAutoIndex = -1;
 let voiceSubmitting = false;
 const VOICE_HINT = "請說「選項一」到「選項四」，也可以說出選項文字。";
 const VOICE_ONLY_HINT = "此題限用語音作答，請說「選項一」到「選項四」或選項文字（不可點選）。";
+
+/* --- 本場次學生端錯題紀錄（僅限當場次，不跨場次留存） --- */
+let localWrongSet = new Set();
+function wrongStorageKey() {
+  return roomRef && student ? `quizWrongV1:${roomRef.id}:${student.uid}` : "";
+}
+function loadLocalWrongs() {
+  localWrongSet = new Set();
+  const key = wrongStorageKey();
+  if (!key) return;
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(key) || "[]");
+    if (Array.isArray(parsed)) parsed.forEach(n => { if (Number.isInteger(n) && n >= 0) localWrongSet.add(n); });
+  } catch {}
+}
+function recordQuestionOutcome(qIndex, isCorrect) {
+  if (!Number.isInteger(qIndex) || qIndex < 0) return;
+  if (isCorrect) localWrongSet.delete(qIndex);
+  else localWrongSet.add(qIndex);
+  const key = wrongStorageKey();
+  if (key) {
+    try { sessionStorage.getItem(key, JSON.stringify([...localWrongSet].sort((a, b) => a - b))); } catch {}
+  }
+}
+
+/* --- 純前端 Canvas 中文手寫辨識（離屏字形網格密度/方向特徵 + 筆畫數加權） --- */
+const COMMON_TRAD_CHARS = "一二三四五六七八九十百千萬零上下左右前後中大小多少長短高低男女老少人我你他她它們的了在是有不這那來去出入開關水火木金土日月星雲風雨雷電山河海湖田土石沙花草樹木葉根果種鳥獸魚蟲貓狗牛羊馬雞鴨豬虎兔龍蛇春夏秋冬早晚年時分秒東西南北國校班家店車船飛機能光熱聲色紅黃藍綠白黑紫粉圓方角點線面體正反對錯是非真假好壞美醜快慢新舊輕重冷暖乾濕明暗強弱異同加減乘除等於大於小於動物植物昆蟲哺乳爬蟲兩棲呼吸光合作用蒸散根莖葉花果實種子太陽地球月球台灣臺北父母爸媽老師同學朋友快樂開心難過生氣健康安全環保回收運動音樂美術科學數學國語英語社會自然歷史地理";
+const glyphFeatureCache = new Map();
+const GRID_N = 8;
+
+function extractBinaryGrid(ctx, size) {
+  const img = ctx.getImageData(0, 0, size, size).data;
+  let minX = size, minY = size, maxX = -1, maxY = -1;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (img[(y * size + x) * 4 + 3] > 32) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < minX || maxY < minY) return null;
+  const bw = Math.max(1, maxX - minX + 1);
+  const bh = Math.max(1, maxY - minY + 1);
+  const side = Math.max(bw, bh);
+  const padX = (side - bw) / 2;
+  const padY = (side - bh) / 2;
+  const vec = new Float32Array(GRID_N * GRID_N);
+  let total = 0;
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (img[(y * size + x) * 4 + 3] > 32) {
+        const gx = Math.min(GRID_N - 1, Math.max(0, Math.floor(((x - minX + padX) / side) * GRID_N)));
+        const gy = Math.min(GRID_N - 1, Math.max(0, Math.floor(((y - minY + padY) / side) * GRID_N)));
+        vec[gy * GRID_N + gx] += 1;
+        total++;
+      }
+    }
+  }
+  if (!total) return null;
+  let norm = 0;
+  for (let i = 0; i < vec.length; i++) {
+    vec[i] /= total;
+    norm += vec[i] * vec[i];
+  }
+  norm = Math.sqrt(norm) || 1;
+  for (let i = 0; i < vec.length; i++) vec[i] /= norm;
+  return { vec, aspect: bw / bh };
+}
+
+function getCharTemplateFeature(ch) {
+  if (glyphFeatureCache.has(ch)) return glyphFeatureCache.get(ch);
+  const off = document.createElement("canvas");
+  off.width = 64;
+  off.height = 64;
+  const ctx = off.getContext("2d", { willReadFrequently: true });
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.fillStyle = "#000";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = '900 50px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
+  ctx.fillText(ch, 32, 34);
+  const feat = extractBinaryGrid(ctx, 64);
+  glyphFeatureCache.set(ch, feat);
+  return feat;
+}
+
+let hwStrokes = [];
+let hwCurrentStroke = null;
+let hwComposedText = "";
+let hwPickedChoice = -1;
+let hwQuestionKey = "";
+
+function drawHandwritingGuide(ctx, w, h) {
+  ctx.save();
+  ctx.strokeStyle = "#e9d5ff";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+  ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+  ctx.moveTo(0, 0); ctx.lineTo(w, h);
+  ctx.moveTo(w, 0); ctx.lineTo(0, h);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function redrawHandwritingCanvas() {
+  const canvas = $("handwritingCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawHandwritingGuide(ctx, canvas.width, canvas.height);
+  ctx.strokeStyle = "#25076b";
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const all = hwCurrentStroke ? [...hwStrokes, hwCurrentStroke] : hwStrokes;
+  for (const stroke of all) {
+    if (!stroke.length) continue;
+    if (stroke.length === 1) {
+      ctx.beginPath();
+      ctx.arc(stroke[0].x, stroke[0].y, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#25076b";
+      ctx.fill();
+      continue;
+    }
+    ctx.beginPath();
+    ctx.moveTo(stroke[0].x, stroke[0].y);
+    for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+    ctx.stroke();
+  }
+}
+
+function getUserStrokeFeature() {
+  if (!hwStrokes.length) return null;
+  const off = document.createElement("canvas");
+  off.width = 64;
+  off.height = 64;
+  const ctx = off.getContext("2d", { willReadFrequently: true });
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 5.5;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const scale = 64 / 204;
+  for (const stroke of hwStrokes) {
+    if (!stroke.length) continue;
+    ctx.beginPath();
+    ctx.moveTo(stroke[0].x * scale, stroke[0].y * scale);
+    for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x * scale, stroke[i].y * scale);
+    ctx.stroke();
+  }
+  return extractBinaryGrid(ctx, 64);
+}
+
+function matchWrittenToChoice(text, question) {
+  if (!text || !question) return -1;
+  const validIndices = [0, 1, 2, 3].filter(i =>
+    Boolean(String(question.options?.[i] || "").trim() || mediaId(question.optionImageDriveIds?.[i]))
+  );
+  const direct = scoreSingleTranscript(text, question, validIndices);
+  if (direct.choice >= 0) return direct.choice;
+  let found = -1;
+  for (const idx of validIndices) {
+    const opt = String(question.options?.[idx] || "").trim();
+    if (opt && (opt.includes(text) || text.includes(opt))) {
+      if (found >= 0 && found !== idx) return -1;
+      found = idx;
+    }
+  }
+  return found;
+}
+
+function syncHandwritingSelectionUI(question) {
+  $("hwWrittenText").textContent = hwComposedText || "（尚未選字）";
+  for (const padBtn of buttons) {
+    padBtn.classList.toggle("selectedChoice", hwPickedChoice >= 0 && Number(padBtn.dataset.choice) === hwPickedChoice);
+  }
+  if (hwPickedChoice >= 0) {
+    const hideText = room?.hideOptionText === true;
+    const optLabel = !hideText && question?.options?.[hwPickedChoice]
+      ? `（${question.options[hwPickedChoice]}）`
+      : "";
+    $("hwSelectedInfo").textContent = `已對應「選項 ${hwPickedChoice + 1}」${optLabel}，請按「確認送出」！`;
+    $("confirmHandwritingBtn").disabled = false;
+  } else if (hwComposedText) {
+    $("hwSelectedInfo").textContent = `已選「${hwComposedText}」，可繼續寫下一個字，或點選對應選項再按確認送出。`;
+    $("confirmHandwritingBtn").disabled = true;
+  } else {
+    $("hwSelectedInfo").textContent = "請在方格內手寫中文字或 1～4";
+    $("confirmHandwritingBtn").disabled = true;
+  }
+}
+
+function resetHandwritingAll() {
+  hwStrokes = [];
+  hwCurrentStroke = null;
+  hwComposedText = "";
+  hwPickedChoice = -1;
+  redrawHandwritingCanvas();
+  $("handwritingCandidates").innerHTML = '<span class="hwHint">寫完筆畫後，這裡會出現中文候選字。</span>';
+  syncHandwritingSelectionUI(room?.questions?.[activeQuestionIndex()]);
+}
+
+function clearHandwritingStrokesOnly() {
+  hwStrokes = [];
+  hwCurrentStroke = null;
+  redrawHandwritingCanvas();
+}
+
+function updateHandwritingCandidates(question) {
+  const container = $("handwritingCandidates");
+  if (!hwStrokes.length || !question) {
+    container.innerHTML = '<span class="hwHint">寫完筆畫後，這裡會出現中文候選字。</span>';
+    return;
+  }
+  const userFeat = getUserStrokeFeature();
+  if (!userFeat) return;
+
+  const validIndices = [0, 1, 2, 3].filter(i =>
+    Boolean(String(question.options?.[i] || "").trim() || mediaId(question.optionImageDriveIds?.[i]))
+  );
+  const hideText = room?.hideOptionText === true;
+
+  const charPool = new Set(["一", "二", "三", "四", "1", "2", "3", "4", "對", "錯", "是", "否"]);
+  if (!hideText) {
+    for (const idx of validIndices) {
+      for (const ch of String(question.options?.[idx] || "")) {
+        if (/\S/.test(ch)) charPool.add(ch);
+      }
+    }
+  }
+  for (const ch of COMMON_TRAD_CHARS) charPool.add(ch);
+
+  const sc = hwStrokes.length;
+  const strokeHints = {
+    1: new Set(["一", "1", "乙"]),
+    2: new Set(["二", "2", "十", "人", "八", "九", "七", "力", "入", "刀"]),
+    3: new Set(["三", "3", "大", "小", "上", "下", "土", "山", "口", "女", "子"]),
+    4: new Set(["4", "中", "水", "火", "木", "日", "月", "天", "風", "雲", "少"]),
+    5: new Set(["四", "正", "生", "白", "田", "石", "目", "北", "出", "右", "左"])
+  };
+
+  const scored = [];
+  for (const ch of charPool) {
+    const tpl = getCharTemplateFeature(ch);
+    if (!tpl) continue;
+    let dot = 0;
+    for (let i = 0; i < tpl.vec.length; i++) dot += userFeat.vec[i] * tpl.vec[i];
+    const aspectDiff = Math.min(0.35, Math.abs(Math.log((userFeat.aspect + 0.15) / (tpl.aspect + 0.15))) * 0.12);
+    let bonus = 0;
+    if (strokeHints[sc]?.has(ch)) bonus += 0.16;
+    if (!hideText && validIndices.some(i => String(question.options?.[i] || "").includes(ch))) bonus += 0.08;
+    scored.push({ ch, score: dot - aspectDiff + bonus });
+  }
+  scored.sort((a, b) => b.score - a.score);
+
+  const topChars = scored.slice(0, 9).map(item => item.ch);
+  container.replaceChildren(...topChars.map(ch => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "hwCandBtn";
+    const previewComposed = hwComposedText + ch;
+    const mappedChoice = matchWrittenToChoice(previewComposed, question);
+    const singleChoice = mappedChoice >= 0 ? mappedChoice : matchWrittenToChoice(ch, question);
+    btn.textContent = ch;
+    if (singleChoice >= 0 && !hideText) {
+      const tag = document.createElement("span");
+      tag.className = "hwCandTag";
+      tag.textContent = `→選項${singleChoice + 1}`;
+      btn.append(tag);
+    }
+    btn.onclick = () => {
+      hwComposedText += ch;
+      const resolved = matchWrittenToChoice(hwComposedText, question);
+      hwPickedChoice = resolved >= 0 ? resolved : matchWrittenToChoice(ch, question);
+      clearHandwritingStrokesOnly();
+      for (const b of container.querySelectorAll(".hwCandBtn")) b.classList.remove("picked");
+      btn.classList.add("picked");
+      syncHandwritingSelectionUI(question);
+    };
+    return btn;
+  }));
+}
+
+(() => {
+  const canvas = $("handwritingCanvas");
+  const getPt = e => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (canvas.width / Math.max(1, rect.width)),
+      y: (e.clientY - rect.top) * (canvas.height / Math.max(1, rect.height))
+    };
+  };
+  canvas.addEventListener("pointerdown", e => {
+    if (canvas.dataset.disabled === "1") return;
+    e.preventDefault();
+    unlockAudio();
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    hwCurrentStroke = [getPt(e)];
+    redrawHandwritingCanvas();
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!hwCurrentStroke) return;
+    e.preventDefault();
+    hwCurrentStroke.push(getPt(e));
+    redrawHandwritingCanvas();
+  });
+  const endStroke = e => {
+    if (!hwCurrentStroke) return;
+    e.preventDefault();
+    if (hwCurrentStroke.length) hwStrokes.push(hwCurrentStroke);
+    hwCurrentStroke = null;
+    redrawHandwritingCanvas();
+    updateHandwritingCandidates(room?.questions?.[activeQuestionIndex()]);
+  };
+  canvas.addEventListener("pointerup", endStroke);
+  canvas.addEventListener("pointercancel", endStroke);
+  redrawHandwritingCanvas();
+})();
+
+$("undoStrokeBtn").onclick = () => {
+  if (!hwStrokes.length) return;
+  hwStrokes.pop();
+  redrawHandwritingCanvas();
+  updateHandwritingCandidates(room?.questions?.[activeQuestionIndex()]);
+};
+$("clearHandwritingBtn").onclick = () => {
+  resetHandwritingAll();
+};
+$("backCharBtn").onclick = () => {
+  if (!hwComposedText) return;
+  hwComposedText = Array.from(hwComposedText).slice(0, -1).join("");
+  const q = room?.questions?.[activeQuestionIndex()];
+  hwPickedChoice = hwComposedText ? matchWrittenToChoice(hwComposedText, q) : -1;
+  syncHandwritingSelectionUI(q);
+};
+$("confirmHandwritingBtn").onclick = () => {
+  if (hwPickedChoice >= 0 && hwPickedChoice <= 3) submitChoice(hwPickedChoice);
+};
 
 function currentVoiceHint() {
   return room?.voiceOnly === true ? VOICE_ONLY_HINT : VOICE_HINT;
@@ -587,6 +977,8 @@ function resetSession(message, preservePin = false) {
   stopPlayer?.();
   stopAnswer?.();
   stopRoom = stopPlayer = stopAnswer = null;
+  hwQuestionKey = "";
+  localWrongSet = new Set();
   roomRef = playerRef = room = player = answer = null;
   answerIndex = sendingIndex = feedbackIndex = -1;
   answerReady = playerSeen = false;
@@ -606,6 +998,7 @@ function connect(ref) {
   stopSeats = null;
   roomRef = ref;
   playerRef = ref.collection("players").doc(student.uid);
+  loadLocalWrongs();
   setPinInUrl(ref.id);
   $("myPlayerBadge").textContent = "正在同步…";
   showView("lobbyView");
@@ -737,6 +1130,7 @@ function showRemoteFeedback(index) {
   stopVoiceRecognition();
   stopRemoteSpeech();
   const correct = player.lastPoints > 0;
+  recordQuestionOutcome(index, correct);
   setPlaySections({ result: true });
   $("studentQuestion").classList.add("hidden");
   const banner = $("resultBanner");
@@ -792,6 +1186,25 @@ function render() {
       ? "💯 全部答對！太神啦！"
       : correctQ > 0 ? "👏 表現很棒，繼續保持！" : "💪 再接再厲，下次會更好！";
     $("finalStatsChips").innerHTML = `<span class="statChip">✅ 答對 ${correctQ} / ${totalQ} 題</span>`;
+    const serverWrongs = Array.isArray(player.wrongIndices) ? player.wrongIndices.filter(n => Number.isInteger(n) && n >= 0) : null;
+    const wrongList = serverWrongs ?? [...localWrongSet].sort((a, b) => a - b);
+    const wrongBox = $("finalWrongBox");
+    wrongBox.replaceChildren();
+    if (wrongList.length > 0) {
+      const heading = document.createElement("div");
+      heading.style.marginBottom = "4px";
+      heading.textContent = `📝 本場需複習題目（共 ${wrongList.length} 題）：`;
+      wrongBox.append(heading);
+      for (const qi of wrongList) {
+        const item = document.createElement("div");
+        const qTitle = String(room.questions?.[qi]?.text || "").trim();
+        item.textContent = `・第 ${qi + 1} 題${qTitle ? "：" + qTitle : ""}`;
+        wrongBox.append(item);
+      }
+      wrongBox.classList.remove("hidden");
+    } else {
+      wrongBox.classList.add("hidden");
+    }
     showView("finishView");
     return;
   }
@@ -870,6 +1283,22 @@ function render() {
     const isVoiceOnly = room.voiceOnly === true;
     const hideText = room.hideOptionText === true;
     const voiceEnabled = choices && (room.voiceAnswer === true || isVoiceOnly);
+    const hwEnabled = choices && room.handwritingInput === true && !isVoiceOnly;
+
+    const qKey = (roomRef?.id || "") + ":" + index;
+    if (hwEnabled && hwQuestionKey !== qKey) {
+      hwQuestionKey = qKey;
+      resetHandwritingAll();
+    }
+    $("handwritingPanel").classList.toggle("hidden", !hwEnabled);
+    if (hwEnabled) {
+      const canEdit = answerReady && !sending && !answer;
+      $("handwritingCanvas").dataset.disabled = canEdit ? "0" : "1";
+      $("undoStrokeBtn").disabled = !canEdit;
+      $("clearHandwritingBtn").disabled = !canEdit;
+      $("backCharBtn").disabled = !canEdit;
+      $("confirmHandwritingBtn").disabled = !canEdit || hwPickedChoice < 0;
+    }
 
     for (const button of buttons) {
       const choice = Number(button.dataset.choice);
@@ -879,6 +1308,7 @@ function render() {
       const displayLabel = hideText ? "" : label;
       button.classList.toggle("hidden", !hasContent);
       button.classList.toggle("voiceOnlyLocked", isVoiceOnly && hasContent);
+      button.classList.toggle("selectedChoice", hwEnabled && hwPickedChoice === choice);
       button.classList.toggle("imgOnly", !displayLabel && Boolean(optImgId));
       $("padLabel_" + choice).textContent = displayLabel;
       $("padLabel_" + choice).classList.toggle("hidden", !displayLabel);
@@ -921,6 +1351,7 @@ function render() {
   playStatus();
   setPlaySections({ result: true });
   const correct = answer?.choiceIndex === room.revealedAnswer;
+  recordQuestionOutcome(index, Boolean(answer && correct));
   $("resultBanner").className = "fullBanner " + (correct ? "bannerCorrect" : answer ? "bannerWrong" : "bannerWait");
   $("resultIcon").textContent = correct ? "✓" : answer ? "✕" : "⏱";
   $("resultTitle").textContent = correct ? "答對了！" : answer ? "答錯了" : "本題未作答";
@@ -1280,7 +1711,14 @@ function submissionWarning(error) {
 $("padGrid").onclick = event => {
   if (room?.voiceOnly === true) return;
   const button = event.target.closest(".padBtn");
-  if (button && !button.disabled) return submitChoice(Number(button.dataset.choice));
+  if (!button || button.disabled) return;
+  const choice = Number(button.dataset.choice);
+  if (room?.handwritingInput === true) {
+    hwPickedChoice = choice;
+    syncHandwritingSelectionUI(room?.questions?.[activeQuestionIndex()]);
+    return;
+  }
+  return submitChoice(choice);
 };
 
 async function submitChoice(choice) {

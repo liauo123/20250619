@@ -47,6 +47,9 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .modeChecks{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;padding:6px 12px;border-radius:10px}
 .modeCheckLabel{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:var(--purple);cursor:pointer;user-select:none}
 .modeCheckLabel input[type="checkbox"]{width:16px;height:16px;margin:0;accent-color:var(--purple);cursor:pointer}
+.driveConfigBox{background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px 14px;margin:10px 0}
+.driveConfigRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.driveConfigRow input{flex:1;min-width:220px}
 
 /* 題目卡片 */
 .qCard{border:2px solid #e2e8f0;border-radius:14px;padding:16px;margin:14px 0;background:#fafbfe;position:relative}
@@ -119,6 +122,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <label class="modeCheckLabel"><input id="modeRemote" type="checkbox"> 遠端使用</label>
             <label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
             <label class="modeCheckLabel"><input id="voiceOnly" type="checkbox" aria-describedby="voiceAnswerHint"> 只能語音回答</label>
+            <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
             <label class="modeCheckLabel"><input id="hideOptionText" type="checkbox"> 不顯示選項文字</label>
           </div>
         </div>
@@ -126,10 +130,18 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       </div>
 
       <p id="voiceAnswerHint" class="status hidden">開放作答後，學生端會自動啟動語音辨識；若勾選「只能語音回答」，學生端將無法點擊選項按鈕，僅能透過語音作答。</p>
-      <label style="font-size:13px;font-weight:800;color:var(--muted)">題庫名稱</label>
+      <p id="handwritingHint" class="status hidden">啟用「手寫輸入」後，學生端會顯示中文手寫板，學生寫字後點選候選字並按「確認送出」作答（亦可搭配點選選項）。</p>
+      <label for="quizTitle" style="font-size:13px;font-weight:800;color:var(--muted)">題庫名稱</label>
       <input id="quizTitle" placeholder="例如：三年級自然科－認識植物隨堂搶答">
-      <button id="driveConnectBtn" class="btnLight" type="button">🔗 連結 Google 雲端硬碟</button>
-      <div id="driveStatus" class="status">圖片儲存在 Google Drive；僅教材圖片開放知道連結的人讀取。請勿上傳學生個資或照片。</div>
+
+      <div class="driveConfigBox">
+        <label for="driveFolderInput" style="font-size:13px;font-weight:800;color:var(--purple)">指定 Google 雲端硬碟資料夾（選填：可輸入資料夾名稱自動建立，或貼上資料夾網址／ID；留白則使用預設「互動教學平台-題目圖片」）</label>
+        <div class="driveConfigRow">
+          <input id="driveFolderInput" type="text" placeholder="留白使用預設資料夾，或輸入資料夾名稱／貼上雲端資料夾網址">
+          <button id="driveConnectBtn" class="btnLight" type="button">🔗 連結 Google 雲端硬碟</button>
+        </div>
+        <div id="driveStatus" class="status" role="status">題目圖片、選項圖片與影片皆儲存在指定的 Google Drive 資料夾；僅教材開放知道連結的人讀取，請勿上傳學生個資。</div>
+      </div>
 
       <div id="questionsContainer"></div>
 
@@ -180,11 +192,32 @@ let draftTimer = null;
 let editorVersion = 0;
 const DRIVE_CLIENT_ID = "750702770422-atda3a1ek818k4iig37n7nkgf6sr8ca3.apps.googleusercontent.com";
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-let driveToken = "", driveExpires = 0, driveFolder = "";
+let driveToken = "", driveExpires = 0, driveFolder = "", driveFolderCacheKey = "";
 function validDriveId(v) { return typeof v === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(v) ? v : ""; }
+function parseDriveFolderSpec(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return { mode: "default", value: "" };
+  const folderMatch = text.match(/\/folders\/([A-Za-z0-9_-]{10,150})/);
+  if (folderMatch) return { mode: "id", value: folderMatch[1] };
+  try {
+    const u = new URL(text);
+    const idParam = u.searchParams.get("id");
+    if (idParam && /^[A-Za-z0-9_-]{10,150}$/.test(idParam)) return { mode: "id", value: idParam };
+  } catch {}
+  if (/^[A-Za-z0-9_-]{24,150}$/.test(text)) return { mode: "id", value: text };
+  return { mode: "name", value: text.slice(0, 80) };
+}
 function driveImage(id) { return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w1000`; }
 function driveView(id) { return `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`; }
-function resetDrive() { driveToken = ""; driveExpires = 0; driveFolder = ""; $("driveConnectBtn").disabled = false; setStatus("driveStatus", "尚未連結 Google Drive；上傳的教材圖片與影片可透過連結查看。"); }
+function resetDrive() {
+  driveToken = ""; driveExpires = 0; driveFolder = ""; driveFolderCacheKey = "";
+  $("driveConnectBtn").disabled = false;
+  setStatus("driveStatus", "尚未連結 Google Drive；題目圖片與影片上傳後將自動存入指定雲端資料夾。");
+}
+$("driveFolderInput").addEventListener("input", () => {
+  driveFolder = ""; driveFolderCacheKey = "";
+  scheduleDraftSave();
+});
 $("driveConnectBtn").onclick = () => {
   if (!currentUser || $("saveQuizBtn").disabled) return;
   if (!window.google?.accounts?.oauth2) return setStatus("driveStatus", "Google 授權尚未載入，請稍後再試。", "err");
@@ -193,30 +226,62 @@ $("driveConnectBtn").onclick = () => {
   const fail = () => { if (currentUser === user) { resetDrive(); setStatus("driveStatus", "授權未完成，請重新連結。", "err"); } };
   try {
     const client = google.accounts.oauth2.initTokenClient({client_id: DRIVE_CLIENT_ID, scope: DRIVE_SCOPE, include_granted_scopes: false,
-      callback: response => {
+      callback: async response => {
         if (currentUser !== user) return;
         if (response.error || !response.access_token || !google.accounts.oauth2.hasGrantedAllScopes(response, DRIVE_SCOPE)) return fail();
-        driveToken = response.access_token; driveExpires = Date.now() + Number(response.expires_in) * 1000; driveFolder = "";
+        driveToken = response.access_token; driveExpires = Date.now() + Number(response.expires_in) * 1000;
+        driveFolder = ""; driveFolderCacheKey = "";
         $("driveConnectBtn").disabled = false;
-        setStatus("driveStatus", "已連結 Google Drive，可以上傳教材圖片與影片。", "ok");
+        try {
+          const folderId = await getDriveFolder();
+          const spec = parseDriveFolderSpec($("driveFolderInput").value);
+          const desc = spec.mode === "name" ? `指定資料夾「${spec.value}」` : spec.mode === "id" ? `指定資料夾 (${folderId})` : "預設資料夾「互動教學平台-題目圖片」";
+          setStatus("driveStatus", `已連結 Google Drive！圖片與影片將儲存至${desc}。`, "ok");
+        } catch (err) {
+          setStatus("driveStatus", err.message, "err");
+        }
       }, error_callback: fail});
     client.requestAccessToken({prompt: "select_account"});
   } catch { fail(); }
 };
-function requireDrive() { if (!driveToken || Date.now() >= driveExpires - 30000) throw new Error("請先點擊「連結 Google 雲端硬碟」，再上傳教材。"); }
+function requireDrive() { if (!driveToken || Date.now() >= driveExpires - 30000) throw new Error("請先點擊「連結 Google 雲端硬碟」，再上傳圖片或影片。"); }
 async function driveRequest(path, options = {}) {
   requireDrive();
   const res = await fetch(`https://www.googleapis.com${path}`, {...options, headers: {...options.headers, Authorization: `Bearer ${driveToken}`}});
-  if (!res.ok) { if (res.status === 401) resetDrive(); throw new Error(`Google Drive 操作失敗 (${res.status})，請確認授權、API 與分享設定。`); }
+  if (!res.ok) {
+    if (res.status === 401) resetDrive();
+    if (res.status === 404) throw new Error("找不到指定的雲端資料夾（若為手動在雲端建立的既有資料夾，因 Google 安全權限限制，請改為直接輸入「資料夾名稱」由系統自動建立並管理，或留白使用預設資料夾）。");
+    throw new Error(`Google Drive 操作失敗 (${res.status})，請確認授權與分享設定。`);
+  }
   return res.status === 204 ? null : res.json();
 }
 async function getDriveFolder() {
-  if (driveFolder) return driveFolder;
-  const query = "trashed = false and mimeType = 'application/vnd.google-apps.folder' and appProperties has { key='classroomMedia' and value='v1' }";
-  const found = await driveRequest(`/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id)&pageSize=1`);
-  if (found.files?.length) return (driveFolder = found.files[0].id);
-  const folder = await driveRequest("/drive/v3/files?fields=id", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:"互動教學平台-題目圖片",mimeType:"application/vnd.google-apps.folder",appProperties:{classroomMedia:"v1"}})});
-  return (driveFolder = folder.id);
+  const spec = parseDriveFolderSpec($("driveFolderInput").value);
+  const key = spec.mode + ":" + spec.value;
+  if (driveFolder && driveFolderCacheKey === key) return driveFolder;
+  if (spec.mode === "id") {
+    const meta = await driveRequest(`/drive/v3/files/${encodeURIComponent(spec.value)}?supportsAllDrives=true&fields=id,mimeType,trashed`);
+    if (meta?.trashed || meta?.mimeType !== "application/vnd.google-apps.folder") {
+      throw new Error("指定的 Google Drive ID 不是有效資料夾或已被移至垃圾桶。");
+    }
+    driveFolder = meta.id; driveFolderCacheKey = key;
+    return driveFolder;
+  }
+  const folderName = spec.mode === "name" ? spec.value : "互動教學平台-題目圖片";
+  const escapedName = folderName.replace(/\/g, "\\").replace(/'/g, "\'");
+  const query = `trashed = false and mimeType = 'application/vnd.google-apps.folder' and name = '${escapedName}' and appProperties has { key='classroomMedia' and value='v1' }`;
+  const found = await driveRequest(`/drive/v3/files?q=${encodeURIComponent(query)}&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=files(id,name)&pageSize=1`);
+  if (found.files?.length) {
+    driveFolder = found.files[0].id; driveFolderCacheKey = key;
+    return driveFolder;
+  }
+  const folder = await driveRequest("/drive/v3/files?supportsAllDrives=true&fields=id", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({name: folderName, mimeType: "application/vnd.google-apps.folder", appProperties: {classroomMedia: "v1"}})
+  });
+  driveFolder = folder.id; driveFolderCacheKey = key;
+  return driveFolder;
 }
 async function uploadDriveImage(data, user, version) {
   const raw = atob(data.split(",")[1]);
@@ -232,7 +297,7 @@ async function uploadDriveMedia(bytes, mime, extension, user, version) {
   let file;
   if (mime === "video/mp4") {
     requireDrive();
-    const start = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id", {method:"POST",headers:{Authorization:`Bearer ${driveToken}`,"Content-Type":"application/json","X-Upload-Content-Type":mime,"X-Upload-Content-Length":String(bytes.size)},body:JSON.stringify(metadata)});
+    const start = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id", {method:"POST",headers:{Authorization:`Bearer ${driveToken}`,"Content-Type":"application/json","X-Upload-Content-Type":mime,"X-Upload-Content-Length":String(bytes.size)},body:JSON.stringify(metadata)});
     if (!start.ok) throw new Error(`影片上傳初始化失敗 (${start.status})`);
     const session = start.headers.get("Location");
     if (!session || new URL(session).origin !== "https://www.googleapis.com") throw new Error("無法取得影片上傳連線。");
@@ -241,10 +306,10 @@ async function uploadDriveMedia(bytes, mime, extension, user, version) {
     if (!uploaded.ok || uploaded.status === 308) throw new Error(`影片上傳未完成 (${uploaded.status})，請重新選擇影片。`);
     file = await uploaded.json();
   } else {
-    file = await driveRequest("/upload/drive/v3/files?uploadType=multipart&fields=id", {method:"POST",headers:{"Content-Type":`multipart/related; boundary=${boundary}`},body});
+    file = await driveRequest("/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id", {method:"POST",headers:{"Content-Type":`multipart/related; boundary=${boundary}`},body});
   }
   guard();
-  await driveRequest(`/drive/v3/files/${encodeURIComponent(file.id)}/permissions`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"anyone",role:"reader",allowFileDiscovery:false})});
+  await driveRequest(`/drive/v3/files/${encodeURIComponent(file.id)}/permissions?supportsAllDrives=true`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"anyone",role:"reader",allowFileDiscovery:false})});
   return file.id;
 }
 
@@ -269,14 +334,38 @@ function setVoiceAnswer(value) {
   updateVoiceHint();
 }
 
+function updateHandwritingHint() {
+  $("handwritingHint").classList.toggle("hidden", !$("handwritingInput").checked);
+}
+
 function setVoiceOnly(value) {
   $("voiceOnly").checked = value === true;
-  if (value) $("voiceAnswer").checked = true;
+  if (value) {
+    $("voiceAnswer").checked = true;
+    $("handwritingInput").checked = false;
+    updateHandwritingHint();
+  }
   updateVoiceHint();
+}
+
+function setHandwritingInput(value) {
+  $("handwritingInput").checked = value === true;
+  if (value) {
+    $("voiceOnly").checked = false;
+    updateVoiceHint();
+  }
+  updateHandwritingHint();
 }
 
 function setHideOptionText(value) {
   $("hideOptionText").checked = value === true;
+}
+
+function formatModeSummary(d) {
+  const voiceLabel = d.voiceOnly === true ? "・只能語音回答" : d.voiceAnswer === true ? "・語音辨識" : "";
+  const hwLabel = d.handwritingInput === true ? "・手寫輸入" : "";
+  const hideLabel = d.hideOptionText === true ? "・不顯示選項文字" : "";
+  return (normalizePlayMode(d.playMode) === "remote" ? "遠端使用" : "教室內使用") + voiceLabel + hwLabel + hideLabel;
 }
 
 $("voiceAnswer").addEventListener("change", () => {
@@ -286,6 +375,11 @@ $("voiceAnswer").addEventListener("change", () => {
 
 $("voiceOnly").addEventListener("change", () => {
   setVoiceOnly($("voiceOnly").checked);
+  scheduleDraftSave();
+});
+
+$("handwritingInput").addEventListener("change", () => {
+  setHandwritingInput($("handwritingInput").checked);
   scheduleDraftSave();
 });
 
@@ -369,7 +463,9 @@ function saveDraft() {
       playMode,
       voiceAnswer: $("voiceAnswer").checked,
       voiceOnly: $("voiceOnly").checked,
+      handwritingInput: $("handwritingInput").checked,
       hideOptionText: $("hideOptionText").checked,
+      driveFolderSpec: $("driveFolderInput").value,
       title: $("quizTitle").value,
       questions
     }));
@@ -411,7 +507,9 @@ function restoreDraft() {
     applyPlayModeUI(data.playMode);
     setVoiceAnswer(data.voiceAnswer);
     setVoiceOnly(data.voiceOnly);
+    setHandwritingInput(data.handwritingInput);
     setHideOptionText(data.hideOptionText);
+    $("driveFolderInput").value = data.driveFolderSpec || "";
     $("quizTitle").value = data.title || "";
     questions = data.questions.map(normalizeQuestion);
     $("editorHeading").textContent = "編輯雲端題庫";
@@ -521,17 +619,31 @@ async function applyUnifiedMediaFile(question, file, fileInputEl) {
     }
     return;
   }
+  const user = currentUser, version = editorVersion;
   $("saveQuizBtn").disabled = true;
   try {
-    setStatus("editorStatus", "正在壓縮圖片…");
+    setStatus("editorStatus", "正在處理題目圖片…");
     const image = await compressImageFile(file);
     if (!questions.includes(question)) return;
-    question.imageBase64 = image;
-    question.imageDriveId = "";
-    question.videoDriveId = "";
-    renderQuestions();
-    scheduleDraftSave();
-    setStatus("editorStatus", "圖片已加入並壓縮完成。", "ok");
+    if (driveToken && Date.now() < driveExpires - 30000) {
+      if (!confirm("此題目圖片會上傳至指定的 Google Drive 資料夾，並開放知道連結的人查看。請確認不含學生個資。是否繼續？")) return;
+      setStatus("editorStatus", "正在上傳題目圖片至指定 Google Drive 資料夾…");
+      const id = await uploadDriveImage(image, user, version);
+      if (currentUser !== user || editorVersion !== version || !questions.includes(question)) throw new Error("編輯內容已變更，請重新選擇圖片。");
+      question.imageDriveId = id;
+      question.imageBase64 = "";
+      question.videoDriveId = "";
+      saveDraft();
+      renderQuestions();
+      setStatus("editorStatus", "題目圖片已上傳至指定 Google Drive 資料夾，請記得儲存題庫。", "ok");
+    } else {
+      question.imageBase64 = image;
+      question.imageDriveId = "";
+      question.videoDriveId = "";
+      renderQuestions();
+      scheduleDraftSave();
+      setStatus("editorStatus", "圖片已暫存，請先連結 Google 雲端硬碟並按「儲存題庫到雲端」以完成雲端上傳。", "ok");
+    }
   } catch (err) {
     setStatus("editorStatus", err.message, "err");
   } finally {
@@ -687,6 +799,7 @@ $("newQuizBtn").onclick = () => {
   applyPlayModeUI("classroom");
   setVoiceAnswer(false);
   setVoiceOnly(false);
+  setHandwritingInput(false);
   setHideOptionText(false);
   $("editorHeading").textContent = "編輯雲端題庫";
   $("quizTitle").value = "";
@@ -737,6 +850,7 @@ $("saveQuizBtn").onclick = async () => {
     if (questions.some(q => q.imageBase64)) throw new Error("有新圖片尚未上傳，請再次儲存。");
   } catch(e) { setStatus("editorStatus", e.message, "err"); $("saveQuizBtn").disabled = false; return; }
   const voiceOnly = $("voiceOnly").checked;
+  const handwritingInput = $("handwritingInput").checked && !voiceOnly;
   const payload = {
     teacherId: currentUser.uid,
     teacherEmail: currentUser.email || "",
@@ -744,6 +858,8 @@ $("saveQuizBtn").onclick = async () => {
     playMode,
     voiceAnswer: $("voiceAnswer").checked || voiceOnly,
     voiceOnly,
+    handwritingInput,
+    driveFolderSpec: $("driveFolderInput").value.trim(),
     hideOptionText: $("hideOptionText").checked,
     questionCount: questions.length,
     questions: questions.map(q => ({
@@ -810,8 +926,7 @@ function listenMyQuizzes() {
       $("quizList").innerHTML = cachedNotice + docs.map(doc => {
         const d = doc.data();
         const count = Array.isArray(d.questions) ? d.questions.length : 0;
-        const voiceLabel = (d.voiceOnly === true ? "・只能語音回答" : d.voiceAnswer === true ? "・語音辨識" : "") + (d.hideOptionText === true ? "・不顯示選項文字" : "");
-        const modeText = (normalizePlayMode(d.playMode) === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
+        const modeText = formatModeSummary(d);
         return `
           <div class="quizItem">
             <div class="quizTitle">${esc(d.title || "未命名題庫")}</div>
@@ -847,7 +962,10 @@ async function loadQuizToEditor(id) {
     applyPlayModeUI(d.playMode);
     setVoiceAnswer(d.voiceAnswer);
     setVoiceOnly(d.voiceOnly);
+    setHandwritingInput(d.handwritingInput);
     setHideOptionText(d.hideOptionText);
+    $("driveFolderInput").value = d.driveFolderSpec || "";
+    driveFolder = ""; driveFolderCacheKey = "";
     $("editorHeading").textContent = "編輯雲端題庫";
     $("quizTitle").value = d.title || "";
     questions = Array.isArray(d.questions) ? d.questions.map(normalizeQuestion) : [];
@@ -909,7 +1027,9 @@ auth.onAuthStateChanged(user => {
       applyPlayModeUI("classroom");
       setVoiceAnswer(false);
       setVoiceOnly(false);
+      setHandwritingInput(false);
       setHideOptionText(false);
+      $("driveFolderInput").value = "";
       $("quizTitle").value = "";
       $("editorHeading").textContent = "編輯雲端題庫";
       questions = [createEmptyQuestion()];

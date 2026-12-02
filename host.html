@@ -81,6 +81,17 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .optionsGrid.showCounts .optCard.dimmed::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--bg);opacity:.68;pointer-events:none}
 .optionsGrid.showCounts .optCard.dimmed .optCount{z-index:1}
 
+/* 揭曉畫面：個別學生答對／答錯面板 */
+.revealStudentPanel{background:#fff;border-radius:18px;padding:18px 20px;margin-top:18px;box-shadow:0 8px 24px rgba(15,23,42,.07)}
+.revealStudentHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.revealStudentGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.studentResultChip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;font-weight:900;font-size:15px;border:1.5px solid transparent}
+.studentResultChip.right{background:#dcfce7;color:#166534;border-color:#86efac}
+.studentResultChip.wrong{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+.studentResultChip.none{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+.wrongSummaryLine{font-size:14px;font-weight:800;color:#b91c1c;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;padding:6px 10px;margin-top:8px;text-align:left;line-height:1.45}
+.allRightLine{font-size:13px;font-weight:800;color:#15803d;margin-top:6px;text-align:left}
+
 /* 活潑有趣的排行榜與頒獎台 */
 .podiumStage{display:flex;justify-content:center;align-items:flex-end;gap:14px;max-width:780px;margin:18px auto 22px;padding:12px 8px 0}
 .podiumCol{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;animation:podiumRise .65s cubic-bezier(.22,1.25,.36,1) both}
@@ -219,6 +230,14 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
         <span id="optCount_3" class="optCount hidden"></span>
       </div>
     </div>
+
+    <section id="revealStudentPanel" class="revealStudentPanel hidden" aria-labelledby="revealStudentHeading">
+      <div class="revealStudentHead">
+        <h3 id="revealStudentHeading" style="margin:0;color:var(--purple);font-size:19px">📋 本題個別學生作答結果</h3>
+        <span id="revealStudentSummary" style="font-size:14px;font-weight:900;color:var(--muted)"></span>
+      </div>
+      <div id="revealStudentGrid" class="revealStudentGrid"></div>
+    </section>
   </section>
 
   <!-- 3. 排行榜與最終頒獎台 -->
@@ -543,6 +562,7 @@ async function createRoom(quizId) {
     }));
     const voiceOnly = quiz.voiceOnly === true;
     const voiceAnswer = quiz.voiceAnswer === true || voiceOnly;
+    const handwritingInput = quiz.handwritingInput === true && !voiceOnly;
     const hideOptionText = quiz.hideOptionText === true;
     const playMode = quiz.playMode === "remote" ? "remote" : "classroom";
     const data = {
@@ -553,6 +573,7 @@ async function createRoom(quizId) {
       ...(playMode === "remote" ? { selfPaced: true } : {}),
       ...(voiceAnswer ? { voiceAnswer: true } : {}),
       ...(voiceOnly ? { voiceOnly: true } : {}),
+      ...(handwritingInput ? { handwritingInput: true } : {}),
       ...(hideOptionText ? { hideOptionText: true } : {}),
       narrationDoneIndex: -1,
       questions,
@@ -631,6 +652,7 @@ function attachRoom(ref, keys) {
       updateAnsweredCount();
       maybeReveal();
     }
+    if (room?.status === "reveal") renderRevealStudentResults();
   }, error => notice("讀取玩家失敗：" + error.message));
 
   stopRoom = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
@@ -645,7 +667,7 @@ function attachRoom(ref, keys) {
 }
 
 function renderLobby() {
-  const voiceLabel = (room.voiceOnly === true ? "・只能語音回答" : room.voiceAnswer === true ? "・語音辨識" : "") + (room.hideOptionText === true ? "・不顯示選項文字" : "");
+  const voiceLabel = (room.voiceOnly === true ? "・只能語音回答" : room.voiceAnswer === true ? "・語音辨識" : "") + (room.handwritingInput === true ? "・手寫輸入" : "") + (room.hideOptionText === true ? "・不顯示選項文字" : "");
   const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
   $("lobbyQuizTitle").textContent = room.title + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
   $("lobbyPlayerCount").textContent = "目前等待人數：" + players.length + " 人";
@@ -694,7 +716,10 @@ function watchQuestion(index) {
         updateAnsweredCount();
         maybeReveal();
       }
-      if (room.status === "reveal") renderOptionCounts();
+      if (room.status === "reveal") {
+        renderOptionCounts();
+        renderRevealStudentResults();
+      }
     }, error => notice("讀取作答失敗：" + error.message));
 }
 
@@ -802,6 +827,7 @@ function renderQuestion() {
   $("nextStepBtn").textContent = isClassroom ? "查看即時排行榜" : room.currentIndex + 1 === room.questions.length ? "🏆 查看最終頒獎台" : "📊 查看即時排行榜";
   if (!isClassroom) {
     $("optionsGrid").classList.add("hidden");
+    $("revealStudentPanel").classList.add("hidden");
     $("stageVideo").removeAttribute("src");
     watchRemoteProgress();
     return;
@@ -828,7 +854,9 @@ function renderQuestion() {
   $("optionsGrid").classList.remove("hidden");
   $("livePromptText").textContent = room.voiceOnly === true
     ? "請學生在手機上透過語音說出答案！"
-    : "請學生在手機上點擊對應的選項！";
+    : room.handwritingInput === true
+      ? "請學生在手機上手寫中文字並點選候選字確認送出！"
+      : "請學生在手機上點擊對應的選項！";
 
   const hideText = room.hideOptionText === true;
   question.options.forEach((option, index) => {
@@ -859,13 +887,66 @@ function renderQuestion() {
   }
   if (isReveal) {
     renderOptionCounts();
+    renderRevealStudentResults();
     if (lastReveal !== room.currentIndex) {
       lastReveal = room.currentIndex;
       tone(523.25, 0.15);
       setTimeout(() => tone(659.25, 0.15), 140);
       setTimeout(() => tone(783.99, 0.32), 280);
     }
+  } else {
+    $("revealStudentPanel").classList.add("hidden");
   }
+}
+
+function renderRevealStudentResults() {
+  const panel = $("revealStudentPanel");
+  const show = (room?.playMode || "classroom") === "classroom" && room?.status === "reveal";
+  panel.classList.toggle("hidden", !show);
+  if (!show) return;
+
+  const summary = $("revealStudentSummary");
+  const grid = $("revealStudentGrid");
+  if (!playersReady || !answersReady) {
+    summary.textContent = "正在同步學生作答結果…";
+    grid.replaceChildren();
+    return;
+  }
+
+  const byUid = new Map(answers.map(a => [a.uid, a]));
+  const correctChoice = Number.isInteger(room.revealedAnswer) && room.revealedAnswer >= 0
+    ? room.revealedAnswer
+    : correctIndexes?.[room.currentIndex];
+  const order = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99) || a.id.localeCompare(b.id));
+  let rightCount = 0, wrongCount = 0, noneCount = 0;
+
+  grid.replaceChildren(...order.map(p => {
+    const ans = byUid.get(p.id);
+    const chip = document.createElement("div");
+    const nameEl = document.createElement("span");
+    const stateEl = document.createElement("span");
+    nameEl.textContent = playerLabel(p);
+
+    if (ans && Number.isInteger(ans.choiceIndex)) {
+      if (ans.choiceIndex === correctChoice) {
+        rightCount++;
+        chip.className = "studentResultChip right";
+        stateEl.textContent = "✓ 答對";
+      } else {
+        wrongCount++;
+        chip.className = "studentResultChip wrong";
+        stateEl.textContent = `✕ 答錯（選 ${ans.choiceIndex + 1}）`;
+      }
+    } else {
+      noneCount++;
+      chip.className = "studentResultChip none";
+      stateEl.textContent = "— 未作答";
+    }
+    chip.append(nameEl, stateEl);
+    return chip;
+  }));
+
+  summary.textContent = `✓ 答對 ${rightCount} 人 ｜ ✕ 答錯 ${wrongCount} 人 ｜ — 未作答 ${noneCount} 人`;
 }
 
 function renderOptionCounts() {
@@ -882,7 +963,9 @@ function showOpenQuestion() {
   $("timerCircle").textContent = "∞";
   $("livePromptText").textContent = room?.voiceOnly === true
     ? "不限時作答，請學生在手機上用語音說出答案。"
-    : "不限時作答，請在手機上點擊對應選項。";
+    : room?.handwritingInput === true
+      ? "不限時作答，請學生在手機上手寫中文並點選候選字確認送出。"
+      : "不限時作答，請在手機上點擊對應選項。";
 }
 
 function startPrepareCountdown() {
@@ -1094,19 +1177,68 @@ function rankPlayers(members) {
   });
 }
 
+function evaluatedQuestionCount() {
+  if (!room?.questions?.length) return 0;
+  if (room.selfPaced || room.playMode === "remote") return room.questions.length;
+  return Math.min(room.questions.length, Math.max(0, Number(room.currentIndex ?? 0) + 1));
+}
+
+async function readRanksWithAssessment() {
+  const [playerSnap, answerSnap] = await Promise.all([
+    roomRef.collection("players").get({ source: "server" }),
+    roomRef.collection("answers").get({ source: "server" })
+  ]);
+  const qCount = evaluatedQuestionCount();
+  const ansByUid = new Map();
+  for (const doc of answerSnap.docs) {
+    const d = doc.data();
+    if (!Number.isInteger(d.qIndex) || d.qIndex < 0 || d.qIndex >= qCount) continue;
+    if (!ansByUid.has(d.uid)) ansByUid.set(d.uid, new Map());
+    ansByUid.get(d.uid).set(d.qIndex, d.choiceIndex);
+  }
+  const members = playerSnap.docs.map(doc => {
+    const data = doc.data();
+    const pMap = ansByUid.get(doc.id) || new Map();
+    const wrongIndices = [];
+    const unansweredIndices = [];
+    for (let qi = 0; qi < qCount; qi++) {
+      const choice = pMap.get(qi);
+      if (choice === undefined || choice === null) {
+        unansweredIndices.push(qi);
+        wrongIndices.push(qi);
+      } else if (Array.isArray(correctIndexes) && choice !== correctIndexes[qi]) {
+        wrongIndices.push(qi);
+      }
+    }
+    return { ...data, id: doc.id, wrongIndices, unansweredIndices, evaluatedCount: qCount };
+  });
+  return rankPlayers(members);
+}
+
 async function readRanks() {
-  const snapshot = await roomRef.collection("players").get({ source: "server" });
-  return rankPlayers(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id })));
+  return readRanksWithAssessment();
 }
 
 async function saveFinalRanks() {
-  const ranked = await readRanks();
+  const ranked = await readRanksWithAssessment();
   for (let offset = 0; offset < ranked.length; offset += 15) {
-    const batch = db.batch();
-    for (const player of ranked.slice(offset, offset + 15)) {
-      batch.update(roomRef.collection("players").doc(player.id), { finalRank: player.rank });
+    const slice = ranked.slice(offset, offset + 15);
+    try {
+      const batch = db.batch();
+      for (const player of slice) {
+        batch.update(roomRef.collection("players").doc(player.id), {
+          finalRank: player.rank,
+          wrongIndices: player.wrongIndices
+        });
+      }
+      await batch.commit();
+    } catch {
+      const fallbackBatch = db.batch();
+      for (const player of slice) {
+        fallbackBatch.update(roomRef.collection("players").doc(player.id), { finalRank: player.rank });
+      }
+      await fallbackBatch.commit();
     }
-    await batch.commit();
   }
 }
 
@@ -1183,7 +1315,39 @@ function renderLeaderboard(ranked, final, index) {
 
     const score = document.createElement("span");
     score.textContent = "⭐ " + player.totalScore + " 分";
-    row.append(meta, barWrap, score);
+
+    const box = document.createElement("div");
+    box.style.flex = "1";
+    box.style.minWidth = "0";
+    const topLine = document.createElement("div");
+    topLine.style.display = "flex";
+    topLine.style.justifyContent = "space-between";
+    topLine.style.alignItems = "center";
+    topLine.style.gap = "12px";
+    topLine.style.flexWrap = "wrap";
+    topLine.append(meta, barWrap, score);
+    box.append(topLine);
+
+    if (final) {
+      const wrongs = Array.isArray(player.wrongIndices) ? player.wrongIndices : [];
+      const note = document.createElement("div");
+      if (wrongs.length) {
+        const unans = new Set(Array.isArray(player.unansweredIndices) ? player.unansweredIndices : []);
+        const detail = wrongs.map(qi => {
+          const title = String(room?.questions?.[qi]?.text || "").trim();
+          const tag = unans.has(qi) ? "（未作答）" : "";
+          return `第 ${qi + 1} 題${tag}${title ? "：" + title : ""}`;
+        }).join("；");
+        note.className = "wrongSummaryLine";
+        note.textContent = `❌ 需加強題目（共 ${wrongs.length} 題）：${detail}`;
+      } else {
+        note.className = "allRightLine";
+        note.textContent = "✅ 本場作答題目全數答對！";
+      }
+      box.append(note);
+    }
+
+    row.append(box);
     return row;
   }));
   if (!ranked.length) $("rankList").textContent = "尚無玩家分數資料";
@@ -1237,12 +1401,23 @@ function csvCell(value) {
 }
 
 async function exportCsv() {
-  const ranks = await readRanks();
-  const header = ["名次", "座號", "玩家名稱", "總積分", "答對題數", "總題數", "連線狀態"];
-  const rows = ranks.map(p => [
-    p.rank, p.seatNumber, p.displayName, p.totalScore, p.correctCount || 0,
-    room.questions.length, p.onlineStatus === "left" ? "曾離開頁面" : "未回報離開"
-  ]);
+  const ranks = await readRanksWithAssessment();
+  const header = ["名次", "座號", "玩家名稱", "總積分", "答對題數", "已評量題數", "答錯／未作答題號", "答錯／未作答題目明細", "連線狀態"];
+  const rows = ranks.map(p => {
+    const wrongs = Array.isArray(p.wrongIndices) ? p.wrongIndices : [];
+    const unans = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
+    const wrongNums = wrongs.length
+      ? wrongs.map(qi => `第${qi + 1}題${unans.has(qi) ? "(未作答)" : ""}`).join("、")
+      : "無（全對）";
+    const wrongTexts = wrongs.length
+      ? wrongs.map(qi => `第${qi + 1}題${unans.has(qi) ? "(未作答)" : ""}：${String(room.questions?.[qi]?.text || "").trim()}`).join("；")
+      : "無";
+    return [
+      p.rank, p.seatNumber, p.displayName, p.totalScore, p.correctCount || 0,
+      p.evaluatedCount || room.questions.length, wrongNums, wrongTexts,
+      p.onlineStatus === "left" ? "曾離開頁面" : "未回報離開"
+    ];
+  });
   const blob = new Blob(["\uFEFF" + [header, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n")],
     { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -1360,7 +1535,7 @@ async function loadSetup() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btnPrimary";
-    const voiceText = (quiz.voiceOnly === true ? "・只能語音回答" : quiz.voiceAnswer === true ? "・語音辨識" : "") + (quiz.hideOptionText === true ? "・不顯示選項文字" : "");
+    const voiceText = (quiz.voiceOnly === true ? "・只能語音回答" : quiz.voiceAnswer === true ? "・語音辨識" : "") + (quiz.handwritingInput === true ? "・手寫輸入" : "") + (quiz.hideOptionText === true ? "・不顯示選項文字" : "");
     const modeText = (quiz.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceText;
     button.textContent = (quiz.title || "未命名題庫") + "（" + (quiz.questions?.length || 0) + " 題・" + modeText + "）▶";
     button.onclick = () => createRoom(doc.id);
