@@ -54,7 +54,7 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .hostOptionImage{width:clamp(115px,19vw,250px);height:clamp(105px,19vh,200px);object-fit:contain;background:#fff;border-radius:12px;padding:4px;border:2px solid rgba(255,255,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.18);flex-shrink:0}
 .optCard.noOptText{justify-content:center;padding:16px}
 .optCard.noOptText .hostOptionImage{width:min(82%,300px);height:clamp(140px,24vh,235px)}
-.optBadge{width:44px;height:44px;border-radius:12px;background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.8);display:grid;place-items:center;font-size:20px;font-weight:1000;flex-shrink:0}
+.optBadge{font-size:clamp(22px,2.6vw,30px);font-weight:1000;line-height:1;padding-right:4px;flex-shrink:0;text-shadow:0 2px 4px rgba(0,0,0,.22)}
 .midHUD{display:flex;justify-content:space-between;align-items:center;margin:14px 0;gap:16px}
 .timerCircle{width:86px;height:86px;border-radius:50%;background:var(--purple);color:#fff;font-size:34px;font-weight:1000;display:grid;place-items:center;box-shadow:0 8px 20px rgba(70,23,143,.28);flex:none}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
@@ -220,19 +220,19 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
     <!-- 四色選項顯示 -->
     <div id="optionsGrid" class="optionsGrid">
       <div id="optCard_0" class="optCard opt0">
-        <span class="optBadge">▲ 1</span><span id="optText_0"></span><span id="optMark_0" class="optMark"></span>
+        <span class="optBadge">1.</span><span id="optText_0"></span><span id="optMark_0" class="optMark"></span>
         <span id="optCount_0" class="optCount hidden"></span>
       </div>
       <div id="optCard_1" class="optCard opt1">
-        <span class="optBadge">◆ 2</span><span id="optText_1"></span><span id="optMark_1" class="optMark"></span>
+        <span class="optBadge">2.</span><span id="optText_1"></span><span id="optMark_1" class="optMark"></span>
         <span id="optCount_1" class="optCount hidden"></span>
       </div>
       <div id="optCard_2" class="optCard opt2">
-        <span class="optBadge">● 3</span><span id="optText_2"></span><span id="optMark_2" class="optMark"></span>
+        <span class="optBadge">3.</span><span id="optText_2"></span><span id="optMark_2" class="optMark"></span>
         <span id="optCount_2" class="optCount hidden"></span>
       </div>
       <div id="optCard_3" class="optCard opt3">
-        <span class="optBadge">■ 4</span><span id="optText_3"></span><span id="optMark_3" class="optMark"></span>
+        <span class="optBadge">4.</span><span id="optText_3"></span><span id="optMark_3" class="optMark"></span>
         <span id="optCount_3" class="optCount hidden"></span>
       </div>
     </div>
@@ -646,7 +646,6 @@ async function createRoom(quizId) {
     }));
     const voiceAnswer = quiz.voiceAnswer === true || quiz.voiceOnly === true;
     const handwritingInput = !voiceAnswer && quiz.handwritingInput === true;
-    const hideOptionText = quiz.hideOptionText === true;
     const playMode = quiz.playMode === "remote" ? "remote" : "classroom";
     const data = {
       teacherId: teacher.uid,
@@ -656,7 +655,6 @@ async function createRoom(quizId) {
       ...(playMode === "remote" ? { selfPaced: true } : {}),
       ...(voiceAnswer ? { voiceAnswer: true, voiceOnly: true } : {}),
       ...(handwritingInput ? { handwritingInput: true } : {}),
-      ...(hideOptionText ? { hideOptionText: true } : {}),
       narrationDoneIndex: -1,
       questions,
       status: "lobby",
@@ -750,7 +748,7 @@ function attachRoom(ref, keys) {
 
 function renderLobby() {
   const isVoice = room.voiceAnswer === true || room.voiceOnly === true;
-  const voiceLabel = (isVoice ? "・語音辨識" : room.handwritingInput === true ? "・手寫輸入" : "") + (room.hideOptionText === true ? "・不顯示選項文字" : "");
+  const voiceLabel = isVoice ? "・語音辨識" : room.handwritingInput === true ? "・手寫輸入" : "";
   const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
   $("lobbyQuizTitle").textContent = room.title + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
   $("lobbyPlayerCount").textContent = "目前等待人數：" + players.length + " 人";
@@ -936,12 +934,11 @@ function renderQuestion() {
       ? "請學生在手機上手寫輸入答案，點選上方挑選字後按確認送出！"
       : "請學生在手機上點擊對應的選項！";
 
-  const hideText = room.hideOptionText === true;
   question.options.forEach((option, index) => {
     const card = $("optCard_" + index), id = mediaId(question.optionImageDriveIds?.[index]);
     const hasContent = Boolean(String(option || "").trim() || id);
     card.classList.toggle("hidden", !hasContent);
-    const displayText = hideText ? "" : option;
+    const displayText = option;
     $("optText_" + index).textContent = displayText;
     $("optText_" + index).classList.toggle("hidden", !displayText);
     card.classList.toggle("noOptText", !displayText && Boolean(id));
@@ -1967,7 +1964,7 @@ async function loadSetup() {
     button.type = "button";
     button.className = "btnPrimary";
     const isVoice = quiz.voiceAnswer === true || quiz.voiceOnly === true;
-    const voiceText = (isVoice ? "・語音辨識" : quiz.handwritingInput === true ? "・手寫輸入" : "") + (quiz.hideOptionText === true ? "・不顯示選項文字" : "");
+    const voiceText = isVoice ? "・語音辨識" : quiz.handwritingInput === true ? "・手寫輸入" : "";
     const modeText = (quiz.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceText;
     button.textContent = (quiz.title || "未命名題庫") + "（" + (quiz.questions?.length || 0) + " 題・" + modeText + "）▶";
     button.onclick = () => createRoom(doc.id);

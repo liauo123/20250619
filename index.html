@@ -134,7 +134,6 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <label class="modeCheckLabel"><input id="modeRemote" type="checkbox"> 遠端使用</label>
             <label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
             <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
-            <label class="modeCheckLabel"><input id="hideOptionText" type="checkbox"> 不顯示選項文字</label>
           </div>
         </div>
         <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
@@ -408,16 +407,11 @@ function setHandwritingInput(value) {
   updateHandwritingHint();
 }
 
-function setHideOptionText(value) {
-  $("hideOptionText").checked = value === true;
-}
-
 function formatModeSummary(d) {
   const isVoice = d.voiceAnswer === true || d.voiceOnly === true;
   const isHw = !isVoice && d.handwritingInput === true;
   const inputLabel = isVoice ? "・語音辨識" : isHw ? "・手寫輸入" : "";
-  const hideLabel = d.hideOptionText === true ? "・不顯示選項文字" : "";
-  return (normalizePlayMode(d.playMode) === "remote" ? "遠端使用" : "教室內使用") + inputLabel + hideLabel;
+  return (normalizePlayMode(d.playMode) === "remote" ? "遠端使用" : "教室內使用") + inputLabel;
 }
 
 $("voiceAnswer").addEventListener("change", () => {
@@ -427,11 +421,6 @@ $("voiceAnswer").addEventListener("change", () => {
 
 $("handwritingInput").addEventListener("change", () => {
   setHandwritingInput($("handwritingInput").checked);
-  scheduleDraftSave();
-});
-
-$("hideOptionText").addEventListener("change", () => {
-  setHideOptionText($("hideOptionText").checked);
   scheduleDraftSave();
 });
 
@@ -510,7 +499,6 @@ function saveDraft() {
       playMode,
       voiceAnswer: $("voiceAnswer").checked,
       handwritingInput: $("handwritingInput").checked,
-      hideOptionText: $("hideOptionText").checked,
       driveFolderSpec: $("driveFolderInput").value,
       title: $("quizTitle").value,
       questions
@@ -554,7 +542,6 @@ function restoreDraft() {
     const draftVoice = Boolean(data.voiceAnswer || data.voiceOnly);
     setVoiceAnswer(draftVoice);
     setHandwritingInput(!draftVoice && Boolean(data.handwritingInput));
-    setHideOptionText(data.hideOptionText);
     $("driveFolderInput").value = data.driveFolderSpec || "";
     $("quizTitle").value = data.title || "";
     questions = data.questions.map(normalizeQuestion);
@@ -884,7 +871,6 @@ $("newQuizBtn").onclick = () => {
   applyPlayModeUI("classroom");
   setVoiceAnswer(false);
   setHandwritingInput(false);
-  setHideOptionText(false);
   $("editorHeading").textContent = "編輯雲端題庫";
   $("quizTitle").value = "";
   questions = [createEmptyQuestion()];
@@ -944,7 +930,7 @@ $("saveQuizBtn").onclick = async () => {
     voiceOnly: voiceAnswer,
     handwritingInput,
     driveFolderSpec: $("driveFolderInput").value.trim(),
-    hideOptionText: $("hideOptionText").checked,
+    hideOptionText: false,
     questionCount: questions.length,
     questions: questions.map(q => ({
       text: q.text.trim(),
@@ -1047,7 +1033,6 @@ async function loadQuizToEditor(id) {
     const loadedVoice = Boolean(d.voiceAnswer || d.voiceOnly);
     setVoiceAnswer(loadedVoice);
     setHandwritingInput(!loadedVoice && Boolean(d.handwritingInput));
-    setHideOptionText(d.hideOptionText);
     $("driveFolderInput").value = d.driveFolderSpec || "";
     driveFolder = ""; driveFolderCacheKey = "";
     $("editorHeading").textContent = "編輯雲端題庫";
@@ -1111,7 +1096,6 @@ auth.onAuthStateChanged(user => {
       applyPlayModeUI("classroom");
       setVoiceAnswer(false);
       setHandwritingInput(false);
-      setHideOptionText(false);
       $("driveFolderInput").value = "";
       $("quizTitle").value = "";
       $("editorHeading").textContent = "編輯雲端題庫";
