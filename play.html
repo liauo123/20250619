@@ -44,22 +44,57 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .padBtn{position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 7px 0 rgba(0,0,0,.24),0 8px 18px rgba(15,23,42,.12);word-break:break-word;text-align:center}
 .padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
 .padBtn.selectedChoice{outline:5px solid #fde047;outline-offset:1px;transform:scale(1.02)}
-.handwritingPanel{flex:1;display:flex;flex-direction:column;gap:12px;background:#fff;border:2px solid #ddd6fe;border-radius:20px;padding:14px;box-shadow:0 6px 20px rgba(70,23,143,.09);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* 手寫輸入單頁自適應鎖定（確保所有物件依載具視窗大小自動縮放並同屏顯示，無須捲動） */
+html.hwViewportLock,body.hwViewportLock{height:100vh;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;overscroll-behavior:none}
+.wrap.inGame.hwModeActive{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.hwModeActive #playView{flex:1;min-height:0;overflow:hidden}
+.hwModeActive .topHud{flex-shrink:0;padding:clamp(3px,.7dvh,7px) 10px;margin-bottom:clamp(3px,.7dvh,6px)}
+.hwModeActive #playStatus{flex-shrink:0;padding:4px 10px;margin:0 0 4px!important;font-size:12px}
+.hwModeActive #studentQuestion{flex-shrink:0;max-height:24dvh;overflow-y:auto;padding:4px 8px!important;margin:0 0 4px!important}
+.hwModeActive #studentQuestionImg{max-height:min(11dvh,110px)!important}
+.hwModeActive .studentVideo{height:auto;max-height:13dvh}
+.hwModeActive .answerControls{flex:1;min-height:0;overflow:hidden}
+
+.handwritingPanel{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"cands" "bar" "pad" "foot";gap:clamp(4px,1dvh,10px);background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:clamp(6px,1.4vmin,12px);box-shadow:0 6px 20px rgba(70,23,143,.09);overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .handwritingPanel.writingActive .hwCandidateSection,.handwritingPanel.writingActive .hwWrittenBar,.handwritingPanel.writingActive .hwCanvasFooter{pointer-events:none}
-.hwCandidateSection{background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:14px;padding:10px 12px}
-.hwSectionLabel{font-size:13px;font-weight:900;color:var(--purple);margin-bottom:6px}
-.hwCandidates{display:flex;gap:8px;flex-wrap:wrap;min-height:48px;align-items:center}
-.hwCandBtn{background:#fff;color:var(--purple-dark);border:2px solid #c4b5fd;padding:7px 15px;min-height:44px;border-radius:12px;font-size:19px;font-weight:900;box-shadow:0 2px 6px rgba(70,23,143,.08);touch-action:manipulation}
+.hwCandidateSection{grid-area:cands;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:12px;padding:clamp(4px,.9dvh,9px) clamp(6px,1.4vmin,11px);min-width:0}
+.hwSectionLabel{font-size:clamp(11px,1.8vmin,13px);font-weight:900;color:var(--purple);margin-bottom:clamp(2px,.5dvh,5px);line-height:1.2}
+.hwCandidates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,.9vmin,8px);min-height:clamp(32px,5.4dvh,46px);align-items:center}
+@media(min-width:680px){.hwCandidates{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.hwCandidates .hwHint{grid-column:1/-1;text-align:center}
+.hwCandBtn{width:100%;min-width:0;background:#fff;color:var(--purple-dark);border:1.5px solid #c4b5fd;padding:clamp(2px,.6dvh,6px) 2px;min-height:clamp(30px,5.2dvh,44px);border-radius:10px;font-size:clamp(15px,2.7vmin,20px);font-weight:900;line-height:1.1;box-shadow:0 2px 5px rgba(70,23,143,.07);touch-action:manipulation}
 .hwCandBtn:active,.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}
-.hwWrittenBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:14px;padding:8px 12px;min-height:50px}
-.hwWrittenText{font-size:21px;font-weight:1000;color:var(--purple-dark);letter-spacing:.06em;margin-right:auto;word-break:break-all}
-.hwActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.hwBtnTool{background:#e2e8f0;color:var(--ink);padding:8px 12px;border-radius:10px;font-size:13px;touch-action:manipulation}
-.hwBtnConfirm{background:var(--green);color:#fff;padding:9px 18px;border-radius:11px;font-size:15px;box-shadow:0 4px 10px rgba(38,137,12,.25);touch-action:manipulation}
-.hwCanvasWrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px 8px;background:#f8fafc;border-radius:16px;touch-action:none}
-#handwritingCanvas{width:clamp(216px,min(72vw,40dvh),296px);height:clamp(216px,min(72vw,40dvh),296px);border:3px solid #7c3aed;border-radius:16px;background:#faf5ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;display:block;box-shadow:0 4px 14px rgba(124,58,237,.12),inset 0 2px 8px rgba(70,23,143,.06)}
-.hwCanvasFooter{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:2px}
-.hwHint{font-size:13px;font-weight:800;color:var(--muted)}
+.hwWrittenBar{grid-area:bar;display:flex;align-items:center;gap:clamp(5px,1.2vmin,8px);flex-wrap:nowrap;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(4px,.8dvh,8px) clamp(8px,1.5vmin,12px);min-height:clamp(36px,6dvh,48px);min-width:0}
+.hwWrittenLabel{font-size:clamp(12px,2vmin,13px);font-weight:900;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.hwWrittenText{flex:1;min-width:0;font-size:clamp(16px,2.8vmin,21px);font-weight:1000;color:var(--purple-dark);letter-spacing:.04em;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.hwWrittenText::-webkit-scrollbar{display:none}
+.hwActions{display:flex;gap:clamp(4px,1vmin,8px);flex-wrap:nowrap;align-items:center;flex-shrink:0}
+.hwBtnTool{background:#e2e8f0;color:var(--ink);padding:clamp(5px,.9dvh,8px) clamp(8px,1.5vmin,12px);border-radius:9px;font-size:clamp(12px,2vmin,13px);white-space:nowrap;touch-action:manipulation}
+.hwBtnConfirm{background:var(--green);color:#fff;padding:clamp(5px,1dvh,9px) clamp(10px,1.8vmin,16px);border-radius:10px;font-size:clamp(13px,2.2vmin,15px);white-space:nowrap;box-shadow:0 3px 8px rgba(38,137,12,.24);touch-action:manipulation}
+.hwCanvasWrap{grid-area:pad;position:relative;width:100%;height:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px;background:#f8fafc;border-radius:14px;overflow:hidden;touch-action:none}
+.hwCanvasStage{position:relative;width:100%;height:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+#handwritingCanvas{position:absolute;inset:0;margin:auto;width:204px;height:204px;max-width:calc(100% - 4px);max-height:calc(100% - 4px);aspect-ratio:1/1;border:2.5px solid #7c3aed;border-radius:14px;background:#faf5ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;display:block;box-shadow:0 4px 14px rgba(124,58,237,.12),inset 0 2px 8px rgba(70,23,143,.06)}
+.hwCanvasFooter{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-width:0}
+.hwFooterBtns{display:flex;gap:6px;flex-shrink:0}
+.hwHint{font-size:clamp(11px,1.9vmin,13px);font-weight:800;color:var(--muted);line-height:1.25}
+.hwStatusInline{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media (max-height:580px){
+  .hwSectionLabel{display:none}
+}
+@media (orientation:landscape) and (max-height:680px){
+  .hwModeActive #playView:not(.remote) .handwritingPanel{grid-template-columns:minmax(200px,.95fr) minmax(0,1.25fr);grid-template-rows:auto auto 1fr;grid-template-areas:"cands pad" "bar pad" "foot pad";align-items:start}
+  .hwModeActive #playView:not(.remote) .hwCandidateSection .hwCandidates{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .hwModeActive #playView:not(.remote) .hwWrittenBar{flex-wrap:wrap}
+  .hwModeActive #playView:not(.remote) .hwActions{width:100%;justify-content:flex-end}
+  .hwModeActive #playView:not(.remote) .hwCanvasWrap{height:100%;align-self:stretch}
+  .hwModeActive #playView:not(.remote) .hwCanvasFooter{align-self:end;flex-wrap:wrap}
+  .hwModeActive #playView:not(.remote) .hwStatusInline{text-align:left;white-space:normal}
+
+  .hwModeActive #playView.remote:not(.hidden){display:grid!important;grid-template-columns:minmax(0,.82fr) minmax(0,1.38fr);grid-template-rows:auto auto minmax(0,1fr);gap:5px}
+  .hwModeActive #playView.remote #studentQuestion{max-height:100%;height:100%;min-height:0;margin:0!important}
+  .hwModeActive #playView.remote #answerControls{height:100%;min-height:0}
+}
 .wrongReviewBox{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;text-align:left;line-height:1.55;max-height:28dvh;overflow-y:auto}
 .padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}
 .padBtn.voiceOnlyLocked:active{transform:none}
@@ -217,15 +252,15 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
       <div id="handwritingPanel" class="handwritingPanel hidden">
         <!-- 上方：挑選字（候選字）顯示區 -->
         <div class="hwCandidateSection">
-          <div class="hwSectionLabel">👆 挑選字區（手寫後請點選上方文字加入答案）：</div>
+          <div class="hwSectionLabel">👆 挑選字區（手寫後請點選文字加入答案）：</div>
           <div id="handwritingCandidates" class="hwCandidates">
-            <span class="hwHint">請在下方手寫板寫字，候選字會顯示於此處上方</span>
+            <span class="hwHint">請在手寫板寫字，候選字會顯示於此處</span>
           </div>
         </div>
 
         <!-- 中間：已選字詞與送出控制列 -->
         <div class="hwWrittenBar">
-          <span style="font-size:13px;font-weight:900;color:var(--muted)">作答內容：</span>
+          <span class="hwWrittenLabel">作答：</span>
           <span id="hwWrittenText" class="hwWrittenText">（尚未選字）</span>
           <div class="hwActions">
             <button id="backCharBtn" class="hwBtnTool" type="button">⌫ 刪字</button>
@@ -233,14 +268,20 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
           </div>
         </div>
 
-        <!-- 下方：手寫畫布區 -->
+        <!-- 下方（橫向時為右側）：自適應正方形手寫畫布區 -->
         <div id="hwCanvasWrap" class="hwCanvasWrap">
-          <canvas id="handwritingCanvas" width="204" height="204" aria-label="中文手寫輸入畫布"></canvas>
-          <div class="hwCanvasFooter">
+          <div id="hwCanvasStage" class="hwCanvasStage">
+            <canvas id="handwritingCanvas" width="204" height="204" aria-label="中文手寫輸入畫布"></canvas>
+          </div>
+        </div>
+
+        <!-- 底部工具與狀態列 -->
+        <div class="hwCanvasFooter">
+          <div class="hwFooterBtns">
             <button id="undoStrokeBtn" class="hwBtnTool" type="button">↶ 退一筆</button>
             <button id="clearHandwritingBtn" class="hwBtnTool" type="button">清空重寫</button>
           </div>
-          <span id="hwSelectedInfo" class="hwHint">請在方格內手寫中文字或 1～4</span>
+          <span id="hwSelectedInfo" class="hwHint hwStatusInline">請手寫中文字或 1～4</span>
         </div>
       </div>
 
@@ -919,6 +960,54 @@ function resetHandwritingAll() {
 let hwActivePointerId = null;
 let hwGuardTimer = null;
 
+function syncVisualViewportHeight() {
+  const h = window.visualViewport?.height || window.innerHeight;
+  if (h > 0) {
+    document.documentElement.style.setProperty("--vvh", Math.round(h) + "px");
+  }
+}
+
+function fitHandwritingCanvas() {
+  const panel = $("handwritingPanel");
+  const stage = $("hwCanvasStage");
+  const canvas = $("handwritingCanvas");
+  if (!panel || !stage || !canvas || panel.classList.contains("hidden")) return;
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (w <= 0 || h <= 0) return;
+  const side = Math.max(76, Math.floor(Math.min(w - 4, h - 4, 420)));
+  const px = side + "px";
+  if (canvas.style.width !== px) canvas.style.width = px;
+  if (canvas.style.height !== px) canvas.style.height = px;
+}
+
+function setHwViewportLock(active) {
+  const on = Boolean(active);
+  document.documentElement.classList.toggle("hwViewportLock", on);
+  document.body.classList.toggle("hwViewportLock", on);
+  document.querySelector(".wrap")?.classList.toggle("hwModeActive", on);
+  if (on) {
+    syncVisualViewportHeight();
+    requestAnimationFrame(fitHandwritingCanvas);
+  }
+}
+
+(() => {
+  const onViewportChange = () => {
+    syncVisualViewportHeight();
+    fitHandwritingCanvas();
+  };
+  window.addEventListener("resize", onViewportChange, { passive: true });
+  window.addEventListener("orientationchange", () => setTimeout(onViewportChange, 80), { passive: true });
+  window.visualViewport?.addEventListener("resize", onViewportChange, { passive: true });
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => fitHandwritingCanvas());
+    const stage = $("hwCanvasStage");
+    if (stage) ro.observe(stage);
+  }
+  syncVisualViewportHeight();
+})();
+
 function setWritingGuard(active) {
   const panel = $("handwritingPanel");
   if (!panel) return;
@@ -1136,10 +1225,11 @@ function updateHandwritingCandidates(question) {
 (() => {
   const canvas = $("handwritingCanvas");
   const wrap = $("hwCanvasWrap");
+  const stage = $("hwCanvasStage");
 
   // 攔截手機／平板在畫布與周邊保護區的預設觸控捲動與多指手勢，避免吃掉筆跡或誤觸
   const blockTouchScroll = e => {
-    if (e.target === canvas || e.target === wrap) {
+    if (e.target === canvas || e.target === wrap || e.target === stage) {
       if (e.cancelable) e.preventDefault();
     }
   };
@@ -1529,6 +1619,7 @@ function showView(active) {
   };
   document.title = titles[active] || "學生搶答器";
   if (active !== "playView") {
+    setHwViewportLock(false);
     stopVoiceRecognition();
     stopStudentVideo();
     clearThreeSecCountdown();
@@ -1806,7 +1897,10 @@ function setPlaySections({ countdown = false, choices = false, waiting = false, 
   $("countdownBanner").classList.toggle("hidden", !countdown);
   $("answerControls").classList.toggle("hidden", !choices);
   $("padGrid").classList.toggle("hidden", !showPads);
-  if (!choices) stopVoiceRecognition();
+  if (!choices) {
+    setHwViewportLock(false);
+    stopVoiceRecognition();
+  }
   $("submittedBanner").classList.toggle("hidden", !waiting);
   $("resultBanner").classList.toggle("hidden", !result);
 }
@@ -1992,6 +2086,7 @@ function render() {
       resetHandwritingAll();
     }
     $("handwritingPanel").classList.toggle("hidden", !hwEnabled);
+    setHwViewportLock(hwEnabled);
     if (hwEnabled) {
       const canWrite = !sending && !answer;
       $("handwritingCanvas").dataset.disabled = canWrite ? "0" : "1";
@@ -1999,6 +2094,7 @@ function render() {
       $("clearHandwritingBtn").disabled = !canWrite;
       $("backCharBtn").disabled = !canWrite;
       syncHandwritingSelectionUI(question);
+      requestAnimationFrame(fitHandwritingCanvas);
     }
 
     $("padGrid").classList.toggle("hidden", !padsEnabled);
