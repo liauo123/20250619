@@ -370,72 +370,428 @@ function recordQuestionOutcome(qIndex, isCorrect) {
   else localWrongSet.add(qIndex);
   const key = wrongStorageKey();
   if (key) {
-    try { sessionStorage.getItem(key, JSON.stringify([...localWrongSet].sort((a, b) => a - b))); } catch {}
+    try { sessionStorage.setItem(key, JSON.stringify([...localWrongSet].sort((a, b) => a - b))); } catch {}
   }
 }
 
-/* --- 純前端 Canvas 中文手寫辨識（離屏字形網格密度/方向特徵 + 筆畫數加權） --- */
-const COMMON_TRAD_CHARS = "一二三四五六七八九十百千萬零上下左右前後中大小多少長短高低男女老少人我你他她它們的了在是有不這那來去出入開關水火木金土日月星雲風雨雷電山河海湖田土石沙花草樹木葉根果種鳥獸魚蟲貓狗牛羊馬雞鴨豬虎兔龍蛇春夏秋冬早晚年時分秒東西南北國校班家店車船飛機能光熱聲色紅黃藍綠白黑紫粉圓方角點線面體正反對錯是非真假好壞美醜快慢新舊輕重冷暖乾濕明暗強弱異同加減乘除等於大於小於動物植物昆蟲哺乳爬蟲兩棲呼吸光合作用蒸散根莖葉花果實種子太陽地球月球台灣臺北父母爸媽老師同學朋友快樂開心難過生氣健康安全環保回收運動音樂美術科學數學國語英語社會自然歷史地理";
-const glyphFeatureCache = new Map();
-const GRID_N = 8;
+/* --- 方案一：純前端雙引擎中文手寫辨識（開源 HanziLookupJS 筆跡引擎 ＋ 內建質心正規化 4 方向梯度 HOG 引擎 ＋ 5,401 教育部常用繁體字分層字庫 ＋ 1~4/A~D 幾何直判 ＋ 詞彙前綴預測） --- */
+const CORE_SCHOOL_CHARS = "一二三四五六七八九十百千萬零上下左右前後中大小多少長短高低男女老少人我你他她它們的了在是有不這那來去出入開關水火木金土日月星雲風雨雷電山河海湖田土石沙花草樹木葉根果種鳥獸魚蟲貓狗牛羊馬雞鴨豬虎兔龍蛇春夏秋冬早晚年時分秒東西南北國校班家店車船飛機能光熱聲色紅黃藍綠白黑紫粉圓方角點線面體正反對錯是非真假好壞美醜快慢新舊輕重冷暖乾濕明暗強弱異同加減乘除等於大於小於動物植物昆蟲哺乳爬蟲兩棲呼吸光合作用蒸散根莖葉花果實種子太陽地球月球台灣臺北父母爸媽老師同學朋友快樂開心難過生氣健康安全環保回收運動音樂美術科學數學國語英語社會自然歷史地理甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥春夏秋冬酸鹼鹽鐵銅銀鋁氧氫碳氮肺胃肝腸腎腦血骨肉皮毛羽鱗翅芽孢蛹繭磁力電阻電壓電流頻率波長折射反射重力摩擦速度面積體積周長半徑直徑分數小數比例平均機率細胞基因遺傳演化生態食物鏈海洋陸地島嶼半島盆地平原高原丘陵山脈河川水庫颱風地震火山寒流暖流季風氣候溫帶熱帶寒帶民主憲法法律權利義務經濟市場消費儲蓄投資交通通訊網路資訊科技文化藝術傳統節慶";
 
-function extractBinaryGrid(ctx, size) {
-  const img = ctx.getImageData(0, 0, size, size).data;
+const TRAD_STROKE_BUCKETS = {
+  1: "一乙",
+  2: "丁七乃九了二人儿入八几刀刁力匕十卜又",
+  3: "三下丈上丫丸凡久么也乞于亡兀刃勺千叉口土士夕大女子孑孓寸小尢尸山川工己已巳巾干廾弋弓才丑丐",
+  4: "不中丰丹之尹予云井互五亢仁什仃仆仇仍今介仄元允內六兮公冗凶分切刈勻勾勿化匹午升卅卞厄友及反壬天夫太夭孔少尤尺屯巴幻廿弔引心戈戶手扎支文斗斤方日曰月木欠止歹毋比毛氏水火爪父爻片牙牛犬王丙世丕",
+  5: "且丘主乍乏乎以付仔仕他仗代令仙仞充兄冉冊冬凹出凸刊加功包匆北匝仟半卉卡占卯卮去可古右召叮叩叨叼司叵叫另只史叱台句叭叻四囚外央失奴奶孕它尼巨巧左市布平幼弁弘弗必戊打扔扒扑斥旦朮本未末札正母民氐永汁汀氾犯玄玉瓜瓦甘生用甩田由甲申疋白皮皿目矛矢石示禾穴立",
+  6: "丞丟乒乓乩亙交亦亥仿伉伙伊伕伍伐休伏仲件任仰仳份企伋光兇兆先全共再冰列刑划刎刖劣匈匡匠印危吉吏同吊吐吁吋各向名合吃后吆吒因回囝圳地在圭圬圯圩夙多夷夸妄奸妃好她如妁字存宇守宅安寺尖屹州帆并年式弛忙忖戎戌戍成扣扛托收早旨旬旭曲曳有朽朴朱朵次此死氖汝汗汙江池汐汕污汛汍汎灰牟牝百竹米糸缶羊羽老考而耒耳聿肉肋肌臣自至臼舌舛舟艮色艾虫血行衣西阡",
+  7: "串亨位住佇佗佞伴佛何估佐佑伽伺伸佃佔似但佣作你伯低伶余佝佈佚兌克免兵冶冷別判利刪刨劫助努劬匣即卵吝吭吞吾否呎吧呆呃吳呈呂君吩告吹吻吸吮吵吶吠吼呀吱含吟听囪困囤囫坊坑址坍均坎圾坐坏圻壯夾妝妒妨妞妣妙妖妍妤妓妊妥孝孜孚孛完宋宏尬局屁尿尾岐岑岔岌巫希序庇床廷弄弟彤形彷役忘忌志忍忱快忸忪戒我抄抗抖技扶抉扭把扼找批扳抒扯折扮投抓抑抆改攻攸旱更束李杏材村杜杖杞杉杆杠杓杗步每求汞沙沁沈沉沅沛汪決沐汰沌汨沖沒汽沃汲汾汴沆汶沍沔沘沂灶灼災灸牢牡牠狄狂玖甬甫男甸皂盯矣私秀禿究系罕肖肓肝肘肛肚育良芒芋芍見角言谷豆豕貝赤走足身車辛辰迂迆迅迄巡邑邢邪邦那酉釆里防阮阱阪阬",
+  8: "並乖乳事些亞享京佯依侍佳使佬供例來侃佰併侈佩佻侖佾侏侑佺兔兒兕兩具其典冽函刻券刷刺到刮制剁劾劻卒協卓卑卦卷卸卹取叔受味呵咖呸咕咀呻呷咄咒咆呼咐呱呶和咚呢周咋命咎固垃坷坪坩坡坦坤坼夜奉奇奈奄奔妾妻委妹妮姑姆姐姍始姓姊妯妳姒姅孟孤季宗定官宜宙宛尚屈居屆岷岡岸岩岫岱岳帘帚帖帕帛帑幸庚店府底庖延弦弧弩往征彿彼忝忠忽念忿怏怔怯怵怖怪怕怡性怩怫怛或戕房戾所承拉拌拄抿拂抹拒招披拓拔拋拈抨抽押拐拙拇拍抵拚抱拘拖拗拆抬拎放斧於旺昔易昌昆昂明昀昏昕昊昇服朋杭枋枕東果杳杷枇枝林杯杰板枉松析杵枚枓杼杪杲欣武歧歿氓氛泣注泳沱泌泥河沽沾沼波沫法泓沸泄油況沮泗泅泱沿治泡泛泊沬泯泜泖泠炕炎炒炊炙爬爭爸版牧物狀狎狙狗狐玩玨玟玫玥甽疝疙疚的盂盲直知矽社祀祁秉秈空穹竺糾罔羌羋者肺肥肢肱股肫肩肴肪肯臥臾舍芳芝芙芭芽芟芹花芬芥芯芸芣芰芾芷虎虱初表軋迎返近邵邸邱邶采金長門阜陀阿阻附陂隹雨青非亟",
+  9: "亭亮信侵侯便俠俑俏保促侶俘俟俊俗侮俐俄係俚俎俞侷兗冒冑冠剎剃削前剌剋則勇勉勃勁匍南卻厚叛咬哀咨哎哉咸咦咳哇哂咽咪品哄哈咯咫咱咻咩咧咿囿垂型垠垣垢城垮垓奕契奏奎奐姜姘姿姣姨娃姥姪姚姦威姻孩宣宦室客宥封屎屏屍屋峙峒巷帝帥帟幽庠度建弈弭彥很待徊律徇後徉怒思怠急怎怨恍恰恨恢恆恃恬恫恪恤扁拜挖按拼拭持拮拽指拱拷拯括拾拴挑挂政故斫施既春昭映昧是星昨昱昤曷柿染柱柔某柬架枯柵柩柯柄柑枴柚查枸柏柞柳枰柙柢柝柒歪殃殆段毒毗氟泉洋洲洪流津洌洱洞洗活洽派洶洛泵洹洧洸洩洮洵洎洫炫為炳炬炯炭炸炮炤爰牲牯牴狩狠狡玷珊玻玲珍珀玳甚甭畏界畎畋疫疤疥疢疣癸皆皇皈盈盆盃盅省盹相眉看盾盼眇矜砂研砌砍祆祉祈祇禹禺科秒秋穿突竿竽籽紂紅紀紉紇約紆缸美羿耄耐耍耑耶胖胥胚胃胄背胡胛胎胞胤胝致舢苧范茅苣苛苦茄若茂茉苒苗英茁苜苔苑苞苓苟苯茆虐虹虻虺衍衫要觔計訂訃貞負赴赳趴軍軌述迦迢迪迥迭迫迤迨郊郎郁郃酋酊重閂限陋陌降面革韋韭音頁風飛食首香",
+  10: "乘亳倌倍倣俯倦倥俸倩倖倆值借倚倒們俺倀倔倨俱倡個候倘俳修倭倪俾倫倉兼冤冥冢凍凌准凋剖剜剔剛剝匪卿原厝叟哨唐唁唷哼哥哲唆哺唔哩哭員唉哮哪哦唧唇哽唏圃圄埂埔埋埃堉夏套奘奚娑娘娜娟娛娓姬娠娣娩娥娌娉孫屘宰害家宴宮宵容宸射屑展屐峭峽峻峪峨峰島崁峴差席師庫庭座弱徒徑徐恙恣恥恐恕恭恩息悄悟悚悍悔悌悅悖扇拳挈拿捎挾振捕捂捆捏捉挺捐挽挪挫挨捍捌效敉料旁旅時晉晏晃晒晌晅晁書朔朕朗校核案框桓根桂桔栩梳栗桌桑栽柴桐桀格桃株桅栓栘桁殊殉殷氣氧氨氦氤泰浪涕消涇浦浸海浙涓浬涉浮浚浴浩涌涊浹涅浥涔烊烘烤烙烈烏爹特狼狹狽狸狷玆班琉珮珠珪珞畔畝畜畚留疾病症疲疳疽疼疹痂疸皋皰益盍盎眩真眠眨矩砰砧砸砝破砷砥砭砠砟砲祕祐祠祟祖神祝祗祚秤秣秧租秦秩秘窄窈站笆笑粉紡紗紋紊素索純紐紕級紜納紙紛缺罟羔翅翁耆耘耕耙耗耽耿胱脂胰脅胭胴脆胸胳脈能脊胼胯臭臬舀舐航舫舨般芻茫荒荔荊茸荐草茵茴荏茲茹茶茗荀茱茨荃虔蚊蚪蚓蚤蚩蚌蚣蚜衰衷袁袂衽衹記訐討訌訕訊託訓訖訏訑豈豺豹財貢起躬軒軔軏辱送逆迷退迺迴逃追逅迸邕郡郝郢酒配酌釘針釗釜釙閃院陣陡陛陝除陘陞隻飢馬骨高鬥鬲鬼",
+  11: "乾偺偽停假偃偌做偉健偶偎偕偵側偷偏倏偯偭兜冕凰剪副勒務勘動匐匏匙匿區匾參曼商啪啦啄啞啡啃啊唱啖問啕唯啤唸售啜唬啣唳啁啗圈國圉域堅堊堆埠埤基堂堵執培夠奢娶婁婉婦婪婀娼婢婚婆婊孰寇寅寄寂宿密尉專將屠屜屝崇崆崎崛崖崢崑崩崔崙崤崧崗巢常帶帳帷康庸庶庵庾張強彗彬彩彫得徙從徘御徠徜恿患悉悠您惋悴惦悽情悻悵惜悼惘惕惆惟悸惚惇戚戛扈掠控捲掖探接捷捧掘措捱掩掉掃掛捫推掄授掙採掬排掏掀捻捩捨捺敝敖救教敗啟敏敘敕敔斜斛斬族旋旌旎晝晚晤晨晦晞曹勗望梁梯梢梓梵桿桶梱梧梗械梃棄梭梆梅梔條梨梟梡梂欲殺毫毬氫涎涼淳淙液淡淌淤添淺清淇淋涯淑涮淞淹涸混淵淅淒渚涵淚淫淘淪深淮淨淆淄涪淬涿淦烹焉焊烽烯爽牽犁猜猛猖猓猙率琅琊球理現琍瓠瓶瓷甜產略畦畢異疏痔痕疵痊痍皎盔盒盛眷眾眼眶眸眺硫硃硎祥票祭移窒窕笠笨笛第符笙笞笮粒粗粕絆絃統紮紹紼絀細紳組累終紲紱缽羞羚翌翎習耜聊聆脯脖脣脫脩脰脤舂舵舷舶船莎莞莘荸莢莖莽莫莒莊莓莉莠荷荻荼莆莧處彪蛇蛀蚶蛄蚵蛆蛋蚱蚯蛉術袞袈被袒袖袍袋覓規訪訝訣訥許設訟訛訢豉豚販責貫貨貪貧赧赦趾趺軛軟這逍通逗連速逝逐逕逞造透逢逖逛途部郭都酗野釵釦釣釧釭釩閉陪陵陳陸陰陴陶陷陬雀雪雩章竟頂頃魚鳥鹵鹿麥麻",
+  12: "傢傍傅備傑傀傖傘傚最凱割剴創剩勞勝勛博厥啻喀喧啼喊喝喘喂喜喪喔喇喋喃喳單喟唾喲喚喻喬喱啾喉喫喙圍堯堪場堤堰報堡堝堠壹壺奠婷媚婿媒媛媧孳孱寒富寓寐尊尋就嵌嵐崴嵇巽幅帽幀幃幾廊廁廂廄弼彭復循徨惑惡悲悶惠愜愣惺愕惰惻惴慨惱愎惶愉愀愒戟扉掣掌描揀揩揉揆揍插揣提握揖揭揮捶援揪換摒揚揹敞敦敢散斑斐斯普晰晴晶景暑智晾晷曾替期朝棺棕棠棘棗椅棟棵森棧棹棒棲棣棋棍植椒椎棉棚楮棻款欺欽殘殖殼毯氮氯氬港游湔渡渲湧湊渠渥渣減湛湘渤湖湮渭渦湯渴湍渺測湃渝渾滋溉渙湎湣湄湲湩湟焙焚焦焰無然煮焜牌犄犀猶猥猴猩琺琪琳琢琥琵琶琴琯琛琦琨甥甦畫番痢痛痣痙痘痞痠登發皖皓皴盜睏短硝硬硯稍稈程稅稀窘窗窖童竣等策筆筐筒答筍筋筏筑粟粥絞結絨絕紫絮絲絡給絢絰絳善翔翕耋聒肅腕腔腋腑腎脹腆脾腌腓腴舒舜菩萃菸萍菠菅萋菁華菱菴著萊菰萌菌菽菲菊萸萎萄菜萇菔菟虛蛟蛙蛭蛔蛛蛤蛐蛞街裁裂袱覃視註詠評詞証詁詔詛詐詆訴診訶詖象貂貯貼貳貽賁費賀貴買貶貿貸越超趁跎距跋跚跑跌跛跆軻軸軼辜逮逵週逸進逶鄂郵鄉郾酣酥量鈔鈕鈣鈉鈞鈍鈐鈇鈑閔閏開閑間閒閎隊階隋陽隅隆隍陲隄雁雅雄集雇雯雲韌項順須飧飪飯飩飲飭馮馭黃黍黑",
+  13: "亂傭債傲傳僅傾催傷傻傯僇剿剷剽募勦勤勢勣匯嗟嗨嗓嗦嗎嗜嗇嗑嗣嗤嗯嗚嗡嗅嗆嗥嗉園圓塞塑塘塗塚塔填塌塭塊塢塒塋奧嫁嫉嫌媾媽媼媳嫂媲嵩嵯幌幹廉廈弒彙徬微愚意慈感想愛惹愁愈慎慌慄慍愾愴愧愍愆愷戡戢搓搾搞搪搭搽搬搏搜搔損搶搖搗搆敬斟新暗暉暇暈暖暄暘暍會榔業楚楷楠楔極椰概楊楨楫楞楓楹榆楝楣楛歇歲毀殿毓毽溢溯滓溶滂源溝滇滅溥溘溼溺溫滑準溜滄滔溪溧溴煎煙煩煤煉照煜煬煦煌煥煞煆煨煖爺牒猷獅猿猾瑯瑚瑕瑟瑞瑁琿瑙瑛瑜當畸瘀痰瘁痲痱痺痿痴痳盞盟睛睫睦睞督睹睪睬睜睥睨睢矮碎碰碗碘碌碉硼碑碓硿祺祿禁萬禽稜稚稠稔稟稞窟窠筷節筠筮筧粱粳粵經絹綑綁綏絛置罩罪署義羨群聖聘肆肄腱腰腸腥腮腳腫腹腺腦舅艇蒂葷落萱葵葦葫葉葬葛萼萵葡董葩葭葆虞虜號蛹蜓蜈蜇蜀蛾蛻蜂蜃蜆蜊衙裟裔裙補裘裝裡裊裕裒覜解詫該詳試詩詰誇詼詣誠話誅詭詢詮詬詹詻訾詨豢貊貉賊資賈賄貲賃賂賅跡跟跨路跳跺跪跤跦躲較載軾輊辟農運遊道遂達逼違遐遇遏過遍遑逾遁鄒鄗酬酪酩釉鈷鉗鈸鈽鉀鈾鉛鉋鉤鉑鈴鉉鉍鉅鈹鈿鉚閘隘隔隕雍雋雉雊雷電雹零靖靴靶預頑頓頊頒頌飼飴飽飾馳馱馴髡鳩麂鼎鼓鼠",
+  14: "僧僮僥僖僭僚僕像僑僱僎僩兢凳劃劂匱厭嗾嘀嘛嘗嗽嘔嘆嘉嘍嘎嗷嘖嘟嘈嘐嗶團圖塵塾境墓墊塹墅塽壽夥夢夤奪奩嫡嫦嫩嫗嫖嫘嫣孵寞寧寡寥實寨寢寤察對屢嶄嶇幛幣幕幗幔廓廖弊彆彰徹慇愿態慷慢慣慟慚慘慵截撇摘摔撤摸摟摺摑摧搴摭摻敲斡旗旖暢暨暝榜榨榕槁榮槓構榛榷榻榫榴槐槍榭槌榦槃榣歉歌氳漳演滾漓滴漩漾漠漬漏漂漢滿滯漆漱漸漲漣漕漫漯澈漪滬漁滲滌滷熔熙煽熊熄熒爾犒犖獄獐瑤瑣瑪瑰瑭甄疑瘧瘍瘋瘉瘓盡監瞄睽睿睡磁碟碧碳碩碣禎福禍種稱窪窩竭端管箕箋筵算箝箔箏箸箇箄粹粽精綻綰綜綽綾綠緊綴網綱綺綢綿綵綸維緒緇綬罰翠翡翟聞聚肇腐膀膏膈膊腿膂臧臺與舔舞艋蓉蒿蓆蓄蒙蒞蒲蒜蓋蒸蓀蓓蒐蒼蓑蓊蜿蜜蜻蜢蜥蜴蜘蝕蜷蜩裳褂裴裹裸製裨褚裯誦誌語誣認誡誓誤說誥誨誘誑誚誧豪貍貌賓賑賒赫趙趕跼輔輒輕輓辣遠遘遜遣遙遞遢遝遛鄙鄘鄞酵酸酷酴鉸銀銅銘銖鉻銓銜銨鉼銑閡閨閩閣閥閤隙障際雌雒需靼鞅韶頗領颯颱餃餅餌餉駁骯骰髦魁魂鳴鳶鳳麼鼻齊",
+  15: "億儀僻僵價儂儈儉儅凜劇劈劉劍劊勰厲嘮嘻嘹嘲嘿嘴嘩噓噎噗噴嘶嘯嘰墀墟增墳墜墮墩墦奭嬉嫻嬋嫵嬌嬈寮寬審寫層履嶝嶔幢幟幡廢廚廟廝廣廠彈影德徵慶慧慮慝慕憂慼慰慫慾憧憐憫憎憬憚憤憔憮戮摩摯摹撞撲撈撐撰撥撓撕撩撒撮播撫撚撬撙撢撳敵敷數暮暫暴暱樣樟槨樁樞標槽模樓樊槳樂樅槭樑歐歎殤毅毆漿潼澄潑潦潔澆潭潛潸潮澎潺潰潤澗潘滕潯潠潟熟熬熱熨牖犛獎獗瑩璋璃瑾璀畿瘠瘩瘟瘤瘦瘡瘢皚皺盤瞎瞇瞌瞑瞋磋磅確磊碾磕碼磐稿稼穀稽稷稻窯窮箭箱範箴篆篇篁箠篌糊締練緯緻緘緬緝編緣線緞緩綞緙緲緹罵罷羯翩耦膛膜膝膠膚膘蔗蔽蔚蓮蔬蔭蔓蔑蔣蔡蔔蓬蔥蓿蔆螂蝴蝶蝠蝦蝸蝨蝙蝗蝌蝓衛衝褐複褒褓褕褊誼諒談諄誕請諸課諉諂調誰論諍誶誹諛豌豎豬賠賞賦賤賬賭賢賣賜質賡赭趟趣踫踐踝踢踏踩踟踡踞躺輝輛輟輩輦輪輜輞輥適遮遨遭遷鄰鄭鄧鄱醇醉醋醃鋅銻銷鋪銬鋤鋁銳銼鋒鋇鋰銲閭閱霄霆震霉靠鞍鞋鞏頡頫頜颳養餓餒餘駝駐駟駛駑駕駒駙骷髮髯鬧魅魄魷魯鴆鴉鴃麩麾黎墨齒",
+  16: "儒儘儔儐儕冀冪凝劑劓勳噙噫噹噩噤噸噪器噥噱噯噬噢噶壁墾壇壅奮嬝嬴學寰導彊憲憑憩憊懍憶憾懊懈戰擅擁擋撻撼據擄擇擂操撿擒擔撾整曆曉暹曄曇暸樽樸樺橙橫橘樹橄橢橡橋橇樵機橈歙歷氅濂澱澡濃澤濁澧澳激澹澶澦澠澴熾燉燐燒燈燕熹燎燙燜燃燄獨璜璣璘璟璞瓢甌甍瘴瘸瘺盧盥瞠瞞瞟瞥磨磚磬磧禦積穎穆穌穋窺篙簑築篤篛篡篩篦糕糖縊縑縈縛縣縞縝縉縐罹羲翰翱翮耨膳膩膨臻興艘艙蕊蕙蕈蕨蕩蕃蕉蕭蕪蕞螃螟螞螢融衡褪褲褥褫褡親覦諦諺諫諱謀諜諧諮諾謁謂諷諭諳諶諼豫豭貓賴蹄踱踴蹂踹踵輻輯輸輳辨辦遵遴選遲遼遺鄴醒錠錶鋸錳錯錢鋼錫錄錚錐錦錡錕錮錙閻隧隨險雕霎霑霖霍霓霏靛靜靦鞘頰頸頻頷頭頹頤餐館餞餛餡餚駭駢駱骸骼髻髭鬨鮑鴕鴣鴦鴨鴒鴛默黔龍龜",
+  17: "優償儡儲勵嚎嚀嚐嚅嚇嚏壕壓壑壎嬰嬪嬤孺尷屨嶼嶺嶽嶸幫彌徽應懂懇懦懋戲戴擎擊擘擠擰擦擬擱擢擭斂斃曙曖檀檔檄檢檜櫛檣橾檗檐檠歜殮毚氈濘濱濟濠濛濤濫濯澀濬濡濩濕濮濰燧營燮燦燥燭燬燴燠爵牆獰獲璩環璦璨癆療癌盪瞳瞪瞰瞬瞧瞭矯磷磺磴磯礁禧禪穗窿簇簍篾篷簌篠糠糜糞糢糟糙糝縮績繆縷縲繃縫總縱繅繁縴縹繈縵縿縯罄翳翼聱聲聰聯聳臆臃膺臂臀膿膽臉膾臨舉艱薪薄蕾薜薑薔薯薛薇薨薊虧蟀蟑螳蟒蟆螫螻螺蟈蟋褻褶襄褸褽覬謎謗謙講謊謠謝謄謐豁谿豳賺賽購賸賻趨蹉蹋蹈蹊轄輾轂轅輿避遽還邁邂邀鄹醣醞醜鍍鎂錨鍵鍊鍥鍋錘鍾鍬鍛鍰鍚鍔闊闋闌闈闆隱隸雖霜霞鞠韓顆颶餵騁駿鮮鮫鮪鮭鴻鴿麋黏點黜黝黛鼾齋",
+  18: "叢嚕嚮壙壘嬸彝懣戳擴擲擾攆擺擻擷斷曜朦檳檬櫃檻檸櫂檮檯歟歸殯瀉瀋濾瀆濺瀑瀏燻燼燾燸獷獵璧璿甕癖癘癒瞽瞿瞻瞼礎禮穡穢穠竄竅簫簧簪簞簣簡糧織繕繞繚繡繒繙罈翹翻職聶臍臏舊藏薩藍藐藉薰薺薹薦蟯蟬蟲蟠覆覲觴謨謹謬謫豐贅蹙蹣蹦蹤蹟蹕軀轉轍邇邃邈醫醬釐鎔鎊鎖鎢鎳鎮鎬鎰鎘鎚鎗闔闖闐闕離雜雙雛雞霤鞣鞦鞭韹額顏題顎顓颺餾餿餽餮馥騎髁鬃鬆魏魎魍鯊鯉鯽鯈鯀鵑鵝鵠黠鼕鼬",
+  19: "儳嚥壞壟壢寵龐廬懲懷懶懵攀攏曠曝櫥櫝櫚櫓瀛瀟瀨瀚瀝瀕瀘爆爍牘犢獸獺璽瓊瓣疇疆癟癡矇礙禱穫穩簾簿簸簽簷籀繫繭繹繩繪羅繳羶羹羸臘藩藝藪藕藤藥藷蟻蠅蠍蟹蟾襠襟襖襞譁譜識證譚譎譏譆譙贈贊蹼蹲躇蹶蹬蹺蹴轔轎辭邊邋醱醮鏡鏑鏟鏃鏈鏜鏝鏖鏢鏍鏘鏤鏗鏨關隴難霪霧靡韜韻類願顛颼饅饉騖騙鬍鯨鯧鯖鯛鶉鵡鵲鵪鵬麒麗麓麴勸嚨",
+  20: "嚷嚶嚴嚼壤孀孃孽寶巉懸懺攘攔攙曦朧櫬瀾瀰瀲爐獻瓏癢癥礦礪礬礫竇競籌籃籍糯糰辮繽繼纂罌耀臚艦藻藹蘑藺蘆蘋蘇蘊蠔蠕襤覺觸議譬警譯譟譫贏贍躉躁躅躂醴釋鐘鐃鏽闡霰飄饒饑馨騫騰騷騵鰓鰍鹹麵黨鼯齟齣齡",
+  21: "儷儸囁囀囂夔屬巍懼懾攝攜斕曩櫻欄櫺殲灌爛犧瓖瓔癩矓籐纏續羼蘗蘭蘚蠣蠢蠡蠟襪襬覽譴護譽贓躊躍躋轟辯醺鐮鐳鐵鐺鐸鐲鐫闢霸霹露響顧顥饗驅驃驀騾髏魔魑鰭鰥鶯鶴鷂鶸麝黯鼙齜齦齧",
+  22: "儼儻囈囊囉孿巔巒彎懿攤權歡灑灘玀瓤疊癮癬禳籠籟聾聽臟襲襯觼讀贖贗躑躓轡酈鑄鑑鑒霽霾韃韁顫饕驕驍髒鬚鱉鰱鰾鰻鷓鷗鼴齬齪龔",
+  23: "囌巖戀攣攫攪曬欐瓚竊籤籣籥纓纖纔臢蘸蘿蠱變邐邏鑣鑠鑤靨顯饜驚驛驗髓體髑鱔鱗鱖鷥麟黴",
+  24: "囑壩攬灞癱癲矗罐羈蠶蠹衢讓讒讖艷贛釀鑪靂靈靄韆顰驟鬢魘鱟鷹鷺鹼鹽鼇齷齲廳欖灣籬籮蠻觀躡釁鑲鑰顱饞髖鬣黌灤矚讚鑷韉驢驥纜讜躪釅鑽鑾鑼鱷鱸黷豔鑿鸚爨驪鬱鸛鸞籲"
+};
+
+const ALL_TRAD_SET = (() => {
+  const set = new Set();
+  for (const seg of Object.values(TRAD_STROKE_BUCKETS)) {
+    for (const ch of seg) set.add(ch);
+  }
+  for (const ch of CORE_SCHOOL_CHARS) set.add(ch);
+  return set;
+})();
+
+const SIMP_TO_TRAD_MAP = (() => {
+  const pairs = "国國学學动動电電鸟鳥鱼魚马馬风風云雲气氣叶葉茎莖虫蟲变變环環节節阳陽阴陰对對错錯选選項項号號台臺体體个個们們来來时時里裡东東西西车車长長门門开開关關见見贝貝页頁飞飛食食首首香香马馬骨骨高高鱼魚鸟鳥鹿鹿麦麥麻麻黄黃黍黍黑黑鼠鼠鼻鼻齐齊齿齒龙龍龟龜万萬与與专專业業丛叢丝絲丢丟两兩严嚴丧喪丰豐临臨为為丽麗举舉么麼义義乌烏乐樂乔喬习習乡鄉书書买買乱亂争爭于於亏虧亚亞产產亩畝亲親亿億仅僅从從仑侖仓倉仪儀们們价價众眾优優伙夥会會伞傘伟偉传傳伤傷伦倫伪僞伫佇体體余餘佛佛作作你你佣傭佥僉侠俠侣侶侥僥侦偵侧側侨僑侩儈侪儕侬儂俣俁俦儔俨儼俩倆俪儷俭儉债債倾傾偬偪偻僂偾僨偿償傥儻傧儐储儲傩儺儿兒兑兌兖兗党黨兰蘭兹茲养養兽獸冁囅内內冈岡册冊再再冒冒冕冕冗冗写寫军軍农農冠冠冢塚冤冤冥冥冬冬冯馮冰冰冲衝决決况況冻凍净淨凄淒凉涼凌凌减減凑湊凛凜几幾凤鳳凫鳧凭憑凯凱击擊凼氹凿鑿刍芻划劃刘劉则則刚剛创創删刪判判刨刨利利别別刭剄刮刮到到制製刷刷券券刹剎刺刺刻刻刽劊剂劑剀剴削削剌剌前前剐剮剑劍剔剔剖剖刚剛剥剝剧劇劝勸办辦功功加加务務劢勱劣劣动動助助努努劫劫劬劬劭劭励勵劲勁劳勞势勢勋勳勐猛勚勩匀勻匦匭匮匱区區医醫华華协協单單卖賣卢盧卤滷卧臥卫衛却卻卷捲厂廠厅廳历歷厉厲压壓厌厭厍厙厕廁厢廂厣厴厦廈厨廚厩廄县縣参參又又叉叉及及友友双雙反反发發叔叔取取受受叙敘叛叛叟叟叠疊口口古古句句另另叨叨叩叩只隻叫叫召召叭叭叮叮可可台臺叱叱史史右右叵叵叶葉号號司司叹嘆叻叻叼叼叽嘰吁籲吃吃各各合合吉吉吊吊同名名后後吏吏吐吐向向吒吒吓嚇吕呂吗嗎君君吝吝吞吞吟吟吠吠吡吡吣唚否否吧吧吨噸吩吩含含听聽吭吭吮吮启啟吱吱吲吲吴吳吵吵吸吸吹吹吻吻吼吼吾吾呀呀吕呂呃呃呆呆呈呈告告呋呋呎呎呐吶呒嘸呓囈呔呔呕嘔呖嚦呗唄员員呙咼呛嗆呜嗚呢呢呤呤呦呦周周呱呱呲呲味味呵呵呶呶呷呷呸呸呻呻呼呼命命咀咀咂咂咄咄咆咆咋咋和和咎咎咏詠咐咐咒咒咔咔咕咕咖咖咙嚨咚咚咛嚀咝噝咣咣咤吒咦咦咧咧咨諮咩咩咪咪咫咫咬咬咭咭咯咯咱咱咳咳咴咴咸鹹咻咻咽嚥咿咿哀哀品品哂哂哄哄哆哆哇哇哈哈哉哉哌哌响響哎哎哏哏哐哐哑啞哓嘵哔嗶哕噦哗嘩哙噲哚哚哜嚌哝噥哞哞哟喲哥哥哦哦哧哧哨哨哩哩哪哪哭哭哮哮哲哲哳唲哺哺哼哼哽哽哿哿唁唁唆唆唇唇唉唉唏唏唐唐唑唑唔唔唛嘜唠嘮唢嗩唣唣唤喚唧唧唪唪唬唬售售唯唯唱唱唳唳唷唷唼唼唾唾唿唿啁啁啃啃啄啄商商啉啉啊啊啐啐啕啕啖啖啜啜啡啡啤啤啥啥啦啦啧嘖啪啪啬嗇啭囀啮嚙啰囉啱啱啵啵啶啶啸嘯啻啻啼啼啾啾喀喀喁喁喂喂喃喃善善喇喇喈喈喉喉喊喊喋喋喏喏喑喑喔喔喘喘喙喙喜喜喝喝喟喟喧喧喱喱喳喳喵喵喷噴喹喹喻喻喽嘍喾嚳嗄嗄嗅嗅嗉嗉嗌嗌嗍嗍嗑嗑嗒嗒嗓嗓嗔嗔嗖嗖呜嗚嗜嗜嗝嗝嗟嗟嗡嗡嗣嗣嗤嗤嗥嗥嗦嗦嗨嗨嗪嗪嗫囁呵呵嗯嗯嗲嗲嗳噯嗵嗵哔嗶嗷嗷嗽嗽嗾嗾嘀嘀嘁嘁嘈嘈嘉嘉嘌嘌嘎嘎嘏嘏嘘噓嘛嘛嘞嘞嘟嘟嘣嘣嘤嚶嘧嘧哗嘩嘬嘬嘭嘭嘱囑嘲嘲嘴嘴嘶嘶嘹嘹嘻嘻嘿嘿噌噌噍噍噎噎噔噔噗噗噘噘噙噙噜嚕噢噢噤噤器器噩噩噪噪噫噫噬噬噱噱噶噶噻噻噼噼嚅嚅嚆嚆嚎嚎嚏嚏尝嘗嚓嚓嚣囂嚯嚯嚷嚷嚼嚼囊囊囔囔囚囚四四回回因因团團囤囤园園困困囱囪围圍囵圇囷囷囹囹固固国國图圖囿囿圃圃圄圄圆圓圈圈圉圉圊圊土土圣聖在在圩圩圪圪圬圬圭圭圮圮圯圯地地圳圳圹壙场場圻圻圾圾址址坂坂均均坊坊坌坌坍坍坎坎坏壞坐坐坑坑块塊坚堅坛壇坜壢坝壩坞塢坟墳坠墜坡坡坤坤坦坦坨坨坩坩坪坪坫坫坭坭坯坯坳坳坷坷坻坻坼坼垂垂垃垃垄壟垆壚型型垌垌垒壘垓垓垛垛垠垠垡垡垢垢垣垣垤垤垦墾垧坰垩堊垫墊垭埡垮垮垲塏垴堖垸垸埂埂埃埃埋埋城城埏埏埒埒埔埔埕埕埘塒埙塤埚堝埝埝域域埠埠埤埤埭埭埯埯埴埴执執埸埸培培基基埽埽堀堀堂堂坚堅堆堆堇堇垩堊堑塹堕墮堙堙堝堝堠堠堡堡堤堤堪堪堰堰报報场場堵堵堺堺堼堼块塊塌塌塑塑塔塔涂塗塘塘冢塚塞塞坞塢填填埙塤尘塵堑塹塾塾墀墀墁墁境境墅墅墉墉垫墊墑墒墓墓墙牆墚墚增增墟墟墨墨墩墩堕墮坟墳壁壁壅壅坛壇壑壑压壓壕壕垒壘圹壙庐廬坏壞垄壟坜壢壤壤士士壬壬壮壯声聲壳殼壶壺壹壹处處备備复復夏夏夕夕外外夙夙多多夜夜够夠大大的天太夫夭央夯失头頭夷夸誇夹夾夺奪夼夼奁奩奂奐奄奄奇奇奈奈奉奉奋奮奎奎奏奏契契奔奔奕奕奖獎套套奘奘奚奚奠奠奢奢奥奧女女奴奴奶奶奸姦她她好好如如妃妃妄妄妆妝妇婦妈媽妊妊妍妍妒妒妓妓妖妖妗妗妙妙妆妝妞妞妣妣妤妤妥妥妨妨妩嫵妪嫗妫媯妮妮妯妯妲妲妹妹妹妻妻妾妾姆姆姊姊始始姐姐姑姑姒姒姓姓委委姗姍姘姘姚姚姜姜姝姝姣姣姥姥姨姨姬姬姹姹姻姻姿姿威威娃娃娄婁娅婭娆嬈娇嬌娈孌娉娉娌娌娑娑娓娓娘娘娜娜娟娟娠娠娣娣娥娥娩娩娱娛娲媧娴嫻娶娶娼娼婀婀婆婆婉婉婊婊婕婕婚婚婢婢妇女婦女婪婪娅婭婴嬰婵嬋婶嬸婷婷婺婺婿婿媒媒媚媚媛媛媧媧媲媲媳媳媵媵媸媸媾媾嫁嫁嫂嫂嫉嫉嫌嫌袅裊妪嫗嫖嫖嫡嫡嫣嫣嫦嫦嫩嫩嫫嫫嫱嬙嬉嬉嬖嬖嬗嬗嬲嬲嬷嬤嫔嬪嬬嬬嬭嬭嬰嬰嬲嬲嬴嬴嬷嬤婶嬸子子孑孑孓孓孔孔孕孕孖孖字字存存孙孫孚孚孛孛孜孜孝孝孟孟孢孢季季孤孤孥孥学學孩孩孪孿孙孫孰孰孱孱孳孳孵孵孺孺孽孽宁寧它它宄宄宅宅宇宇守守安安宋宋完完宏宏宓宓宕宕宗宗官官宙宙定定宛宛宜宜宝宝实實宠寵审審客客宣宣室室宥宥宦宦宪憲宫宮宰宰害害宴宴宵宵家家宸宸容容宽寬宾賓宿宿寂寂寄寄寅寅密密寇寇富富寐寐寒寒寓寓寝寢寞寞察察寡寡寤寤寥寥寨寨寮寮寰寰寸寸对對寺寺寻尋导導寿壽封封射射将將专專尉尉尊尊小少尔爾尕尕尖尖尘塵尚尚尜尜尝嘗尤尤尥尥尧堯尬尬就就尴尷尸尸尹尹尺尺尻尻尼尼尽盡尾尾尿尿局局屁屁层層居居屈屈屉屜届屆屋屋屎屎屏屏屐屐屑屑展展屙屙属屬屠屠屡屢屣屣履履屦屨屯屯山山屹屹屺屺屿嶼岁歲岂豈岈岈岌岌岍岍岐岐岑岑岔岔岖嶇岗崗岘峴岙嶴岚嵐岛島岜岜岢岢岣岣岩岩岫岫岬岬岭嶺岱岱岳岳岵岵岷岷岸岸岿巋峁峁峄嶧峋峋峒峒峙峙峡峽峤嶠峥崢峦巒峨峨峪峪峭峭峰峰峻峻崂嶗崃崍崆崆崇崇崎崎崔崔崖崖岗崗崛崛崞崞峥崢崤崤埤埤淹淹";
+  const map = new Map();
+  for (let i = 0; i + 1 < pairs.length; i += 2) {
+    if (pairs[i] !== pairs[i + 1]) map.set(pairs[i], pairs[i + 1]);
+  }
+  return map;
+})();
+
+/* 開源 HanziLookupJS 動態載入器（支援 orig + mmah 雙字庫與自動快取，離線時自動降級） */
+const HANZI_LOOKUP_JS_URL = "https://cdn.jsdelivr.net/gh/gugray/HanziLookupJS@master/dist/hanzilookup.min.js";
+const HANZI_LOOKUP_ORIG_URL = "https://cdn.jsdelivr.net/gh/gugray/HanziLookupJS@master/dist/orig.json";
+const HANZI_LOOKUP_MMAH_URL = "https://cdn.jsdelivr.net/gh/gugray/HanziLookupJS@master/dist/mmah.json";
+let hlLoadState = "idle"; // idle | loading | ready | failed
+let hlOrigReady = false;
+let hlMmahReady = false;
+
+function ensureHanziLookupLoaded() {
+  if (hlLoadState !== "idle") return;
+  hlLoadState = "loading";
+  const initDicts = () => {
+    if (!window.HanziLookup || typeof window.HanziLookup.init !== "function") {
+      hlLoadState = "failed";
+      return;
+    }
+    try {
+      window.HanziLookup.init("orig", HANZI_LOOKUP_ORIG_URL, ok => {
+        if (ok) {
+          hlOrigReady = true;
+          hlLoadState = "ready";
+          if (hwStrokes.length) updateHandwritingCandidates(room?.questions?.[activeQuestionIndex()]);
+        }
+      });
+    } catch {}
+    try {
+      window.HanziLookup.init("mmah", HANZI_LOOKUP_MMAH_URL, ok => {
+        if (ok) {
+          hlMmahReady = true;
+          hlLoadState = "ready";
+          if (hwStrokes.length) updateHandwritingCandidates(room?.questions?.[activeQuestionIndex()]);
+        } else if (!hlOrigReady) {
+          hlLoadState = "failed";
+        }
+      });
+    } catch {
+      if (!hlOrigReady) hlLoadState = "failed";
+    }
+  };
+
+  if (window.HanziLookup) {
+    initDicts();
+    return;
+  }
+  const script = document.createElement("script");
+  script.src = HANZI_LOOKUP_JS_URL;
+  script.async = true;
+  script.crossOrigin = "anonymous";
+  script.onload = initDicts;
+  script.onerror = () => { hlLoadState = "failed"; };
+  document.head.appendChild(script);
+}
+
+/* 內建質心正規化 ＋ 8x8 雙線性密度 ＋ 6x6x4 方向梯度（HOG）特徵擷取器 */
+const glyphFeatureCache = new Map();
+const DEN_N = 8;
+const HOG_N = 6;
+const HOG_BINS = 4;
+const sharedTemplateCanvas = document.createElement("canvas");
+sharedTemplateCanvas.width = 64;
+sharedTemplateCanvas.height = 64;
+const sharedTemplateCtx = sharedTemplateCanvas.getContext("2d", { willReadFrequently: true });
+
+const sharedUserCanvas = document.createElement("canvas");
+sharedUserCanvas.width = 64;
+sharedUserCanvas.height = 64;
+const sharedUserCtx = sharedUserCanvas.getContext("2d", { willReadFrequently: true });
+
+function splatBilinear(grid, gridN, u, v, weight, stride = 1, channelOffset = 0) {
+  const cu = Math.min(gridN - 1, Math.max(0, u));
+  const cv = Math.min(gridN - 1, Math.max(0, v));
+  const x0 = Math.floor(cu);
+  const y0 = Math.floor(cv);
+  const x1 = Math.min(gridN - 1, x0 + 1);
+  const y1 = Math.min(gridN - 1, y0 + 1);
+  const fx = cu - x0;
+  const fy = cv - y0;
+  grid[(y0 * gridN + x0) * stride + channelOffset] += weight * (1 - fx) * (1 - fy);
+  grid[(y0 * gridN + x1) * stride + channelOffset] += weight * fx * (1 - fy);
+  grid[(y1 * gridN + x0) * stride + channelOffset] += weight * (1 - fx) * fy;
+  grid[(y1 * gridN + x1) * stride + channelOffset] += weight * fx * fy;
+}
+
+function normalizeL2(arr) {
+  let sumSq = 0;
+  for (let i = 0; i < arr.length; i++) sumSq += arr[i] * arr[i];
+  const inv = sumSq > 1e-8 ? 1 / Math.sqrt(sumSq) : 0;
+  for (let i = 0; i < arr.length; i++) arr[i] *= inv;
+}
+
+function extractEnhancedFeature(ctx, size) {
+  const raw = ctx.getImageData(0, 0, size, size).data;
+  const alpha = new Float32Array(size * size);
   let minX = size, minY = size, maxX = -1, maxY = -1;
+  let sumW = 0, sumX = 0, sumY = 0;
+
   for (let y = 0; y < size; y++) {
+    const rowOff = y * size;
     for (let x = 0; x < size; x++) {
-      if (img[(y * size + x) * 4 + 3] > 32) {
+      const a = raw[(rowOff + x) * 4 + 3];
+      alpha[rowOff + x] = a;
+      if (a > 28) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
         if (y > maxY) maxY = y;
+        sumW += a;
+        sumX += x * a;
+        sumY += y * a;
       }
     }
   }
-  if (maxX < minX || maxY < minY) return null;
+  if (maxX < minX || maxY < minY || sumW <= 0) return null;
+
+  const cx = sumX / sumW;
+  const cy = sumY / sumW;
+  let sumDistSq = 0;
+  for (let y = minY; y <= maxY; y++) {
+    const rowOff = y * size;
+    for (let x = minX; x <= maxX; x++) {
+      const a = alpha[rowOff + x];
+      if (a > 28) {
+        const dx = x - cx;
+        const dy = y - cy;
+        sumDistSq += a * (dx * dx + dy * dy);
+      }
+    }
+  }
+  const rms = Math.sqrt(sumDistSq / sumW);
   const bw = Math.max(1, maxX - minX + 1);
   const bh = Math.max(1, maxY - minY + 1);
   const side = Math.max(bw, bh);
-  const padX = (side - bw) / 2;
-  const padY = (side - bh) / 2;
-  const vec = new Float32Array(GRID_N * GRID_N);
-  let total = 0;
+  // 結合外接框中心與質心，抵抗單一長筆畫偏移，同時保留「一 / 1」等細長字比例
+  const ox = 0.45 * ((minX + maxX) * 0.5) + 0.55 * cx;
+  const oy = 0.45 * ((minY + maxY) * 0.5) + 0.55 * cy;
+  const span = Math.max(8, 0.55 * side + 0.45 * Math.max(8, rms * 2.65));
+
+  const den = new Float32Array(DEN_N * DEN_N);
+  const hog = new Float32Array(HOG_N * HOG_N * HOG_BINS);
+
+  const yStart = Math.max(1, minY - 1);
+  const yEnd = Math.min(size - 2, maxY + 1);
+  const xStart = Math.max(1, minX - 1);
+  const xEnd = Math.min(size - 2, maxX + 1);
+
   for (let y = minY; y <= maxY; y++) {
+    const rowOff = y * size;
+    const vDen = ((y - oy) / span + 0.5) * DEN_N - 0.5;
     for (let x = minX; x <= maxX; x++) {
-      if (img[(y * size + x) * 4 + 3] > 32) {
-        const gx = Math.min(GRID_N - 1, Math.max(0, Math.floor(((x - minX + padX) / side) * GRID_N)));
-        const gy = Math.min(GRID_N - 1, Math.max(0, Math.floor(((y - minY + padY) / side) * GRID_N)));
-        vec[gy * GRID_N + gx] += 1;
-        total++;
+      const a = alpha[rowOff + x];
+      if (a > 28) {
+        const uDen = ((x - ox) / span + 0.5) * DEN_N - 0.5;
+        splatBilinear(den, DEN_N, uDen, vDen, a / 255);
       }
     }
   }
-  if (!total) return null;
-  let norm = 0;
-  for (let i = 0; i < vec.length; i++) {
-    vec[i] /= total;
-    norm += vec[i] * vec[i];
+
+  for (let y = yStart; y <= yEnd; y++) {
+    const rowOff = y * size;
+    const vHog = ((y - oy) / span + 0.5) * HOG_N - 0.5;
+    for (let x = xStart; x <= xEnd; x++) {
+      const gx = alpha[rowOff + x + 1] - alpha[rowOff + x - 1];
+      const gy = alpha[rowOff + size + x] - alpha[rowOff - size + x];
+      const mag = Math.hypot(gx, gy);
+      if (mag > 22) {
+        let ang = Math.atan2(gy, gx);
+        if (ang < 0) ang += Math.PI;
+        if (ang >= Math.PI) ang -= Math.PI;
+        const binPos = (ang / Math.PI) * HOG_BINS;
+        const b0 = Math.floor(binPos) % HOG_BINS;
+        const b1 = (b0 + 1) % HOG_BINS;
+        const bf = binPos - Math.floor(binPos);
+        const uHog = ((x - ox) / span + 0.5) * HOG_N - 0.5;
+        splatBilinear(hog, HOG_N, uHog, vHog, mag * (1 - bf), HOG_BINS, b0);
+        splatBilinear(hog, HOG_N, uHog, vHog, mag * bf, HOG_BINS, b1);
+      }
+    }
   }
-  norm = Math.sqrt(norm) || 1;
-  for (let i = 0; i < vec.length; i++) vec[i] /= norm;
-  return { vec, aspect: bw / bh };
+
+  normalizeL2(den);
+  normalizeL2(hog);
+  return { den, hog, aspect: bw / bh };
 }
 
 function getCharTemplateFeature(ch) {
   if (glyphFeatureCache.has(ch)) return glyphFeatureCache.get(ch);
-  const off = document.createElement("canvas");
-  off.width = 64;
-  off.height = 64;
-  const ctx = off.getContext("2d", { willReadFrequently: true });
-  ctx.clearRect(0, 0, 64, 64);
-  ctx.fillStyle = "#000";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = '900 50px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
-  ctx.fillText(ch, 32, 34);
-  const feat = extractBinaryGrid(ctx, 64);
+  sharedTemplateCtx.clearRect(0, 0, 64, 64);
+  sharedTemplateCtx.fillStyle = "#000";
+  sharedTemplateCtx.textAlign = "center";
+  sharedTemplateCtx.textBaseline = "middle";
+  sharedTemplateCtx.font = '700 48px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
+  sharedTemplateCtx.fillText(ch, 32, 34);
+  const feat = extractEnhancedFeature(sharedTemplateCtx, 64);
   glyphFeatureCache.set(ch, feat);
   return feat;
+}
+
+/* 背景分段預熱常用字與當題選項字模板，確保提筆寫字時零延遲 */
+let warmupQueue = [...CORE_SCHOOL_CHARS];
+let warmupScheduled = false;
+function pumpTemplateWarmup() {
+  warmupScheduled = false;
+  const deadline = performance.now() + 5;
+  while (warmupQueue.length && performance.now() < deadline) {
+    const ch = warmupQueue.shift();
+    if (!glyphFeatureCache.has(ch)) getCharTemplateFeature(ch);
+  }
+  if (warmupQueue.length) scheduleTemplateWarmup();
+}
+function scheduleTemplateWarmup() {
+  if (warmupScheduled || !warmupQueue.length) return;
+  warmupScheduled = true;
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(pumpTemplateWarmup, { timeout: 600 });
+  } else {
+    setTimeout(pumpTemplateWarmup, 48);
+  }
+}
+function warmQuestionChars(question) {
+  if (!question?.options) return;
+  for (const opt of question.options) {
+    for (const ch of String(opt || "")) {
+      if (/\S/.test(ch) && !glyphFeatureCache.has(ch)) getCharTemplateFeature(ch);
+    }
+  }
+  scheduleTemplateWarmup();
+}
+
+/* 筆跡等距重採樣與去抖動平滑化 */
+function resampleStroke(stroke, step = 2.5) {
+  if (!stroke?.length) return [];
+  if (stroke.length === 1) {
+    return [stroke[0], { x: stroke[0].x + 0.6, y: stroke[0].y + 0.6 }];
+  }
+  const pts = [stroke[0]];
+  let acc = 0;
+  for (let i = 1; i < stroke.length; i++) {
+    let p0 = stroke[i - 1];
+    const p1 = stroke[i];
+    let seg = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+    if (seg < 1e-4) continue;
+    while (acc + seg >= step) {
+      const t = (step - acc) / seg;
+      const nx = p0.x + t * (p1.x - p0.x);
+      const ny = p0.y + t * (p1.y - p0.y);
+      p0 = { x: nx, y: ny };
+      pts.push(p0);
+      seg -= (step - acc);
+      acc = 0;
+    }
+    acc += seg;
+  }
+  const last = stroke[stroke.length - 1];
+  if (Math.hypot(last.x - pts[pts.length - 1].x, last.y - pts[pts.length - 1].y) > 0.4) {
+    pts.push(last);
+  }
+  if (pts.length >= 4) {
+    const smoothed = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      smoothed.push({
+        x: 0.2 * pts[i - 1].x + 0.6 * pts[i].x + 0.2 * pts[i + 1].x,
+        y: 0.2 * pts[i - 1].y + 0.6 * pts[i].y + 0.2 * pts[i + 1].y
+      });
+    }
+    smoothed.push(pts[pts.length - 1]);
+    return smoothed;
+  }
+  return pts;
+}
+
+/* 針對搶答編號（1~4 / 一~四 / A~D / ○ / ✕ / 十）的專屬幾何軌跡直判通道 */
+function scoreGeometricShortcuts(strokes) {
+  const boosts = new Map();
+  const add = (ch, val) => boosts.set(ch, Math.max(boosts.get(ch) || 0, val));
+  const sc = strokes.length;
+  if (!sc || sc > 5) return boosts;
+
+  const stats = strokes.map(raw => {
+    const s = resampleStroke(raw, 3);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity, pathLen = 0;
+    for (let i = 0; i < s.length; i++) {
+      if (s[i].x < minX) minX = s[i].x;
+      if (s[i].x > maxX) maxX = s[i].x;
+      if (s[i].y < minY) minY = s[i].y;
+      if (s[i].y > maxY) maxY = s[i].y;
+      if (i > 0) pathLen += Math.hypot(s[i].x - s[i - 1].x, s[i].y - s[i - 1].y);
+    }
+    const start = s[0];
+    const end = s[s.length - 1];
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const chord = Math.hypot(dx, dy);
+    const w = Math.max(1, maxX - minX);
+    const h = Math.max(1, maxY - minY);
+    const straightness = pathLen > 1 ? chord / pathLen : 1;
+    return { s, start, end, dx, dy, chord, pathLen, minX, minY, maxX, maxY, w, h, midX: (minX + maxX) / 2, midY: (minY + maxY) / 2, straightness };
+  });
+
+  if (sc === 1) {
+    const st = stats[0];
+    // 單筆橫線 -> 「一」
+    if (st.straightness > 0.84 && st.w > st.h * 2.4 && st.dx > 0) {
+      add("一", 0.55);
+    }
+    // 單筆直線 -> 「1」
+    if (st.straightness > 0.84 && st.h > st.w * 2.4 && st.dy > 0) {
+      add("1", 0.58);
+      add("一", -0.1);
+    }
+    // 單筆封閉圓圈 -> 「○」
+    if (st.pathLen > 45 && st.chord < Math.max(st.w, st.h) * 0.45 && st.w / st.h > 0.55 && st.w / st.h < 1.8) {
+      add("○", 0.48);
+      add("0", 0.42);
+    }
+    // 單筆寫「2」（右上彎 -> 左下斜 -> 右橫底）或「3」（雙右凸弧）或「C」
+    if (st.straightness < 0.72 && st.h > 22 && st.w > 16) {
+      const s = st.s;
+      const tailDx = s[s.length - 1].x - s[Math.floor(s.length * 0.72)].x;
+      const tailDy = Math.abs(s[s.length - 1].y - s[Math.floor(s.length * 0.72)].y);
+      if (tailDx > st.w * 0.35 && tailDy < st.h * 0.32 && s[s.length - 1].y > st.midY) {
+        add("2", 0.44);
+      } else if (Math.abs(st.start.x - st.end.x) < st.w * 0.55 && st.dy > st.h * 0.45) {
+        // 檢查中段是否有往左內縮（典型 3 字特徵）
+        const midPt = s[Math.floor(s.length * 0.5)];
+        if (midPt.x < st.maxX - st.w * 0.18 && st.start.x < st.maxX && st.end.x < st.maxX) {
+          add("3", 0.38);
+        }
+        if (st.start.x > st.midX && st.end.x > st.midX && s[Math.floor(s.length * 0.5)].x < st.midX) {
+          add("C", 0.38);
+        }
+      }
+    }
+  } else if (sc === 2) {
+    const [a, b] = stats;
+    const bothHoriz = a.straightness > 0.8 && b.straightness > 0.8 && a.w > a.h * 2.1 && b.w > b.h * 2.1;
+    if (bothHoriz && Math.abs(a.midY - b.midY) > 8) {
+      add("二", 0.55);
+      add("2", 0.22);
+    }
+    // 「十」：一橫一豎相交
+    const aHorizBVert = a.w > a.h * 2 && b.h > b.w * 2 && a.straightness > 0.8 && b.straightness > 0.8;
+    const bHorizAVert = b.w > b.h * 2 && a.h > a.w * 2 && a.straightness > 0.8 && b.straightness > 0.8;
+    if (aHorizBVert || bHorizAVert) {
+      add("十", 0.45);
+    }
+    // 「4」：第一筆折角（左上->左下->右橫）＋ 第二筆豎線貫穿
+    if (a.straightness < 0.78 && b.straightness > 0.82 && b.h > b.w * 2.0 && b.dy > 0) {
+      if (b.midX > a.minX + a.w * 0.25 && b.maxY > a.midY) {
+        add("4", 0.52);
+      }
+    }
+    // 「✕」：兩條斜線交叉
+    const aDiag = a.straightness > 0.8 && a.w > 14 && a.h > 14 && a.w / a.h > 0.45 && a.w / a.h < 2.2;
+    const bDiag = b.straightness > 0.8 && b.w > 14 && b.h > 14 && b.w / b.h > 0.45 && b.w / b.h < 2.2;
+    if (aDiag && bDiag && (a.dx * a.dy) * (b.dx * b.dy) < 0) {
+      add("✕", 0.46);
+      add("錯", 0.22);
+    }
+  } else if (sc === 3) {
+    const allHoriz = stats.every(st => st.straightness > 0.78 && st.w > st.h * 2.0);
+    if (allHoriz) {
+      add("三", 0.58);
+      add("3", 0.24);
+    }
+    // 「A」：左斜、右斜、中間短橫
+    if (stats[0].h > stats[0].w * 1.1 && stats[1].h > stats[1].w * 1.1 && stats[2].w > stats[2].h * 1.6) {
+      add("A", 0.42);
+    }
+  }
+  return boosts;
 }
 
 let hwStrokes = [];
@@ -443,6 +799,7 @@ let hwCurrentStroke = null;
 let hwComposedText = "";
 let hwPickedChoice = -1;
 let hwQuestionKey = "";
+let hwRecognizeSeq = 0;
 
 function drawHandwritingGuide(ctx, w, h) {
   ctx.save();
@@ -487,23 +844,24 @@ function redrawHandwritingCanvas() {
 
 function getUserStrokeFeature() {
   if (!hwStrokes.length) return null;
-  const off = document.createElement("canvas");
-  off.width = 64;
-  off.height = 64;
-  const ctx = off.getContext("2d", { willReadFrequently: true });
-  ctx.strokeStyle = "#000";
-  ctx.lineWidth = 5.5;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+  sharedUserCtx.clearRect(0, 0, 64, 64);
+  sharedUserCtx.strokeStyle = "#000";
+  sharedUserCtx.fillStyle = "#000";
+  sharedUserCtx.lineWidth = 5.2;
+  sharedUserCtx.lineCap = "round";
+  sharedUserCtx.lineJoin = "round";
   const scale = 64 / 204;
-  for (const stroke of hwStrokes) {
+  for (const rawStroke of hwStrokes) {
+    const stroke = resampleStroke(rawStroke, 2.5);
     if (!stroke.length) continue;
-    ctx.beginPath();
-    ctx.moveTo(stroke[0].x * scale, stroke[0].y * scale);
-    for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x * scale, stroke[i].y * scale);
-    ctx.stroke();
+    sharedUserCtx.beginPath();
+    sharedUserCtx.moveTo(stroke[0].x * scale, stroke[0].y * scale);
+    for (let i = 1; i < stroke.length; i++) {
+      sharedUserCtx.lineTo(stroke[i].x * scale, stroke[i].y * scale);
+    }
+    sharedUserCtx.stroke();
   }
-  return extractBinaryGrid(ctx, 64);
+  return extractEnhancedFeature(sharedUserCtx, 64);
 }
 
 function matchWrittenToChoice(text, question) {
@@ -546,6 +904,7 @@ function syncHandwritingSelectionUI(question) {
 }
 
 function resetHandwritingAll() {
+  hwRecognizeSeq++;
   hwStrokes = [];
   hwCurrentStroke = null;
   hwComposedText = "";
@@ -556,59 +915,15 @@ function resetHandwritingAll() {
 }
 
 function clearHandwritingStrokesOnly() {
+  hwRecognizeSeq++;
   hwStrokes = [];
   hwCurrentStroke = null;
   redrawHandwritingCanvas();
 }
 
-function updateHandwritingCandidates(question) {
+function renderCandidateButtons(topChars, question) {
   const container = $("handwritingCandidates");
-  if (!hwStrokes.length || !question) {
-    container.innerHTML = '<span class="hwHint">寫完筆畫後，這裡會出現中文候選字。</span>';
-    return;
-  }
-  const userFeat = getUserStrokeFeature();
-  if (!userFeat) return;
-
-  const validIndices = [0, 1, 2, 3].filter(i =>
-    Boolean(String(question.options?.[i] || "").trim() || mediaId(question.optionImageDriveIds?.[i]))
-  );
   const hideText = room?.hideOptionText === true;
-
-  const charPool = new Set(["一", "二", "三", "四", "1", "2", "3", "4", "對", "錯", "是", "否"]);
-  if (!hideText) {
-    for (const idx of validIndices) {
-      for (const ch of String(question.options?.[idx] || "")) {
-        if (/\S/.test(ch)) charPool.add(ch);
-      }
-    }
-  }
-  for (const ch of COMMON_TRAD_CHARS) charPool.add(ch);
-
-  const sc = hwStrokes.length;
-  const strokeHints = {
-    1: new Set(["一", "1", "乙"]),
-    2: new Set(["二", "2", "十", "人", "八", "九", "七", "力", "入", "刀"]),
-    3: new Set(["三", "3", "大", "小", "上", "下", "土", "山", "口", "女", "子"]),
-    4: new Set(["4", "中", "水", "火", "木", "日", "月", "天", "風", "雲", "少"]),
-    5: new Set(["四", "正", "生", "白", "田", "石", "目", "北", "出", "右", "左"])
-  };
-
-  const scored = [];
-  for (const ch of charPool) {
-    const tpl = getCharTemplateFeature(ch);
-    if (!tpl) continue;
-    let dot = 0;
-    for (let i = 0; i < tpl.vec.length; i++) dot += userFeat.vec[i] * tpl.vec[i];
-    const aspectDiff = Math.min(0.35, Math.abs(Math.log((userFeat.aspect + 0.15) / (tpl.aspect + 0.15))) * 0.12);
-    let bonus = 0;
-    if (strokeHints[sc]?.has(ch)) bonus += 0.16;
-    if (!hideText && validIndices.some(i => String(question.options?.[i] || "").includes(ch))) bonus += 0.08;
-    scored.push({ ch, score: dot - aspectDiff + bonus });
-  }
-  scored.sort((a, b) => b.score - a.score);
-
-  const topChars = scored.slice(0, 9).map(item => item.ch);
   container.replaceChildren(...topChars.map(ch => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -636,6 +951,178 @@ function updateHandwritingCandidates(question) {
   }));
 }
 
+function queryHanziLookupAsync(strokes, seqId, onResult) {
+  if (!window.HanziLookup || (!hlOrigReady && !hlMmahReady)) return;
+  const formatted = strokes.map(raw => {
+    if (!raw.length) return [[0, 0], [1, 1]];
+    if (raw.length === 1) return [[raw[0].x, raw[0].y], [raw[0].x + 1, raw[0].y + 1]];
+    return raw.map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]);
+  });
+
+  let analyzed;
+  try {
+    analyzed = new window.HanziLookup.AnalyzedCharacter(formatted);
+  } catch {
+    return;
+  }
+
+  const merged = new Map();
+  let pending = (hlMmahReady ? 1 : 0) + (hlOrigReady ? 1 : 0);
+  if (!pending) return;
+
+  const collect = (matches, weight) => {
+    if (seqId !== hwRecognizeSeq) return;
+    if (Array.isArray(matches)) {
+      for (let i = 0; i < matches.length; i++) {
+        const rawCh = matches[i]?.character;
+        if (!rawCh) continue;
+        const rankScore = Math.max(0.05, 1 - i / (matches.length + 4)) * weight;
+        const tradCh = SIMP_TO_TRAD_MAP.get(rawCh) || rawCh;
+        merged.set(tradCh, Math.max(merged.get(tradCh) || 0, rankScore));
+        if (ALL_TRAD_SET.has(rawCh)) {
+          merged.set(rawCh, Math.max(merged.get(rawCh) || 0, rankScore * 0.96));
+        }
+      }
+    }
+    pending--;
+    if (pending === 0 && seqId === hwRecognizeSeq) {
+      onResult(merged);
+    }
+  };
+
+  if (hlMmahReady) {
+    try {
+      new window.HanziLookup.Matcher("mmah").match(analyzed, 45, res => collect(res, 1.0));
+    } catch {
+      collect([], 1.0);
+    }
+  }
+  if (hlOrigReady) {
+    try {
+      new window.HanziLookup.Matcher("orig").match(analyzed, 35, res => collect(res, 0.9));
+    } catch {
+      collect([], 0.9);
+    }
+  }
+}
+
+function computeCandidates(question, hlScores = null) {
+  const userFeat = getUserStrokeFeature();
+  if (!userFeat || !question) return [];
+
+  const validIndices = [0, 1, 2, 3].filter(i =>
+    Boolean(String(question.options?.[i] || "").trim() || mediaId(question.optionImageDriveIds?.[i]))
+  );
+  const hideText = room?.hideOptionText === true;
+  const sc = hwStrokes.length;
+
+  // 1. 組建候選字池：包含題號、核心字庫、當題選項生字（hideOptionText 時亦納入底層池但不給額外加權，兼顧不洩題與生字可辨識）、以及筆畫鄰近區間繁體字
+  const charPool = new Set(["一", "二", "三", "四", "1", "2", "3", "4", "A", "B", "C", "D", "對", "錯", "是", "否", "○", "✕", "十"]);
+  const optionCharSet = new Set();
+  const nextPrefixCharSet = new Set();
+
+  for (const idx of validIndices) {
+    const optStr = String(question.options?.[idx] || "").trim();
+    for (const ch of optStr) {
+      if (/\S/.test(ch)) {
+        charPool.add(ch);
+        optionCharSet.add(ch);
+      }
+    }
+    if (!hideText && hwComposedText && optStr) {
+      const pos = optStr.indexOf(hwComposedText);
+      if (pos >= 0 && pos + hwComposedText.length < optStr.length) {
+        nextPrefixCharSet.add(optStr[pos + hwComposedText.length]);
+      }
+    }
+  }
+
+  for (const ch of CORE_SCHOOL_CHARS) charPool.add(ch);
+
+  // 依目前筆畫數 sc 載入教育部常用字對應筆畫區間 [sc - 2, sc + 3]（連筆可少畫、拆筆可多畫）
+  const minBand = Math.max(1, sc - 2);
+  const maxBand = Math.min(24, sc + 3);
+  for (let b = minBand; b <= maxBand; b++) {
+    const seg = TRAD_STROKE_BUCKETS[b] || "";
+    const limit = b === sc || b === sc + 1 ? 150 : 80;
+    for (let i = 0; i < Math.min(seg.length, limit); i++) {
+      charPool.add(seg[i]);
+    }
+  }
+
+  if (hlScores) {
+    for (const ch of hlScores.keys()) charPool.add(ch);
+  }
+
+  const geoBoosts = scoreGeometricShortcuts(hwStrokes);
+  const scored = [];
+
+  for (const ch of charPool) {
+    const tpl = getCharTemplateFeature(ch);
+    let localSim = 0;
+    if (tpl) {
+      let dotDen = 0;
+      for (let i = 0; i < tpl.den.length; i++) dotDen += userFeat.den[i] * tpl.den[i];
+      let dotHog = 0;
+      for (let i = 0; i < tpl.hog.length; i++) dotHog += userFeat.hog[i] * tpl.hog[i];
+      const aspectDiff = Math.min(0.32, Math.abs(Math.log((userFeat.aspect + 0.16) / (tpl.aspect + 0.16))) * 0.11);
+      localSim = 0.40 * dotDen + 0.60 * dotHog - aspectDiff;
+    }
+
+    // 筆畫數柔和匹配加權（完全相符 +0.10，差 1 畫 +0.05）
+    let strokeBonus = 0;
+    const bucketExact = TRAD_STROKE_BUCKETS[sc];
+    if (bucketExact && bucketExact.includes(ch)) strokeBonus = 0.10;
+    else if ((TRAD_STROKE_BUCKETS[sc - 1]?.includes(ch)) || (TRAD_STROKE_BUCKETS[sc + 1]?.includes(ch))) strokeBonus = 0.05;
+
+    // 幾何直判加權（1~4 / 一~四 / A~D / ○ / ✕）
+    const geoBonus = geoBoosts.get(ch) || 0;
+
+    // 題目選項與多字詞上下文預測加權（僅在未勾選「不顯示選項文字」時啟用，確保隱藏選項時絕不洩漏答案）
+    let contextBonus = 0;
+    if (!hideText) {
+      if (nextPrefixCharSet.has(ch)) contextBonus += 0.22;
+      else if (optionCharSet.has(ch) && localSim > 0.34) contextBonus += 0.10;
+    }
+
+    // 融合 HanziLookupJS 筆跡結構分數與內建 HOG 特徵分數
+    const hlVal = hlScores?.get(ch) || 0;
+    let finalScore;
+    if (hlScores && hlScores.size > 0) {
+      const tradBonus = ALL_TRAD_SET.has(ch) || optionCharSet.has(ch) ? 0.06 : -0.08;
+      finalScore = hlVal * 0.68 + localSim * 0.46 + strokeBonus * 0.5 + geoBonus + contextBonus + tradBonus;
+    } else {
+      finalScore = localSim + strokeBonus + geoBonus + contextBonus;
+    }
+
+    scored.push({ ch, score: finalScore });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 10).map(item => item.ch);
+}
+
+function updateHandwritingCandidates(question) {
+  const container = $("handwritingCandidates");
+  if (!hwStrokes.length || !question) {
+    container.innerHTML = '<span class="hwHint">寫完筆畫後，這裡會出現中文候選字。</span>';
+    return;
+  }
+  ensureHanziLookupLoaded();
+  const seqId = ++hwRecognizeSeq;
+
+  // 先立即顯示內建強化引擎結果（0 延遲），若開源 HanziLookupJS 已載入則緊接著融合更新排名
+  const initialTop = computeCandidates(question, null);
+  if (initialTop.length) renderCandidateButtons(initialTop, question);
+
+  if (hlOrigReady || hlMmahReady) {
+    queryHanziLookupAsync(hwStrokes, seqId, hlScores => {
+      const fusedTop = computeCandidates(question, hlScores);
+      if (fusedTop.length) renderCandidateButtons(fusedTop, question);
+    });
+  }
+}
+
 (() => {
   const canvas = $("handwritingCanvas");
   const getPt = e => {
@@ -649,6 +1136,7 @@ function updateHandwritingCandidates(question) {
     if (canvas.dataset.disabled === "1") return;
     e.preventDefault();
     unlockAudio();
+    ensureHanziLookupLoaded();
     try { canvas.setPointerCapture(e.pointerId); } catch {}
     hwCurrentStroke = [getPt(e)];
     redrawHandwritingCanvas();
@@ -674,6 +1162,7 @@ function updateHandwritingCandidates(question) {
 
 $("undoStrokeBtn").onclick = () => {
   if (!hwStrokes.length) return;
+  hwRecognizeSeq++;
   hwStrokes.pop();
   redrawHandwritingCanvas();
   updateHandwritingCandidates(room?.questions?.[activeQuestionIndex()]);
@@ -1378,6 +1867,8 @@ function render() {
     const qKey = (roomRef?.id || "") + ":" + index;
     if (hwEnabled && hwQuestionKey !== qKey) {
       hwQuestionKey = qKey;
+      ensureHanziLookupLoaded();
+      warmQuestionChars(question);
       resetHandwritingAll();
     }
     $("handwritingPanel").classList.toggle("hidden", !hwEnabled);
