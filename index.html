@@ -133,6 +133,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <label class="modeCheckLabel"><input id="modeClassroom" type="checkbox" checked> 教室內使用</label>
             <label class="modeCheckLabel"><input id="modeRemote" type="checkbox"> 遠端使用</label>
             <label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
+            <label class="modeCheckLabel"><input id="fuzzyVoice" type="checkbox" aria-describedby="voiceAnswerHint"> 特教模糊語音容錯</label>
             <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
           </div>
         </div>
@@ -380,7 +381,15 @@ function applyPlayModeUI(mode) {
 }
 
 function updateVoiceHint() {
-  $("voiceAnswerHint").classList.toggle("hidden", !$("voiceAnswer").checked);
+  const voiceOn = $("voiceAnswer").checked;
+  const fuzzyOn = $("fuzzyVoice").checked;
+  const hintEl = $("voiceAnswerHint");
+  hintEl.classList.toggle("hidden", !voiceOn);
+  if (voiceOn) {
+    hintEl.textContent = fuzzyOn
+      ? "已啟用「語音辨識 ＋ 特教模糊語音容錯」：學生端不顯示答案選項按鈕，須說出「答案文字內容」（已開啟構音替代、聲韻母近音、低口語關鍵單字匹配與延長續聽容錯，僅說選項編號不予計分）。"
+      : "啟用「語音辨識（一般標準模式）」後，學生端不顯示答案選項按鈕，須準確說出「答案文字內容」才算正確（僅說選項編號不予計分；如需構音與低口語容錯請加勾「特教模糊語音容錯」）。";
+  }
 }
 
 function updateHandwritingHint() {
@@ -393,6 +402,19 @@ function setVoiceAnswer(value) {
   if (checked) {
     $("handwritingInput").checked = false;
     updateHandwritingHint();
+  } else {
+    $("fuzzyVoice").checked = false;
+  }
+  updateVoiceHint();
+}
+
+function setFuzzyVoice(value) {
+  const checked = value === true;
+  $("fuzzyVoice").checked = checked;
+  if (checked) {
+    $("voiceAnswer").checked = true;
+    $("handwritingInput").checked = false;
+    updateHandwritingHint();
   }
   updateVoiceHint();
 }
@@ -402,6 +424,7 @@ function setHandwritingInput(value) {
   $("handwritingInput").checked = checked;
   if (checked) {
     $("voiceAnswer").checked = false;
+    $("fuzzyVoice").checked = false;
     updateVoiceHint();
   }
   updateHandwritingHint();
@@ -409,13 +432,21 @@ function setHandwritingInput(value) {
 
 function formatModeSummary(d) {
   const isVoice = d.voiceAnswer === true || d.voiceOnly === true;
+  const isFuzzy = isVoice && d.fuzzyVoice === true;
   const isHw = !isVoice && d.handwritingInput === true;
-  const inputLabel = isVoice ? "・語音辨識" : isHw ? "・手寫輸入" : "";
+  const inputLabel = isVoice
+    ? (isFuzzy ? "・語音辨識(特教模糊容錯)" : "・語音辨識")
+    : isHw ? "・手寫輸入" : "";
   return (normalizePlayMode(d.playMode) === "remote" ? "遠端使用" : "教室內使用") + inputLabel;
 }
 
 $("voiceAnswer").addEventListener("change", () => {
   setVoiceAnswer($("voiceAnswer").checked);
+  scheduleDraftSave();
+});
+
+$("fuzzyVoice").addEventListener("change", () => {
+  setFuzzyVoice($("fuzzyVoice").checked);
   scheduleDraftSave();
 });
 
@@ -498,6 +529,7 @@ function saveDraft() {
       editingQuizId,
       playMode,
       voiceAnswer: $("voiceAnswer").checked,
+      fuzzyVoice: $("fuzzyVoice").checked,
       handwritingInput: $("handwritingInput").checked,
       driveFolderSpec: $("driveFolderInput").value,
       title: $("quizTitle").value,
@@ -539,8 +571,9 @@ function restoreDraft() {
     if (!data || !Array.isArray(data.questions) || !data.questions.length) return false;
     editingQuizId = data.editingQuizId || "";
     applyPlayModeUI(data.playMode);
-    const draftVoice = Boolean(data.voiceAnswer || data.voiceOnly);
+    const draftVoice = Boolean(data.voiceAnswer || data.voiceOnly || data.fuzzyVoice);
     setVoiceAnswer(draftVoice);
+    setFuzzyVoice(draftVoice && Boolean(data.fuzzyVoice));
     setHandwritingInput(!draftVoice && Boolean(data.handwritingInput));
     $("driveFolderInput").value = data.driveFolderSpec || "";
     $("quizTitle").value = data.title || "";
@@ -870,6 +903,7 @@ $("newQuizBtn").onclick = () => {
   editingQuizId = "";
   applyPlayModeUI("classroom");
   setVoiceAnswer(false);
+  setFuzzyVoice(false);
   setHandwritingInput(false);
   $("editorHeading").textContent = "編輯雲端題庫";
   $("quizTitle").value = "";
@@ -922,7 +956,8 @@ $("saveQuizBtn").onclick = async () => {
     if (pending.length) renderQuestions();
     if (questions.some(q => q.imageBase64)) throw new Error("有新圖片尚未上傳，請再次儲存。");
   } catch(e) { setStatus("editorStatus", e.message, "err"); $("saveQuizBtn").disabled = false; return; }
-  const voiceAnswer = $("voiceAnswer").checked;
+  const voiceAnswer = $("voiceAnswer").checked || $("fuzzyVoice").checked;
+  const fuzzyVoice = voiceAnswer && $("fuzzyVoice").checked;
   const handwritingInput = !voiceAnswer && $("handwritingInput").checked;
   const payload = {
     teacherId: currentUser.uid,
@@ -931,6 +966,7 @@ $("saveQuizBtn").onclick = async () => {
     playMode,
     voiceAnswer,
     voiceOnly: voiceAnswer,
+    fuzzyVoice,
     handwritingInput,
     driveFolderSpec: $("driveFolderInput").value.trim(),
     hideOptionText: false,
@@ -1033,8 +1069,9 @@ async function loadQuizToEditor(id) {
     const d = snap.data();
     editingQuizId = snap.id;
     applyPlayModeUI(d.playMode);
-    const loadedVoice = Boolean(d.voiceAnswer || d.voiceOnly);
+    const loadedVoice = Boolean(d.voiceAnswer || d.voiceOnly || d.fuzzyVoice);
     setVoiceAnswer(loadedVoice);
+    setFuzzyVoice(loadedVoice && Boolean(d.fuzzyVoice));
     setHandwritingInput(!loadedVoice && Boolean(d.handwritingInput));
     $("driveFolderInput").value = d.driveFolderSpec || "";
     driveFolder = ""; driveFolderCacheKey = "";
@@ -1098,6 +1135,7 @@ auth.onAuthStateChanged(user => {
       editingQuizId = "";
       applyPlayModeUI("classroom");
       setVoiceAnswer(false);
+      setFuzzyVoice(false);
       setHandwritingInput(false);
       $("driveFolderInput").value = "";
       $("quizTitle").value = "";
