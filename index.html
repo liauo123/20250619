@@ -207,8 +207,63 @@ function parseDriveFolderSpec(raw) {
   if (/^[A-Za-z0-9_-]{24,150}$/.test(text)) return { mode: "id", value: text };
   return { mode: "name", value: text.slice(0, 80) };
 }
+const localVideoBlobUrls = new Map();
 function driveImage(id) { return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w1000`; }
 function driveView(id) { return `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`; }
+function driveVideoSources(id) {
+  const safe = encodeURIComponent(id);
+  const list = [];
+  if (localVideoBlobUrls.has(id)) list.push(localVideoBlobUrls.get(id));
+  list.push(`https://drive.usercontent.google.com/download?id=${safe}&export=download&confirm=t`);
+  list.push(`https://drive.google.com/uc?export=download&id=${safe}`);
+  return list;
+}
+function attachSmartVideo(videoEl, iframeEl, id, forceMode = "") {
+  if (!videoEl || !iframeEl) return;
+  const cleanId = validDriveId(id);
+  if (!cleanId) {
+    videoEl.pause?.();
+    videoEl.removeAttribute("src");
+    videoEl.classList.add("hidden");
+    iframeEl.removeAttribute("src");
+    iframeEl.classList.add("hidden");
+    return;
+  }
+  const showIframe = (bust = false) => {
+    videoEl.dataset.mode = "iframe";
+    videoEl.pause?.();
+    videoEl.removeAttribute("src");
+    videoEl.classList.add("hidden");
+    const previewUrl = `https://drive.google.com/file/d/${encodeURIComponent(cleanId)}/preview` + (bust ? `?t=${Date.now()}` : "");
+    iframeEl.src = previewUrl;
+    iframeEl.classList.remove("hidden");
+  };
+  if (forceMode === "iframe") {
+    showIframe(true);
+    return;
+  }
+  const sources = driveVideoSources(cleanId);
+  let step = 0;
+  videoEl.dataset.mode = "native";
+  iframeEl.removeAttribute("src");
+  iframeEl.classList.add("hidden");
+  videoEl.classList.remove("hidden");
+  const tryNext = () => {
+    if (videoEl.dataset.mode !== "native") return;
+    if (step >= sources.length) {
+      showIframe(false);
+      return;
+    }
+    videoEl.src = sources[step++];
+  };
+  videoEl.onerror = () => tryNext();
+  videoEl.onloadedmetadata = () => {
+    if (videoEl.dataset.mode === "native" && videoEl.videoWidth === 0) {
+      showIframe(false);
+    }
+  };
+  tryNext();
+}
 function resetDrive() {
   driveToken = ""; driveExpires = 0; driveFolder = ""; driveFolderCacheKey = "";
   $("driveConnectBtn").disabled = false;
@@ -539,7 +594,15 @@ function renderQuestions() {
         ${(q.imageBase64 || q.imageDriveId || q.videoDriveId) ? `
           <div class="imgPreviewWrap">
             ${q.videoDriveId
-              ? `<iframe class="mediaPreviewFrame" title="題目影片預覽" src="https://drive.google.com/file/d/${esc(q.videoDriveId)}/preview" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen playsinline></iframe><a href="${esc(driveView(q.videoDriveId))}" target="_blank" rel="noopener noreferrer">開啟影片</a>`
+              ? `<div style="display:grid;gap:6px;justify-items:center">
+                   <video class="mediaPreviewFrame qNativeVideo" data-idx="${idx}" data-vid="${esc(q.videoDriveId)}" controls playsinline preload="metadata"></video>
+                   <iframe class="mediaPreviewFrame qIframeVideo hidden" data-idx="${idx}" data-vid="${esc(q.videoDriveId)}" title="題目影片預覽" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen playsinline></iframe>
+                   <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center">
+                     <button type="button" class="btnLight qSwitchVideoBtn" data-idx="${idx}" style="padding:4px 9px;font-size:12px">🔀 切換播放器</button>
+                     <button type="button" class="btnLight qReloadVideoBtn" data-idx="${idx}" style="padding:4px 9px;font-size:12px">🔄 重載預覽</button>
+                     <a href="${esc(driveView(q.videoDriveId))}" target="_blank" rel="noopener noreferrer" style="font-size:12px">開啟雲端影片</a>
+                   </div>
+                 </div>`
               : `<img class="imgPreview" src="${esc(q.imageBase64 || driveImage(q.imageDriveId))}" alt="題目插圖">${q.imageDriveId && !q.imageBase64 ? `<a href="${esc(driveView(q.imageDriveId))}" target="_blank" rel="noopener noreferrer">開啟雲端圖片</a>` : ""}`
             }
             <div style="display:grid;gap:6px">
@@ -607,10 +670,13 @@ async function applyUnifiedMediaFile(question, file, fileInputEl) {
       setStatus("editorStatus", "正在上傳教材影片至 Google Drive…");
       const id = await uploadDriveMedia(file, "video/mp4", "mp4", user, version);
       if (currentUser !== user || editorVersion !== version || !questions.includes(question)) throw new Error("編輯內容已變更，請重新選擇教材。");
+      try { localVideoBlobUrls.set(id, URL.createObjectURL(file)); } catch {}
       question.videoDriveId = id;
       question.imageBase64 = "";
       question.imageDriveId = "";
-      saveDraft(); renderQuestions(); setStatus("editorStatus", "影片已上傳，請儲存題庫。", "ok");
+      saveDraft();
+      renderQuestions();
+      setStatus("editorStatus", "影片已上傳並啟用直連預覽（Google Drive 雲端轉檔約需 1～5 分鐘，本系統已支援免等待直接播放），請記得儲存題庫。", "ok");
     } catch (e) {
       setStatus("editorStatus", e.message, "err");
     } finally {
@@ -746,6 +812,34 @@ function bindQuestionEvents() {
       questions[idx].videoDriveId = "";
       renderQuestions();
       scheduleDraftSave();
+    });
+  });
+  document.querySelectorAll(".qNativeVideo").forEach(videoEl => {
+    const qIdx = videoEl.dataset.idx;
+    const vid = videoEl.dataset.vid;
+    const iframeEl = document.querySelector(`.qIframeVideo[data-idx="${qIdx}"]`);
+    attachSmartVideo(videoEl, iframeEl, vid);
+  });
+  document.querySelectorAll(".qSwitchVideoBtn").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const qIdx = e.currentTarget.dataset.idx;
+      const videoEl = document.querySelector(`.qNativeVideo[data-idx="${qIdx}"]`);
+      const iframeEl = document.querySelector(`.qIframeVideo[data-idx="${qIdx}"]`);
+      const vid = questions[qIdx]?.videoDriveId;
+      const nextMode = videoEl?.dataset.mode === "native" ? "iframe" : "native";
+      attachSmartVideo(videoEl, iframeEl, vid, nextMode);
+    });
+  });
+  document.querySelectorAll(".qReloadVideoBtn").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const qIdx = e.currentTarget.dataset.idx;
+      const videoEl = document.querySelector(`.qNativeVideo[data-idx="${qIdx}"]`);
+      const iframeEl = document.querySelector(`.qIframeVideo[data-idx="${qIdx}"]`);
+      const vid = questions[qIdx]?.videoDriveId;
+      const curMode = videoEl?.dataset.mode === "iframe" ? "iframe" : "";
+      attachSmartVideo(videoEl, iframeEl, vid, curMode);
     });
   });
   document.querySelectorAll(".qMediaInput").forEach(el => {

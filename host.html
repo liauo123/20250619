@@ -190,7 +190,13 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
       <p id="stageQuestionText" class="questionText"></p>
       <img id="stageQuestionImg" class="questionImg hidden" alt="題目圖片">
       <a id="stageDriveLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟雲端圖片（若未顯示）</a>
-      <iframe id="stageVideo" class="stageVideo hidden" title="題目影片" allowfullscreen></iframe><a id="stageVideoLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟影片</a>
+      <video id="stageNativeVideo" class="stageVideo hidden" controls playsinline preload="metadata"></video>
+      <iframe id="stageVideo" class="stageVideo hidden" title="題目影片" allowfullscreen></iframe>
+      <div id="stageVideoControls" class="hidden" style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:6px">
+        <button id="stageSwitchVideoBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:13px">🔀 切換雲端／直連播放</button>
+        <button id="stageReloadVideoBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:13px">🔄 重新載入影片</button>
+        <a id="stageVideoLink" target="_blank" rel="noopener noreferrer" style="font-size:14px;font-weight:800;color:var(--purple)">開啟雲端影片</a>
+      </div>
     </div>
 
     <section id="remoteProgress" class="card hidden" aria-labelledby="remoteProgressHeading">
@@ -298,10 +304,88 @@ let lastReveal = -1;
 let soundEnabled = true;
 let audio;
 
+let currentStageVid = "";
+function stopStageVideo() {
+  currentStageVid = "";
+  const nativeEl = $("stageNativeVideo");
+  if (nativeEl) {
+    nativeEl.dataset.mode = "";
+    try { nativeEl.pause(); } catch {}
+    nativeEl.removeAttribute("src");
+    nativeEl.classList.add("hidden");
+  }
+  const frame = $("stageVideo");
+  if (frame) {
+    frame.removeAttribute("src");
+    frame.classList.add("hidden");
+  }
+  $("stageVideoControls")?.classList.add("hidden");
+  $("stageVideoLink")?.removeAttribute("href");
+}
+
+function syncStageVideo(vid, forceMode = "") {
+  const cleanId = mediaId(vid);
+  if (!cleanId) {
+    stopStageVideo();
+    return;
+  }
+  if (!forceMode && currentStageVid === cleanId) return;
+  currentStageVid = cleanId;
+
+  const nativeEl = $("stageNativeVideo");
+  const frame = $("stageVideo");
+  const controls = $("stageVideoControls");
+  const videoLink = $("stageVideoLink");
+
+  controls.classList.remove("hidden");
+  videoLink.href = `https://drive.google.com/file/d/${cleanId}/view`;
+  frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
+  frame.setAttribute("playsinline", "");
+
+  const showIframe = (bust = false) => {
+    nativeEl.dataset.mode = "iframe";
+    try { nativeEl.pause(); } catch {}
+    nativeEl.removeAttribute("src");
+    nativeEl.classList.add("hidden");
+    frame.src = `https://drive.google.com/file/d/${cleanId}/preview` + (bust ? `?t=${Date.now()}` : "");
+    frame.classList.remove("hidden");
+  };
+
+  if (forceMode === "iframe") {
+    showIframe(true);
+    return;
+  }
+
+  const sources = [
+    `https://drive.usercontent.google.com/download?id=${encodeURIComponent(cleanId)}&export=download&confirm=t`,
+    `https://drive.google.com/uc?export=download&id=${encodeURIComponent(cleanId)}`
+  ];
+  let step = 0;
+  nativeEl.dataset.mode = "native";
+  frame.removeAttribute("src");
+  frame.classList.add("hidden");
+  nativeEl.classList.remove("hidden");
+
+  const tryNext = () => {
+    if (currentStageVid !== cleanId || nativeEl.dataset.mode !== "native") return;
+    if (step >= sources.length) {
+      showIframe(false);
+      return;
+    }
+    nativeEl.src = sources[step++];
+  };
+  nativeEl.onerror = () => tryNext();
+  nativeEl.onloadedmetadata = () => {
+    if (currentStageVid === cleanId && nativeEl.dataset.mode === "native" && nativeEl.videoWidth === 0) {
+      showIframe(false);
+    }
+  };
+  tryNext();
+}
+
 function showView(id) {
   if (id !== "questionView") {
-    $("stageVideo").removeAttribute("src");
-    $("stageVideo").classList.add("hidden");
+    stopStageVideo();
     stopClassroomSpeech();
   }
   for (const view of ["setupView", "lobbyView", "questionView", "leaderboardView"]) {
@@ -828,7 +912,7 @@ function renderQuestion() {
   if (!isClassroom) {
     $("optionsGrid").classList.add("hidden");
     $("revealStudentPanel").classList.add("hidden");
-    $("stageVideo").removeAttribute("src");
+    stopStageVideo();
     watchRemoteProgress();
     return;
   }
@@ -843,12 +927,7 @@ function renderQuestion() {
   image.classList.toggle("hidden", !src);
   if (src) { if (image.getAttribute("src") !== src) image.src = src; }
   else image.removeAttribute("src");
-  const vid = mediaId(question.videoDriveId), frame = $("stageVideo"), videoLink = $("stageVideoLink");
-  const videoSrc = vid ? `https://drive.google.com/file/d/${vid}/preview` : "";
-  frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
-  frame.setAttribute("playsinline", "");
-  frame.classList.toggle("hidden", !vid); videoLink.classList.toggle("hidden", !vid);
-  if (vid) { if (frame.getAttribute("src") !== videoSrc) frame.src = videoSrc; videoLink.href = `https://drive.google.com/file/d/${vid}/view`; } else { frame.removeAttribute("src"); videoLink.removeAttribute("href"); }
+  syncStageVideo(question.videoDriveId);
 
   // 教室內使用：直接顯示題目及有內容的選項，揭曉時才標示正解。
   $("optionsGrid").classList.remove("hidden");
@@ -1597,6 +1676,16 @@ $("nextStepBtn").onclick = () => {
 };
 $("nextQuestionBtn").onclick = () => startQuestion(room.currentIndex + 1);
 $("exportCsvBtn").onclick = () => run(exportCsv);
+$("stageSwitchVideoBtn").onclick = () => {
+  if (!currentStageVid) return;
+  const nextMode = $("stageNativeVideo").dataset.mode === "native" ? "iframe" : "native";
+  syncStageVideo(currentStageVid, nextMode);
+};
+$("stageReloadVideoBtn").onclick = () => {
+  if (!currentStageVid) return;
+  const curMode = $("stageNativeVideo").dataset.mode === "iframe" ? "iframe" : "native";
+  syncStageVideo(currentStageVid, curMode);
+};
 $("endRoomBtn").onclick = closeRoom;
 $("finishCleanupBtn").onclick = closeRoom;
 </script>

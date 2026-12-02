@@ -187,7 +187,13 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
       <button id="readQuestionBtn" class="readQuestionBtn" type="button">🔊 朗讀題目</button>
       <img id="studentQuestionImg" class="hidden" style="max-width:100%;max-height:200px;object-fit:contain;margin-top:8px" alt="題目圖片">
       <a id="studentDriveLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟雲端圖片（若未顯示）</a>
-      <iframe id="studentVideo" class="studentVideo hidden" title="題目影片" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen playsinline></iframe><a id="studentVideoLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟影片</a>
+      <video id="studentNativeVideo" class="studentVideo hidden" controls playsinline preload="metadata"></video>
+      <iframe id="studentVideo" class="studentVideo hidden" title="題目影片" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen playsinline></iframe>
+      <div id="studentVideoControls" class="hidden" style="display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:4px">
+        <button id="studentSwitchVideoBtn" type="button" class="readQuestionBtn" style="margin:0">🔀 切換播放器</button>
+        <button id="studentReloadVideoBtn" type="button" class="readQuestionBtn" style="margin:0">🔄 重載影片</button>
+        <a id="studentVideoLink" target="_blank" rel="noopener noreferrer">開啟雲端影片</a>
+      </div>
     </div>
     <div id="playStatus" class="status hidden" role="status" style="margin:0 0 12px"></div>
 
@@ -793,6 +799,16 @@ function retryRemoteNarration() {
   if (question) speakRemoteQuestion(index, question.text, true);
 }
 
+$("studentSwitchVideoBtn").onclick = () => {
+  if (!currentStudentVid) return;
+  const nextMode = $("studentNativeVideo").dataset.mode === "native" ? "iframe" : "native";
+  syncStudentVideo(currentStudentVid, nextMode);
+};
+$("studentReloadVideoBtn").onclick = () => {
+  if (!currentStudentVid) return;
+  const curMode = $("studentNativeVideo").dataset.mode === "iframe" ? "iframe" : "native";
+  syncStudentVideo(currentStudentVid, curMode);
+};
 $("readQuestionBtn").onclick = () => {
   const index = activeQuestionIndex();
   const question = room?.questions?.[index];
@@ -811,6 +827,83 @@ function updatePrepareCountdown() {
 
 function mediaId(value) {
   return typeof value === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(value) ? value : "";
+}
+
+let currentStudentVid = "";
+function stopStudentVideo() {
+  currentStudentVid = "";
+  const nativeEl = $("studentNativeVideo");
+  if (nativeEl) {
+    nativeEl.dataset.mode = "";
+    try { nativeEl.pause(); } catch {}
+    nativeEl.removeAttribute("src");
+    nativeEl.classList.add("hidden");
+  }
+  const frame = $("studentVideo");
+  if (frame) {
+    frame.removeAttribute("src");
+    frame.classList.add("hidden");
+  }
+  $("studentVideoControls")?.classList.add("hidden");
+  $("studentVideoLink")?.removeAttribute("href");
+}
+
+function syncStudentVideo(vid, forceMode = "") {
+  const cleanId = mediaId(vid);
+  if (!cleanId) {
+    stopStudentVideo();
+    return;
+  }
+  if (!forceMode && currentStudentVid === cleanId) return;
+  currentStudentVid = cleanId;
+
+  const nativeEl = $("studentNativeVideo");
+  const frame = $("studentVideo");
+  const controls = $("studentVideoControls");
+  const videoLink = $("studentVideoLink");
+
+  controls.classList.remove("hidden");
+  videoLink.href = `https://drive.google.com/file/d/${cleanId}/view`;
+
+  const showIframe = (bust = false) => {
+    nativeEl.dataset.mode = "iframe";
+    try { nativeEl.pause(); } catch {}
+    nativeEl.removeAttribute("src");
+    nativeEl.classList.add("hidden");
+    frame.src = `https://drive.google.com/file/d/${cleanId}/preview` + (bust ? `?t=${Date.now()}` : "");
+    frame.classList.remove("hidden");
+  };
+
+  if (forceMode === "iframe") {
+    showIframe(true);
+    return;
+  }
+
+  const sources = [
+    `https://drive.usercontent.google.com/download?id=${encodeURIComponent(cleanId)}&export=download&confirm=t`,
+    `https://drive.google.com/uc?export=download&id=${encodeURIComponent(cleanId)}`
+  ];
+  let step = 0;
+  nativeEl.dataset.mode = "native";
+  frame.removeAttribute("src");
+  frame.classList.add("hidden");
+  nativeEl.classList.remove("hidden");
+
+  const tryNext = () => {
+    if (currentStudentVid !== cleanId || nativeEl.dataset.mode !== "native") return;
+    if (step >= sources.length) {
+      showIframe(false);
+      return;
+    }
+    nativeEl.src = sources[step++];
+  };
+  nativeEl.onerror = () => tryNext();
+  nativeEl.onloadedmetadata = () => {
+    if (currentStudentVid === cleanId && nativeEl.dataset.mode === "native" && nativeEl.videoWidth === 0) {
+      showIframe(false);
+    }
+  };
+  tryNext();
 }
 
 function showOptionImage(image, value) {
@@ -845,8 +938,7 @@ function showView(active) {
   document.title = titles[active] || "學生搶答器";
   if (active !== "playView") {
     stopVoiceRecognition();
-    $("studentVideo").removeAttribute("src");
-    $("studentVideo").classList.add("hidden");
+    stopStudentVideo();
     clearThreeSecCountdown();
     stopRemoteSpeech();
   }
@@ -1129,6 +1221,7 @@ function showRemoteFeedback(index) {
   feedbackIndex = index;
   stopVoiceRecognition();
   stopRemoteSpeech();
+  stopStudentVideo();
   const correct = player.lastPoints > 0;
   recordQuestionOutcome(index, correct);
   setPlaySections({ result: true });
@@ -1151,6 +1244,7 @@ function showRemoteFeedback(index) {
 function remoteWaiting(title, message) {
   stopVoiceRecognition();
   stopRemoteSpeech();
+  stopStudentVideo();
   $("studentQuestion").classList.add("hidden");
   setPlaySections({ waiting: true });
   $("submittedBanner").querySelector("h2").textContent = title;
@@ -1245,15 +1339,11 @@ function render() {
     picture.classList.toggle("hidden", !src);
     if (src && picture.getAttribute("src") !== src) picture.src = src;
     if (!src) picture.removeAttribute("src");
-    const vid = mediaId(question.videoDriveId), frame = $("studentVideo"), videoLink = $("studentVideoLink");
-    const videoSrc = vid ? `https://drive.google.com/file/d/${vid}/preview` : "";
-    frame.classList.toggle("hidden", !vid); videoLink.classList.toggle("hidden", !vid);
-    if (vid) { if (frame.getAttribute("src") !== videoSrc) frame.src = videoSrc; videoLink.href = `https://drive.google.com/file/d/${vid}/view`; } else { frame.removeAttribute("src"); videoLink.removeAttribute("href"); }
+    syncStudentVideo(question.videoDriveId);
     $("readQuestionBtn").classList.toggle("hidden", room.status !== "question" || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined");
     if (room.status === "question" && !voiceRecognition) speakRemoteQuestion(index, question.text);
   } else {
-    $("studentVideo").removeAttribute("src");
-    $("studentVideo").classList.add("hidden");
+    stopStudentVideo();
     stopRemoteSpeech();
   }
 
