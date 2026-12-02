@@ -246,7 +246,7 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
           <span id="voiceListeningAnimation" class="hidden" role="img" aria-label="麥克風收音中"><i></i><i></i><i></i><i></i><i></i></span>
           <button id="startVoiceBtn" type="button">🎙 開始說答案</button>
         </div>
-        <p id="voiceAnswerStatus" role="status" style="font-size:16px">請直接說出答案內容，或說「選項一」到「選項四」。</p>
+        <p id="voiceAnswerStatus" role="status" style="font-size:16px">請直接說出「答案的文字內容」（支援模糊發音辨識）。</p>
       </div>
 
       <div id="handwritingPanel" class="handwritingPanel hidden">
@@ -394,8 +394,8 @@ let voiceRecognition = null;
 let voiceAutoIndex = -1;
 let voiceSubmitting = false;
 let hwSubmitting = false;
-const VOICE_HINT = "請直接說出答案內容，或說「選項一」到「選項四」。";
-const VOICE_ONLY_HINT = "請直接說出答案內容，或說「選項一」到「選項四」。";
+const VOICE_HINT = "請直接說出「答案的文字內容」（支援模糊發音辨識）。";
+const VOICE_ONLY_HINT = "請直接說出「答案的文字內容」（支援模糊發音辨識）。";
 
 /* --- 本場次學生端錯題紀錄（僅限當場次，不跨場次留存） --- */
 let localWrongSet = new Set();
@@ -916,7 +916,7 @@ function matchWrittenToChoice(text, question) {
   const validIndices = [0, 1, 2, 3].filter(i =>
     Boolean(String(question.options?.[i] || "").trim() || mediaId(question.optionImageDriveIds?.[i]))
   );
-  const direct = scoreSingleTranscript(text, question, validIndices);
+  const direct = scoreSingleTranscript(text, question, validIndices, { allowAliases: true });
   if (direct.choice >= 0) return direct.choice;
   let found = -1;
   for (const idx of validIndices) {
@@ -2165,50 +2165,510 @@ function render() {
   }
 }
 
-// --- 模糊語音比對模組：支援疊字壓縮、音調相近/同音轉換、同義詞語意與編輯距離 ---
+// --- 強化版語音與特教構音模糊比對模組（語音模式限定回答答案文字內容，手寫模式相容編號與文字） ---
 const OPTION_ALIASES = [
-  ["1", "一", "壹", "衣", "醫", "依", "伊", "椅", "以", "已", "意", "易", "藝", "議", "異", "億", "義", "a", "a選項", "eh", "ei", "欸", "哎", "誒"],
-  ["2", "二", "兩", "貳", "耳", "爾", "兒", "餌", "餓", "惡", "b", "b選項", "bi", "比", "筆", "幣", "閉", "必", "畢", "避"],
-  ["3", "三", "參", "山", "衫", "刪", "散", "傘", "閃", "善", "扇", "c", "c選項", "si", "西", "吸", "希", "洗", "喜", "細", "系", "戲"],
-  ["4", "四", "肆", "事", "市", "是", "式", "試", "室", "視", "士", "世", "似", "寺", "死", "絲", "思", "司", "私", "d", "d選項", "di", "低", "滴", "底", "地", "第", "弟", "帝", "遞"]
+  ["1", "一", "壹", "a", "a選項", "1選項", "一選項", "第一", "第一個", "1號", "一號"],
+  ["2", "二", "兩", "貳", "b", "b選項", "2選項", "二選項", "第二", "第二個", "2號", "二號"],
+  ["3", "三", "參", "c", "c選項", "3選項", "三選項", "第三", "第三個", "3號", "三號"],
+  ["4", "四", "肆", "d", "d選項", "4選項", "四選項", "第四", "第四個", "4號", "四號"]
 ];
 
-const NEAR_TONE_GROUPS = [
-  "台臺", "里裡裏", "藍蘭欄籃", "黃皇凰煌", "綠律慮濾", "紅洪宏虹鴻", "白百柏伯", "黑嘿",
-  "貓毛帽矛茅", "狗夠勾溝鉤", "鳥尿", "魚余餘雨宇羽語玉", "花華化畫話", "樹書數鼠署屬術",
-  "水睡誰稅", "火活或貨獲", "大打達答搭", "小笑校孝效", "多朵躲奪", "少燒哨紹",
-  "長常場唱廠", "短段斷鍛", "高搞告膏", "矮愛艾礙", "左做坐座作", "右有又友誘幼",
-  "上尚傷賞商", "下夏嚇廈", "前錢千淺簽", "後候厚猴", "東冬懂動洞", "西希吸稀洗喜戲細系",
-  "南男難", "北倍背備被輩", "中種重鐘忠終", "國果過郭", "人仁忍認任", "天田填甜",
-  "地第弟帝遞", "山三衫刪散善", "河何和合盒", "海還孩害", "草吵炒抄", "木目母牧幕",
-  "金今斤進近盡", "土吐圖途徒", "風封豐峰蜂", "雲運允勻", "星興行形型性姓", "月越閱樂悅",
-  "日入", "年念黏", "時十石實食識史使始士市事試", "分粉份奮憤", "秒妙廟",
-  "一壹衣醫依伊椅以已意易藝議異億義", "二貳耳爾兒餌餓惡", "四肆似寺死絲思司私",
-  "五無吳吾午舞武物務誤悟霧", "六陸流留劉柳", "七期欺漆妻齊其奇騎旗起企氣器汽棄",
-  "八巴吧把爸罷霸", "九久酒救舊就究", "零林臨鄰淋靈鈴令另"
-];
+// 偵測學生是否「只說了選項編號（如：選項一、第一個、A選項、2號）而未說出答案文字」
+const NUMBER_ONLY_UTTERANCES = new Set([
+  "選項1", "選項2", "選項3", "選項4", "選項一", "選項二", "選項三", "選項四",
+  "選向一", "選向二", "選向三", "選向四", "選相一", "選相二", "選相三", "選相四",
+  "顯像一", "顯像二", "顯像三", "顯像四", "想像一", "想像二", "想像三", "想像四",
+  "現象一", "現象二", "現象三", "現象四", "選項裡", "選項理", "選項你", "選項迎", "選項贏",
+  "1選項", "2選項", "3選項", "4選項", "一選項", "二選項", "三選項", "四選項",
+  "a選項", "b選項", "c選項", "d選項", "選項a", "選項b", "選項c", "選項d",
+  "第1", "第2", "第3", "第4", "第一", "第二", "第三", "第四",
+  "第1個", "第2個", "第3個", "第4個", "第一個", "第二個", "第三個", "第四個",
+  "第1題", "第2題", "第3題", "第4題", "1號", "2號", "3號", "4號", "一號", "二號", "三號", "四號",
+  "選1", "選2", "選3", "選4", "選一", "選二", "選三", "選四", "選a", "選b", "選c", "選d"
+]);
 
-const NEAR_TONE_MAP = (() => {
+// 3,400+ 常用繁體國字「無聲調聲韻母表」（格式：聲母_韻母 -> 同音不同調字群）
+const PHONETIC_SYLLABLE_GROUPS = {
+  "b_a": "八巴吧拔把爸罷霸芭疤靶壩捌",
+  "b_o": "波玻剝播伯勃帛泊柏舶博脖搏駁薄跛簸擘",
+  "b_ai": "白百擺敗拜稗佰",
+  "b_ei": "杯卑背悲碑北貝備倍輩被臂悖焙蓓",
+  "b_ao": "包胞苞褒雹飽保堡報抱豹暴爆鮑",
+  "b_an": "班般頒斑搬板版辦半伴扮絆瓣",
+  "b_en": "奔賁本苯笨",
+  "b_ang": "邦幫梆綁榜膀蚌傍棒謗鎊",
+  "b_eng": "崩繃甭泵迸蹦",
+  "b_i": "逼鼻比彼筆鄙幣必畢閉闢碧蔽弊壁避璧",
+  "b_ie": "憋別蹩癟",
+  "b_iao": "標彪錶表婊鰾",
+  "b_ian": "邊編鞭貶扁匾便變遍辨辯辮",
+  "b_in": "賓濱繽瀕鬢殯",
+  "b_ing": "冰兵丙秉柄餅並併病屏",
+  "b_u": "捕補哺不布步怖部簿埠",
+  "p_a": "趴啪爬扒帕怕琵琶",
+  "p_o": "坡潑頗婆迫破魄珀粕朴",
+  "p_ai": "拍排牌徘派湃",
+  "p_ei": "胚陪培賠佩配沛",
+  "p_ao": "拋泡咆袍跑炮砲皰",
+  "p_an": "潘攀盤磐判叛畔盼",
+  "p_en": "噴盆",
+  "p_ang": "滂旁螃龐胖",
+  "p_eng": "烹砰澎朋棚蓬硼鵬捧碰",
+  "p_i": "批披劈皮疲枇毗脾匹痞屁僻譬闢",
+  "p_ie": "瞥撇",
+  "p_iao": "飄漂瓢票",
+  "p_ian": "篇偏片騙",
+  "p_in": "拼貧頻品聘",
+  "p_ing": "乒平評憑坪蘋瓶萍",
+  "p_u": "撲鋪僕葡蒲菩樸圃普譜浦曝瀑",
+  "m_a": "媽麻馬瑪碼螞罵嗎嘛",
+  "m_o": "摸模膜摩磨蘑魔抹末沫茉陌莫漠墨默脈",
+  "m_e": "麼",
+  "m_ai": "埋買邁麥賣脈",
+  "m_ei": "沒枚玫眉莓梅媒煤霉每美鎂妹昧媚謎",
+  "m_ao": "貓毛矛茅錨卯茂冒貿帽貌",
+  "m_ou": "謀眸某",
+  "m_an": "蠻滿曼慢慢漫蔓饅鰻",
+  "m_en": "悶門們",
+  "m_ang": "忙盲茫莽蟒氓",
+  "m_eng": "矇萌盟檬猛蒙錳孟夢",
+  "m_i": "咪迷謎彌米秘密覓蜜泌",
+  "m_ie": "咩滅蔑",
+  "m_iao": "喵苗描瞄秒渺淼妙廟",
+  "m_iu": "謬",
+  "m_ian": "棉眠綿免勉冕緬面麵",
+  "m_in": "民皿抿泯敏閩憫",
+  "m_ing": "名明鳴銘螟命",
+  "m_u": "母牡畝拇木目沐牧募墓幕慕暮穆睦",
+  "f_a": "發乏伐罰閥法髮琺",
+  "f_o": "佛",
+  "f_ei": "飛妃非啡緋扉肥匪誹吠肺廢沸費",
+  "f_ou": "否缶",
+  "f_an": "帆番翻藩凡煩繁繁殖反返犯泛飯範販",
+  "f_en": "分芬吩氛紛墳焚粉份奮忿憤糞",
+  "f_ang": "方坊芳防妨房肪仿訪紡放",
+  "f_eng": "風封楓瘋峰鋒蜂豐逢縫諷鳳奉俸",
+  "f_u": "夫膚孵敷伏扶芙拂服俘浮符幅福蝠撫甫斧府俯釜腐輔父付婦負附咐赴復副富賦腹覆縛",
+  "d_a": "搭答達打大",
+  "d_e": "的得德",
+  "d_ai": "呆歹代大帶待怠殆袋逮戴貸",
+  "d_ei": "得",
+  "d_ao": "刀叨島倒禱導到悼盜道稻蹈",
+  "d_ou": "兜都斗抖陡蚪豆逗痘鬥",
+  "d_an": "丹單擔耽旦但誕淡彈蛋氮膽",
+  "d_ang": "當擋黨蕩檔",
+  "d_eng": "燈登蹬等鄧凳瞪",
+  "d_i": "低滴堤敵笛狄滌底抵地弟帝第蒂締遞",
+  "d_ie": "爹跌疊碟蝶諜",
+  "d_iao": "刁叼凋雕鯛吊釣掉調",
+  "d_iu": "丟",
+  "d_ian": "顛巔典點碘電佃店墊惦奠殿澱",
+  "d_ing": "丁叮盯釘頂鼎訂定錠",
+  "d_u": "都督嘟毒獨讀堵賭肚度渡鍍杜妒",
+  "d_uo": "多哆奪朵躲跺舵惰墮",
+  "d_ui": "堆隊對兌",
+  "d_un": "噸敦蹲盾鈍頓遁燉",
+  "d_ong": "東冬咚懂董動凍棟洞恫",
+  "t_a": "他她它牠塌塔獺踏榻拓",
+  "t_e": "特慝",
+  "t_ai": "胎台臺抬苔太汰態泰颱",
+  "t_ao": "掏滔逃桃陶萄淘討套",
+  "t_ou": "偷頭投透",
+  "t_an": "坍貪攤灘癱壇檀痰談潭坦毯嘆炭探碳",
+  "t_ang": "湯趟堂棠塘搪膛糖倘躺燙",
+  "t_eng": "騰藤疼謄",
+  "t_i": "梯踢剔題提啼蹄體替涕剃屜",
+  "t_ie": "貼鐵帖",
+  "t_iao": "挑條迢跳眺",
+  "t_ian": "天添田恬甜填舔",
+  "t_ing": "廳汀聽廷亭庭停蜓挺艇",
+  "t_u": "禿突圖徒途塗屠土吐兔",
+  "t_uo": "托拖脫駝陀鴕妥橢拓唾",
+  "t_ui": "推頹腿退蛻褪",
+  "t_un": "吞屯豚臀",
+  "t_ong": "通同彤桐銅童瞳統捅桶痛",
+  "n_a": "拿哪那吶納鈉娜",
+  "n_e": "呢訥",
+  "n_ai": "乃奶奈耐",
+  "n_ei": "內餒",
+  "n_ao": "撓腦惱鬧淖",
+  "n_ou": "耨",
+  "n_an": "男南難喃楠",
+  "n_en": "嫩",
+  "n_ang": "囊囔",
+  "n_eng": "能",
+  "n_i": "妮尼泥霓你擬逆匿溺膩",
+  "n_ie": "捏涅孽鑷鎳齧",
+  "n_iao": "鳥尿",
+  "n_iu": "妞牛扭鈕紐拗",
+  "n_ian": "拈年黏捻碾念廿",
+  "n_in": "您",
+  "n_iang": "娘釀",
+  "n_ing": "寧凝擰濘佞",
+  "n_u": "奴努怒",
+  "n_v": "女",
+  "n_ve": "虐瘧",
+  "n_uo": "挪諾懦糯",
+  "n_uan": "暖",
+  "n_ong": "農濃膿弄",
+  "l_a": "拉啦喇臘蠟辣",
+  "l_e": "了樂勒垃圾",
+  "l_ai": "來萊賴癩",
+  "l_ei": "雷擂蕾壘磊淚類累肋",
+  "l_ao": "撈勞牢老佬姥酪烙澇",
+  "l_ou": "摟樓嘍簍陋漏露",
+  "l_an": "蘭攔欄籃藍嵐覽攬纜懶爛濫",
+  "l_ang": "郎廊狼瑯榔朗浪",
+  "l_eng": "稜冷愣",
+  "l_i": "哩梨狸離莉犁璃黎禮李里裡裏理鯉力立吏利例戾粒笠歷曆麗厲勵礫蠣",
+  "l_ia": "倆",
+  "l_ie": "列劣烈獵裂",
+  "l_iao": "撩遼僚瞭聊療了料廖",
+  "l_iu": "溜劉流留琉硫榴柳六陸",
+  "l_ian": "連蓮漣聯濂鐮臉練煉戀鏈",
+  "l_in": "林淋琳臨鄰鱗麟凜吝賃",
+  "l_iang": "良涼梁糧量兩亮諒輛晾",
+  "l_ing": "拎伶靈苓玲凌鈴陵羚零齡領嶺令另",
+  "l_u": "爐盧蘆顱滷魯櫓陸錄鹿祿路露鷺",
+  "l_v": "驢鋁履旅屢縷侶律慮率綠氯濾",
+  "l_ve": "略掠",
+  "l_uo": "囉羅蘿邏鑼籮螺裸洛絡落駱",
+  "l_uan": "攣巒孿卵亂",
+  "l_un": "掄侖倫淪輪論",
+  "l_ong": "龍聾籠隆窿攏壟弄",
+  "g_a": "咖嘎尬",
+  "g_e": "哥歌戈鴿割擱革格閣隔葛蛤個各鉻",
+  "g_ai": "該改蓋鈣溉丐",
+  "g_ei": "給",
+  "g_ao": "高羔膏糕搞稿鎬告誥",
+  "g_ou": "勾溝鉤狗苟構購夠垢",
+  "g_an": "干甘杆肝柑竿乾感敢趕橄幹淦紺",
+  "g_en": "根跟亙艮",
+  "g_ang": "缸肛岡剛鋼綱港槓",
+  "g_eng": "耕更羹梗耿哽",
+  "g_u": "姑孤菇辜箍古谷股骨鼓穀固故顧雇估",
+  "g_ua": "瓜刮呱寡掛褂卦",
+  "g_uo": "郭鍋國果裹過",
+  "g_uai": "乖拐怪",
+  "g_ui": "歸圭龜規閨瑰軌鬼詭癸桂櫃貴跪鮭",
+  "g_uan": "官冠棺觀關館管貫慣罐灌鸛",
+  "g_un": "滾棍",
+  "g_uang": "光恍廣逛",
+  "g_ong": "工弓公功攻供宮恭躬鞏拱共貢",
+  "k_a": "咖卡喀",
+  "k_e": "科棵顆磕殼咳可渴克刻客課",
+  "k_ai": "開揩凱慨楷",
+  "k_ao": "尻考拷烤靠銬",
+  "k_ou": "摳口叩扣寇",
+  "k_an": "刊堪勘龕砍侃看瞰",
+  "k_en": "肯墾啃懇",
+  "k_ang": "康慷糠扛抗亢炕",
+  "k_eng": "坑鏗",
+  "k_u": "哭窟枯苦庫褲酷",
+  "k_ua": "誇垮挎跨胯",
+  "k_uo": "擴括闊廓",
+  "k_uai": "塊快筷會膾",
+  "k_ui": "虧盔窺葵魁傀愧潰饋匱",
+  "k_uan": "寬款",
+  "k_un": "昆崑坤捆困睏",
+  "k_uang": "匡筐狂曠況框礦眶",
+  "k_ong": "空孔恐控",
+  "h_a": "哈蛤蝦",
+  "h_e": "喝呵禾合何和河荷核盒涸鶴賀褐赫",
+  "h_ai": "嗨孩骸海亥害駭氦",
+  "h_ei": "黑嘿",
+  "h_ao": "蒿毫豪嚎壕好號浩耗皓",
+  "h_ou": "侯喉猴吼後候厚后",
+  "h_an": "酣憨含函涵寒韓罕喊漢汗旱悍焊憾瀚",
+  "h_en": "痕很狠恨",
+  "h_ang": "夯杭航行巷",
+  "h_eng": "哼亨恆橫衡",
+  "h_u": "呼忽狐弧胡壺湖瑚糊蝴虎唬互戶護滬",
+  "h_ua": "花華嘩滑猾化划畫話樺",
+  "h_uo": "火伙夥活或貨獲禍惑霍",
+  "h_uai": "懷槐淮壞",
+  "h_ui": "灰恢揮輝徽回蛔悔毀匯會繪惠慧諱賄穢",
+  "h_uan": "歡還環寰緩幻宦喚換渙患煥瘓",
+  "h_un": "昏婚葷渾魂混",
+  "h_uang": "荒慌皇凰黃徨煌蝗磺恍晃謊",
+  "h_ong": "哄烘轟紅宏虹洪鴻哄",
+  "j_i": "幾機肌飢跡雞積績激基箕稽及吉級即極急疾集籍幾己擠脊計記紀忌技妓季劑既濟繼寄寂祭際績",
+  "j_ia": "加佳家嘉夾頰甲鉀假價駕架嫁稼",
+  "j_ie": "接皆階揭街節劫傑潔結捷睫截姐解介界戒屆借藉",
+  "j_iao": "交郊姣澆驕膠椒焦蕉礁角腳狡絞餃矯攪叫轎較教酵覺",
+  "j_iu": "揪究糾九久灸玖韭酒舊臼咎救就舅",
+  "j_ian": "尖奸殲堅間肩艱兼監箋漸減剪檢撿鹼簡見件建薦賤劍健艦漸踐鑑鍵箭",
+  "j_in": "斤今金津筋襟僅緊謹錦盡勁近進晉浸禁燼",
+  "j_iang": "江將漿僵薑疆講獎槳蔣匠降醬",
+  "j_ing": "京經荊驚晶睛鯨精莖競竟敬靜境鏡徑淨痙頸警井景",
+  "j_v": "居拘駒鞠局菊橘舉矩咀句巨拒具俱劇懼據距鋸聚",
+  "j_ve": "決訣抉角覺絕倔掘爵嚼",
+  "j_van": "捐涓鵑卷倦圈眷絹",
+  "j_vn": "均鈞軍君菌俊峻浚駿郡",
+  "j_iong": "窘炯迥",
+  "q_i": "七妻淒棲戚期欺漆齊其奇歧祈耆琪棋旗騎鰭乞企豈起啟氣汽棄泣契砌器",
+  "q_ia": "掐恰洽卡",
+  "q_ie": "切茄且怯竊",
+  "q_iao": "敲橇悄雀喬僑橋樵巧俏峭竅翹殼",
+  "q_iu": "秋邱丘蚯求球囚酋龜",
+  "q_ian": "千仟阡遷鉛謙簽前錢鉗潛黔淺遣譴欠歉茜嵌",
+  "q_in": "親侵欽芹琴禽勤擒寢沁",
+  "q_iang": "槍腔嗆牆薔強搶襁",
+  "q_ing": "青清蜻輕氫傾卿情晴氰頃請慶",
+  "q_v": "區曲驅屈軀趨渠取娶齲去趣",
+  "q_ve": "缺卻雀確鵲闕瘸",
+  "q_van": "圈全泉拳痊詮權犬勸券",
+  "q_vn": "群裙",
+  "q_iong": "窮穹瓊",
+  "x_i": "西希吸昔析矽息悉惜晰稀犀錫犧溪熙膝習席襲媳洗喜徙戲細系隙夕汐",
+  "x_ia": "蝦瞎匣俠峽狹暇轄霞下夏嚇廈",
+  "x_ie": "些歇蠍邪協脅斜諧攜鞋寫血洩卸屑械謝懈蟹",
+  "x_iao": "削逍消宵硝銷瀟蕭囂小曉孝肖效校笑嘯",
+  "x_iu": "休修羞朽宿秀袖繡銹嗅",
+  "x_ian": "仙先纖掀鮮閒弦賢鹹涎銜嫌顯險癬縣現限線憲陷羨獻腺",
+  "x_in": "心辛欣新薪馨尋芯信釁",
+  "x_iang": "香鄉相廂湘箱襄鑲詳祥翔享響想向巷項象像橡",
+  "x_ing": "星腥猩興刑形型行醒省姓性幸杏倖",
+  "x_v": "虛噓須需鬚徐許敘序恤畜蓄續緒絮婿",
+  "x_ve": "靴薛穴學雪血削",
+  "x_van": "軒宣喧玄懸旋選癬炫絢眩",
+  "x_vn": "勳熏薰旬巡詢循尋馴訓訊迅遜殉",
+  "x_iong": "兄凶兇匈胸雄熊",
+  "zh_i": "之支汁芝枝知肢脂織職直植殖執值姪止只旨址紙指趾至志制帙治質致智置滯秩擲窒炙",
+  "zh_a": "扎渣眨炸詐榨柵鍘",
+  "zh_e": "遮折哲蟄轍者這浙蔗鷓",
+  "zh_ai": "齋摘宅翟窄債寨",
+  "zh_ei": "這",
+  "zh_ao": "招昭朝著爪找沼召兆照罩肇趙",
+  "zh_ou": "州舟周洲粥軸肘帚咒宙晝皺驟",
+  "zh_an": "占沾氈瞻斬盞展嶄佔戰站湛綻顫",
+  "zh_en": "珍針貞偵真砧斟診枕疹陣振鎮震賑",
+  "zh_ang": "張章彰樟長掌漲丈仗杖帳脹障瘴",
+  "zh_eng": "爭征怔箏蒸症正證政鄭掙睜整拯",
+  "zh_u": "朱珠株諸豬蛛竹燭逐主煮囑矚住助佇注駐柱祝著築鑄",
+  "zh_ua": "抓爪",
+  "zh_uo": "桌捉拙灼茁卓琢啄著濁濯鐲",
+  "zh_uai": "拽跩",
+  "zh_ui": "追錐椎墜綴贅",
+  "zh_un": "諄準准",
+  "zh_uang": "妝莊樁裝壯狀撞幢",
+  "zh_ong": "中忠終鐘盅衷腫種仲眾重",
+  "ch_i": "吃嗤痴池馳遲持匙尺恥齒斥赤翅熾敕",
+  "ch_a": "叉差插查茶察搽岔剎詫",
+  "ch_e": "車扯徹撤澈掣",
+  "ch_ai": "拆釵柴豺",
+  "ch_ao": "抄鈔超巢朝嘲潮吵炒",
+  "ch_ou": "抽仇綢疇愁稠籌酬醜丑臭",
+  "ch_an": "攙蟬蟾讒纏產鏟闡顫",
+  "ch_en": "嗔臣辰晨塵陳沉忱趁襯稱",
+  "ch_ang": "昌猖腸常嘗償場廠敞暢倡唱",
+  "ch_eng": "稱撐瞠成呈承誠城乘懲澄橙逞騁秤",
+  "ch_u": "出初除廚鋤雛櫥礎儲楚處觸畜矗怵",
+  "ch_uo": "戳綽輟",
+  "ch_uai": "揣踹",
+  "ch_ui": "吹炊垂槌錘鎚",
+  "ch_un": "春椿純唇醇蠢",
+  "ch_uang": "窗瘡床闖創",
+  "ch_ong": "充沖舂憧蟲崇寵銃",
+  "sh_i": "師詩獅施屍濕十什石時識實拾蝕食史矢使始駛士氏世市示式事侍勢視試飾室恃拭是柿適逝釋嗜誓噬",
+  "sh_a": "沙紗砂殺剎傻廈煞霎鯊",
+  "sh_e": "奢賒舌蛇捨社射涉赦攝懾設",
+  "sh_ai": "篩曬色",
+  "sh_ei": "誰",
+  "sh_ao": "燒梢稍勺韶少哨紹邵",
+  "sh_ou": "收手守首壽受授售獸瘦",
+  "sh_an": "山衫刪珊煽閃陝扇善繕擅膳汕訕",
+  "sh_en": "申伸身呻紳深參神沈審嬸腎甚滲慎",
+  "sh_ang": "商傷湯晌賞上尚裳",
+  "sh_eng": "升生牲聲勝繩省聖盛剩",
+  "sh_u": "書殊舒樞疏蔬輸叔淑孰塾熟贖暑黍署屬鼠薯曙束戍述樹豎恕庶數漱",
+  "sh_ua": "刷耍唰",
+  "sh_uo": "說碩朔爍",
+  "sh_uai": "衰摔甩帥率蟀",
+  "sh_ui": "水誰睡稅說",
+  "sh_un": "吮順舜瞬",
+  "sh_uang": "雙霜爽",
+  "r_i": "日",
+  "r_e": "惹熱",
+  "r_ao": "饒嬈擾繞",
+  "r_ou": "柔揉肉",
+  "r_an": "然燃冉染",
+  "r_en": "人仁壬忍刃認任妊韌",
+  "r_ang": "嚷壤攘讓",
+  "r_eng": "扔仍",
+  "r_u": "如茹儒濡蠕汝乳辱入褥",
+  "r_uo": "若弱偌",
+  "r_ui": "蕊銳瑞芮蚋",
+  "r_un": "閏潤",
+  "r_ong": "戎絨茸榮容溶蓉熔融冗",
+  "z_i": "資姿滋茲諮籽子紫姊梓仔字自漬",
+  "z_a": "扎砸雜咱",
+  "z_e": "則責擇澤仄",
+  "z_ei": "賊",
+  "z_ai": "災栽哉宰載再在",
+  "z_ao": "遭糟鑿早棗澡藻灶皂造噪燥躁",
+  "z_ou": "鄒走奏揍驟",
+  "z_an": "簪咱攢暫贊讚",
+  "z_en": "怎",
+  "z_ang": "髒臧葬藏臟",
+  "z_eng": "曾增憎贈綜",
+  "z_u": "租足卒族詛阻組祖",
+  "z_uo": "作坐座做左佐鑿昨",
+  "z_ui": "堆嘴最罪醉",
+  "z_un": "尊遵樽",
+  "z_ong": "宗綜棕蹤鬃總縱粽",
+  "c_i": "疵詞祠慈磁雌此次刺賜伺",
+  "c_a": "擦拆",
+  "c_e": "冊側廁測策",
+  "c_ai": "猜才材財裁采彩睬踩菜蔡",
+  "c_ao": "操糙曹槽草",
+  "c_ou": "湊",
+  "c_an": "餐參殘蠶慚慘燦",
+  "c_en": "岑參",
+  "c_ang": "倉滄蒼艙藏",
+  "c_eng": "層曾蹭",
+  "c_u": "粗促醋簇蹙",
+  "c_uo": "搓磋撮痤挫措錯",
+  "c_ui": "催摧脆淬粹翠脆弱",
+  "c_un": "村皴存寸",
+  "c_ong": "匆蔥聰從叢淙",
+  "s_i": "司私思斯絲撕嘶死四寺似祀伺飼嗣肆",
+  "s_a": "撒洒薩颯",
+  "s_e": "塞瑟色澀嗇",
+  "s_ai": "腮鰓塞賽",
+  "s_ao": "搔騷臊掃嫂哨",
+  "s_ou": "搜艘餿叟抖嗽",
+  "s_an": "三參傘散",
+  "s_en": "森",
+  "s_ang": "桑喪嗓",
+  "s_eng": "僧",
+  "s_u": "蘇酥俗夙訴肅素速宿粟塑溯縮",
+  "s_uo": "唆梭嗦縮所索鎖瑣",
+  "s_ui": "雖尿綏隨遂歲碎穗祟隧",
+  "s_un": "孫蓀損筍",
+  "s_ong": "松嵩聳慫送宋頌誦",
+  "_a": "阿啊呵腌",
+  "_o": "喔哦噢",
+  "_e": "阿婀訛俄鵝蛾額惡餓鄂鱷",
+  "_ai": "哀埃唉哎癌矮藹艾愛礙曖",
+  "_ei": "欸誒",
+  "_ao": "凹熬遨翱襖傲奧澳懊",
+  "_ou": "歐毆鷗嘔偶藕慪",
+  "_an": "安氨庵鞍俺岸按案暗黯",
+  "_en": "恩摁",
+  "_ang": "骯昂盎",
+  "_er": "兒而爾耳餌洱二貳",
+  "_i": "一壹衣依伊醫揖夷宜姨移遺儀疑乙已以尾椅倚義議億憶藝毅亦異翼役疫意易益溢詣譯繹",
+  "_ia": "丫壓呀押鴉鴨牙芽蚜崖衙啞雅亞訝",
+  "_ie": "耶椰爺也冶野業葉頁夜液腋咽",
+  "_iao": "腰么邀妖堯搖遙瑤謠咬舀藥要耀鑰",
+  "_iu": "憂優幽悠尤由郵猶油游友有酉又右幼誘釉",
+  "_ian": "煙淹閹延言岩炎沿研鹽顏嚴簷掩眼演厭彥硯宴晏艷驗燕雁焰",
+  "_in": "因茵姻音殷吟銀淫引飲隱印應",
+  "_iang": "央泱秧揚羊洋陽楊仰養氧癢樣恙漾",
+  "_ing": "英櫻鷹嬰纓迎盈瑩螢營蠅影穎應硬映",
+  "_u": "烏污嗚巫屋無吳吾蕪梧魚五午伍武舞侮塢戊物務誤悟霧勿",
+  "_ua": "蛙洼挖哇娃瓦襪",
+  "_uo": "窩渦蝸我沃臥握斡",
+  "_uai": "歪外",
+  "_ui": "威崴微危韋違圍唯惟維偉偽尾緯委萎衛未味畏胃喂慰魏位為謂",
+  "_uan": "彎灣丸完玩頑挽晚碗惋萬腕蔓",
+  "_un": "溫瘟文紋聞蚊吻穩問",
+  "_uang": "汪亡王網往枉妄忘旺望",
+  "_ong": "翁嗡擁臃永泳詠勇湧用佣",
+  "_v": "迂淤於予余餘魚娛漁隅逾榆輿雨宇羽語玉育芋域欲裕遇喻御獄譽預鬱籲",
+  "_ve": "約曰月岳悅閱躍越粵",
+  "_van": "冤淵元員園圓原源緣猿轅遠苑怨院願",
+  "_vn": "暈云勻雲芸允隕孕運蘊醞韻熨",
+  "_iong": "擁庸傭永泳勇湧用俑"
+};
+
+// 建立單字 -> [標準無調音節, 特教構音容錯骨架碼, 韻腹核心碼]
+const CHAR_PHONETIC_MAP = (() => {
   const map = new Map();
-  for (const group of NEAR_TONE_GROUPS) {
-    const canonical = group[0];
-    for (const char of group) {
-      if (!map.has(char)) map.set(char, canonical);
+
+  // 特教常見構音替代歸併規則（平翹舌、舌根音前化、顎化音塞擦化、唇齒音、前後鼻音、介音簡化）
+  const mapFuzzyInitial = ini => {
+    switch (ini) {
+      case "zh": case "z": return "Z";           // ㄓ、ㄗ 歸併
+      case "ch": case "c": return "C";           // ㄔ、ㄘ 歸併
+      case "sh": case "s": case "x": return "S"; // ㄕ、ㄙ、ㄒ 歸併（擦音群）
+      case "r": case "l": case "n": return "L";  // ㄖ、ㄌ、ㄋ 歸併（流音／鼻邊音）
+      case "g": case "d": case "j": return "D";  // ㄍ→ㄉ（舌根音前化）、ㄐ→ㄉ（塞擦音塞音化）
+      case "k": case "t": case "q": return "T";  // ㄎ→ㄊ、ㄑ→ㄊ
+      case "f": case "h": return "H";            // ㄈ↔ㄏ（如：花↔發、灰↔飛）
+      case "b": return "B";
+      case "p": return "P";
+      case "m": return "M";
+      default: return "0";                       // 零聲母
+    }
+  };
+
+  const mapFuzzyFinal = fin => {
+    switch (fin) {
+      case "an": case "ang": case "ian": case "iang": case "uan": case "uang": case "van":
+        return "AN"; // 前後鼻音與介音容錯（ㄢ↔ㄤ）
+      case "en": case "eng": case "in": case "ing": case "un": case "vn":
+        return "EN"; // ㄣ↔ㄥ、ㄧㄣ↔ㄧㄥ
+      case "ong": case "iong":
+        return "ONG";
+      case "a": case "ia": case "ua":
+        return "A";
+      case "o": case "e": case "uo": case "ie": case "ve": case "er":
+        return "E";
+      case "ai": case "uai":
+        return "AI";
+      case "ei": case "ui":
+        return "EI";
+      case "ao": case "iao":
+        return "AO";
+      case "ou": case "iu":
+        return "OU";
+      case "i": case "v":
+        return "I";
+      case "u":
+        return "U";
+      default:
+        return fin.toUpperCase();
+    }
+  };
+
+  for (const [key, chars] of Object.entries(PHONETIC_SYLLABLE_GROUPS)) {
+    const [ini, fin] = key.split("_");
+    const exactCode = ini + fin;
+    const fuzzyIni = mapFuzzyInitial(ini);
+    const fuzzyFin = mapFuzzyFinal(fin);
+    const fuzzyCode = fuzzyIni + "_" + fuzzyFin;
+    for (const ch of chars) {
+      if (!map.has(ch)) {
+        map.set(ch, { exact: exactCode, ini: fuzzyIni, fin: fuzzyFin, fuzzy: fuzzyCode });
+      }
+    }
+  }
+  // 阿拉伯數字與常用符號發音映射（當答案文字本身含有數字時，如「3隻」、「100度」可互通）
+  const digitMap = [
+    ["0", "l_ing"], ["1", "_i"], ["2", "_er"], ["3", "s_an"], ["4", "s_i"],
+    ["5", "_u"], ["6", "l_iu"], ["7", "q_i"], ["8", "b_a"], ["9", "j_iu"], ["10", "sh_i"]
+  ];
+  for (const [d, k] of digitMap) {
+    if (d.length === 1) {
+      const [ini, fin] = k.split("_");
+      map.set(d, { exact: ini + fin, ini: mapFuzzyInitial(ini), fin: mapFuzzyFinal(fin), fuzzy: mapFuzzyInitial(ini) + "_" + mapFuzzyFinal(fin) });
     }
   }
   return map;
 })();
 
 const SEMANTIC_SYNONYM_GROUPS = [
-  ["是", "對", "正確", "沒錯", "對的", "是的", "有", "可以", "贊成", "同意", "true", "yes", "o", "圈", "打圈", "勾", "打勾"],
-  ["否", "不是", "不對", "錯", "錯誤", "錯的", "沒有", "不可以", "反對", "不同意", "false", "no", "x", "叉", "打叉"],
+  ["是", "對", "正確", "沒錯", "對的", "是的", "正確的", "true", "yes", "圈", "打圈", "勾", "打勾"],
+  ["否", "不是", "不對", "錯", "錯誤", "錯的", "錯誤的", "false", "no", "叉", "打叉"],
   ["台灣", "臺灣", "中華民國"],
-  ["媽媽", "母親", "媽咪", "娘"],
-  ["爸爸", "父親", "爹地", "爹"],
+  ["媽媽", "母親", "媽咪"],
+  ["爸爸", "父親", "爹地"],
   ["老師", "教師", "師長"],
   ["學生", "同學", "學童"],
-  ["太陽", "日頭", "恆星"],
-  ["月亮", "月球", "太陰"],
+  ["太陽", "日頭"],
+  ["月亮", "月球"],
   ["快樂", "開心", "高興", "愉快", "歡喜"],
   ["傷心", "難過", "悲傷", "不開心"],
   ["很大", "巨大", "龐大", "超大"],
@@ -2228,12 +2688,24 @@ const SEMANTIC_SYNONYM_GROUPS = [
 const SEMANTIC_GROUP_MAP = (() => {
   const map = new Map();
   SEMANTIC_SYNONYM_GROUPS.forEach((group, groupId) => {
-    for (const term of group) {
-      map.set(term, groupId);
-    }
+    for (const term of group) map.set(term, groupId);
   });
   return map;
 })();
+
+// 將口語中的阿拉伯數字轉為國字以便與國字選項比對（如「3角形」<->「三角形」、「12」<->「十二」）
+function digitsToChineseText(str) {
+  const dMap = { "0": "零", "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六", "7": "七", "8": "八", "9": "九" };
+  return String(str || "").replace(/\d+/g, match => {
+    const n = Number(match);
+    if (n === 10) return "十";
+    if (n > 10 && n < 20) return "十" + dMap[match[1]];
+    if (n >= 20 && n < 100 && match.length === 2) {
+      return dMap[match[0]] + "十" + (match[1] === "0" ? "" : dMap[match[1]]);
+    }
+    return [...match].map(c => dMap[c] ?? c).join("");
+  });
+}
 
 function normalizeSpokenChoice(text) {
   return String(text ?? "")
@@ -2243,18 +2715,33 @@ function normalizeSpokenChoice(text) {
 }
 
 function collapseReduplication(text) {
-  // 壓縮疊字與常見語氣助詞（如「選項一一」->「選項一」、「紅紅的」->「紅」）
   return text
     .replace(/(.)\1+/gu, "$1")
-    .replace(/[的啦啊喔哦呢吧呀嘛]+$/u, "");
+    .replace(/[的啦啊喔哦呢吧呀嘛囉欸誒]+$/u, "");
 }
 
-function toNearToneKey(text) {
-  let result = "";
-  for (const char of text) {
-    result += NEAR_TONE_MAP.get(char) || char;
+function stripSpokenCarrierPhrases(text) {
+  // 剝離口語回答開頭（如「答案是光合作用」、「我選光合作用」、「應該是…」），保留真正的答案文字
+  let s = text;
+  for (let i = 0; i < 2; i++) {
+    const next = s
+      .replace(/^(?:我覺得|我認為|我想|應該是|好像是|這個是|這是|那應該是)/, "")
+      .replace(/^(?:我要回答|我回答|回答|答案是|答案為|正確答案是|答案)/, "")
+      .replace(/^(?:我要選|我選擇|我選|選擇)/, "");
+    if (next === s) break;
+    s = next;
   }
-  return result;
+  return s;
+}
+
+function isOptionNumberOnlySpeech(rawSpoken) {
+  const clean = collapseReduplication(normalizeSpokenChoice(rawSpoken));
+  if (!clean) return false;
+  const stripped = stripSpokenCarrierPhrases(clean);
+  if (NUMBER_ONLY_UTTERANCES.has(clean) || NUMBER_ONLY_UTTERANCES.has(stripped)) return true;
+  if (/^(?:選[項向相像]?|顯像|想像|現象|第)[1234一二兩三四abcd](?:個|號|題|選項)?$/.test(stripped)) return true;
+  if (/^[1234abcd](?:號|選項)$/.test(stripped)) return true;
+  return false;
 }
 
 function levenshteinSimilarity(a, b) {
@@ -2277,115 +2764,228 @@ function levenshteinSimilarity(a, b) {
   return 1 - dp[n] / Math.max(m, n);
 }
 
-function scoreSingleTranscript(rawText, question, validIndices) {
+// 計算兩個單字之間的「特教構音容錯音韻相似度」（0 ~ 1）
+function charPhoneticSim(chA, chB) {
+  if (chA === chB) return 1.0;
+  const pA = CHAR_PHONETIC_MAP.get(chA);
+  const pB = CHAR_PHONETIC_MAP.get(chB);
+  if (!pA || !pB) return 0;
+  if (pA.exact === pB.exact) return 0.96; // 同音不同調（如：花/畫、魚/雨、一/椅）
+  if (pA.fuzzy === pB.fuzzy) return 0.88; // 特教構音替代完全吻合（如：ㄓ↔ㄗ、ㄍ↔ㄉ、ㄢ↔ㄤ、ㄈ↔ㄏ）
+  if (pA.fin === pB.fin) {
+    // 韻母骨架相同，聲母部位相近或特教省略聲母（零聲母化）
+    if (pA.ini === "0" || pB.ini === "0") return 0.74;
+    const nearGroups = ["DT", "BP", "ZCS", "HL", "ML"];
+    if (nearGroups.some(g => g.includes(pA.ini) && g.includes(pB.ini))) return 0.78;
+    return 0.64; // 韻母相同（特教常見只發得出韻母、聲母含糊）
+  }
+  if (pA.ini === pB.ini && pA.ini !== "0") {
+    // 聲母相同，韻母開口度相近
+    const nearFinals = [["A", "AN", "AI", "AO"], ["E", "EN", "EI", "OU"], ["I", "U"]];
+    if (nearFinals.some(g => g.includes(pA.fin) && g.includes(pB.fin))) return 0.62;
+  }
+  return 0;
+}
+
+// 音節序列動態規劃對齊（加權編輯距離，支援特教生漏字、贅字與構音替代）
+function phoneticSequenceSimilarity(strA, strB) {
+  const a = [...strA];
+  const b = [...strB];
+  if (!a.length || !b.length) return 0;
+  const m = a.length;
+  const n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => new Float32Array(n + 1));
+  for (let i = 1; i <= m; i++) dp[i][0] = i * 0.85;
+  for (let j = 1; j <= n; j++) dp[0][j] = j * 0.85;
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const sim = charPhoneticSim(a[i - 1], b[j - 1]);
+      const subCost = 1 - sim;
+      dp[i][j] = Math.min(
+        dp[i - 1][j - 1] + subCost,
+        dp[i - 1][j] + 0.85,
+        dp[i][j - 1] + 0.85
+      );
+    }
+  }
+  const maxLen = Math.max(m, n);
+  return Math.max(0, 1 - dp[m][n] / maxLen);
+}
+
+// 在較長的口語句子中尋找與目標選項最接近的片段音韻分數（例如「那應該是光合作用吧」命中「光合作用」）
+function bestSubstringPhoneticSim(spokenStr, targetStr) {
+  const sArr = [...spokenStr];
+  const tLen = [...targetStr].length;
+  if (!sArr.length || !tLen) return 0;
+  if (sArr.length <= tLen) return phoneticSequenceSimilarity(spokenStr, targetStr);
+  let best = 0;
+  const minW = Math.max(1, tLen - 1);
+  const maxW = Math.min(sArr.length, tLen + 1);
+  for (let w = minW; w <= maxW; w++) {
+    for (let start = 0; start + w <= sArr.length; start++) {
+      const sub = sArr.slice(start, start + w).join("");
+      const sim = phoneticSequenceSimilarity(sub, targetStr);
+      if (sim > best) best = sim;
+    }
+  }
+  return best;
+}
+
+function scoreSingleTranscript(rawText, question, validIndices, optionsCfg = {}) {
+  const allowAliases = optionsCfg.allowAliases === true; // 語音模式為 false（必須說答案文字），手寫模式為 true
   const spoken = normalizeSpokenChoice(rawText);
-  if (!spoken) return { choice: -1, score: 0 };
+  if (!spoken) return { choice: -1, score: 0, numberOnly: false };
 
   const collapsedSpoken = collapseReduplication(spoken);
-  const toneSpoken = toNearToneKey(collapsedSpoken);
+  const coreSpoken = stripSpokenCarrierPhrases(collapsedSpoken) || collapsedSpoken;
+  const zhSpoken = digitsToChineseText(coreSpoken);
 
-  const commandRegex = /^(?:我選(?:擇)?|答案(?:是|為)?|選擇?|選項|第)/;
-  const hasCommand = commandRegex.test(spoken) || commandRegex.test(collapsedSpoken);
-  const stripCommand = str => str
-    .replace(/^(?:我選(?:擇)?|答案(?:是|為)?)/, "")
-    .replace(/^(?:選項|選擇?|第)/, "")
-    .replace(/(?:個選項|個|號)$/, "");
-
-  const shortRaw = stripCommand(spoken);
-  const shortCollapsed = stripCommand(collapsedSpoken);
-
-  // 1. 優先比對「選項一～四 / A～D」及其疊字、同音字變體
-  const aliasIndex = OPTION_ALIASES.findIndex(values =>
-    values.includes(shortRaw) || values.includes(shortCollapsed)
-  );
-  if (aliasIndex >= 0 && validIndices.includes(aliasIndex)) {
-    return { choice: aliasIndex, score: hasCommand ? 100 : 92 };
+  // 若不允許編號別名（即語音辨識模式），先檢查學生是否只講了「選項一 / 第一個 / A」
+  if (!allowAliases && isOptionNumberOnlySpeech(spoken)) {
+    // 除非某個選項的答案文字本身就叫「選項一」或「第一」，否則標記為僅說編號不予通過
+    const literalMatch = validIndices.find(i => {
+      const lbl = collapseReduplication(normalizeSpokenChoice(question.options?.[i]));
+      return lbl && (lbl === collapsedSpoken || lbl === coreSpoken);
+    });
+    if (literalMatch === undefined) {
+      return { choice: -1, score: 0, numberOnly: true };
+    }
   }
 
-  // 2. 比對選項文字（精準、疊字壓縮、同義詞語意、音調相近、包含與編輯距離）
+  // 手寫模式保留「1~4 / 一~四」編號對應能力
+  if (allowAliases) {
+    const stripCmd = str => str
+      .replace(/^(?:我選(?:擇)?|答案(?:是|為)?)/, "")
+      .replace(/^(?:選項|選擇?|第)/, "")
+      .replace(/(?:個選項|個|號)$/, "");
+    const sRaw = stripCmd(spoken);
+    const sCol = stripCmd(collapsedSpoken);
+    const aliasIndex = OPTION_ALIASES.findIndex(values => values.includes(sRaw) || values.includes(sCol));
+    if (aliasIndex >= 0 && validIndices.includes(aliasIndex)) {
+      return { choice: aliasIndex, score: 96, numberOnly: false };
+    }
+  }
+
   const options = question.options || [];
-  let bestChoice = -1;
-  let bestScore = 0;
-  let tie = false;
+  const optionScores = [];
 
   for (const index of validIndices) {
     const rawLabel = normalizeSpokenChoice(options[index]);
     if (!rawLabel) continue;
     const collapsedLabel = collapseReduplication(rawLabel);
-    const toneLabel = toNearToneKey(collapsedLabel);
-
+    const zhLabel = digitsToChineseText(collapsedLabel);
     let score = 0;
 
-    // 精準與疊字壓縮比對
-    if (rawLabel === spoken || rawLabel === shortRaw) {
+    // 1. 精準文字與數字國字互通比對
+    if (rawLabel === spoken || rawLabel === coreSpoken || zhLabel === zhSpoken) {
       score = 100;
-    } else if (collapsedLabel && (collapsedLabel === collapsedSpoken || collapsedLabel === shortCollapsed)) {
-      score = 95;
+    } else if (collapsedLabel && (collapsedLabel === collapsedSpoken || collapsedLabel === coreSpoken)) {
+      score = 97;
     }
 
-    // 語意相同（同義詞群組比對）
-    if (score < 90) {
+    // 2. 同義詞語意比對（例如題目選項是「正確／錯誤」，學生說「對／錯」或「打圈／打叉」）
+    if (score < 92) {
       const labelSem = SEMANTIC_GROUP_MAP.get(rawLabel) ?? SEMANTIC_GROUP_MAP.get(collapsedLabel);
-      const spokenSem = SEMANTIC_GROUP_MAP.get(spoken) ?? SEMANTIC_GROUP_MAP.get(collapsedSpoken) ?? SEMANTIC_GROUP_MAP.get(shortCollapsed);
+      const spokenSem = SEMANTIC_GROUP_MAP.get(spoken) ?? SEMANTIC_GROUP_MAP.get(collapsedSpoken) ?? SEMANTIC_GROUP_MAP.get(coreSpoken);
       if (labelSem !== undefined && labelSem === spokenSem) {
+        score = Math.max(score, 92);
+      }
+    }
+
+    // 3. 完整包含選項答案文字（例如說「答案是光合作用」命中「光合作用」）
+    if (score < 90 && zhLabel.length >= 1) {
+      if (zhLabel.length >= 2 && (zhSpoken.includes(zhLabel) || digitsToChineseText(collapsedSpoken).includes(zhLabel))) {
         score = Math.max(score, 90);
+      } else if (zhLabel.length === 1 && zhSpoken.length <= 3 && zhSpoken.includes(zhLabel)) {
+        score = Math.max(score, 88);
       }
     }
 
-    // 音調相近 / 同音字比對
-    if (score < 86 && toneLabel && (toneLabel === toneSpoken || toneLabel === toNearToneKey(shortCollapsed))) {
-      score = Math.max(score, 86);
-    }
+    // 4. 聲韻母與特教構音模糊比對（支援同音不同調、平翹舌、舌根音前化、前後鼻音與介音省略）
+    if (score < 89 && zhLabel.length >= 1 && zhSpoken.length >= 1) {
+      const wholePhonSim = phoneticSequenceSimilarity(zhSpoken, zhLabel);
+      if (wholePhonSim >= 0.94) {
+        score = Math.max(score, 91); // 同音字轉寫（例如學生說「花」，語音轉成「畫／華」）
+      } else if (wholePhonSim >= 0.82) {
+        score = Math.max(score, Math.round(wholePhonSim * 94)); // 特教構音替代高吻合（約 77 ~ 88 分）
+      } else if (wholePhonSim >= 0.64) {
+        score = Math.max(score, Math.round(wholePhonSim * 88)); // 特教中度模糊發音（約 56 ~ 72 分）
+      }
 
-    // 口語完整句子包含選項關鍵字（例如「我覺得答案是光合作用」）
-    if (score < 82 && collapsedLabel.length >= 2 && (collapsedSpoken.includes(collapsedLabel) || toneSpoken.includes(toneLabel))) {
-      score = Math.max(score, 82);
-    }
-
-    // 字元編輯距離相似度（允許長詞中部分字音調誤差）
-    if (score < 80 && Math.max(collapsedLabel.length, shortCollapsed.length) >= 2) {
-      const sim = Math.max(
-        levenshteinSimilarity(collapsedLabel, shortCollapsed),
-        levenshteinSimilarity(toneLabel, toNearToneKey(shortCollapsed))
-      );
-      if (sim >= 0.65) {
-        score = Math.max(score, Math.round(sim * 80));
+      // 若學生講了較長口語句，擷取句中最佳音韻片段比對（選項至少 2 字時啟用，避免單字誤擊）
+      if (zhLabel.length >= 2 && zhSpoken.length > zhLabel.length) {
+        const subPhonSim = bestSubstringPhoneticSim(zhSpoken, zhLabel);
+        if (subPhonSim >= 0.76) {
+          score = Math.max(score, Math.round(subPhonSim * 89));
+        }
       }
     }
 
-    if (score > bestScore) {
-      bestScore = score;
-      bestChoice = index;
-      tie = false;
-    } else if (score > 0 && score === bestScore && index !== bestChoice) {
-      tie = true;
+    // 5. 特教低口語「關鍵單字／部分詞彙」差異化匹配（例如選項為「光合作用／呼吸作用」，特教生僅能說出「光」或「光合」）
+    if (score < 76 && zhLabel.length >= 2 && zhSpoken.length >= 1 && zhSpoken.length < zhLabel.length) {
+      const subSim = bestSubstringPhoneticSim(zhLabel, zhSpoken); // 在長選項裡找學生說出的短詞
+      if (subSim >= 0.85) {
+        // 先給候選分，稍後檢查是否與其他選項產生混淆（若多選項共用「作用」而學生只說「作用」，會因平手或差距不足自動排除）
+        const ratioBoost = Math.min(10, Math.round((zhSpoken.length / zhLabel.length) * 12));
+        score = Math.max(score, 62 + ratioBoost);
+      }
     }
+
+    // 6. 字形編輯距離保底（處理未收錄生僻字的多字詞部分命中）
+    if (score < 75 && Math.max(zhLabel.length, zhSpoken.length) >= 2) {
+      const editSim = levenshteinSimilarity(zhLabel, zhSpoken);
+      if (editSim >= 0.65) {
+        score = Math.max(score, Math.round(editSim * 82));
+      }
+    }
+
+    optionScores.push({ index, score });
   }
 
-  if (tie || bestScore < 52) return { choice: -1, score: 0 };
-  return { choice: bestChoice, score: bestScore };
+  optionScores.sort((a, b) => b.score - a.score);
+  if (!optionScores.length) return { choice: -1, score: 0, numberOnly: false };
+
+  const top = optionScores[0];
+  const second = optionScores[1] || { index: -1, score: 0 };
+  const margin = top.score - second.score;
+
+  // 若最高分未達門檻，或前兩名分數過於接近（差距 < 6 分，例如兩選項都有「作用」而學生只說「作用」），不盲猜以免誤送
+  if (top.score < 56 || (second.score > 0 && margin < 6)) {
+    return { choice: -1, score: 0, numberOnly: false };
+  }
+  return { choice: top.index, score: top.score, numberOnly: false };
+}
+
+function evaluateSpokenAlternatives(alternatives, question) {
+  const options = question.options || [];
+  const validIndices = [0, 1, 2, 3].filter(i =>
+    Boolean(String(options[i] || "").trim())
+  );
+  const candidates = Array.isArray(alternatives) ? alternatives : [alternatives];
+  let best = { choice: -1, score: 0, matchedText: "" };
+  let sawNumberOnly = false;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const result = scoreSingleTranscript(candidates[i], question, validIndices, { allowAliases: false });
+    if (result.numberOnly) sawNumberOnly = true;
+    // Web Speech API 的第 2~8 順位候選詞對特教生極為重要，降低順位扣分（僅微扣 i * 1）讓正確發音浮出
+    const weightedScore = result.score - i * 1;
+    if (result.choice >= 0 && weightedScore > best.score) {
+      best = { choice: result.choice, score: weightedScore, matchedText: candidates[i] };
+    }
+  }
+  return { choice: best.choice, score: best.score, sawNumberOnly };
 }
 
 function recognizeChoice(alternatives, question) {
-  const options = question.options || [];
-  const validIndices = [0, 1, 2, 3].filter(i =>
-    Boolean(String(options[i] || "").trim() || mediaId(question.optionImageDriveIds?.[i]))
-  );
-  const candidates = Array.isArray(alternatives) ? alternatives : [alternatives];
-  let best = { choice: -1, score: 0 };
-
-  for (let i = 0; i < candidates.length; i++) {
-    const result = scoreSingleTranscript(candidates[i], question, validIndices);
-    // 順位越前面的語音候選詞權重越高
-    const weightedScore = result.score - i * 2;
-    if (result.choice >= 0 && weightedScore > best.score) {
-      best = { choice: result.choice, score: weightedScore };
-    }
-  }
-  return best.choice;
+  return evaluateSpokenAlternatives(alternatives, question).choice;
 }
 
+let voiceRestartTimer = null;
 function stopVoiceRecognition() {
+  clearTimeout(voiceRestartTimer);
+  voiceRestartTimer = null;
   $("voiceListeningAnimation").classList.add("hidden");
   if (!voiceRecognition) return;
   const session = voiceRecognition;
@@ -2428,54 +3028,122 @@ function startVoiceAnswer() {
   if (!SpeechInput || !voiceAnswerAvailable(index)) return;
   voiceAutoIndex = index;
   stopRemoteSpeech();
+  clearTimeout(voiceRestartTimer);
   const status = $("voiceAnswerStatus");
-  const isVoiceOnly = room?.voiceOnly === true;
   let session;
+  let lastHintedMessage = "";
+  let interimCommitTimer = null;
+
+  const submitRecognizedChoice = choice => {
+    clearTimeout(interimCommitTimer);
+    stopVoiceRecognition();
+    const matchedLabel = String(room.questions?.[index]?.options?.[choice] || `選項 ${choice + 1}`).trim();
+    status.textContent = `✅ 已辨識答案「${matchedLabel}」，正在送出…`;
+    voiceSubmitting = true;
+    try {
+      return submitChoice(choice);
+    } finally {
+      voiceSubmitting = false;
+    }
+  };
+
   try {
     session = new SpeechInput();
     session.lang = "zh-TW";
-    session.continuous = false;
-    session.interimResults = false;
-    session.maxAlternatives = 5;
+    // 開啟連續收音與即時預覽，避免特教生起音慢、字間停頓較長時被系統提早切斷麥克風
+    session.continuous = true;
+    session.interimResults = true;
+    session.maxAlternatives = 8;
     voiceRecognition = session;
+
     session.onstart = () => {
       if (voiceRecognition === session) $("voiceListeningAnimation").classList.remove("hidden");
     };
     $("startVoiceBtn").textContent = "停止辨識";
-    status.textContent = "正在聽，請說出答案…";
+    status.textContent = "🎙 正在聽，請直接說出「答案文字內容」…";
+
     session.onresult = event => {
       if (voiceRecognition !== session || !voiceAnswerAvailable(index)) return;
-      const resultList = event.results[event.resultIndex];
-      const transcripts = Array.from({ length: resultList.length }, (_, i) => resultList[i].transcript);
-      const primaryText = transcripts[0] || "";
-      const choice = recognizeChoice(transcripts, room.questions[index]);
-      stopVoiceRecognition();
-      if (choice < 0) {
-        status.textContent = `聽到「${primaryText}」，請再說一次，例如「選項一」。`;
+      clearTimeout(interimCommitTimer);
+
+      const latestResult = event.results[event.results.length - 1];
+      const transcripts = Array.from({ length: latestResult.length }, (_, i) => latestResult[i].transcript);
+
+      // 同時組合本次連續收音的累積片段（處理特教生把「光合…作用」分兩段慢慢講完的情況）
+      if (event.results.length > 1) {
+        let combined = "";
+        for (let r = Math.max(0, event.results.length - 3); r < event.results.length; r++) {
+          combined += event.results[r][0]?.transcript || "";
+        }
+        if (combined.trim()) transcripts.push(combined.trim());
+      }
+
+      const primaryText = (transcripts[0] || "").trim();
+      const evalRes = evaluateSpokenAlternatives(transcripts, room.questions[index]);
+
+      if (latestResult.isFinal) {
+        if (evalRes.choice >= 0) {
+          return submitRecognizedChoice(evalRes.choice);
+        }
+        if (evalRes.sawNumberOnly) {
+          lastHintedMessage = `聽到「${primaryText}」，請直接說出「答案的文字內容」，不要只說選項編號喔！`;
+          status.textContent = lastHintedMessage;
+        } else if (primaryText) {
+          lastHintedMessage = `聽到「${primaryText}」，還在為你收音中，請再說一次答案文字…`;
+          status.textContent = lastHintedMessage;
+        }
         return;
       }
-      status.textContent = `已辨識為選項 ${choice + 1}，正在送出…`;
-      voiceSubmitting = true;
-      try {
-        return submitChoice(choice);
-      } finally {
-        voiceSubmitting = false;
+
+      // Interim 串流階段：即時回饋學生目前已聽到的字；若高信心精準命中且停頓 650ms，也自動完成作答免卡關
+      if (primaryText) {
+        status.textContent = `👂 聽到：「${primaryText}」…`;
+      }
+      if (evalRes.choice >= 0 && evalRes.score >= 88) {
+        const pendingChoice = evalRes.choice;
+        interimCommitTimer = setTimeout(() => {
+          if (voiceRecognition === session && voiceAnswerAvailable(index)) {
+            submitRecognizedChoice(pendingChoice);
+          }
+        }, 650);
       }
     };
+
     session.onerror = event => {
       if (voiceRecognition !== session) return;
-      stopVoiceRecognition();
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+      clearTimeout(interimCommitTimer);
+      const errCode = event?.error || "";
+      if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+        stopVoiceRecognition();
         status.textContent = "請點「🎙 開始說答案」並允許麥克風權限。";
-      } else {
-        status.textContent = "這次沒有辨識成功，請點「🎙 開始說答案」再試一次。";
+        return;
       }
+      // 若僅是短暫無聲音（no-speech），自動保持續聽不打斷特教生準備發聲
+      if (errCode === "no-speech" && voiceAnswerAvailable(index)) {
+        stopVoiceRecognition();
+        status.textContent = lastHintedMessage || "尚未聽到聲音，麥克風持續準備中，請直接說出答案文字…";
+        voiceRestartTimer = setTimeout(() => {
+          if (!voiceRecognition && voiceAnswerAvailable(index)) startVoiceAnswer();
+        }, 260);
+        return;
+      }
+      stopVoiceRecognition();
+      status.textContent = "語音辨識暫停，請點「🎙 開始說答案」再說一次答案文字。";
     };
+
     session.onend = () => {
+      clearTimeout(interimCommitTimer);
       if (voiceRecognition !== session) return;
       stopVoiceRecognition();
-      status.textContent = "沒有聽到答案，請點「🎙 開始說答案」再說一次。";
+      // 若學生尚未送出答案且未手動按停止（例如行動瀏覽器自動結束單輪收音），自動無縫續聽
+      if (voiceAnswerAvailable(index)) {
+        status.textContent = lastHintedMessage || "請繼續說出「答案文字內容」…";
+        voiceRestartTimer = setTimeout(() => {
+          if (!voiceRecognition && voiceAnswerAvailable(index)) startVoiceAnswer();
+        }, 280);
+      }
     };
+
     session.start();
   } catch {
     stopVoiceRecognition();

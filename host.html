@@ -929,7 +929,7 @@ function renderQuestion() {
   // 教室內使用：直接顯示題目及有內容的選項，揭曉時才標示正解。
   $("optionsGrid").classList.remove("hidden");
   $("livePromptText").textContent = (room.voiceAnswer === true || room.voiceOnly === true)
-    ? "請學生在手機上透過語音說出答案！"
+    ? "請學生在手機上透過語音直接說出「答案文字內容」！"
     : room.handwritingInput === true
       ? "請學生在手機上手寫輸入答案，點選上方挑選字後按確認送出！"
       : "請學生在手機上點擊對應的選項！";
@@ -1037,7 +1037,7 @@ function renderOptionCounts() {
 function showOpenQuestion() {
   $("timerCircle").textContent = "∞";
   $("livePromptText").textContent = (room?.voiceAnswer === true || room?.voiceOnly === true)
-    ? "不限時作答，請學生在手機上用語音說出答案。"
+    ? "不限時作答，請學生在手機上用語音直接說出「答案文字內容」。"
     : room?.handwritingInput === true
       ? "不限時作答，請學生在手機上手寫輸入答案並按確認送出。"
       : "不限時作答，請在手機上點擊對應選項。";

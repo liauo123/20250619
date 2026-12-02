@@ -139,7 +139,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
       </div>
 
-      <p id="voiceAnswerHint" class="status hidden">啟用「語音辨識」後，學生端不顯示答案選項按鈕，開放作答時將自動啟動語音辨識，僅透過語音回答。</p>
+      <p id="voiceAnswerHint" class="status hidden">啟用「語音辨識」後，學生端不顯示答案選項按鈕，須直接說出「答案文字內容」才算正確（已內建特教構音與模糊語音容錯辨識，僅說選項編號不予計分）。</p>
       <p id="handwritingHint" class="status hidden">啟用「手寫輸入」後，學生端不顯示答案選項按鈕，改以畫面手寫板寫字、點選上方挑選字並按「確認送出」回答。</p>
       <label for="quizTitle" style="font-size:13px;font-weight:800;color:var(--muted)">題庫名稱</label>
       <input id="quizTitle" placeholder="例如：三年級自然科－認識植物隨堂搶答">
@@ -899,6 +899,9 @@ $("saveQuizBtn").onclick = async () => {
     }
     if (!hasOpt(Number(q.correctIndex || 0))) {
       return setStatus("editorStatus", `第 ${i + 1} 題的正解選項必須有文字或圖片。`, "err");
+    }
+    if ($("voiceAnswer").checked && !String(q.options[Number(q.correctIndex || 0)] || "").trim()) {
+      return setStatus("editorStatus", `第 ${i + 1} 題已啟用「語音辨識」，正解選項必須填寫答案文字，學生才能說出答案文字作答。`, "err");
     }
   }
 
