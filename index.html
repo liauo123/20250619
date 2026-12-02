@@ -268,7 +268,7 @@ async function getDriveFolder() {
     return driveFolder;
   }
   const folderName = spec.mode === "name" ? spec.value : "互動教學平台-題目圖片";
-  const escapedName = folderName.replace(/\/g, "\\").replace(/'/g, "\'");
+  const escapedName = folderName.split("\\").join("\\\\").split("'").join("\\'");
   const query = `trashed = false and mimeType = 'application/vnd.google-apps.folder' and name = '${escapedName}' and appProperties has { key='classroomMedia' and value='v1' }`;
   const found = await driveRequest(`/drive/v3/files?q=${encodeURIComponent(query)}&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=files(id,name)&pageSize=1`);
   if (found.files?.length) {
