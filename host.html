@@ -54,7 +54,7 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .hostOptionImage{width:clamp(115px,19vw,250px);height:clamp(105px,19vh,200px);object-fit:contain;background:#fff;border-radius:12px;padding:4px;border:2px solid rgba(255,255,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.18);flex-shrink:0}
 .optCard.noOptText{justify-content:center;padding:16px}
 .optCard.noOptText .hostOptionImage{width:min(82%,300px);height:clamp(140px,24vh,235px)}
-.optBadge{font-size:clamp(22px,2.6vw,30px);font-weight:1000;line-height:1;padding-right:4px;flex-shrink:0;text-shadow:0 2px 4px rgba(0,0,0,.22)}
+.optCardText{flex:1;text-align:center;line-height:1.3;word-break:break-word}
 .midHUD{display:flex;justify-content:space-between;align-items:center;margin:14px 0;gap:16px}
 .timerCircle{width:86px;height:86px;border-radius:50%;background:var(--purple);color:#fff;font-size:34px;font-weight:1000;display:grid;place-items:center;box-shadow:0 8px 20px rgba(70,23,143,.28);flex:none}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
@@ -217,22 +217,22 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
       </div>
     </div>
 
-    <!-- 四色選項顯示 -->
+    <!-- 四色選項顯示（不顯示選項數字） -->
     <div id="optionsGrid" class="optionsGrid">
       <div id="optCard_0" class="optCard opt0">
-        <span class="optBadge">1.</span><span id="optText_0"></span><span id="optMark_0" class="optMark"></span>
+        <span id="optText_0" class="optCardText"></span><span id="optMark_0" class="optMark"></span>
         <span id="optCount_0" class="optCount hidden"></span>
       </div>
       <div id="optCard_1" class="optCard opt1">
-        <span class="optBadge">2.</span><span id="optText_1"></span><span id="optMark_1" class="optMark"></span>
+        <span id="optText_1" class="optCardText"></span><span id="optMark_1" class="optMark"></span>
         <span id="optCount_1" class="optCount hidden"></span>
       </div>
       <div id="optCard_2" class="optCard opt2">
-        <span class="optBadge">3.</span><span id="optText_2"></span><span id="optMark_2" class="optMark"></span>
+        <span id="optText_2" class="optCardText"></span><span id="optMark_2" class="optMark"></span>
         <span id="optCount_2" class="optCount hidden"></span>
       </div>
       <div id="optCard_3" class="optCard opt3">
-        <span class="optBadge">4.</span><span id="optText_3"></span><span id="optMark_3" class="optMark"></span>
+        <span id="optText_3" class="optCardText"></span><span id="optMark_3" class="optMark"></span>
         <span id="optCount_3" class="optCount hidden"></span>
       </div>
     </div>
@@ -1173,7 +1173,7 @@ function renderQuestion() {
       picture = document.createElement("img");
       picture.className = "hostOptionImage hidden";
       picture.referrerPolicy = "no-referrer";
-      picture.alt = `選項 ${index + 1} 圖片`;
+      picture.alt = "選項圖片";
       card.insertBefore(picture, $("optText_" + index));
     }
     setSmartDriveImg(picture, id, "", 800);
@@ -1241,7 +1241,11 @@ function renderRevealStudentResults() {
       } else {
         wrongCount++;
         chip.className = "studentResultChip wrong";
-        stateEl.textContent = ans.choiceIndex >= 0 ? `✕ 答錯（選 ${ans.choiceIndex + 1}）` : "✕ 答錯";
+        const pickedOptText = ans.choiceIndex >= 0
+          ? String(room.questions?.[room.currentIndex]?.options?.[ans.choiceIndex] || "").trim()
+          : "";
+        const shortPicked = pickedOptText.length > 8 ? pickedOptText.slice(0, 8) + "…" : pickedOptText;
+        stateEl.textContent = shortPicked ? `✕ 答錯（${shortPicked}）` : "✕ 答錯";
       }
     } else {
       noneCount++;

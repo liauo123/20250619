@@ -104,7 +104,7 @@ html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-heig
 .padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}
 .padBtn.voiceOnlyLocked:active{transform:none}
 .pad0{background:var(--red)}.pad1{background:var(--blue)}.pad2{background:var(--yellow)}.pad3{background:var(--green)}
-.padNum{position:absolute;top:8px;left:12px;color:#fff;font-size:clamp(15px,2.8vmin,22px);font-weight:1000;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.28)}
+/* 已依設定隱藏選項編號，讓選項文字與圖片更聚焦清晰 */
 .padLabel{font-size:clamp(20px,min(5.6vw,4.8dvh),42px);font-weight:1000;line-height:1.22;letter-spacing:.02em;text-shadow:0 2px 6px rgba(0,0,0,.2)}
 
 /* 全螢幕狀態回饋與 3 秒倒數特效 */
@@ -288,30 +288,26 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
             <button id="undoStrokeBtn" class="hwBtnTool" type="button">↶ 退一筆</button>
             <button id="clearHandwritingBtn" class="hwBtnTool" type="button">清空重寫</button>
           </div>
-          <span id="hwSelectedInfo" class="hwHint hwStatusInline">請手寫中文字或 1～4</span>
+          <span id="hwSelectedInfo" class="hwHint hwStatusInline">請在方格內手寫答案文字</span>
         </div>
       </div>
 
       <div id="padGrid" class="padGrid hidden">
-        <button type="button" class="padBtn pad0" data-choice="0" aria-label="選項 1">
-          <span class="padNum">1.</span>
+        <button type="button" class="padBtn pad0" data-choice="0" aria-label="紅色選項">
           <span id="padLabel_0" class="padLabel"></span>
-          <img id="padImage_0" class="padImage hidden" alt="選項 1 圖片">
+          <img id="padImage_0" class="padImage hidden" alt="選項圖片">
         </button>
-        <button type="button" class="padBtn pad1" data-choice="1" aria-label="選項 2">
-          <span class="padNum">2.</span>
+        <button type="button" class="padBtn pad1" data-choice="1" aria-label="藍色選項">
           <span id="padLabel_1" class="padLabel"></span>
-          <img id="padImage_1" class="padImage hidden" alt="選項 2 圖片">
+          <img id="padImage_1" class="padImage hidden" alt="選項圖片">
         </button>
-        <button type="button" class="padBtn pad2" data-choice="2" aria-label="選項 3">
-          <span class="padNum">3.</span>
+        <button type="button" class="padBtn pad2" data-choice="2" aria-label="黃色選項">
           <span id="padLabel_2" class="padLabel"></span>
-          <img id="padImage_2" class="padImage hidden" alt="選項 3 圖片">
+          <img id="padImage_2" class="padImage hidden" alt="選項圖片">
         </button>
-        <button type="button" class="padBtn pad3" data-choice="3" aria-label="選項 4">
-          <span class="padNum">4.</span>
+        <button type="button" class="padBtn pad3" data-choice="3" aria-label="綠色選項">
           <span id="padLabel_3" class="padLabel"></span>
-          <img id="padImage_3" class="padImage hidden" alt="選項 4 圖片">
+          <img id="padImage_3" class="padImage hidden" alt="選項圖片">
         </button>
       </div>
     </div>
@@ -1106,7 +1102,7 @@ function syncHandwritingSelectionUI(question) {
     $("confirmHandwritingBtn").disabled = !canConfirm;
   } else {
     hwPickedChoice = -1;
-    $("hwSelectedInfo").textContent = "請在方格內手寫中文字或 1～4";
+    $("hwSelectedInfo").textContent = "請在方格內手寫答案文字";
     $("confirmHandwritingBtn").disabled = true;
   }
 }
@@ -2300,7 +2296,7 @@ function render() {
         button.classList.toggle("imgOnly", !displayLabel && Boolean(optImgId));
         $("padLabel_" + choice).textContent = displayLabel;
         $("padLabel_" + choice).classList.toggle("hidden", !displayLabel);
-        button.setAttribute("aria-label", displayLabel || "選項 " + (choice + 1));
+        button.setAttribute("aria-label", displayLabel || ["紅色選項", "藍色選項", "黃色選項", "綠色選項"][choice] || "圖片選項");
         showOptionImage($("padImage_" + choice), optImgId);
         button.disabled = !hasContent || !answerReady || countingDown || waitingForNarration || sending || Boolean(answer);
       }
@@ -2350,7 +2346,7 @@ function render() {
   $("resultTitle").textContent = correct ? "答對了！" : answer ? "答錯了" : "本題未作答";
   $("resultPoints").textContent = "+" + (player.lastPoints || 0) + " 分";
   showOptionImage($("resultImage"), question.optionImageDriveIds?.[room.revealedAnswer]);
-  const revealedText = question.options[room.revealedAnswer] || `選項 ${room.revealedAnswer + 1}`;
+  const revealedText = question.options[room.revealedAnswer] || "正確圖片選項";
   $("resultSub").textContent = "正解：" + revealedText +
     (room.status === "leaderboard" ? "｜請看大螢幕排行榜" : "");
   if (feedbackIndex !== index) {
@@ -3279,7 +3275,7 @@ function startVoiceAnswer() {
   const submitRecognizedChoice = choice => {
     clearTimeout(interimCommitTimer);
     stopVoiceRecognition();
-    const matchedLabel = String(room.questions?.[index]?.options?.[choice] || `選項 ${choice + 1}`).trim();
+    const matchedLabel = String(room.questions?.[index]?.options?.[choice] || "所選答案").trim();
     status.textContent = `✅ 已辨識答案「${matchedLabel}」，正在送出…`;
     voiceSubmitting = true;
     try {
@@ -3404,7 +3400,7 @@ function startVoiceAnswer() {
 function submissionWarning(error) {
   switch (error?.code) {
     case "unmatched-handwriting":
-      return "手寫字詞未能對應答案，請檢查是否有錯別字，或改寫選項編號 1～4 再送出。";
+      return "手寫字詞未能對應答案，請檢查是否有錯別字後再送出。";
     case "permission-denied":
       return "Firebase 拒絕寫入答案。請通知主持人確認已發布新版 Firestore 規則。";
     case "unavailable":

@@ -98,10 +98,15 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .mediaPreviewFrame{display:block;width:min(100%,320px);height:180px;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
 .optGrid{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}
 @media(min-width:640px){.optGrid{grid-template-columns:1fr 1fr}}
-.optBox{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;color:#fff;font-weight:800;transition:.15s}
+.optBox{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;color:#fff;font-weight:800;transition:transform .15s,opacity .15s,box-shadow .15s}
 .optBox.dragover,.optBox:focus-within{outline:3px dashed #fff;outline-offset:-4px;filter:brightness(1.06)}
+.optBox.optDragging{opacity:.48;transform:scale(.97);cursor:grabbing}
+.optBox.optDropTarget{outline:3px dashed #fde047;outline-offset:2px;box-shadow:0 0 0 4px rgba(250,204,21,.38);transform:scale(1.015)}
+.optDragHandle{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;font-size:18px;line-height:1;padding:6px 5px;border-radius:7px;background:rgba(0,0,0,.2);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.optDragHandle:hover{background:rgba(0,0,0,.34)}
+.optDragHandle:active{cursor:grabbing}
 .opt0{background:var(--red)}.opt1{background:var(--blue)}.opt2{background:var(--yellow)}.opt3{background:var(--green)}
-.optBox input[type="text"]{border:0;border-radius:8px;padding:9px 10px;font-size:14px;font-weight:700;color:var(--ink)}
+.optBox input[type="text"]{flex:1;min-width:110px;border:0;border-radius:8px;padding:9px 10px;font-size:14px;font-weight:700;color:var(--ink)}
 .optBox{flex-wrap:wrap}.optMedia{flex-basis:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.optMedia img{width:92px;height:72px;object-fit:contain;background:#fff;border-radius:8px}.videoEditor{margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px}.videoEditor iframe{display:block;width:min(100%,480px);aspect-ratio:16/9;border:0}
 .optRadio{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;cursor:pointer;background:rgba(0,0,0,.22);padding:6px 8px;border-radius:8px}
 .optRadio input{width:16px;height:16px;margin:0;accent-color:#fff;cursor:pointer}
@@ -195,7 +200,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <label class="modeCheckLabel"><input id="aiEnableBaseline" type="checkbox" checked> 起點評量</label>
         <label class="modeCheckLabel"><input id="aiEnableGoal" type="checkbox" checked> 學期目標</label>
         <span style="color:#cbd5e1">｜</span>
-        <label class="modeCheckLabel" title="每題優先擷取教材原圖放入題目或選項；若無教材原圖，自動由 AI 為該題繪製教學插圖並上傳雲端硬碟"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️🎨 每題自動配圖（擷取教材圖或自動生成題目插圖）</label>
+        <label class="modeCheckLabel" title="每題優先擷取教材原圖放入題目或選項；若無教材原圖，自動取得或生成接近實際物品的清晰照片並上傳雲端硬碟"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️📷 每題自動配圖（擷取教材圖或自動生成實物圖片）</label>
       </div>
 
       <div class="aiCtrlBar">
@@ -238,7 +243,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button id="shuffleOptionsBtn" class="btnLight" type="button" title="將所有題目的選項重新隨機排列，使正解平均亂數分布於 1～4">🔀 正解選項亂數重排</button>
+          <button id="shuffleOptionsBtn" class="btnLight" type="button" title="將所有題目的選項重新隨機排列，使正解平均亂數分布於各位置">🔀 正解選項亂數重排</button>
           <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
         </div>
       </div>
@@ -976,6 +981,20 @@ function randomizeQuizOptionsDistribution(questionsArr) {
   return questionsArr;
 }
 
+// 滑鼠或觸控拖曳移動選項位置（同步交換選項文字、選項圖片與正解勾選狀態）
+function moveOrSwapQuestionOption(qIdx, fromOpt, toOpt) {
+  const q = questions[qIdx];
+  if (!q || fromOpt === toOpt || fromOpt < 0 || fromOpt > 3 || toOpt < 0 || toOpt > 3) return;
+  [q.options[fromOpt], q.options[toOpt]] = [q.options[toOpt], q.options[fromOpt]];
+  if (!Array.isArray(q.optionImageDriveIds)) q.optionImageDriveIds = ["", "", "", ""];
+  [q.optionImageDriveIds[fromOpt], q.optionImageDriveIds[toOpt]] = [q.optionImageDriveIds[toOpt], q.optionImageDriveIds[fromOpt]];
+  const curCorrect = Number(q.correctIndex || 0);
+  if (curCorrect === fromOpt) q.correctIndex = toOpt;
+  else if (curCorrect === toOpt) q.correctIndex = fromOpt;
+  renderQuestions();
+  scheduleDraftSave();
+}
+
 // 圖片僅在瀏覽器草稿中使用 Base64，儲存時上傳 Google Drive。
 function compressImageFile(file) {
   return new Promise((resolve, reject) => {
@@ -1139,24 +1158,26 @@ function renderQuestions() {
             }
             <div style="display:grid;gap:6px">
               <button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">更換圖片／影片</button>
-              <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">🎨 AI 重新生成插圖</button>
+              <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">📷 AI 重新生成實物圖</button>
               <button type="button" class="btnDanger qDelMediaBtn" data-idx="${idx}">移除圖片／影片</button>
             </div>
           </div>
         ` : `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
                <button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">🖼️🎬 加入圖片／影片（可拖曳或 Ctrl+V 貼上）</button>
-               <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">🎨 AI 依題目生成插圖</button>
+               <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">📷 AI 依題目生成實物圖</button>
              </div>`}
       </div>
+      <div style="font-size:12px;font-weight:800;color:var(--muted);margin-top:8px">💡 按住選項左側「⠿」可用滑鼠拖曳調整選項位置（文字、圖片與正解會自動跟著移動）</div>
       <div class="optGrid">
         ${[0, 1, 2, 3].map(optIdx => `
           <div class="optBox opt${optIdx}" tabindex="0" data-idx="${idx}" data-opt="${optIdx}">
-            <input type="text" class="qOptInput" data-idx="${idx}" data-opt="${optIdx}" value="${esc(q.options[optIdx] || "")}" placeholder="選項 ${optIdx + 1}（可貼上圖片）">
+            <span class="optDragHandle" title="按住滑鼠拖曳移動選項位置" aria-label="拖曳移動選項">⠿</span>
+            <input type="text" class="qOptInput" data-idx="${idx}" data-opt="${optIdx}" value="${esc(q.options[optIdx] || "")}" placeholder="輸入選項內容（可貼上圖片）">
             <label class="optRadio" title="設為正確答案">
               <input type="radio" name="correct_${idx}" class="qCorrectRadio" data-idx="${idx}" data-opt="${optIdx}" ${Number(q.correctIndex) === optIdx ? "checked" : ""}>
               正解
             </label>
-            <div class="optMedia">${q.optionImageDriveIds?.[optIdx] ? `<img class="qOptPreviewImg" data-drive-id="${esc(q.optionImageDriveIds[optIdx])}" referrerpolicy="no-referrer" alt="選項圖片"><button type="button" class="btnDanger qRemoveOptImg" data-idx="${idx}" data-opt="${optIdx}">移除圖片</button>` : ""}<label>🖼️ 選項圖片（可拖曳或 Ctrl+V 貼上） <input type="file" class="qOptFile" data-idx="${idx}" data-opt="${optIdx}" accept="image/*"></label></div>
+            <div class="optMedia">${q.optionImageDriveIds?.[optIdx] ? `<img class="qOptPreviewImg" data-drive-id="${esc(q.optionImageDriveIds[optIdx])}" referrerpolicy="no-referrer" alt="選項圖片"><button type="button" class="btnDanger qRemoveOptImg" data-idx="${idx}" data-opt="${optIdx}">移除圖片</button>` : ""}<button type="button" class="btnLight qGenOptAiImgBtn" data-idx="${idx}" data-opt="${optIdx}" style="padding:4px 8px;font-size:12px">📷 AI 實物圖</button><label style="cursor:pointer;font-size:12px">🖼️ 上傳圖 <input type="file" class="qOptFile" data-idx="${idx}" data-opt="${optIdx}" accept="image/*" style="display:none"></label></div>
           </div>
         `).join("")}
       </div>
@@ -1286,30 +1307,135 @@ document.addEventListener("paste", async e => {
   }
 });
 
+let draggingOptState = null;
+
 function bindQuestionEvents() {
   document.querySelectorAll(".qOptFile").forEach(el => el.onchange = async () => {
     const file = el.files?.[0], q = questions[el.dataset.idx], opt = Number(el.dataset.opt);
     await applyOptionImageFile(q, opt, file, el);
   });
+  document.querySelectorAll(".qGenOptAiImgBtn").forEach(btn => {
+    btn.addEventListener("click", async e => {
+      e.stopPropagation();
+      const qIdx = Number(btn.dataset.idx);
+      const optIdx = Number(btn.dataset.opt);
+      await generateIllustrationForOptionInEditor(qIdx, optIdx);
+    });
+  });
   document.querySelectorAll(".optBox").forEach(box => {
+    // 僅在按住拖曳把手或選項色卡空白處時啟用整張卡片拖曳，避免影響輸入框選字打字
+    box.addEventListener("mousedown", e => {
+      if ($("saveQuizBtn").disabled) {
+        box.draggable = false;
+        return;
+      }
+      const inInteractive = e.target.closest("input, button, a, label");
+      box.draggable = !inInteractive || Boolean(e.target.closest(".optDragHandle"));
+    });
+    box.addEventListener("mouseup", () => { box.draggable = false; });
+
+    box.addEventListener("dragstart", e => {
+      if ($("saveQuizBtn").disabled || !box.draggable) {
+        e.preventDefault();
+        return;
+      }
+      const qIdx = Number(box.dataset.idx);
+      const fromOpt = Number(box.dataset.opt);
+      draggingOptState = { qIdx, fromOpt };
+      box.classList.add("optDragging");
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = "move";
+        try { e.dataTransfer.setData("text/plain", `${qIdx}:${fromOpt}`); } catch {}
+      }
+    });
+
+    box.addEventListener("dragend", () => {
+      box.draggable = false;
+      draggingOptState = null;
+      document.querySelectorAll(".optBox").forEach(b => b.classList.remove("optDragging", "optDropTarget", "dragover"));
+    });
+
     box.addEventListener("dragover", e => {
+      if (draggingOptState) {
+        if (draggingOptState.qIdx === Number(box.dataset.idx)) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+          if (draggingOptState.fromOpt !== Number(box.dataset.opt)) {
+            box.classList.add("optDropTarget");
+          }
+        }
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       box.classList.add("dragover");
     });
+
     box.addEventListener("dragleave", e => {
-      if (!box.contains(e.relatedTarget)) box.classList.remove("dragover");
+      if (!box.contains(e.relatedTarget)) {
+        box.classList.remove("dragover", "optDropTarget");
+      }
     });
+
     box.addEventListener("drop", async e => {
       e.preventDefault();
       e.stopPropagation();
-      box.classList.remove("dragover");
+      box.classList.remove("dragover", "optDropTarget", "optDragging");
+      if (draggingOptState) {
+        const { qIdx, fromOpt } = draggingOptState;
+        const toOpt = Number(box.dataset.opt);
+        draggingOptState = null;
+        if (qIdx === Number(box.dataset.idx) && fromOpt !== toOpt) {
+          moveOrSwapQuestionOption(qIdx, fromOpt, toOpt);
+        }
+        return;
+      }
       const q = questions[box.dataset.idx];
       const opt = Number(box.dataset.opt);
       const file = e.dataTransfer?.files?.[0];
-      const inputEl = box.querySelector(".qOptFile");
-      await applyOptionImageFile(q, opt, file, inputEl);
+      if (file) {
+        const inputEl = box.querySelector(".qOptFile");
+        await applyOptionImageFile(q, opt, file, inputEl);
+      }
     });
+
+    // 支援平板觸控按住「⠿」拖曳交換選項位置
+    const handle = box.querySelector(".optDragHandle");
+    if (handle && window.PointerEvent) {
+      let touchDragActive = false;
+      handle.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" || $("saveQuizBtn").disabled) return;
+        e.preventDefault();
+        touchDragActive = true;
+        draggingOptState = { qIdx: Number(box.dataset.idx), fromOpt: Number(box.dataset.opt) };
+        box.classList.add("optDragging");
+        try { handle.setPointerCapture(e.pointerId); } catch {}
+      });
+      handle.addEventListener("pointermove", e => {
+        if (!touchDragActive || !draggingOptState) return;
+        e.preventDefault();
+        document.querySelectorAll(".optBox.optDropTarget").forEach(b => b.classList.remove("optDropTarget"));
+        const overBox = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".optBox");
+        if (overBox && Number(overBox.dataset.idx) === draggingOptState.qIdx && Number(overBox.dataset.opt) !== draggingOptState.fromOpt) {
+          overBox.classList.add("optDropTarget");
+        }
+      });
+      const endTouchDrag = e => {
+        if (!touchDragActive) return;
+        touchDragActive = false;
+        const state = draggingOptState;
+        draggingOptState = null;
+        document.querySelectorAll(".optBox").forEach(b => b.classList.remove("optDragging", "optDropTarget"));
+        const overBox = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".optBox");
+        if (state && overBox && Number(overBox.dataset.idx) === state.qIdx) {
+          const toOpt = Number(overBox.dataset.opt);
+          if (toOpt !== state.fromOpt) moveOrSwapQuestionOption(state.qIdx, state.fromOpt, toOpt);
+        }
+      };
+      handle.addEventListener("pointerup", endTouchDrag);
+      handle.addEventListener("pointercancel", endTouchDrag);
+    }
   });
   document.querySelectorAll(".qRemoveOptImg").forEach(el => el.onclick = () => {
     if ($("saveQuizBtn").disabled) return;
@@ -2300,7 +2426,7 @@ function svgMarkupToJpegDataUrl(svgMarkup) {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL("image/jpeg", 0.84));
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -2310,16 +2436,245 @@ function svgMarkupToJpegDataUrl(svgMarkup) {
   });
 }
 
-async function generateIllustrationDataUrlViaGemini(apiKey, preferredModel, questionText, optionsArr, correctIdx) {
-  const correctAns = String(optionsArr?.[correctIdx] || "").trim();
-  const prompt = `請為以下特教／國小互動問答題繪製一張清晰、色彩柔和鮮明、兒童友善的教學情境 SVG 插圖：
-題目：${questionText}
-選項參考：${(optionsArr || []).filter(Boolean).join("、")}
+function fitDataOrBlobUrlToStandardJpeg(srcUrl, timeoutMs = 8000, useCors = false) {
+  return new Promise(resolve => {
+    if (!srcUrl) return resolve("");
+    let settled = false;
+    const done = val => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(val);
+    };
+    const img = new Image();
+    if (useCors) {
+      img.crossOrigin = "anonymous";
+      img.referrerPolicy = "no-referrer";
+    }
+    const timer = setTimeout(() => {
+      try { img.src = ""; } catch {}
+      done("");
+    }, timeoutMs);
+    img.onload = () => {
+      try {
+        const nw = img.naturalWidth || 0;
+        const nh = img.naturalHeight || 0;
+        if (nw < 96 || nh < 96 || nw / nh > 3.4 || nh / nw > 3.4) return done("");
+        const outW = 800, outH = 540, pad = 14;
+        const canvas = document.createElement("canvas");
+        canvas.width = outW;
+        canvas.height = outH;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, outW, outH);
+        const scale = Math.min((outW - pad * 2) / nw, (outH - pad * 2) / nh);
+        const dw = Math.max(1, Math.round(nw * scale));
+        const dh = Math.max(1, Math.round(nh * scale));
+        const dx = Math.round((outW - dw) / 2);
+        const dy = Math.round((outH - dh) / 2);
+        ctx.drawImage(img, dx, dy, dw, dh);
+        const jpeg = canvas.toDataURL("image/jpeg", 0.85);
+        done(jpeg.startsWith("data:image/jpeg") ? jpeg : "");
+      } catch {
+        done("");
+      }
+    };
+    img.onerror = () => done("");
+    img.src = srcUrl;
+  });
+}
 
-嚴格設計規則：
-1. 請只回傳完整的 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" width="800" height="540">...</svg> 原始碼，不要加任何說明文字。
-2. 畫面背景請使用柔和淺色圓角底卡，透過幾何圖形、可愛圖示、物件插畫或視覺化圖表呈現「題目情境提示」。
-3. 絕對不可在圖片中直接寫出正確答案文字「${correctAns}」，以免洩題！若需標示未知處可用「？」號代替。`;
+// 紀錄此把 API Key 支援的 Gemini 原生影像生成／Imagen 模型清單與配額狀態，避免批次出題時重複嘗試無額度模型
+let cachedImgGenKey = "";
+let cachedImgGenModels = null;
+let imgGenBlockedUntil = 0;
+
+async function discoverGeminiImageGenModels(apiKey) {
+  if (!apiKey || Date.now() < imgGenBlockedUntil) return [];
+  if (cachedImgGenKey === apiKey && Array.isArray(cachedImgGenModels)) return cachedImgGenModels;
+  cachedImgGenKey = apiKey;
+  const found = [];
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+    if (res.ok) {
+      const data = await res.json();
+      for (const m of (data?.models || [])) {
+        const id = String(m.name || "").replace(/^models\//, "");
+        const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        if (/gemini-.*image/i.test(id) && methods.includes("generateContent")) {
+          found.push({ id, type: "gemini_image" });
+        } else if (/^imagen-/i.test(id) && methods.includes("predict")) {
+          found.push({ id, type: "imagen_predict" });
+        }
+      }
+    }
+  } catch {}
+  for (const fallbackId of ["gemini-2.5-flash-image", "gemini-2.0-flash-preview-image-generation"]) {
+    if (!found.some(x => x.id === fallbackId)) found.push({ id: fallbackId, type: "gemini_image" });
+  }
+  cachedImgGenModels = found.slice(0, 4);
+  return cachedImgGenModels;
+}
+
+// 第一順位：呼叫 Gemini 原生寫實影像生成模型（實物特寫攝影風格、乾淨淺色背景、無文字）
+async function tryGenerateRealPhotoViaGeminiImageApi(apiKey, photoPromptEn) {
+  if (!apiKey || !photoPromptEn || Date.now() < imgGenBlockedUntil) return "";
+  const models = await discoverGeminiImageGenModels(apiKey);
+  if (!models.length) return "";
+
+  const fullPrompt = ` Close-up realistic studio photograph of actual real-world everyday object: ${photoPromptEn}. Natural lighting, authentic real material texture, centered on a clean solid white/light neutral background, high clarity for classroom object recognition, strictly NO text, NO words, NO letters, NO numbers, NO watermarks.`;
+
+  let allQuotaBlocked = true;
+  for (const m of models) {
+    try {
+      if (m.type === "imagen_predict") {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m.id)}:predict?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            instances: [{ prompt: fullPrompt.trim() }],
+            parameters: { sampleCount: 1, aspectRatio: "4:3" }
+          })
+        });
+        if (!res.ok) {
+          if (![400, 403, 404, 429].includes(res.status)) allQuotaBlocked = false;
+          continue;
+        }
+        allQuotaBlocked = false;
+        const data = await res.json();
+        const b64 = data?.predictions?.[0]?.bytesBase64Encoded;
+        const mime = data?.predictions?.[0]?.mimeType || "image/png";
+        if (b64) {
+          const fitted = await fitDataOrBlobUrlToStandardJpeg(`data:${mime};base64,${b64}`, 6000, false);
+          if (fitted) return fitted;
+        }
+      } else {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m.id)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: fullPrompt.trim() }] }],
+            generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+          })
+        });
+        if (!res.ok) {
+          if (![400, 403, 404, 429].includes(res.status)) allQuotaBlocked = false;
+          continue;
+        }
+        allQuotaBlocked = false;
+        const data = await res.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const imgPart = parts.find(p => p.inlineData?.data && /^image\//i.test(p.inlineData.mimeType || ""));
+        if (imgPart) {
+          const rawDataUrl = `data:${imgPart.inlineData.mimeType};base64,${imgPart.inlineData.data}`;
+          const fitted = await fitDataOrBlobUrlToStandardJpeg(rawDataUrl, 6000, false);
+          if (fitted) return fitted;
+        }
+      }
+    } catch {}
+  }
+  if (allQuotaBlocked) {
+    // 若免費金鑰不開放影像模型額度，暫停 3 分鐘改走實物照片圖庫與寫實備援通道，確保出題快速流暢
+    imgGenBlockedUntil = Date.now() + 180000;
+  }
+  return "";
+}
+
+function isAcceptableRealObjectPhotoUrl(url, title = "") {
+  const s = (String(url || "") + " " + String(title || "")).toLowerCase();
+  if (!url || !/^https:\/\//i.test(url)) return false;
+  // 排除向量圖標、地圖、國旗、徽章、圖表、書頁掃描與筆順圖，只保留真實物品照片
+  if (/\.(svg|pdf|djvu|tif|tiff|gif|ogg|ogv|webm)(\?|$)/i.test(url)) return false;
+  if (/\.svg\.png/i.test(url)) return false;
+  if (/map|locator|location|diagram|chart|graph|logo|icon|symbol|coat_of_arms|flag_of|seal_of|signature|stroke_order|disambig|question_book|commons-logo|wiki|plaque|document|manuscript|newspaper|stamp/i.test(s)) {
+    return false;
+  }
+  return true;
+}
+
+// 第二順位：從 Wikipedia 精選條目代表實物照（zh / en）與 Wikimedia Commons 實拍照片庫擷取真實物品照片
+async function tryFetchRealObjectPhotoFromWiki(visualPlan) {
+  const zhTitle = String(visualPlan?.wikiEntityZh || "").trim();
+  const enTitle = String(visualPlan?.wikiEntityEn || "").trim();
+  const queries = Array.isArray(visualPlan?.wikiQueries)
+    ? visualPlan.wikiQueries.map(q => String(q || "").trim()).filter(Boolean)
+    : [];
+
+  // 2A. 優先查詢中／英文維基百科條目的精選代表實物照片（由人工編輯挑選，最準確呈現該真實物品）
+  const wikiLookups = [
+    ...(enTitle ? [{ host: "en.wikipedia.org", title: enTitle }] : []),
+    ...(zhTitle ? [{ host: "zh.wikipedia.org", title: zhTitle }] : [])
+  ];
+
+  for (const item of wikiLookups) {
+    try {
+      const apiUrl = `https://${item.host}/w/api.php?action=query&titles=${encodeURIComponent(item.title)}&prop=pageimages&piprop=thumbnail|name&pithumbsize=900&redirects=1&format=json&origin=*`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const pages = Object.values(data?.query?.pages || {});
+      for (const p of pages) {
+        const thumbUrl = p?.thumbnail?.source || "";
+        const pageImgName = p?.pageimage || "";
+        if (isAcceptableRealObjectPhotoUrl(thumbUrl, pageImgName)) {
+          const jpeg = await fitDataOrBlobUrlToStandardJpeg(thumbUrl, 6500, true);
+          if (jpeg) return jpeg;
+        }
+      }
+    } catch {}
+  }
+
+  // 2B. 查詢 Wikimedia Commons 真實攝影照片庫
+  const searchTerms = [...queries, enTitle, zhTitle].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 3);
+  for (const term of searchTerms) {
+    try {
+      const qStr = `${term} filetype:bitmap -map -diagram -logo -icon`;
+      const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(qStr)}&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const pages = Object.values(data?.query?.pages || {});
+      for (const p of pages) {
+        const info = p?.imageinfo?.[0];
+        const mime = String(info?.mime || "");
+        if (!/^image\/(jpeg|png|webp)$/i.test(mime)) continue;
+        const candidateUrl = info?.thumburl || info?.url || "";
+        if (!isAcceptableRealObjectPhotoUrl(candidateUrl, p?.title || "")) continue;
+        const jpeg = await fitDataOrBlobUrlToStandardJpeg(candidateUrl, 6500, true);
+        if (jpeg) return jpeg;
+      }
+    } catch {}
+  }
+  return "";
+}
+
+// 第三順位：透過免費寫實攝影生圖端點（Flux Studio Realism）產生白底真實物品特寫照
+async function tryGenerateRealPhotoViaFluxEndpoint(photoPromptEn) {
+  if (!photoPromptEn) return "";
+  try {
+    const cleanPrompt = ` Realistic studio close-up photo of real everyday object: ${photoPromptEn}, isolated on clean bright white background, natural lighting, high detail photography, no text, no watermark`;
+    const seed = Math.floor(1000 + Math.random() * 900000);
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(cleanPrompt.trim())}?width=800&height=540&seed=${seed}&nologo=true&model=flux`;
+    return await fitDataOrBlobUrlToStandardJpeg(url, 8500, true);
+  } catch {
+    return "";
+  }
+}
+
+// 第四順位（離線／嚴格校園防火牆保底）：請 Gemini 繪製具備立體光影漸層、真實物品比例與細節的擬真物品圖卡
+async function generateRealisticShadedSvgViaGemini(apiKey, preferredModel, subjectZh, avoidAnswerText = "") {
+  const avoidRule = avoidAnswerText
+    ? `4. 絕對不可在畫面中寫出「${avoidAnswerText}」或任何文字標籤，僅呈現物品本身！`
+    : "4. 畫面中絕對不可包含任何國字、英文字母或數字，僅呈現真實物品外觀！";
+  const prompt = `請繪製一張高度貼近「真實日常物品外觀」的擬真立體教學圖卡 SVG，呈現的具體物品為：「${subjectZh}」。
+
+嚴格擬真設計規範：
+1. 只輸出完整的 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" width="800" height="540">...</svg> 原始碼，禁止任何前後說明文字。
+2. 禁止使用抽象幾何色塊拼湊！請使用細緻的 <path> 真實輪廓、<linearGradient> 與 <radialGradient> 立體光影漸層、高光反光、自然材質紋理與柔和底部投影，讓「${subjectZh}」看起來立體逼真、一眼就能認出真實物品。
+3. 背景請採用乾淨柔和的淺米白／淺灰白攝影棚底色，將真實比例的「${subjectZh}」置中放大呈現。
+${avoidRule}`;
 
   const modelsToTry = [preferredModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
     .filter((v, i, a) => v && a.indexOf(v) === i);
@@ -2332,7 +2687,7 @@ async function generateIllustrationDataUrlViaGemini(apiKey, preferredModel, ques
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4 }
+          generationConfig: { temperature: 0.3 }
         })
       });
       if (!res.ok) continue;
@@ -2345,17 +2700,105 @@ async function generateIllustrationDataUrlViaGemini(apiKey, preferredModel, ques
   return "";
 }
 
+// 由 Gemini 分析單一題目或單一選項，產出最佳「真實物品視覺規劃 (visualPlan)」
+async function planRealisticVisualViaGemini(apiKey, preferredModel, questionText, optionsArr, correctIdx, targetOptionText = "") {
+  const isForSingleOption = Boolean(targetOptionText.trim());
+  const correctAns = String(optionsArr?.[correctIdx] || "").trim();
+
+  const planSchema = {
+    type: "OBJECT",
+    properties: {
+      subjectZh: { type: "STRING", description: "要呈現的具體真實物品名稱（繁體中文）" },
+      wikiEntityZh: { type: "STRING", description: "若為單一具體真實物品/動植物/場所，填寫對應的中文維基百科條目標題（如：蘋果、消防車、牙刷）；若為複合情境則填空字串" },
+      wikiEntityEn: { type: "STRING", description: "對應的英文維基百科條目標題（如：Apple、Fire engine、Toothbrush）；若為複合情境則填空字串" },
+      wikiQueries: { type: "ARRAY", items: { type: "STRING" }, description: "2至3組搜尋真實物品照片的精確英文名詞（如 ['red apple fruit', 'fresh apple']）" },
+      photoPromptEn: { type: "STRING", description: "英文寫實產品/實物攝影描述（描述外觀、顏色與材質，不含任何文字標籤）" }
+    },
+    required: ["subjectZh", "wikiEntityZh", "wikiEntityEn", "wikiQueries", "photoPromptEn"]
+  };
+
+  const prompt = isForSingleOption
+    ? `請針對特教評量選項「${targetOptionText}」（所屬題目：${questionText || "實物指認"}），規劃一張最清晰、接近實際日常物品的真實照片搜尋與攝影描述。`
+    : `請針對以下特教／國小評量題目，規劃一張最貼近「真實日常物品」的題目配圖描述：
+題目：${questionText}
+選項：${(optionsArr || []).filter(Boolean).join("、")}
+正確答案：${correctAns}
+
+判斷原則：
+1. 若本題屬於「看圖辨識／命名題」（例如問「這是什麼水果／動物／交通工具／物品？」），圖片主體必須直接呈現正確答案「${correctAns}」的真實物品本身（不含任何文字標籤）。
+2. 若本題屬於「情境推理／功能配對／數學計算題」（例如問「下雨天要帶什麼？」或「買2個麵包共多少錢？」），圖片主體請呈現題幹情境中的真實物品（如真實下雨街景／雨滴，或真實麵包實物），不可把答案數字印在圖上。`;
+
+  const modelsToTry = [preferredModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+    .filter((v, i, a) => v && a.indexOf(v) === i);
+
+  for (const modelName of modelsToTry) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.25,
+            responseMimeType: "application/json",
+            responseSchema: planSchema
+          }
+        })
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim() || "";
+      if (raw) return JSON.parse(raw);
+    } catch {}
+  }
+  const fallbackSubj = targetOptionText.trim() || correctAns || questionText.slice(0, 12);
+  return {
+    subjectZh: fallbackSubj,
+    wikiEntityZh: fallbackSubj,
+    wikiEntityEn: "",
+    wikiQueries: [fallbackSubj],
+    photoPromptEn: `a real ${fallbackSubj}`
+  };
+}
+
+// 整合四層真實物品影像取得流程：1.Gemini原生寫實生圖 → 2.維基精選實物照片 → 3.Flux寫實攝影生圖 → 4.立體光影擬真圖卡
+async function generateRealisticObjectJpegDataUrl(apiKey, preferredModel, visualPlan, avoidAnswerText = "") {
+  const plan = visualPlan || {};
+  const promptEn = String(plan.photoPromptEn || plan.subjectZh || "").trim();
+
+  // 1. 優先嘗試教師 API Key 支援的 Gemini 原生寫實影像模型
+  const geminiPhoto = await tryGenerateRealPhotoViaGeminiImageApi(apiKey, promptEn);
+  if (geminiPhoto) return geminiPhoto;
+
+  // 2. 擷取維基百科／Wikimedia Commons 真實日常物品實拍照片
+  const wikiPhoto = await tryFetchRealObjectPhotoFromWiki(plan);
+  if (wikiPhoto) return wikiPhoto;
+
+  // 3. 透過寫實攝影 AI 生圖端點產生白底實物照片
+  const fluxPhoto = await tryGenerateRealPhotoViaFluxEndpoint(promptEn);
+  if (fluxPhoto) return fluxPhoto;
+
+  // 4. 校園網路封鎖外部圖庫時，使用立體漸層擬真物品繪製保底
+  return await generateRealisticShadedSvgViaGemini(
+    apiKey,
+    preferredModel,
+    plan.subjectZh || promptEn || "日常物品",
+    avoidAnswerText
+  );
+}
+
 async function generateIllustrationForQuestionInEditor(qIdx) {
   if (!currentUser || $("saveQuizBtn").disabled || aiGenerating) return;
   const q = questions[qIdx];
   if (!q) return;
   if (!q.text.trim()) {
-    return setStatus("editorStatus", `請先輸入第 ${qIdx + 1} 題的題目文字，再點擊 AI 生成插圖。`, "err");
+    return setStatus("editorStatus", `請先輸入第 ${qIdx + 1} 題的題目文字，再點擊 AI 生成實物圖。`, "err");
   }
   const apiKey = $("geminiApiKeyInput").value.trim();
   if (!apiKey) {
     $("geminiApiKeyInput").focus();
-    return setStatus("editorStatus", "請先在上方貼上 Gemini API Key，才能使用 AI 生成題目插圖。", "err");
+    return setStatus("editorStatus", "請先在上方貼上 Gemini API Key，才能使用 AI 生成實物圖片。", "err");
   }
 
   const user = currentUser;
@@ -2363,39 +2806,102 @@ async function generateIllustrationForQuestionInEditor(qIdx) {
   $("saveQuizBtn").disabled = true;
   try {
     if (!isDriveReady()) {
-      setStatus("editorStatus", "🔗 正在連結 Google 雲端硬碟以儲存生成的插圖…");
+      setStatus("editorStatus", "🔗 正在連結 Google 雲端硬碟以儲存實物圖片…");
       await requestDriveTokenInteractive();
     }
-    setStatus("editorStatus", `🎨 正在透過 Gemini 為第 ${qIdx + 1} 題繪製專屬教學插圖…`);
-    const jpegUrl = await generateIllustrationDataUrlViaGemini(
+    setStatus("editorStatus", `📷 正在分析第 ${qIdx + 1} 題並產生真實物品圖片…`);
+    const plan = await planRealisticVisualViaGemini(
       apiKey,
       $("geminiModelSelect").value,
       q.text,
       q.options,
-      q.correctIndex
+      q.correctIndex,
+      ""
     );
-    if (!jpegUrl) throw new Error("AI 未能產生有效插圖，請稍後再試一次。");
+    const correctAns = String(q.options?.[q.correctIndex] || "").trim();
+    const jpegUrl = await generateRealisticObjectJpegDataUrl(
+      apiKey,
+      $("geminiModelSelect").value,
+      plan,
+      correctAns
+    );
+    if (!jpegUrl) throw new Error("未能取得實物圖片，請確認網路後再試一次。");
     if (currentUser !== user || editorVersion !== version || !questions.includes(q)) return;
 
     if (isDriveReady()) {
-      setStatus("editorStatus", `☁️ 正在將第 ${qIdx + 1} 題的 AI 插圖上傳至 Google 雲端硬碟…`);
+      setStatus("editorStatus", `☁️ 正在將第 ${qIdx + 1} 題的實物圖片上傳至 Google 雲端硬碟…`);
       const id = await uploadDriveImage(jpegUrl, user, version);
       q.imageDriveId = id;
       q.imageBase64 = "";
       q.videoDriveId = "";
       saveDraft();
       renderQuestions();
-      setStatus("editorStatus", `✅ 第 ${qIdx + 1} 題插圖已生成並存入雲端硬碟！請記得按「儲存題庫到雲端」。`, "ok");
+      setStatus("editorStatus", `✅ 第 ${qIdx + 1} 題實物圖片（「${plan.subjectZh || "實物"}」）已存入雲端硬碟！請記得按「儲存題庫到雲端」。`, "ok");
     } else {
       q.imageBase64 = jpegUrl;
       q.imageDriveId = "";
       q.videoDriveId = "";
       renderQuestions();
       scheduleDraftSave();
-      setStatus("editorStatus", `✅ 第 ${qIdx + 1} 題插圖已生成暫存！請連結 Google 雲端硬碟後儲存題庫。`, "ok");
+      setStatus("editorStatus", `✅ 第 ${qIdx + 1} 題實物圖片已暫存！請連結 Google 雲端硬碟後儲存題庫。`, "ok");
     }
   } catch (err) {
-    setStatus("editorStatus", "生成插圖失敗：" + (err?.message || err), "err");
+    setStatus("editorStatus", "生成實物圖片失敗：" + (err?.message || err), "err");
+  } finally {
+    $("saveQuizBtn").disabled = false;
+  }
+}
+
+async function generateIllustrationForOptionInEditor(qIdx, optIdx) {
+  if (!currentUser || $("saveQuizBtn").disabled || aiGenerating) return;
+  const q = questions[qIdx];
+  if (!q) return;
+  const optText = String(q.options?.[optIdx] || "").trim();
+  if (!optText) {
+    return setStatus("editorStatus", `請先在該選項輸入物品名稱（例如：蘋果、牙刷），再點擊「📷 AI 實物圖」。`, "err");
+  }
+  const apiKey = $("geminiApiKeyInput").value.trim();
+  if (!apiKey) {
+    $("geminiApiKeyInput").focus();
+    return setStatus("editorStatus", "請先在上方貼上 Gemini API Key，才能使用 AI 生成選項實物圖。", "err");
+  }
+
+  const user = currentUser;
+  const version = editorVersion;
+  $("saveQuizBtn").disabled = true;
+  try {
+    if (!isDriveReady()) {
+      setStatus("editorStatus", "🔗 正在連結 Google 雲端硬碟以儲存選項實物圖片…");
+      const ok = await requestDriveTokenInteractive();
+      if (!ok) throw new Error("選項圖片需儲存在 Google 雲端硬碟，請先完成連結授權。");
+    }
+    setStatus("editorStatus", `📷 正在為選項「${optText}」產生真實物品圖片…`);
+    const plan = await planRealisticVisualViaGemini(
+      apiKey,
+      $("geminiModelSelect").value,
+      q.text,
+      q.options,
+      q.correctIndex,
+      optText
+    );
+    const jpegUrl = await generateRealisticObjectJpegDataUrl(
+      apiKey,
+      $("geminiModelSelect").value,
+      plan,
+      optText
+    );
+    if (!jpegUrl) throw new Error("未能取得選項實物圖片，請稍後重試。");
+    if (currentUser !== user || editorVersion !== version || !questions.includes(q)) return;
+
+    setStatus("editorStatus", `☁️ 正在上傳選項「${optText}」的實物圖片至 Google 雲端硬碟…`);
+    const id = await uploadDriveImage(jpegUrl, user, version);
+    if (!Array.isArray(q.optionImageDriveIds)) q.optionImageDriveIds = ["", "", "", ""];
+    q.optionImageDriveIds[optIdx] = id;
+    saveDraft();
+    renderQuestions();
+    setStatus("editorStatus", `✅ 選項「${optText}」實物圖片已上傳！請記得按「儲存題庫到雲端」。`, "ok");
+  } catch (err) {
+    setStatus("editorStatus", "生成選項實物圖片失敗：" + (err?.message || err), "err");
   } finally {
     $("saveQuizBtn").disabled = false;
   }
@@ -2444,9 +2950,24 @@ function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations =
   }
 
   if (wantGenerateIllustrations) {
-    props.svgIllustration = {
-      type: "STRING",
-      description: "當本題未使用教材圖片時，請提供一段完整 <svg viewBox='0 0 800 540'>...</svg> 彩色兒童友善教學情境插圖（不可在SVG文字直接寫出正解文字）；若本題已使用教材圖片則填空字串"
+    props.visualPlan = {
+      type: "OBJECT",
+      description: "當本題未使用教材圖片時，規劃此題應呈現的「真實日常物品」照片資訊",
+      properties: {
+        subjectZh: { type: "STRING", description: "要呈現的具體真實物品或真實場景名稱（繁體中文）" },
+        wikiEntityZh: { type: "STRING", description: "若為單一具體真實物品/動植物/交通工具，填對應的中文維基百科條目名（如：香蕉、消防車、雨傘）；若為複合情境填空字串" },
+        wikiEntityEn: { type: "STRING", description: "對應的英文維基百科條目名（如：Banana、Fire engine、Umbrella）；若為複合情境填空字串" },
+        wikiQueries: {
+          type: "ARRAY",
+          items: { type: "STRING" },
+          description: "2至3組搜尋真實物品照片的精確英文名詞（如 ['yellow banana fruit', 'banana']）"
+        },
+        photoPromptEn: {
+          type: "STRING",
+          description: "英文寫實特寫攝影描述（真實物品外觀、顏色與材質，乾淨白色背景，不含任何文字或數字）"
+        }
+      },
+      required: ["subjectZh", "wikiEntityZh", "wikiEntityEn", "wikiQueries", "photoPromptEn"]
     };
   }
 
@@ -2596,7 +3117,8 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
     const qFlags = modeFlagsFromAiEnum(effectiveEnum);
 
     const rawOpts = Array.isArray(item?.options) ? item.options.map(o => String(o ?? "").trim()) : [];
-    const opts = Array.from({ length: 4 }, (_, i) => rawOpts[i] || `選項 ${i + 1}`);
+    const fallbackPool = ["正確答案", "其他項目", "不同項目", "無此項目"];
+    const opts = Array.from({ length: 4 }, (_, i) => rawOpts[i] || fallbackPool[i]);
     let cIdx = Number(item?.correctIndex);
     if (!Number.isInteger(cIdx) || cIdx < 0 || cIdx > 3) cIdx = 0;
 
@@ -2629,17 +3151,14 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
         }
       }
 
-      // 若本題未擷取到教材圖片且開啟「每題自動配圖」，自動將 AI 繪製的教學插圖轉成 JPG 上傳雲端硬碟
+      // 若本題未擷取到教材圖片且開啟「每題自動配圖」，自動取得／生成接近真實物品的清晰實物照片並上傳雲端硬碟
       const hasAnyOptImg = optDriveIds.some(Boolean);
       if (!qDriveId && !hasAnyOptImg && enableAutoIllustration) {
-        onImgProgress?.(`🎨 正在為第 ${qi + 1} 題自動生成專屬教學插圖並上傳至雲端硬碟…`);
-        let genJpeg = "";
-        if (item?.svgIllustration && /<svg/i.test(item.svgIllustration)) {
-          genJpeg = await svgMarkupToJpegDataUrl(item.svgIllustration);
-        }
-        if (!genJpeg && apiKey) {
-          genJpeg = await generateIllustrationDataUrlViaGemini(apiKey, modelName, qText, opts, cIdx);
-        }
+        const plan = (item?.visualPlan && (item.visualPlan.photoPromptEn || item.visualPlan.subjectZh))
+          ? item.visualPlan
+          : await planRealisticVisualViaGemini(apiKey, modelName, qText, opts, cIdx, "");
+        onImgProgress?.(`📷 正在為第 ${qi + 1} 題產生實物圖片（「${plan.subjectZh || "實物"}」）並上傳至雲端硬碟…`);
+        const genJpeg = await generateRealisticObjectJpegDataUrl(apiKey, modelName, plan, opts[cIdx]);
         if (genJpeg) {
           try {
             qDriveId = await uploadDriveImage(genJpeg, user, version);
@@ -2755,11 +3274,13 @@ async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgr
       ? `【任務：優先將教材圖片自動配入「題目圖片 (questionImage)」與「選項圖片 (optionImages)」】
 上方已依序提供編號 imageIndex = 0 到 ${candidateImages.length - 1} 的教材圖片來源。
 1. 當教材中有對應的插圖、照片、實物圖卡或圖表時，請優先設定 questionImage 或 optionImages: { "useImage": true, "imageIndex": 圖片編號, "box2d": [ymin, xmin, ymax, xmax] }（0~1000 整數座標，單張圖填 [0,0,1000,1000]，整頁學習單請精準框出局部圖案並避開答案文字）。
-2. 切勿框選純文字段落當作圖片；若該題使用了教材圖片，svgIllustration 請填空字串 ""。`
+2. 切勿框選純文字段落當作圖片。`
       : "",
     wantGenerateIllustrations
-      ? `【任務：無教材原圖的題目自動繪製教學插圖 (svgIllustration)】
-對於任何「沒有合適教材原圖可用」的題目，請在該題的 svgIllustration 欄位繪製一段完整的 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" width="800" height="540">...</svg> 彩色兒童友善教學情境插圖（用清楚的圖形、生活物品、圖表或視覺提示輔助特教與國小學生理解題意，絕對不可在 SVG 內寫出正確答案文字以免洩題！未知處可用「？」標示）。`
+      ? `【任務：無教材原圖的題目規劃「真實日常物品照片 (visualPlan)」】
+對於沒有使用教材原圖的每一題，請填寫 visualPlan 規劃最貼近真實日常物品的照片資訊（特教學生需要辨識真實物品外觀，避免抽象符號）：
+- 若該題為「看圖辨識／命名題」（如問這是什麼物品／動植物／交通工具？），subjectZh、wikiEntityZh、wikiEntityEn、wikiQueries 與 photoPromptEn 必須直接對應「正確答案的真實物品本身」（照片中不可有任何文字標籤）。
+- 若該題為「情境推理／應用／計算題」，則對應「題幹情境中的真實物品」（不可印出答案數字或文字）。`
       : ""
   ].filter(Boolean).join("\n\n");
 
