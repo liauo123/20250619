@@ -168,9 +168,9 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <input id="geminiApiKeyInput" type="password" autocomplete="off" placeholder="貼上你的 Gemini API Key（僅儲存於此瀏覽器本機，不公開上傳）">
         <button id="toggleGeminiKeyBtn" class="btnLight" type="button" style="flex:none">👁️ 顯示</button>
         <select id="geminiModelSelect" aria-label="選擇 Gemini 模型">
-          <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash（推薦・快速多模態）</option>
-          <option value="gemini-2.5-pro">Gemini 2.5 Pro（深度教材推理）</option>
-          <option value="gemini-2.0-flash">Gemini 2.0 Flash（高速備援）</option>
+          <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash（推薦・最新智慧多模態）</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（高速輕量備援）</option>
+          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite（穩定備援）</option>
         </select>
       </div>
 
@@ -1335,7 +1335,7 @@ document.addEventListener("click", event => {
  * Gemini AI 教材解析 → 自動建立「起點評量」與「學期目標」兩份獨立雲端題庫
  * ============================================================================ */
 const GEMINI_KEY_STORAGE = "kahootGeminiApiKeyV1";
-const GEMINI_MODEL_STORAGE = "kahootGeminiModelV1";
+const GEMINI_MODEL_STORAGE = "kahootGeminiModelV2";
 let aiMaterialFiles = [];
 let aiGenerating = false;
 
@@ -1779,10 +1779,17 @@ ${combinedText ? "\n以下為教材文字與說明：\n" + combinedText : ""}`;
     }
   };
 
-  const modelsToTry = [preferredModel, "gemini-2.5-flash", "gemini-2.0-flash"].filter((v, i, a) => v && a.indexOf(v) === i);
+  const modelsToTry = [preferredModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+    .filter((v, i, a) => v && a.indexOf(v) === i);
+  const triedSet = new Set();
+  let autoListed = false;
   let lastError = null;
 
-  for (const modelName of modelsToTry) {
+  for (let idxModel = 0; idxModel < modelsToTry.length; idxModel++) {
+    const modelName = modelsToTry[idxModel];
+    if (!modelName || triedSet.has(modelName)) continue;
+    triedSet.add(modelName);
+
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(endpoint, {
       method: "POST",
@@ -1796,9 +1803,39 @@ ${combinedText ? "\n以下為教材文字與說明：\n" + combinedText : ""}`;
         const errJson = await res.json();
         detail = errJson?.error?.message || "";
       } catch {}
-      if (res.status === 404 && modelName !== modelsToTry[modelsToTry.length - 1]) {
-        lastError = new Error(`模型 ${modelName} 無法存取 (${detail})`);
-        continue;
+
+      if (res.status === 404) {
+        // 若官方錯誤訊息直接提示替代模型（例如 use models/gemini-3.8-flash），自動加入候選重試
+        const suggested = detail.match(/models\/(gemini-[a-z0-9.-]+)/i)?.[1];
+        if (suggested && !triedSet.has(suggested) && !modelsToTry.includes(suggested)) {
+          modelsToTry.push(suggested);
+        }
+        // 若預設清單皆退役，自動向 Google 查詢該帳號目前支援 generateContent 的最新模型
+        if (idxModel === modelsToTry.length - 1 && !autoListed) {
+          autoListed = true;
+          try {
+            const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+            if (listRes.ok) {
+              const listData = await listRes.json();
+              const activeFlash = (listData?.models || [])
+                .filter(m => Array.isArray(m.supportedGenerationMethods) &&
+                  m.supportedGenerationMethods.includes("generateContent") &&
+                  /^models\/gemini-[0-9]/i.test(m.name || "") &&
+                  !/tts|image|embedding|live|transcribe|veo|imagen/i.test(m.name || ""))
+                .map(m => m.name.replace(/^models\//, ""))
+                .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+              for (const candidate of activeFlash.slice(0, 3)) {
+                if (!triedSet.has(candidate) && !modelsToTry.includes(candidate)) {
+                  modelsToTry.push(candidate);
+                }
+              }
+            }
+          } catch {}
+        }
+        if (idxModel < modelsToTry.length - 1) {
+          lastError = new Error(`模型 ${modelName} 已停用或無法存取 (${detail})`);
+          continue;
+        }
       }
       if (res.status === 400 && /API_KEY_INVALID|API key not valid/i.test(detail)) {
         throw new Error("Gemini API Key 無效，請確認是否完整貼上正確的金鑰。");
