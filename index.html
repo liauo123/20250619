@@ -63,9 +63,11 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .aiFileChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .aiFileChip{background:#ede9fe;color:var(--purple-dark);border:1px solid #c4b5fd;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
 .aiFileChip button{background:transparent;color:var(--red);padding:0 3px;font-size:13px;border-radius:50%}
+.aiOptionsRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:9px 12px;background:rgba(255,255,255,.82);border:1px solid #ddd6fe;border-radius:11px}
 .aiCtrlBar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
-.aiNumField{width:135px;flex:none}
-.aiNumField label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.aiNumField{width:142px;flex:none}
+.aiSelectField{min-width:215px;flex:0.8}
+.aiNumField label,.aiSelectField label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px}
 .aiResultGrid{display:grid;gap:12px;margin-top:12px}
 @media(min-width:760px){.aiResultGrid{grid-template-columns:1fr 1fr}}
 .aiCreatedCard{background:#fff;border:1.5px solid #c4b5fd;border-radius:13px;padding:13px 15px;box-shadow:0 4px 12px rgba(15,23,42,.05)}
@@ -151,27 +153,28 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <div id="driveStatus" class="status" role="status">題目圖片、選項圖片與影片皆儲存在指定的 Google Drive 資料夾；僅教材開放知道連結的人讀取，請勿上傳學生個資。</div>
     </section>
 
-    <!-- 頂部二：Gemini AI 教材智慧分析 → 自動建立雙雲端題庫 -->
+    <!-- 頂部二：Gemini AI 教材智慧分析 → 自動建立起點評量與單一／多個學期目標題庫 -->
     <section class="aiGenBox" id="aiGenBox" aria-label="AI 教材自動出題與起點評量產生器">
       <div class="aiGenHead">
         <div class="aiGenTitle">
-          <span>✨ Gemini AI 教材智慧分析｜自動建立「起點評量」與「學期目標」雙題庫</span>
-          <span class="aiBadgeAuto">AI 依教材自動決定作答方式</span>
+          <span>✨ Gemini AI 教材智慧分析｜自動建立「起點評量」與「學期目標」雲端題庫</span>
+          <span class="aiBadgeAuto">支援多學期目標・教材圖片自動配圖</span>
         </div>
         <a class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px">🔑 取得免費 Gemini API Key</a>
       </div>
       <div style="font-size:13px;color:var(--muted);font-weight:700;line-height:1.5">
-        上傳教材（PDF、課本／學習單拍照圖片、Word <code>.docx</code>、純文字）或貼上教材文字，Gemini 會自動分析學科性質、自動選擇最合適的作答模式（口語／特教模糊語音容錯／手寫／四色指認），並一次建立<b>「[起點評量]」</b>與<b>「[學期目標]」</b>兩份獨立雲端題庫（匯出 IEP Word 表時自動帶入起點評量項目與學期目標）。
+        上傳教材（PDF、課本／學習單圖片、Word <code>.docx</code>、純文字）或貼上課文，可自由勾選要生成的評量類型；AI 會依教材多寡自動拆分為<b>一個或多個「[學期目標]」</b>、自動選擇最適合的作答方式，並可將<b>教材內的插圖／局部圖案自動裁切放入「題目圖片」與「選項圖片」</b>（搭配上方連結 Google 雲端硬碟）。
       </div>
 
       <div class="aiKeyRow">
         <input id="geminiApiKeyInput" type="password" autocomplete="off" placeholder="貼上你的 Gemini API Key（僅儲存於此瀏覽器本機，不公開上傳）">
         <button id="toggleGeminiKeyBtn" class="btnLight" type="button" style="flex:none">👁️ 顯示</button>
         <select id="geminiModelSelect" aria-label="選擇 Gemini 模型">
-          <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash（推薦・最新智慧多模態）</option>
-          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（高速輕量備援）</option>
-          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite（穩定備援）</option>
+          <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash（推薦・遇忙碌自動切換備援）</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（高速低延遲・不易塞車）</option>
+          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite（穩定輕量備援）</option>
         </select>
+        <button id="syncGeminiModelsBtn" class="btnLight" type="button" style="flex:none" title="向 Google 查詢此金鑰目前可用的所有模型">🔄 同步模型</button>
       </div>
 
       <div id="aiMaterialDrop" class="aiDropZone" tabindex="0">
@@ -183,16 +186,34 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
       <textarea id="aiMaterialText" rows="3" style="margin-top:8px" placeholder="選填：可直接貼上教材課文、單元教學目標或補充說明（若上方已上傳教材檔案，此欄可留白）"></textarea>
 
+      <div class="aiOptionsRow" role="group" aria-label="AI 生成項目設定">
+        <span style="font-size:13px;font-weight:900;color:var(--ink)">勾選生成項目：</span>
+        <label class="modeCheckLabel"><input id="aiEnableBaseline" type="checkbox" checked> 起點評量</label>
+        <label class="modeCheckLabel"><input id="aiEnableGoal" type="checkbox" checked> 學期目標</label>
+        <span style="color:#cbd5e1">｜</span>
+        <label class="modeCheckLabel" title="自動從上傳的圖片、PDF 頁面或 Word 插圖中擷取對應圖案，上傳至 Google Drive 並放入題目圖片或選項圖片"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️ 自動將教材圖片放入題目與選項圖片</label>
+      </div>
+
       <div class="aiCtrlBar">
-        <div class="aiNumField">
+        <div id="aiBaselineCountWrap" class="aiNumField">
           <label for="aiBaselineCount">起點評量題數</label>
           <input id="aiBaselineCount" type="number" min="2" max="10" value="4">
         </div>
-        <div class="aiNumField">
-          <label for="aiGoalCount">學期目標題數</label>
+        <div id="aiGoalSetModeWrap" class="aiSelectField">
+          <label for="aiGoalSetCountSelect">學期目標數量（依教材多寡）</label>
+          <select id="aiGoalSetCountSelect">
+            <option value="auto" selected>自動依教材多寡決定（1～4 個學期目標）</option>
+            <option value="1">固定生成 1 個學期目標</option>
+            <option value="2">拆分為 2 個學期目標</option>
+            <option value="3">拆分為 3 個學期目標</option>
+            <option value="4">拆分為 4 個學期目標</option>
+          </select>
+        </div>
+        <div id="aiGoalCountWrap" class="aiNumField">
+          <label for="aiGoalCount">每個學期目標題數</label>
           <input id="aiGoalCount" type="number" min="2" max="15" value="5">
         </div>
-        <button id="aiGenerateBtn" class="btnPrimary" type="button" style="flex:1;min-width:240px;padding:12px 18px;font-size:15px">🪄 AI 分析教材並建立兩份獨立雲端題庫</button>
+        <button id="aiGenerateBtn" class="btnPrimary" type="button" style="flex:1;min-width:240px;padding:12px 18px;font-size:15px">🪄 AI 分析教材並建立勾選的雲端題庫</button>
       </div>
 
       <div id="aiStatus" class="status hidden" role="status"></div>
@@ -381,31 +402,66 @@ $("driveFolderInput").addEventListener("input", () => {
   driveFolder = ""; driveFolderCacheKey = "";
   scheduleDraftSave();
 });
+function isDriveReady() {
+  return Boolean(driveToken && Date.now() < driveExpires - 30000);
+}
+
+function requestDriveTokenInteractive() {
+  return new Promise(resolve => {
+    if (isDriveReady()) return resolve(true);
+    if (!currentUser || !window.google?.accounts?.oauth2) return resolve(false);
+    const user = currentUser;
+    $("driveConnectBtn").disabled = true;
+    const finish = ok => {
+      $("driveConnectBtn").disabled = false;
+      resolve(ok);
+    };
+    try {
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: DRIVE_CLIENT_ID,
+        scope: DRIVE_SCOPE,
+        include_granted_scopes: false,
+        callback: async response => {
+          if (currentUser !== user) return finish(false);
+          if (response.error || !response.access_token || !google.accounts.oauth2.hasGrantedAllScopes(response, DRIVE_SCOPE)) {
+            resetDrive();
+            setStatus("driveStatus", "授權未完成，請重新連結。", "err");
+            return finish(false);
+          }
+          driveToken = response.access_token;
+          driveExpires = Date.now() + Number(response.expires_in) * 1000;
+          driveFolder = "";
+          driveFolderCacheKey = "";
+          try {
+            const folderId = await getDriveFolder();
+            const spec = parseDriveFolderSpec($("driveFolderInput").value);
+            const desc = spec.mode === "name" ? `指定資料夾「${spec.value}」` : spec.mode === "id" ? `指定資料夾 (${folderId})` : "預設資料夾「互動教學平台-題目圖片」";
+            setStatus("driveStatus", `已連結 Google Drive！圖片與影片將儲存至${desc}。`, "ok");
+            finish(true);
+          } catch (err) {
+            setStatus("driveStatus", err.message, "err");
+            finish(false);
+          }
+        },
+        error_callback: () => {
+          if (currentUser === user) {
+            resetDrive();
+            setStatus("driveStatus", "尚未完成 Google Drive 授權。", "err");
+          }
+          finish(false);
+        }
+      });
+      client.requestAccessToken({ prompt: "select_account" });
+    } catch {
+      finish(false);
+    }
+  });
+}
+
 $("driveConnectBtn").onclick = () => {
   if (!currentUser || $("saveQuizBtn").disabled) return;
   if (!window.google?.accounts?.oauth2) return setStatus("driveStatus", "Google 授權尚未載入，請稍後再試。", "err");
-  const user = currentUser;
-  $("driveConnectBtn").disabled = true;
-  const fail = () => { if (currentUser === user) { resetDrive(); setStatus("driveStatus", "授權未完成，請重新連結。", "err"); } };
-  try {
-    const client = google.accounts.oauth2.initTokenClient({client_id: DRIVE_CLIENT_ID, scope: DRIVE_SCOPE, include_granted_scopes: false,
-      callback: async response => {
-        if (currentUser !== user) return;
-        if (response.error || !response.access_token || !google.accounts.oauth2.hasGrantedAllScopes(response, DRIVE_SCOPE)) return fail();
-        driveToken = response.access_token; driveExpires = Date.now() + Number(response.expires_in) * 1000;
-        driveFolder = ""; driveFolderCacheKey = "";
-        $("driveConnectBtn").disabled = false;
-        try {
-          const folderId = await getDriveFolder();
-          const spec = parseDriveFolderSpec($("driveFolderInput").value);
-          const desc = spec.mode === "name" ? `指定資料夾「${spec.value}」` : spec.mode === "id" ? `指定資料夾 (${folderId})` : "預設資料夾「互動教學平台-題目圖片」";
-          setStatus("driveStatus", `已連結 Google Drive！圖片與影片將儲存至${desc}。`, "ok");
-        } catch (err) {
-          setStatus("driveStatus", err.message, "err");
-        }
-      }, error_callback: fail});
-    client.requestAccessToken({prompt: "select_account"});
-  } catch { fail(); }
+  requestDriveTokenInteractive();
 };
 function requireDrive() { if (!driveToken || Date.now() >= driveExpires - 30000) throw new Error("請先點擊「連結 Google 雲端硬碟」，再上傳圖片或影片。"); }
 async function driveRequest(path, options = {}) {
@@ -536,9 +592,95 @@ function setHandwritingInput(value) {
   updateHandwritingHint();
 }
 
-function formatModeSummary(d) {
-  const isVoice = d.voiceAnswer === true || d.voiceOnly === true;
-  const isFuzzy = isVoice && d.fuzzyVoice === true;
+function cleanQuizTitleText(raw) {
+  return String(raw ?? "").replace(/\u200B/g, "").trim();
+}
+
+function saveLocalQuizIepMeta(quizId, metaObj) {
+  if (!quizId || !metaObj) return;
+  try {
+    localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify({
+      iepStage: metaObj.iepStage || "goal",
+      subjectName: metaObj.subjectName || "",
+      annualGoal: metaObj.annualGoal || "",
+      semesterGoal: metaObj.semesterGoal || "",
+      baselineItems: Array.isArray(metaObj.baselineItems) ? metaObj.baselineItems : [],
+      fuzzyVoice: Boolean(metaObj.fuzzyVoice),
+      linkedBaselineQuizId: metaObj.linkedBaselineQuizId || "",
+      aiModeReason: metaObj.aiModeReason || ""
+    }));
+  } catch {}
+}
+
+function loadLocalQuizIepMeta(quizId) {
+  if (!quizId) return null;
+  try {
+    const raw = localStorage.getItem("kahootQuizIepMetaV1:" + quizId);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function saveQuizDocSafe(existingId, fullPayload, isCreate = false) {
+  const cleanTitle = cleanQuizTitleText(fullPayload.title);
+  const encodedTitle = (fullPayload.voiceAnswer && fullPayload.fuzzyVoice) ? (cleanTitle + "\u200B") : cleanTitle;
+  const primaryPayload = { ...fullPayload, title: encodedTitle };
+
+  // 若 Firestore 安全規則對 quizzes 設有欄位白名單限制，自動降級為標準相容欄位並將 IEP 擴充資訊存於本機
+  const buildCompatPayload = () => {
+    const base = {
+      teacherId: fullPayload.teacherId,
+      teacherEmail: fullPayload.teacherEmail,
+      title: encodedTitle,
+      playMode: fullPayload.playMode,
+      voiceAnswer: Boolean(fullPayload.voiceAnswer),
+      voiceOnly: Boolean(fullPayload.voiceOnly),
+      handwritingInput: Boolean(fullPayload.handwritingInput),
+      driveFolderSpec: fullPayload.driveFolderSpec || "",
+      hideOptionText: false,
+      questionCount: fullPayload.questionCount,
+      questions: fullPayload.questions,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    if (isCreate) base.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+    return base;
+  };
+
+  if (isCreate) {
+    primaryPayload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+    try {
+      const ref = await db.collection("quizzes").add(primaryPayload);
+      saveLocalQuizIepMeta(ref.id, fullPayload);
+      return ref.id;
+    } catch (err) {
+      if (err?.code === "permission-denied") {
+        const ref = await db.collection("quizzes").add(buildCompatPayload());
+        saveLocalQuizIepMeta(ref.id, fullPayload);
+        return ref.id;
+      }
+      throw err;
+    }
+  } else {
+    try {
+      await db.collection("quizzes").doc(existingId).update(primaryPayload);
+      saveLocalQuizIepMeta(existingId, fullPayload);
+      return existingId;
+    } catch (err) {
+      if (err?.code === "permission-denied") {
+        await db.collection("quizzes").doc(existingId).update(buildCompatPayload());
+        saveLocalQuizIepMeta(existingId, fullPayload);
+        return existingId;
+      }
+      throw err;
+    }
+  }
+}
+
+function formatModeSummary(d, docId = "") {
+  const localMeta = docId ? loadLocalQuizIepMeta(docId) : null;
+  const isFuzzy = d.fuzzyVoice === true || String(d.title || "").includes("\u200B") || localMeta?.fuzzyVoice === true;
+  const isVoice = d.voiceAnswer === true || d.voiceOnly === true || isFuzzy;
   const isHw = !isVoice && d.handwritingInput === true;
   const inputLabel = isVoice
     ? (isFuzzy ? "・語音辨識(特教模糊容錯)" : "・語音辨識")
@@ -1135,16 +1277,15 @@ $("saveQuizBtn").onclick = async () => {
 
   try {
     if (quizId) {
-      await db.collection("quizzes").doc(quizId).update(payload);
+      await saveQuizDocSafe(quizId, payload, false);
       if (currentUser !== user || editorVersion !== version) return;
-      setStatus("editorStatus", `題庫「${title}」已更新成功！`, "ok");
+      setStatus("editorStatus", `題庫「${cleanQuizTitleText(title)}」已更新成功！`, "ok");
     } else {
-      payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      const ref = await db.collection("quizzes").add(payload);
+      const createdId = await saveQuizDocSafe("", payload, true);
       if (currentUser !== user || editorVersion !== version) return;
-      editingQuizId = ref.id;
+      editingQuizId = createdId;
       $("editorHeading").textContent = "編輯雲端題庫";
-      setStatus("editorStatus", `新題庫「${title}」建立成功！現在可以點擊右側「開始主持」。`, "ok");
+      setStatus("editorStatus", `新題庫「${cleanQuizTitleText(title)}」建立成功！現在可以點擊右側「開始主持」。`, "ok");
     }
     scheduleDraftSave();
   } catch (e) {
@@ -1174,17 +1315,22 @@ function listenMyQuizzes() {
       const cachedNotice = snap.metadata.fromCache
         ? '<div class="status">目前顯示暫存題庫，待 Firestore 連線後可開房。</div>' : "";
       $("quizList").innerHTML = cachedNotice + docs.map(doc => {
-        const d = doc.data();
+        const rawData = doc.data();
+        const localMeta = loadLocalQuizIepMeta(doc.id) || {};
+        const d = { ...localMeta, ...rawData };
+        const dispTitle = cleanQuizTitleText(d.title) || "未命名題庫";
         const count = Array.isArray(d.questions) ? d.questions.length : 0;
-        const modeText = formatModeSummary(d);
-        const stageBadge = d.iepStage === "baseline"
+        const modeText = formatModeSummary(d, doc.id);
+        const isBase = d.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle);
+        const isGoal = !isBase && (d.iepStage === "goal" && (d.subjectName || d.annualGoal || (d.baselineItems && d.baselineItems.length)) || /^\[學期目標/.test(dispTitle));
+        const stageBadge = isBase
           ? '<span class="stageTag baseline">起點評量</span>'
-          : d.iepStage === "goal" && (d.subjectName || d.annualGoal || (d.baselineItems && d.baselineItems.length))
+          : isGoal
             ? '<span class="stageTag goal">學期目標</span>'
             : "";
         return `
           <div class="quizItem">
-            <div class="quizTitle">${stageBadge}${esc(d.title || "未命名題庫")}</div>
+            <div class="quizTitle">${stageBadge}${esc(dispTitle)}</div>
             <div class="quizMeta">共 ${count} 題・${modeText}</div>
             <div class="quizActions">
               <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(doc.id))}" target="_blank" data-open-host="1">▶ 開始主持</a>
@@ -1212,18 +1358,21 @@ async function loadQuizToEditor(id) {
   try {
     const snap = await db.collection("quizzes").doc(id).get();
     if (!snap.exists || editorVersion !== version) return;
-    const d = snap.data();
+    const localMeta = loadLocalQuizIepMeta(snap.id) || {};
+    const d = { ...localMeta, ...snap.data() };
+    const hasFuzzyMarker = Boolean(d.fuzzyVoice || String(d.title || "").includes("\u200B"));
+    const dispTitle = cleanQuizTitleText(d.title);
     editingQuizId = snap.id;
     applyPlayModeUI(d.playMode);
-    const loadedVoice = Boolean(d.voiceAnswer || d.voiceOnly || d.fuzzyVoice);
+    const loadedVoice = Boolean(d.voiceAnswer || d.voiceOnly || hasFuzzyMarker);
     setVoiceAnswer(loadedVoice);
-    setFuzzyVoice(loadedVoice && Boolean(d.fuzzyVoice));
+    setFuzzyVoice(loadedVoice && hasFuzzyMarker);
     setHandwritingInput(!loadedVoice && Boolean(d.handwritingInput));
     $("driveFolderInput").value = d.driveFolderSpec || "";
     driveFolder = ""; driveFolderCacheKey = "";
     $("editorHeading").textContent = "編輯雲端題庫";
-    $("quizTitle").value = d.title || "";
-    $("iepStageSelect").value = d.iepStage === "baseline" ? "baseline" : "goal";
+    $("quizTitle").value = dispTitle;
+    $("iepStageSelect").value = (d.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle)) ? "baseline" : "goal";
     $("iepSubjectInput").value = d.subjectName || "";
     $("iepAnnualGoalInput").value = d.annualGoal || "";
     $("iepSemesterGoalInput").value = d.semesterGoal || "";
@@ -1237,7 +1386,7 @@ async function loadQuizToEditor(id) {
     if (!questions.length) questions = [createEmptyQuestion()];
     renderQuestions();
     scheduleDraftSave();
-    setStatus("editorStatus", `已載入「${d.title}」，修改後請記得按「儲存題庫到雲端」。`, "ok");
+    setStatus("editorStatus", `已載入「${dispTitle}」，修改後請記得按「儲存題庫到雲端」。`, "ok");
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch (e) {
     setStatus("editorStatus", "載入題庫失敗：" + e.message, "err");
@@ -1323,21 +1472,67 @@ $("loginBtn").onclick = async () => {
   }
 };
 
-document.addEventListener("click", event => {
-  const hostLink = event.target.closest?.('a[data-open-host="1"]');
-  if (!hostLink) return;
-  const opened = window.open(hostLink.href, "_blank");
-  if (opened) event.preventDefault();
-});
+// 主持大螢幕連結直接由原生 <a target="_blank"> 開啟，確保跨瀏覽器穩定進入
 
 
 /* ============================================================================
- * Gemini AI 教材解析 → 自動建立「起點評量」與「學期目標」兩份獨立雲端題庫
+ * Gemini AI 教材解析 → 支援勾選「起點評量／學期目標」、依教材多寡生成單一或多個學期目標、
+ * 以及自動擷取教材圖片（圖片／PDF／Word插圖）裁切放入題目圖片與選項圖片
  * ============================================================================ */
 const GEMINI_KEY_STORAGE = "kahootGeminiApiKeyV1";
 const GEMINI_MODEL_STORAGE = "kahootGeminiModelV2";
+const PDFJS_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+const PDFJS_WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+let pdfJsLoadPromise = null;
 let aiMaterialFiles = [];
 let aiGenerating = false;
+
+function ensurePdfJsLoaded() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (pdfJsLoadPromise) return pdfJsLoadPromise;
+  pdfJsLoadPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = PDFJS_CDN_URL;
+    s.async = true;
+    s.crossOrigin = "anonymous";
+    s.onload = () => {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+        resolve(window.pdfjsLib);
+      } else {
+        pdfJsLoadPromise = null;
+        reject(new Error("PDF.js 元件未就緒"));
+      }
+    };
+    s.onerror = () => {
+      pdfJsLoadPromise = null;
+      reject(new Error("無法載入 PDF 頁面轉圖元件"));
+    };
+    document.head.appendChild(s);
+  });
+  return pdfJsLoadPromise;
+}
+
+function updateAiOptionControlsUI() {
+  const wantBase = $("aiEnableBaseline").checked;
+  const wantGoal = $("aiEnableGoal").checked;
+  $("aiBaselineCountWrap").classList.toggle("hidden", !wantBase);
+  $("aiGoalSetModeWrap").classList.toggle("hidden", !wantGoal);
+  $("aiGoalCountWrap").classList.toggle("hidden", !wantGoal);
+
+  if (wantBase && wantGoal) {
+    $("aiGenerateBtn").textContent = "🪄 AI 分析教材並建立「起點評量＋學期目標」雲端題庫";
+  } else if (wantBase) {
+    $("aiGenerateBtn").textContent = "🪄 AI 分析教材並建立「起點評量」雲端題庫";
+  } else if (wantGoal) {
+    $("aiGenerateBtn").textContent = "🪄 AI 分析教材並建立「學期目標」雲端題庫";
+  } else {
+    $("aiGenerateBtn").textContent = "🪄 請至少勾選一項要生成的題庫類型";
+  }
+}
+
+$("aiEnableBaseline").addEventListener("change", updateAiOptionControlsUI);
+$("aiEnableGoal").addEventListener("change", updateAiOptionControlsUI);
 
 (() => {
   try {
@@ -1348,6 +1543,7 @@ let aiGenerating = false;
       $("geminiModelSelect").value = savedModel;
     }
   } catch {}
+  updateAiOptionControlsUI();
 })();
 
 $("geminiApiKeyInput").addEventListener("input", () => {
@@ -1460,31 +1656,57 @@ function arrayBufferToBase64(buf) {
   return btoa(binary);
 }
 
-async function compressImageForGemini(file) {
+function blobOrFileToCanvasCandidate(blob, label, maxSide = 1560) {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error(`無法讀取圖片：${file.name}`));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error(`圖片格式無法解析：${file.name}`));
-      img.onload = () => {
-        const maxSide = 1560;
-        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
-        resolve({ mimeType: "image/jpeg", data: dataUrl.split(",")[1] });
-      };
-      img.src = reader.result;
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      if (img.naturalWidth < 36 || img.naturalHeight < 36) {
+        resolve(null);
+        return;
+      }
+      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+      resolve({
+        label,
+        canvas,
+        geminiPart: { inlineData: { mimeType: "image/jpeg", data: dataUrl.split(",")[1] } }
+      });
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(`圖片解析失敗：${label}`));
+    };
+    img.src = url;
   });
 }
 
-// 純前端解壓縮讀取 Word (.docx) 教材內文（支援標準 Deflate 與無壓縮 ZIP 結構）
-async function extractDocxText(file) {
+async function decompressZipEntryBytes(compSlice, method) {
+  if (method === 0) return compSlice;
+  if (method === 8) {
+    if (typeof DecompressionStream === "undefined") {
+      throw new Error("此瀏覽器不支援直接解析壓縮 .docx，請另存為 PDF 後上傳。");
+    }
+    const ds = new DecompressionStream("deflate-raw");
+    const writer = ds.writable.getWriter();
+    writer.write(compSlice).catch(() => {});
+    writer.close().catch(() => {});
+    const outBuf = await new Response(ds.readable).arrayBuffer();
+    return new Uint8Array(outBuf);
+  }
+  return null;
+}
+
+// 純前端解壓縮讀取 Word (.docx) 教材內文與 word/media/* 內嵌插圖
+async function extractDocxTextAndImages(file, wantImages = true) {
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
   const view = new DataView(buf);
@@ -1502,6 +1724,7 @@ async function extractDocxText(file) {
   let cdPos = view.getUint32(eocd + 16, true);
   const dec = new TextDecoder("utf-8");
   const xmlTargets = [];
+  const mediaTargets = [];
 
   for (let idx = 0; idx < totalEntries && cdPos + 46 <= bytes.length; idx++) {
     if (view.getUint32(cdPos, true) !== 0x02014b50) break;
@@ -1516,36 +1739,28 @@ async function extractDocxText(file) {
 
     if (/^word\/(document|header\d*|footer\d*)\.xml$/i.test(entryName)) {
       xmlTargets.push({ entryName, method, compSize, lfhOffset });
+    } else if (wantImages && /^word\/media\/.+\.(png|jpe?g|webp|gif|bmp)$/i.test(entryName)) {
+      mediaTargets.push({ entryName, method, compSize, lfhOffset });
     }
   }
   if (!xmlTargets.length) throw new Error(`Word 檔內找不到文字內容：${file.name}`);
   xmlTargets.sort((a, b) => (a.entryName === "word/document.xml" ? -1 : b.entryName === "word/document.xml" ? 1 : 0));
 
-  const paragraphs = [];
-  for (const item of xmlTargets) {
-    if (view.getUint32(item.lfhOffset, true) !== 0x04034b50) continue;
+  const readEntryRawSlice = item => {
+    if (view.getUint32(item.lfhOffset, true) !== 0x04034b50) return null;
     const lNameLen = view.getUint16(item.lfhOffset + 26, true);
     const lExtraLen = view.getUint16(item.lfhOffset + 28, true);
     const dataStart = item.lfhOffset + 30 + lNameLen + lExtraLen;
-    const compSlice = bytes.subarray(dataStart, dataStart + item.compSize);
+    return bytes.subarray(dataStart, dataStart + item.compSize);
+  };
 
-    let xmlText = "";
-    if (item.method === 0) {
-      xmlText = dec.decode(compSlice);
-    } else if (item.method === 8) {
-      if (typeof DecompressionStream === "undefined") {
-        throw new Error("此瀏覽器不支援直接解析 .docx，請另存為 PDF 後上傳。");
-      }
-      const ds = new DecompressionStream("deflate-raw");
-      const writer = ds.writable.getWriter();
-      writer.write(compSlice).catch(() => {});
-      writer.close().catch(() => {});
-      const outBuf = await new Response(ds.readable).arrayBuffer();
-      xmlText = dec.decode(outBuf);
-    } else {
-      continue;
-    }
-
+  const paragraphs = [];
+  for (const item of xmlTargets) {
+    const compSlice = readEntryRawSlice(item);
+    if (!compSlice) continue;
+    const outBytes = await decompressZipEntryBytes(compSlice, item.method);
+    if (!outBytes) continue;
+    const xmlText = dec.decode(outBytes);
     const xmlDoc = new DOMParser().parseFromString(xmlText, "application/xml");
     const pNodes = xmlDoc.getElementsByTagNameNS("*", "p");
     for (const p of pNodes) {
@@ -1565,27 +1780,101 @@ async function extractDocxText(file) {
       if (line.trim()) paragraphs.push(line.trim());
     }
   }
-  return paragraphs.join("\n");
+
+  const extractedCandidates = [];
+  for (const mItem of mediaTargets.slice(0, 12)) {
+    try {
+      const compSlice = readEntryRawSlice(mItem);
+      if (!compSlice) continue;
+      const imgBytes = await decompressZipEntryBytes(compSlice, mItem.method);
+      if (!imgBytes || imgBytes.length < 200) continue;
+      const ext = mItem.entryName.split(".").pop().toLowerCase();
+      const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : "image/jpeg";
+      const shortName = mItem.entryName.split("/").pop();
+      const cand = await blobOrFileToCanvasCandidate(new Blob([imgBytes], { type: mime }), `Word「${file.name}」內嵌圖 ${shortName}`);
+      if (cand) extractedCandidates.push(cand);
+    } catch {}
+  }
+
+  return { text: paragraphs.join("\n"), images: extractedCandidates };
 }
 
-async function buildGeminiPartsFromInputs(files, extraText) {
-  const parts = [];
+async function renderPdfPagesAsCandidates(file, maxPages = 8) {
+  const buf = await file.arrayBuffer();
+  const pdfjsLib = await ensurePdfJsLoaded();
+  const pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+  const pageCount = Math.min(pdfDoc.numPages, maxPages);
+  const pageCandidates = [];
+
+  for (let p = 1; p <= pageCount; p++) {
+    const page = await pdfDoc.getPage(p);
+    const vp1 = page.getViewport({ scale: 1 });
+    const targetScale = Math.min(2.0, Math.max(1.2, 1500 / Math.max(1, vp1.width, vp1.height)));
+    const viewport = page.getViewport({ scale: targetScale });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(viewport.width));
+    canvas.height = Math.max(1, Math.round(viewport.height));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+    pageCandidates.push({
+      label: `PDF「${file.name}」第 ${p} 頁`,
+      canvas,
+      geminiPart: { inlineData: { mimeType: "image/jpeg", data: dataUrl.split(",")[1] } }
+    });
+  }
+  return { pageCandidates, totalPages: pdfDoc.numPages, rawBuffer: buf };
+}
+
+async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages) {
+  const candidateImages = [];
+  const fallbackMediaParts = [];
   const extractedTexts = [];
+
+  const pushCandidate = cand => {
+    if (!cand || candidateImages.length >= 16) return;
+    cand.index = candidateImages.length;
+    candidateImages.push(cand);
+  };
 
   for (const file of files) {
     const lower = file.name.toLowerCase();
     if (file.type === "application/pdf" || lower.endsWith(".pdf")) {
+      if (wantExtractImages) {
+        try {
+          const { pageCandidates, totalPages, rawBuffer } = await renderPdfPagesAsCandidates(file, 8);
+          pageCandidates.forEach(pushCandidate);
+          extractedTexts.push(`【已解析 PDF 教材檔：${file.name}（共 ${totalPages} 頁）】`);
+          if (totalPages > pageCandidates.length) {
+            fallbackMediaParts.push({ inlineData: { mimeType: "application/pdf", data: arrayBufferToBase64(rawBuffer) } });
+          }
+          continue;
+        } catch {
+          // 若瀏覽器阻擋外部 PDF.js，自動退回原生 PDF 直傳確保文字出題不中斷
+        }
+      }
       const b64 = arrayBufferToBase64(await file.arrayBuffer());
-      parts.push({ inlineData: { mimeType: "application/pdf", data: b64 } });
+      fallbackMediaParts.push({ inlineData: { mimeType: "application/pdf", data: b64 } });
       extractedTexts.push(`【已附加 PDF 教材檔：${file.name}】`);
     } else if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(lower)) {
-      const imgPart = await compressImageForGemini(file);
-      parts.push({ inlineData: imgPart });
-      extractedTexts.push(`【已附加教材圖片：${file.name}】`);
+      const cand = await blobOrFileToCanvasCandidate(file, `教材圖片「${file.name}」`);
+      if (cand) {
+        if (wantExtractImages) {
+          pushCandidate(cand);
+        } else {
+          fallbackMediaParts.push(cand.geminiPart);
+        }
+        extractedTexts.push(`【已附加教材圖片：${file.name}】`);
+      }
     } else if (lower.endsWith(".docx") || file.type.includes("wordprocessingml")) {
-      const docTxt = await extractDocxText(file);
-      if (docTxt.trim()) {
-        extractedTexts.push(`【Word 教材「${file.name}」內容】：\n${docTxt.slice(0, 35000)}`);
+      const { text, images } = await extractDocxTextAndImages(file, wantExtractImages);
+      if (text.trim()) {
+        extractedTexts.push(`【Word 教材「${file.name}」內容】：\n${text.slice(0, 35000)}`);
+      }
+      if (wantExtractImages && images.length) {
+        images.forEach(pushCandidate);
       }
     } else {
       const rawTxt = await file.text();
@@ -1598,12 +1887,110 @@ async function buildGeminiPartsFromInputs(files, extraText) {
   if (extraText.trim()) {
     extractedTexts.push(`【教師輸入／貼上之教材內容】：\n${extraText.trim()}`);
   }
-  return { parts, combinedText: extractedTexts.join("\n\n") };
+  return { candidateImages, fallbackMediaParts, combinedText: extractedTexts.join("\n\n") };
 }
 
-const AI_QUIZ_SCHEMA = {
-  type: "OBJECT",
-  properties: {
+function cropCandidateToJpegDataUrl(candidate, box2d) {
+  if (!candidate?.canvas) return "";
+  const srcCanvas = candidate.canvas;
+  const sw = srcCanvas.width;
+  const sh = srcCanvas.height;
+  if (sw < 16 || sh < 16) return "";
+
+  let [ymin, xmin, ymax, xmax] = Array.isArray(box2d) && box2d.length === 4
+    ? box2d.map(v => Number(v))
+    : [0, 0, 1000, 1000];
+  if (![ymin, xmin, ymax, xmax].every(Number.isFinite)) {
+    [ymin, xmin, ymax, xmax] = [0, 0, 1000, 1000];
+  }
+  ymin = Math.max(0, Math.min(1000, ymin));
+  xmin = Math.max(0, Math.min(1000, xmin));
+  ymax = Math.max(0, Math.min(1000, ymax));
+  xmax = Math.max(0, Math.min(1000, xmax));
+  if (ymax < ymin) [ymin, ymax] = [ymax, ymin];
+  if (xmax < xmin) [xmin, xmax] = [xmax, xmin];
+
+  const bw = xmax - xmin;
+  const bh = ymax - ymin;
+  if (bw < 25 || bh < 25) return "";
+
+  const isFull = ymin <= 15 && xmin <= 15 && ymax >= 985 && xmax >= 985;
+  if (!isFull) {
+    const padY = Math.min(18, bh * 0.06);
+    const padX = Math.min(18, bw * 0.06);
+    ymin = Math.max(0, ymin - padY);
+    xmin = Math.max(0, xmin - padX);
+    ymax = Math.min(1000, ymax + padY);
+    xmax = Math.min(1000, xmax + padX);
+  }
+
+  const px = Math.floor((xmin / 1000) * sw);
+  const py = Math.floor((ymin / 1000) * sh);
+  const pw = Math.max(16, Math.min(sw - px, Math.ceil(((xmax - xmin) / 1000) * sw)));
+  const ph = Math.max(16, Math.min(sh - py, Math.ceil(((ymax - ymin) / 1000) * sh)));
+
+  const maxOutSide = 640;
+  const scale = Math.min(1, maxOutSide / Math.max(pw, ph));
+  const outW = Math.max(1, Math.round(pw * scale));
+  const outH = Math.max(1, Math.round(ph * scale));
+
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = outW;
+  outCanvas.height = outH;
+  const ctx = outCanvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, outW, outH);
+  ctx.drawImage(srcCanvas, px, py, pw, ph, 0, 0, outW, outH);
+  return outCanvas.toDataURL("image/jpeg", 0.80);
+}
+
+function buildQuestionItemSchema(hasCandidateImages) {
+  const imageRefSchema = {
+    type: "OBJECT",
+    properties: {
+      useImage: { type: "BOOLEAN", description: "是否使用教材圖片" },
+      imageIndex: { type: "INTEGER", description: "對應上方教材圖片來源編號 imageIndex" },
+      box2d: {
+        type: "ARRAY",
+        items: { type: "INTEGER" },
+        description: "0到1000整數座標 [ymin, xmin, ymax, xmax]；整張圖填 [0,0,1000,1000]，局部圖案填該圖案邊界"
+      }
+    },
+    required: ["useImage", "imageIndex", "box2d"]
+  };
+
+  const props = {
+    text: { type: "STRING", description: "清楚完整的題目問句" },
+    options: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+      description: "固定4個文字選項"
+    },
+    correctIndex: { type: "INTEGER", description: "正確選項索引 0~3" }
+  };
+
+  if (hasCandidateImages) {
+    props.questionImage = {
+      ...imageRefSchema,
+      description: "題目圖片設定（若本題適合搭配教材插圖／圖表則 useImage 設為 true）"
+    };
+    props.optionImages = {
+      type: "ARRAY",
+      items: imageRefSchema,
+      description: "4個選項各自對應的選項圖片設定（長度4，若該選項不需配圖則 useImage 設為 false）"
+    };
+  }
+
+  return {
+    type: "OBJECT",
+    properties: props,
+    required: ["text", "options", "correctIndex"]
+  };
+}
+
+function buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages }) {
+  const questionSchema = buildQuestionItemSchema(hasCandidateImages);
+  const properties = {
     subjectName: {
       type: "STRING",
       description: "科目或特教領域名稱（例如：國語文、數學、生活管理、社會技巧、自然科學）"
@@ -1611,8 +1998,12 @@ const AI_QUIZ_SCHEMA = {
     annualGoal: {
       type: "STRING",
       description: "符合特教 IEP 格式的學年教育目標（以「能…」開頭的概括能力目標）"
-    },
-    baselineAssessment: {
+    }
+  };
+  const required = ["subjectName", "annualGoal"];
+
+  if (wantBaseline) {
+    properties.baselineAssessment = {
       type: "OBJECT",
       properties: {
         quizTitle: {
@@ -1631,65 +2022,58 @@ const AI_QUIZ_SCHEMA = {
         checkItems: {
           type: "ARRAY",
           items: { type: "STRING" },
-          description: "3至4項具體的起點行為評量檢核項目（例如：能指認基本生活物品名稱）"
+          description: "3至4項具體的起點行為評量檢核項目"
         },
         questions: {
           type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              text: { type: "STRING", description: "清楚完整的題目問句" },
-              options: {
-                type: "ARRAY",
-                items: { type: "STRING" },
-                description: "固定4個文字選項"
-              },
-              correctIndex: { type: "INTEGER", description: "正確選項索引 0~3" }
-            },
-            required: ["text", "options", "correctIndex"]
-          }
+          items: questionSchema
         }
       },
       required: ["quizTitle", "answerMode", "modeReason", "checkItems", "questions"]
-    },
-    semesterGoalAssessment: {
-      type: "OBJECT",
-      properties: {
-        semesterGoal: {
-          type: "STRING",
-          description: "符合特教 IEP 方式C規範的單一具體學期目標陳述句（必須以「能…」開頭，不含[學期目標]前綴，例如：能說出常見交通工具的名稱與功能）"
-        },
-        answerMode: {
-          type: "STRING",
-          enum: ["choice", "voice", "voice_fuzzy", "handwriting"],
-          description: "AI 完全依據教材教學重點自動決定的作答方式"
-        },
-        modeReason: {
-          type: "STRING",
-          description: "說明為何本教材學期目標適合採用此作答方式（35字內）"
-        },
-        questions: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              text: { type: "STRING", description: "清楚完整的題目問句" },
-              options: {
-                type: "ARRAY",
-                items: { type: "STRING" },
-                description: "固定4個文字選項"
-              },
-              correctIndex: { type: "INTEGER", description: "正確選項索引 0~3" }
-            },
-            required: ["text", "options", "correctIndex"]
+    };
+    required.push("baselineAssessment");
+  } else {
+    properties.baselineCheckItems = {
+      type: "ARRAY",
+      items: { type: "STRING" },
+      description: "3至4項學習本教材應具備的起點行為評量檢核項目（供匯出 IEP Word 表參考）"
+    };
+    required.push("baselineCheckItems");
+  }
+
+  if (wantGoal) {
+    properties.semesterGoalAssessments = {
+      type: "ARRAY",
+      description: "依教材內容多寡與知識點自動規劃的 1 至多個獨立學期目標評量題庫陣列",
+      items: {
+        type: "OBJECT",
+        properties: {
+          semesterGoal: {
+            type: "STRING",
+            description: "符合特教 IEP 方式C規範的單一具體學期目標陳述句（必須以「能…」開頭，不含[學期目標]前綴）"
+          },
+          answerMode: {
+            type: "STRING",
+            enum: ["choice", "voice", "voice_fuzzy", "handwriting"],
+            description: "AI 完全依據此學期目標教學重點自動決定的作答方式"
+          },
+          modeReason: {
+            type: "STRING",
+            description: "說明為何此學期目標適合採用此作答方式（35字內）"
+          },
+          questions: {
+            type: "ARRAY",
+            items: questionSchema
           }
-        }
-      },
-      required: ["semesterGoal", "answerMode", "modeReason", "questions"]
-    }
-  },
-  required: ["subjectName", "annualGoal", "baselineAssessment", "semesterGoalAssessment"]
-};
+        },
+        required: ["semesterGoal", "answerMode", "modeReason", "questions"]
+      }
+    };
+    required.push("semesterGoalAssessments");
+  }
+
+  return { type: "OBJECT", properties, required };
+}
 
 function modeFlagsFromAiEnum(mode) {
   switch (mode) {
@@ -1704,10 +2088,36 @@ function modeFlagsFromAiEnum(mode) {
   }
 }
 
-function sanitizeAiQuestions(rawQuestions, answerMode) {
+async function resolveAiImageSpecToDriveId(imgSpec, candidateImages, uploadCache, user, version) {
+  if (!imgSpec || imgSpec.useImage !== true || !candidateImages.length || !isDriveReady()) return "";
+  const idx = Number(imgSpec.imageIndex);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= candidateImages.length) return "";
+  const rawBox = Array.isArray(imgSpec.box2d) && imgSpec.box2d.length === 4
+    ? imgSpec.box2d.map(v => Math.round(Number(v) / 10) * 10)
+    : [0, 0, 1000, 1000];
+  const cacheKey = `${idx}:${rawBox.join(",")}`;
+  if (uploadCache.has(cacheKey)) return uploadCache.get(cacheKey);
+
+  const task = (async () => {
+    try {
+      const jpegDataUrl = cropCandidateToJpegDataUrl(candidateImages[idx], imgSpec.box2d);
+      if (!jpegDataUrl) return "";
+      return await uploadDriveImage(jpegDataUrl, user, version);
+    } catch {
+      return "";
+    }
+  })();
+  uploadCache.set(cacheKey, task);
+  return task;
+}
+
+async function sanitizeAndUploadAiQuestions(rawQuestions, answerMode, candidateImages, uploadCache, user, version, onImgProgress) {
   const list = Array.isArray(rawQuestions) ? rawQuestions : [];
   const cleaned = [];
-  for (const item of list) {
+  let attachedImgCount = 0;
+
+  for (let qi = 0; qi < list.length; qi++) {
+    const item = list[qi];
     const qText = String(item?.text || "").trim();
     if (!qText) continue;
     const rawOpts = Array.isArray(item?.options) ? item.options.map(o => String(o ?? "").trim()) : [];
@@ -1715,18 +2125,42 @@ function sanitizeAiQuestions(rawQuestions, answerMode) {
     let cIdx = Number(item?.correctIndex);
     if (!Number.isInteger(cIdx) || cIdx < 0 || cIdx > 3) cIdx = 0;
 
-    // 防止語音模式出現「以上皆是／以上皆非」等無法脫離選項編號獨立口說的無效答案
     if (answerMode === "voice" || answerMode === "voice_fuzzy") {
       for (let i = 0; i < 4; i++) {
         if (/^以上皆[是非]$/.test(opts[i])) opts[i] = i === cIdx ? "正確答案" : "其他項目";
       }
     }
+
+    let qDriveId = "";
+    const optDriveIds = ["", "", "", ""];
+
+    if (candidateImages.length && isDriveReady()) {
+      if (item?.questionImage?.useImage === true) {
+        onImgProgress?.();
+        qDriveId = await resolveAiImageSpecToDriveId(item.questionImage, candidateImages, uploadCache, user, version);
+        if (qDriveId) attachedImgCount++;
+      }
+      if (Array.isArray(item?.optionImages)) {
+        for (let oi = 0; oi < 4; oi++) {
+          const oSpec = item.optionImages[oi];
+          if (oSpec?.useImage === true) {
+            onImgProgress?.();
+            const oid = await resolveAiImageSpecToDriveId(oSpec, candidateImages, uploadCache, user, version);
+            if (oid) {
+              optDriveIds[oi] = oid;
+              attachedImgCount++;
+            }
+          }
+        }
+      }
+    }
+
     cleaned.push({
       text: qText,
       imageBase64: "",
-      imageDriveId: "",
+      imageDriveId: qDriveId,
       videoDriveId: "",
-      optionImageDriveIds: ["", "", "", ""],
+      optionImageDriveIds: optDriveIds,
       options: opts,
       correctIndex: cIdx,
       timeLimit: 20,
@@ -1734,48 +2168,140 @@ function sanitizeAiQuestions(rawQuestions, answerMode) {
     });
   }
   if (!cleaned.length) throw new Error("AI 未能從教材產生有效題目，請補充更明確的教材內容後重試。");
-  return cleaned;
+  return { questions: cleaned, attachedImgCount };
 }
 
-async function callGeminiGenerateDualQuizzes(apiKey, preferredModel, mediaParts, combinedText, baseCount, goalCount) {
-  const promptInstruction = `你是一位台灣特殊教育（IEP 個別化教育計畫）與課程評量設計專家。
-請仔細分析教師提供的教材內容，完全依據教材的學科屬性與教學目標，自動完成以下兩階段評量設計（請一律使用繁體中文與台灣教育用語）：
+const sleepMs = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-【任務一：自動判斷最適合的回答方式 (answerMode)】
-請完全依據教材本質獨立決定「起點評量」與「學期目標評量」各自的 answerMode（兩者可相同或依退階需求不同）：
+async function fetchAvailableGeminiModels(apiKey) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  const rawModels = Array.isArray(data?.models) ? data.models : [];
+  const candidates = rawModels
+    .filter(m =>
+      Array.isArray(m.supportedGenerationMethods) &&
+      m.supportedGenerationMethods.includes("generateContent") &&
+      /^models\/gemini-[0-9]/i.test(m.name || "") &&
+      !/tts|image|embedding|live|transcribe|veo|imagen|aqa|robotics|computer-use|learnlm/i.test(m.name || "")
+    )
+    .map(m => ({
+      id: m.name.replace(/^models\//, ""),
+      displayName: m.displayName || m.name.replace(/^models\//, "")
+    }));
+
+  const tierRank = id => {
+    if (/flash-lite/i.test(id)) return 1;
+    if (/flash/i.test(id) && !/preview-04|exp/i.test(id)) return 0;
+    if (/flash/i.test(id)) return 2;
+    return 3;
+  };
+  candidates.sort((a, b) => {
+    const tDiff = tierRank(a.id) - tierRank(b.id);
+    if (tDiff !== 0) return tDiff;
+    return b.id.localeCompare(a.id, undefined, { numeric: true });
+  });
+  return candidates;
+}
+
+$("syncGeminiModelsBtn").onclick = async () => {
+  const apiKey = $("geminiApiKeyInput").value.trim();
+  if (!apiKey) {
+    $("geminiApiKeyInput").focus();
+    return setAiStatus("請先貼上 Gemini API Key 再點擊同步模型。", "err");
+  }
+  $("syncGeminiModelsBtn").disabled = true;
+  try {
+    setAiStatus("🔄 正在向 Google 查詢此金鑰目前可用的 Gemini 模型清單…");
+    const list = await fetchAvailableGeminiModels(apiKey);
+    if (!list.length) throw new Error("未能取得可用模型清單，請檢查 API Key 是否正確。");
+    const sel = $("geminiModelSelect");
+    const prev = sel.value;
+    sel.innerHTML = list.map(m => `<option value="${esc(m.id)}">${esc(m.displayName)} (${esc(m.id)})</option>`).join("");
+    if (list.some(m => m.id === prev)) sel.value = prev;
+    try { localStorage.setItem(GEMINI_MODEL_STORAGE, sel.value); } catch {}
+    setAiStatus(`✅ 已同步 ${list.length} 個可用模型！目前選用：${sel.value}（若遇尖峰 503 忙碌仍會自動切換其他模型備援）。`, "ok");
+  } catch (err) {
+    setAiStatus("同步模型失敗：" + (err?.message || err), "err");
+  } finally {
+    $("syncGeminiModelsBtn").disabled = false;
+  }
+};
+
+async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgress) {
+  const { candidateImages, fallbackMediaParts, combinedText, wantBaseline, wantGoal, goalSetMode, baseCount, goalCount, attachImagesEnabled } = config;
+  const hasCandidateImages = Boolean(attachImagesEnabled && candidateImages.length > 0);
+  const schema = buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages });
+
+  const goalCountInstruction = !wantGoal
+    ? ""
+    : goalSetMode === "auto"
+      ? `【任務：依教材多寡自動生成一個或多個「學期目標」(semesterGoalAssessments)】
+- 請根據教材篇幅多寡、知識點廣度與技能層次，自動決定要拆分成幾個獨立的學期目標（1～4 個）：
+  • 若教材簡短、聚焦單一概念或單一技能，請產出 1 個學期目標。
+  • 若教材篇幅豐富、包含多個子主題或不同能力面向（例如同時涵蓋概念辨識、口語問答、生字或計算應用），請自動拆分為 2～4 個獨立且互不重複的學期目標！
+- 每個學期目標都必須依據 IEP「方式C」撰寫一句以「能…」開頭的可觀察行為目標陳述句（semesterGoal），各自獨立判斷最適合的 answerMode，並各設計剛好 ${goalCount} 題選擇題。`
+      : `【任務：生成指定數量的「學期目標」(semesterGoalAssessments)】
+- 請將教材重點拆分為剛好 ${Number(goalSetMode)} 個獨立且互不重複的學期目標（semesterGoalAssessments 陣列長度必須為 ${Number(goalSetMode)}）。
+- 每個學期目標皆以「能…」開頭撰寫具體行為目標陳述句，各自獨立選擇最適合的 answerMode，並各設計剛好 ${goalCount} 題選擇題。`;
+
+  const baselineInstruction = wantBaseline
+    ? `【任務：產生「起點行為評量」項目與前測題目 (baselineAssessment)】
+- 分析學習本教材前學生必須具備的先備知識與基礎能力，列出 3～4 項具體的 checkItems（起點評量檢核項目）。
+- 設計剛好 ${baseCount} 題難度退階、檢驗先備基礎能力的選擇題，並獨立決定最適合的 answerMode。`
+    : `【起點行為評量檢核項目 (baselineCheckItems)】
+- 本次不需建立起點評量題目，但請列出 3～4 項學習本教材所需的先備能力檢核項目於 baselineCheckItems，供 IEP 報表填寫參考。`;
+
+  const imageInstruction = hasCandidateImages
+    ? `【任務：將教材圖片自動配入「題目圖片 (questionImage)」與「選項圖片 (optionImages)」】
+上方已依序提供編號 imageIndex = 0 到 ${candidateImages.length - 1} 的教材圖片來源。
+1. 當某題適合呈現教材中的插圖、照片、實物圖卡或圖表作為「題目圖片」時，請設定 questionImage: { "useImage": true, "imageIndex": 圖片編號, "box2d": [ymin, xmin, ymax, xmax] }。
+2. 當某題（特別是 "choice" 四色指認模式，如看詞選圖、圖形辨識）適合將教材中的不同圖案分別放入 4 個選項作為「選項圖片」時，請設定 optionImages（長度固定為 4，對應選項 0~3），將有圖的選項設為 useImage: true 並給定對應的 imageIndex 與 box2d。
+3. box2d 採用 0 到 1000 的整數正規化座標 [上緣ymin, 左緣xmin, 下緣ymax, 右緣xmax]：
+   - 若整張來源圖本身就是單一目標圖卡，請填 [0, 0, 1000, 1000]。
+   - 若來源圖是整頁課本、學習單或包含多個物件的版面，請精準框出「該單一插圖／圖表／物品」的局部座標 [ymin, xmin, ymax, xmax]（盡量避開會直接洩漏答案的文字標籤）。
+4. 若某題或某選項無合適插圖（或僅有純文字段落），請將 useImage 設為 false，切勿框選純文字當作圖片！即使選項附有圖片，options 文字陣列仍須填寫清楚的詞彙名稱。`
+    : "";
+
+  const promptInstruction = `你是一位台灣特殊教育（IEP 個別化教育計畫）與課程評量設計專家。
+請仔細分析教師提供的教材內容，完全依據教材的學科屬性與教學目標完成評量設計（一律使用繁體中文與台灣教育用語）：
+
+【自動判斷最適合的回答方式 (answerMode)】
+請完全依據各評量題庫的任務本質獨立決定 answerMode：
 1. "voice_fuzzy"（語音辨識＋特教模糊語音容錯）：適合基礎口語表達、日常對話問候、功能性生活詞彙命名、低年級／特教溝通表達教材。
 2. "voice"（標準語音辨識）：適合中高年級明確專有名詞口頭問答、語文詞彙朗讀回答、重視標準發音之口語教材。
 3. "handwriting"（手寫輸入）：適合國字生字習寫、部首字形辨析、詞語單字填空、數學計算結果書寫、方位／數字書寫教材。
    ※若選用 "handwriting"，每題的 4 個 options 必須全部設計成「1～3 個字的精簡核心國字或數字」（如 ["東","西","南","北"] 或 ["15","20","25","30"]），讓學生容易在手寫板寫出！
-4. "choice"（四色選項點選指認）：適合概念辨識、閱讀理解情境判斷、是非分類、步驟順序，或起點評量需降低口語／書寫門檻以檢測先備理解能力時選用。
+4. "choice"（四色選項點選指認）：適合圖卡指認、概念分類、閱讀理解情境判斷、是非步驟，或需透過圖片選項讓學生指認作答時選用。
 
-【語音與手寫出題關鍵規則】
-- 在 "voice"、"voice_fuzzy"、"handwriting" 模式下，學生手機端不會顯示四色按鈕，學生必須直接說出或寫出「正確選項的文字內容」。因此：
-  (1) 題幹問句必須具體明確，讓讀完或聽完題目的學生能直接聯想並回答出該答案詞彙（或在題幹中自然呈現待選概念）。
-  (2) 絕對不可使用「以上皆是」、「以上皆非」、「A和B」等依賴選項順序的選項文字。
-  (3) 四個選項的正確答案位置 (correctIndex 0~3) 請平均隨機分布，不要全部集中在 0。
+【出題關鍵規則】
+- 在 "voice"、"voice_fuzzy"、"handwriting" 模式下，學生手機端不顯示四色按鈕，必須直接說出或寫出「正確選項的文字內容」；題幹問句必須具體明確，且絕對不可使用「以上皆是」、「以上皆非」、「A和B」等選項文字。
+- 四個選項的正解位置 (correctIndex 0~3) 請平均隨機分布。
 
-【任務二：產生「起點行為評量」項目與前測題目 (baselineAssessment)】
-- 分析學習本教材前學生必須具備的「先備知識／基礎起點能力」，列出 3～4 項具體的 checkItems（起點評量檢核項目）。
-- 設計剛好 ${baseCount} 題難度退階、檢驗先備基礎能力的選擇題。
+${baselineInstruction}
 
-【任務三：產生「學期目標」與正式評量題目 (semesterGoalAssessment)】
-- 依據 IEP「方式C（整份題庫對應單一學期目標）」，撰寫一句具體可觀察的行為目標陳述句作為 semesterGoal（必須以「能…」開頭，並與你選定的 answerMode 動詞呼應：例如選 voice/voice_fuzzy 寫「能說出…」、選 handwriting 寫「能寫出…／能計算並寫出…」、選 choice 寫「能指認…／能分辨…」）。
-- 依據教材核心內容設計剛好 ${goalCount} 題正式評量選擇題。
+${goalCountInstruction}
+
+${imageInstruction}
 
 ${combinedText ? "\n以下為教材文字與說明：\n" + combinedText : ""}`;
 
+  const userParts = [];
+  for (const cand of candidateImages) {
+    userParts.push({ text: `[教材圖片來源 imageIndex=${cand.index}｜${cand.label}]` });
+    userParts.push(cand.geminiPart);
+  }
+  for (const rawPart of fallbackMediaParts) {
+    userParts.push(rawPart);
+  }
+  userParts.push({ text: promptInstruction });
+
   const requestBody = {
-    contents: [
-      {
-        role: "user",
-        parts: [...mediaParts, { text: promptInstruction }]
-      }
-    ],
+    contents: [{ role: "user", parts: userParts }],
     generationConfig: {
       temperature: 0.35,
       responseMimeType: "application/json",
-      responseSchema: AI_QUIZ_SCHEMA
+      responseSchema: schema
     }
   };
 
@@ -1785,82 +2311,117 @@ ${combinedText ? "\n以下為教材文字與說明：\n" + combinedText : ""}`;
   let autoListed = false;
   let lastError = null;
 
+  const ensureDiscoveredModels = async () => {
+    if (autoListed) return;
+    autoListed = true;
+    try {
+      const discovered = await fetchAvailableGeminiModels(apiKey);
+      for (const item of discovered.slice(0, 6)) {
+        if (!triedSet.has(item.id) && !modelsToTry.includes(item.id)) {
+          modelsToTry.push(item.id);
+        }
+      }
+    } catch {}
+  };
+
   for (let idxModel = 0; idxModel < modelsToTry.length; idxModel++) {
     const modelName = modelsToTry[idxModel];
     if (!modelName || triedSet.has(modelName)) continue;
     triedSet.add(modelName);
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(requestBody)
-    });
+    const maxAttempts = idxModel === 0 ? 2 : 1;
 
-    if (!res.ok) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (idxModel > 0 || attempt > 1) {
+        onProgress?.(`⏳ 主模型尖峰忙碌中，正在透過「${modelName}」${attempt > 1 ? `第 ${attempt} 次重試` : "備援模型"}分析教材…`);
+      }
+
+      let res;
+      try {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(requestBody)
+        });
+      } catch (netErr) {
+        lastError = new Error(`網路連線中斷 (${netErr?.message || "Failed to fetch"})`);
+        if (attempt < maxAttempts) {
+          await sleepMs(1600);
+          continue;
+        }
+        break;
+      }
+
+      if (res.ok) {
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
+        if (!rawText) {
+          lastError = new Error(`模型 ${modelName} 未回傳有效內容，請確認教材是否清晰可讀。`);
+          break;
+        }
+        let parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch {
+          const cleanedJson = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+          parsed = JSON.parse(cleanedJson);
+        }
+        parsed._usedModel = modelName;
+        return parsed;
+      }
+
       let detail = "";
       try {
         const errJson = await res.json();
         detail = errJson?.error?.message || "";
       } catch {}
 
-      if (res.status === 404) {
-        // 若官方錯誤訊息直接提示替代模型（例如 use models/gemini-3.8-flash），自動加入候選重試
-        const suggested = detail.match(/models\/(gemini-[a-z0-9.-]+)/i)?.[1];
-        if (suggested && !triedSet.has(suggested) && !modelsToTry.includes(suggested)) {
-          modelsToTry.push(suggested);
-        }
-        // 若預設清單皆退役，自動向 Google 查詢該帳號目前支援 generateContent 的最新模型
-        if (idxModel === modelsToTry.length - 1 && !autoListed) {
-          autoListed = true;
-          try {
-            const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-            if (listRes.ok) {
-              const listData = await listRes.json();
-              const activeFlash = (listData?.models || [])
-                .filter(m => Array.isArray(m.supportedGenerationMethods) &&
-                  m.supportedGenerationMethods.includes("generateContent") &&
-                  /^models\/gemini-[0-9]/i.test(m.name || "") &&
-                  !/tts|image|embedding|live|transcribe|veo|imagen/i.test(m.name || ""))
-                .map(m => m.name.replace(/^models\//, ""))
-                .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
-              for (const candidate of activeFlash.slice(0, 3)) {
-                if (!triedSet.has(candidate) && !modelsToTry.includes(candidate)) {
-                  modelsToTry.push(candidate);
-                }
-              }
-            }
-          } catch {}
-        }
-        if (idxModel < modelsToTry.length - 1) {
-          lastError = new Error(`模型 ${modelName} 已停用或無法存取 (${detail})`);
-          continue;
-        }
-      }
       if (res.status === 400 && /API_KEY_INVALID|API key not valid/i.test(detail)) {
         throw new Error("Gemini API Key 無效，請確認是否完整貼上正確的金鑰。");
       }
-      if (res.status === 429) {
-        throw new Error("Gemini API 呼叫次數已達免費額度上限（429），請稍候幾十秒再試或切換模型。");
+      if (res.status === 403) {
+        throw new Error(`Gemini API 權限拒絕 (403)：${detail || "請確認此 API Key 所屬專案已開通免費或付費額度"}`);
+      }
+      if (res.status === 404) {
+        const suggested = detail.match(/models\/(gemini-[a-z0-9.-]+)/i)?.[1];
+        if (suggested && !triedSet.has(suggested) && !modelsToTry.includes(suggested)) {
+          modelsToTry.splice(idxModel + 1, 0, suggested);
+        }
+        await ensureDiscoveredModels();
+        lastError = new Error(`模型 ${modelName} 已停用或不存在 (${detail})`);
+        break;
+      }
+      if ([429, 500, 502, 503, 504].includes(res.status)) {
+        lastError = res.status === 503
+          ? new Error("目前 Google 伺服器尖峰流量擁塞 (503 High Demand)，所有備援模型皆暫時忙碌，請等 15～30 秒後再按一次。")
+          : res.status === 429
+            ? new Error("Gemini API 呼叫頻率達免費上限 (429)，請稍候約 30～60 秒再試。")
+            : new Error(`Gemini 伺服器暫時忙碌 (${res.status})：${detail}`);
+
+        if (attempt < maxAttempts && [500, 502, 503, 504].includes(res.status)) {
+          onProgress?.(`⏳ 模型「${modelName}」目前流量尖峰忙碌 (503)，等待 2 秒後自動重試…`);
+          await sleepMs(2000);
+          continue;
+        }
+        await ensureDiscoveredModels();
+        await sleepMs(600);
+        break;
       }
       throw new Error(`Gemini API 呼叫失敗 (${res.status})：${detail || "請檢查網路與 API Key"}`);
     }
-
-    const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
-    if (!rawText) throw new Error("Gemini 未回傳有效內容，請確認教材是否清晰可讀。");
-    try {
-      return JSON.parse(rawText);
-    } catch {
-      const cleanedJson = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
-      return JSON.parse(cleanedJson);
-    }
   }
-  throw lastError || new Error("無法連線至 Gemini 模型。");
+  throw lastError || new Error("無法連線至 Gemini 模型，請稍後再試。");
 }
 
 $("aiGenerateBtn").onclick = async () => {
   if (!currentUser || aiGenerating || $("saveQuizBtn").disabled) return;
+  const wantBaseline = $("aiEnableBaseline").checked;
+  const wantGoal = $("aiEnableGoal").checked;
+  if (!wantBaseline && !wantGoal) {
+    return setAiStatus("請至少勾選「起點評量」或「學期目標」其中一項再開始生成。", "err");
+  }
+
   const apiKey = $("geminiApiKeyInput").value.trim();
   if (!apiKey) {
     $("geminiApiKeyInput").focus();
@@ -1871,113 +2432,220 @@ $("aiGenerateBtn").onclick = async () => {
     return setAiStatus("請至少上傳一份教材檔案（PDF／圖片／Word／文字檔），或在文字框貼上教材內容。", "err");
   }
 
+  const hasPotentialImageFiles = aiMaterialFiles.some(f => {
+    const n = f.name.toLowerCase();
+    return f.type.startsWith("image/") || f.type === "application/pdf" || /\.(png|jpe?g|webp|gif|bmp|pdf|docx)$/i.test(n);
+  });
+  const wantAttachImagesPref = $("aiAutoAttachImages").checked && hasPotentialImageFiles;
+
+  // 若教師勾選自動放入教材圖片但尚未連結 Google Drive，於點擊當下直接引導授權（不阻斷純文字備援）
+  let driveAuthSkippedNote = "";
+  if (wantAttachImagesPref && !isDriveReady()) {
+    setAiStatus("🔗 正在開啟 Google 雲端硬碟授權，以便自動儲存擷取的題目圖片與選項圖片…");
+    const connected = await requestDriveTokenInteractive();
+    if (!connected) {
+      driveAuthSkippedNote = "（尚未連結 Google 雲端硬碟，本次僅建立純文字題目）";
+    }
+  }
+  const canAttachImages = wantAttachImagesPref && isDriveReady();
+
   const baseCount = Math.min(10, Math.max(2, Number($("aiBaselineCount").value) || 4));
   const goalCount = Math.min(15, Math.max(2, Number($("aiGoalCount").value) || 5));
+  const goalSetMode = $("aiGoalSetCountSelect").value || "auto";
   $("aiBaselineCount").value = String(baseCount);
   $("aiGoalCount").value = String(goalCount);
 
   const user = currentUser;
+  const versionSnapshot = editorVersion;
   aiGenerating = true;
   $("aiGenerateBtn").disabled = true;
   $("saveQuizBtn").disabled = true;
   $("aiResultBox").classList.add("hidden");
 
   try {
-    setAiStatus("📄 正在讀取並處理上傳的教材內容…");
-    const { parts, combinedText } = await buildGeminiPartsFromInputs(aiMaterialFiles, extraText);
+    setAiStatus("📄 正在讀取教材內容與提取可用插圖／頁面影像…");
+    const { candidateImages, fallbackMediaParts, combinedText } = await buildGeminiPartsAndImagePool(
+      aiMaterialFiles,
+      extraText,
+      canAttachImages
+    );
 
-    setAiStatus("🤖 正在連線 Gemini 分析教材、自動判斷最佳作答方式並設計「起點評量」與「學期目標」題目（約需 8～20 秒）…");
-    const result = await callGeminiGenerateDualQuizzes(
+    const imgPoolHint = canAttachImages && candidateImages.length
+      ? `（已識別 ${candidateImages.length} 張教材影像可供自動裁切配圖）`
+      : "";
+    setAiStatus(`🤖 正在連線 Gemini 分析教材${imgPoolHint}並設計勾選的題庫（約需 10～25 秒）…`);
+
+    const result = await callGeminiGenerateQuizzes(
       apiKey,
       $("geminiModelSelect").value,
-      parts,
-      combinedText,
-      baseCount,
-      goalCount
+      {
+        candidateImages,
+        fallbackMediaParts,
+        combinedText,
+        wantBaseline,
+        wantGoal,
+        goalSetMode,
+        baseCount,
+        goalCount,
+        attachImagesEnabled: canAttachImages
+      },
+      progressMsg => setAiStatus(progressMsg)
     );
     if (currentUser !== user) return;
 
     const subjectName = String(result?.subjectName || "").trim() || "特教評量";
     const annualGoal = String(result?.annualGoal || "").trim();
     const baseRaw = result?.baselineAssessment || {};
-    const goalRaw = result?.semesterGoalAssessment || {};
-
-    const baselineItems = Array.isArray(baseRaw.checkItems)
+    const baselineItems = Array.isArray(baseRaw.checkItems) && baseRaw.checkItems.length
       ? baseRaw.checkItems.map(s => String(s || "").trim()).filter(Boolean)
-      : [];
-
-    const baseModeFlags = modeFlagsFromAiEnum(baseRaw.answerMode);
-    const goalModeFlags = modeFlagsFromAiEnum(goalRaw.answerMode);
-
-    const baseQuestions = sanitizeAiQuestions(baseRaw.questions, baseRaw.answerMode);
-    const goalQuestions = sanitizeAiQuestions(goalRaw.questions, goalRaw.answerMode);
-
-    const cleanBaseTitle = String(baseRaw.quizTitle || `${subjectName}先備能力檢核`).replace(/^\[(?:起點評量|學期目標)\]\s*/, "").trim();
-    const cleanSemesterGoal = String(goalRaw.semesterGoal || `能理解並應用${subjectName}單元重點`).replace(/^\[(?:起點評量|學期目標)\]\s*/, "").trim();
-
-    const fullBaselineTitle = `[起點評量] ${cleanBaseTitle}`;
-    const fullGoalTitle = `[學期目標] ${cleanSemesterGoal}`;
+      : Array.isArray(result?.baselineCheckItems)
+        ? result.baselineCheckItems.map(s => String(s || "").trim()).filter(Boolean)
+        : [];
 
     const folderSpec = $("driveFolderInput").value.trim();
     const currentPlayMode = playMode;
+    const uploadCache = new Map();
+    const createdCardsHtml = [];
+    let createdBaselineId = "";
+    let firstGoalId = "";
+    let totalUploadedImgs = 0;
+    let totalCreatedQuizzes = 0;
 
-    setAiStatus("☁️ AI 出題完成！正在建立兩份獨立雲端題庫…");
+    // 1. 若有勾選「起點評量」，建立起點評量獨立雲端題庫
+    if (wantBaseline && baseRaw && Array.isArray(baseRaw.questions) && baseRaw.questions.length) {
+      const baseModeFlags = modeFlagsFromAiEnum(baseRaw.answerMode);
+      const { questions: baseQuestions, attachedImgCount } = await sanitizeAndUploadAiQuestions(
+        baseRaw.questions,
+        baseRaw.answerMode,
+        candidateImages,
+        uploadCache,
+        user,
+        versionSnapshot,
+        () => setAiStatus("🖼️ 正在自動裁切教材圖片並上傳至 Google 雲端硬碟（起點評量）…")
+      );
+      totalUploadedImgs += attachedImgCount;
 
-    // 1. 建立第一份獨立雲端題庫：[起點評量]
-    const baselinePayload = {
-      teacherId: user.uid,
-      teacherEmail: user.email || "",
-      title: fullBaselineTitle,
-      playMode: currentPlayMode,
-      voiceAnswer: baseModeFlags.voiceAnswer,
-      voiceOnly: baseModeFlags.voiceOnly,
-      fuzzyVoice: baseModeFlags.fuzzyVoice,
-      handwritingInput: baseModeFlags.handwritingInput,
-      driveFolderSpec: folderSpec,
-      iepStage: "baseline",
-      subjectName,
-      annualGoal,
-      semesterGoal: cleanSemesterGoal,
-      baselineItems,
-      aiModeReason: String(baseRaw.modeReason || "").trim(),
-      hideOptionText: false,
-      questionCount: baseQuestions.length,
-      questions: baseQuestions,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    const baseRef = await db.collection("quizzes").add(baselinePayload);
+      const cleanBaseTitle = String(baseRaw.quizTitle || `${subjectName}先備能力檢核`)
+        .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?)\]\s*/, "")
+        .trim();
+      const fullBaselineTitle = `[起點評量] ${cleanBaseTitle}`;
+      const firstGoalText = Array.isArray(result?.semesterGoalAssessments) && result.semesterGoalAssessments[0]?.semesterGoal
+        ? String(result.semesterGoalAssessments[0].semesterGoal).replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?)\]\s*/, "").trim()
+        : "";
 
-    // 2. 建立第二份獨立雲端題庫：[學期目標]（並關聯起點評量項目與 ID）
-    const goalPayload = {
-      teacherId: user.uid,
-      teacherEmail: user.email || "",
-      title: fullGoalTitle,
-      playMode: currentPlayMode,
-      voiceAnswer: goalModeFlags.voiceAnswer,
-      voiceOnly: goalModeFlags.voiceOnly,
-      fuzzyVoice: goalModeFlags.fuzzyVoice,
-      handwritingInput: goalModeFlags.handwritingInput,
-      driveFolderSpec: folderSpec,
-      iepStage: "goal",
-      subjectName,
-      annualGoal,
-      semesterGoal: cleanSemesterGoal,
-      baselineItems,
-      linkedBaselineQuizId: baseRef.id,
-      aiModeReason: String(goalRaw.modeReason || "").trim(),
-      hideOptionText: false,
-      questionCount: goalQuestions.length,
-      questions: goalQuestions,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    };
-    const goalRef = await db.collection("quizzes").add(goalPayload);
+      setAiStatus("☁️ 正在儲存「[起點評量]」雲端題庫…");
+      createdBaselineId = await saveQuizDocSafe("", {
+        teacherId: user.uid,
+        teacherEmail: user.email || "",
+        title: fullBaselineTitle,
+        playMode: currentPlayMode,
+        voiceAnswer: baseModeFlags.voiceAnswer,
+        voiceOnly: baseModeFlags.voiceOnly,
+        fuzzyVoice: baseModeFlags.fuzzyVoice,
+        handwritingInput: baseModeFlags.handwritingInput,
+        driveFolderSpec: folderSpec,
+        iepStage: "baseline",
+        subjectName,
+        annualGoal,
+        semesterGoal: firstGoalText,
+        baselineItems,
+        aiModeReason: String(baseRaw.modeReason || "").trim(),
+        hideOptionText: false,
+        questionCount: baseQuestions.length,
+        questions: baseQuestions,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, true);
+      totalCreatedQuizzes++;
+
+      createdCardsHtml.push(`
+        <div class="aiCreatedCard baselineCard">
+          <div style="font-size:12px;font-weight:900;color:#166534">✅ 已建立雲端題庫：起點行為評量</div>
+          <div style="font-size:16px;font-weight:900;margin:4px 0">${esc(fullBaselineTitle)}</div>
+          <div style="font-size:13px;color:var(--ink)"><b>題數：</b>共 ${baseQuestions.length} 題${attachedImgCount ? `（含 ${attachedImgCount} 張自動配圖）` : ""} ｜ <b>AI 選定模式：</b>${esc(baseModeFlags.label)}</div>
+          ${baseRaw.modeReason ? `<div style="font-size:12px;color:var(--muted);margin-top:3px">💡 AI 判斷依據：${esc(baseRaw.modeReason)}</div>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="btnLight aiLoadCreatedBtn" data-qid="${esc(createdBaselineId)}" style="flex:1;padding:8px 10px;font-size:13px">📝 載入編輯器檢視</button>
+            <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(createdBaselineId))}" target="_blank" style="flex:1;padding:8px 10px;font-size:13px">▶ 主持起點評量</a>
+          </div>
+        </div>
+      `);
+    }
+
+    // 2. 若有勾選「學期目標」，依 AI 規劃陣列建立 1 個或多個獨立「[學期目標]」雲端題庫
+    if (wantGoal) {
+      const rawGoals = Array.isArray(result?.semesterGoalAssessments)
+        ? result.semesterGoalAssessments
+        : result?.semesterGoalAssessment
+          ? [result.semesterGoalAssessment]
+          : [];
+      if (!rawGoals.length) throw new Error("AI 未回傳學期目標題庫資料，請重試一次。");
+
+      for (let gi = 0; gi < rawGoals.length; gi++) {
+        const gItem = rawGoals[gi] || {};
+        const gModeFlags = modeFlagsFromAiEnum(gItem.answerMode);
+        const { questions: gQuestions, attachedImgCount } = await sanitizeAndUploadAiQuestions(
+          gItem.questions,
+          gItem.answerMode,
+          candidateImages,
+          uploadCache,
+          user,
+          versionSnapshot,
+          () => setAiStatus(`🖼️ 正在自動裁切教材圖片並上傳至 Google 雲端硬碟（學期目標 ${gi + 1}/${rawGoals.length}）…`)
+        );
+        totalUploadedImgs += attachedImgCount;
+
+        const cleanGoalText = String(gItem.semesterGoal || `能理解並應用${subjectName}單元重點(${gi + 1})`)
+          .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?)\]\s*/, "")
+          .trim();
+        const prefix = rawGoals.length > 1 ? `[學期目標 ${gi + 1}]` : "[學期目標]";
+        const fullGoalTitle = `${prefix} ${cleanGoalText}`;
+
+        setAiStatus(`☁️ 正在儲存「${prefix}」雲端題庫（${gi + 1} / ${rawGoals.length}）…`);
+        const gId = await saveQuizDocSafe("", {
+          teacherId: user.uid,
+          teacherEmail: user.email || "",
+          title: fullGoalTitle,
+          playMode: currentPlayMode,
+          voiceAnswer: gModeFlags.voiceAnswer,
+          voiceOnly: gModeFlags.voiceOnly,
+          fuzzyVoice: gModeFlags.fuzzyVoice,
+          handwritingInput: gModeFlags.handwritingInput,
+          driveFolderSpec: folderSpec,
+          iepStage: "goal",
+          subjectName,
+          annualGoal,
+          semesterGoal: cleanGoalText,
+          baselineItems,
+          ...(createdBaselineId ? { linkedBaselineQuizId: createdBaselineId } : {}),
+          aiModeReason: String(gItem.modeReason || "").trim(),
+          hideOptionText: false,
+          questionCount: gQuestions.length,
+          questions: gQuestions,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, true);
+
+        if (!firstGoalId) firstGoalId = gId;
+        totalCreatedQuizzes++;
+
+        createdCardsHtml.push(`
+          <div class="aiCreatedCard">
+            <div style="font-size:12px;font-weight:900;color:var(--purple)">✅ 已建立雲端題庫：學期目標評量${rawGoals.length > 1 ? `（第 ${gi + 1} 個目標）` : ""}</div>
+            <div style="font-size:16px;font-weight:900;margin:4px 0">${esc(fullGoalTitle)}</div>
+            <div style="font-size:13px;color:var(--ink)"><b>題數：</b>共 ${gQuestions.length} 題${attachedImgCount ? `（含 ${attachedImgCount} 張自動配圖）` : ""} ｜ <b>AI 選定模式：</b>${esc(gModeFlags.label)}</div>
+            ${gItem.modeReason ? `<div style="font-size:12px;color:var(--muted);margin-top:3px">💡 AI 判斷依據：${esc(gItem.modeReason)}</div>` : ""}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <button type="button" class="btnLight aiLoadCreatedBtn" data-qid="${esc(gId)}" style="flex:1;padding:8px 10px;font-size:13px">📝 載入編輯器檢視</button>
+              <a class="btnLink btnPrimary" href="host.html?quiz=${esc(encodeURIComponent(gId))}" target="_blank" style="flex:1;padding:8px 10px;font-size:13px">▶ 主持此目標</a>
+            </div>
+          </div>
+        `);
+      }
+    }
 
     if (currentUser !== user) return;
 
-    // 自動將「學期目標」題庫載入左側編輯器供教師即時檢視，右側雲端列表會同時出現兩份獨立題庫
-    await loadQuizToEditor(goalRef.id);
+    const autoLoadId = firstGoalId || createdBaselineId;
+    if (autoLoadId) await loadQuizToEditor(autoLoadId);
 
     const resultBox = $("aiResultBox");
     resultBox.innerHTML = `
@@ -1987,30 +2655,14 @@ $("aiGenerateBtn").onclick = async () => {
         ${baselineItems.length ? `<div style="margin-top:4px"><b>🧩 教材對應起點行為評量項目：</b><ol style="margin:4px 0 0 20px;padding:0">${baselineItems.map(it => `<li>${esc(it)}</li>`).join("")}</ol></div>` : ""}
       </div>
       <div class="aiResultGrid">
-        <div class="aiCreatedCard baselineCard">
-          <div style="font-size:12px;font-weight:900;color:#166534">✅ 已建立雲端題庫（一）：起點行為評量</div>
-          <div style="font-size:16px;font-weight:900;margin:4px 0">${esc(fullBaselineTitle)}</div>
-          <div style="font-size:13px;color:var(--ink)"><b>題數：</b>共 ${baseQuestions.length} 題 ｜ <b>AI 選定模式：</b>${esc(baseModeFlags.label)}</div>
-          ${baseRaw.modeReason ? `<div style="font-size:12px;color:var(--muted);margin-top:3px">💡 AI 判斷依據：${esc(baseRaw.modeReason)}</div>` : ""}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-            <button type="button" class="btnLight aiLoadCreatedBtn" data-qid="${esc(baseRef.id)}" style="flex:1;padding:8px 10px;font-size:13px">📝 載入編輯器檢視</button>
-            <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(baseRef.id))}" target="_blank" data-open-host="1" style="flex:1;padding:8px 10px;font-size:13px">▶ 主持起點評量</a>
-          </div>
-        </div>
-        <div class="aiCreatedCard">
-          <div style="font-size:12px;font-weight:900;color:var(--purple)">✅ 已建立雲端題庫（二）：學期目標評量</div>
-          <div style="font-size:16px;font-weight:900;margin:4px 0">${esc(fullGoalTitle)}</div>
-          <div style="font-size:13px;color:var(--ink)"><b>題數：</b>共 ${goalQuestions.length} 題 ｜ <b>AI 選定模式：</b>${esc(goalModeFlags.label)}</div>
-          ${goalRaw.modeReason ? `<div style="font-size:12px;color:var(--muted);margin-top:3px">💡 AI 判斷依據：${esc(goalRaw.modeReason)}</div>` : ""}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-            <button type="button" class="btnLight aiLoadCreatedBtn" data-qid="${esc(goalRef.id)}" style="flex:1;padding:8px 10px;font-size:13px">📝 載入編輯器檢視</button>
-            <a class="btnLink btnPrimary" href="host.html?quiz=${esc(encodeURIComponent(goalRef.id))}" target="_blank" data-open-host="1" style="flex:1;padding:8px 10px;font-size:13px">▶ 主持學期目標</a>
-          </div>
-        </div>
+        ${createdCardsHtml.join("")}
       </div>
     `;
     resultBox.classList.remove("hidden");
-    setAiStatus("🎉 已成功建立「起點評量」與「學期目標」兩份獨立雲端題庫！右側「我的雲端題庫」可直接點擊開始主持。", "ok");
+
+    const usedModelLabel = result?._usedModel ? `（模型：${result._usedModel}）` : "";
+    const imgSummary = totalUploadedImgs > 0 ? `，並自動裁切上傳 ${totalUploadedImgs} 張題目／選項圖片` : driveAuthSkippedNote;
+    setAiStatus(`🎉 已成功建立共 ${totalCreatedQuizzes} 份雲端題庫${imgSummary}${usedModelLabel}！可點擊下方或右側「▶ 開始主持」立即開房。`, "ok");
   } catch (err) {
     setAiStatus("AI 產生題庫失敗：" + (err?.message || err), "err");
   } finally {

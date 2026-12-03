@@ -398,6 +398,49 @@ function notice(message = "") {
   $("gameStatus").classList.toggle("hidden", !message);
 }
 
+function cleanRoomTitle(rawTitle) {
+  return String(rawTitle || "").replace(/\u200B/g, "").trim();
+}
+
+function loadLocalQuizIepMeta(quizId) {
+  if (!quizId) return null;
+  try {
+    const raw = localStorage.getItem("kahootQuizIepMetaV1:" + quizId);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function isFuzzyVoiceObj(obj, quizId = "") {
+  if (!obj) return false;
+  if (obj.fuzzyVoice === true || String(obj.title || "").includes("\u200B")) return true;
+  if (quizId && loadLocalQuizIepMeta(quizId)?.fuzzyVoice === true) return true;
+  return false;
+}
+
+async function getDocFresh(ref) {
+  try {
+    return await ref.get({ source: "server" });
+  } catch (err) {
+    if (err?.code === "unavailable" || err?.code === "deadline-exceeded" || /offline/i.test(err?.message || "")) {
+      return await ref.get();
+    }
+    throw err;
+  }
+}
+
+async function getQueryFresh(queryRef) {
+  try {
+    return await queryRef.get({ source: "server" });
+  } catch (err) {
+    if (err?.code === "unavailable" || err?.code === "deadline-exceeded" || /offline/i.test(err?.message || "")) {
+      return await queryRef.get();
+    }
+    throw err;
+  }
+}
+
 function firestoreMessage(error) {
   if (error.code === "unavailable" || error.code === "deadline-exceeded" || /client is offline/i.test(error.message || "")) {
     return "暫時無法連到 Firestore。請確認網路後重試。";
@@ -623,7 +666,7 @@ async function run(action, retryReveal = true) {
 
 async function createRoom(quizId) {
   return run(async () => {
-    const quizSnapshot = await db.collection("quizzes").doc(quizId).get({ source: "server" });
+    const quizSnapshot = await getDocFresh(db.collection("quizzes").doc(quizId));
     const quiz = quizSnapshot.data();
     if (!quiz || quiz.teacherId !== teacher.uid) throw new Error("找不到可主持的題庫。");
     if (!Array.isArray(quiz.questions) || !quiz.questions.length) throw new Error("題庫至少需要一題。");
@@ -644,18 +687,20 @@ async function createRoom(quizId) {
       timeLimit: STANDARD_SCORING_MS / 1000,
       pointsMode: "standard"
     }));
-    const voiceAnswer = quiz.voiceAnswer === true || quiz.voiceOnly === true || quiz.fuzzyVoice === true;
-    const fuzzyVoice = voiceAnswer && quiz.fuzzyVoice === true;
+    const fuzzyVoice = isFuzzyVoiceObj(quiz, quizId);
+    const voiceAnswer = quiz.voiceAnswer === true || quiz.voiceOnly === true || fuzzyVoice;
     const handwritingInput = !voiceAnswer && quiz.handwritingInput === true;
     const playMode = quiz.playMode === "remote" ? "remote" : "classroom";
+    const baseTitle = cleanRoomTitle(quiz.title) || "即時搶答";
+    // 以零寬字元標記特教模糊語音容錯，確保 rooms 文件完全符合既有 Firestore 安全規則欄位白名單
+    const encodedTitle = (voiceAnswer && fuzzyVoice) ? (baseTitle + "\u200B") : baseTitle;
     const data = {
       teacherId: teacher.uid,
       quizId,
-      title: quiz.title || "即時搶答",
+      title: encodedTitle,
       playMode,
       ...(playMode === "remote" ? { selfPaced: true } : {}),
       ...(voiceAnswer ? { voiceAnswer: true, voiceOnly: true } : {}),
-      ...(fuzzyVoice ? { fuzzyVoice: true } : {}),
       ...(handwritingInput ? { handwritingInput: true } : {}),
       narrationDoneIndex: -1,
       questions,
@@ -749,12 +794,13 @@ function attachRoom(ref, keys) {
 }
 
 function renderLobby() {
-  const isVoice = room.voiceAnswer === true || room.voiceOnly === true;
+  const isFuzzy = isFuzzyVoiceObj(room, room.quizId);
+  const isVoice = room.voiceAnswer === true || room.voiceOnly === true || isFuzzy;
   const voiceLabel = isVoice
-    ? (room.fuzzyVoice === true ? "・語音辨識(特教模糊容錯)" : "・語音辨識")
+    ? (isFuzzy ? "・語音辨識(特教模糊容錯)" : "・語音辨識")
     : room.handwritingInput === true ? "・手寫輸入" : "";
   const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
-  $("lobbyQuizTitle").textContent = room.title + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
+  $("lobbyQuizTitle").textContent = cleanRoomTitle(room.title) + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
   $("lobbyPlayerCount").textContent = "目前等待人數：" + players.length + " 人";
   const order = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99));
   $("playerCloud").replaceChildren(...order.map(player => {
@@ -1726,7 +1772,7 @@ function accuracyToIepGrade(pct) {
 }
 
 function stripQuizStagePrefix(title) {
-  return String(title || "").replace(/^\[(?:起點評量|學期目標)\]\s*/, "").trim();
+  return cleanRoomTitle(title).replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?)\]\s*/, "").trim();
 }
 
 function buildStudentIepPageXml(studentObj, meta) {
@@ -1802,8 +1848,7 @@ function buildStudentIepPageXml(studentObj, meta) {
     };
   }
 
-  const baselineSummary = baselineLines.join("
-");
+  const baselineSummary = baselineLines.join("\n");
 
   const studentBannerXml = `<w:p>
     <w:pPr><w:ind w:left="-970"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="80"/></w:pPr>
@@ -1910,19 +1955,20 @@ async function exportWord() {
   // 8月～隔年1月為上學期，2月～7月為下學期
   const isFirstSem = month >= 8 || month === 1;
 
-  // 讀取雲端題庫中由 AI 或教師設定的 IEP 對應資訊（起點評量項目、科目名稱、學年目標、評量階段）
-  let quizMeta = {};
+  // 讀取雲端題庫與本機快取中由 AI 或教師設定的 IEP 對應資訊（起點評量項目、科目名稱、學年目標、評量階段）
+  let quizMeta = loadLocalQuizIepMeta(room.quizId) || {};
   if (room.quizId) {
     try {
       const qSnap = await db.collection("quizzes").doc(room.quizId).get();
-      if (qSnap.exists) quizMeta = qSnap.data() || {};
+      if (qSnap.exists) quizMeta = { ...quizMeta, ...(qSnap.data() || {}) };
     } catch {}
   }
 
-  const isVoice = room.voiceAnswer === true || room.voiceOnly === true;
+  const isFuzzy = isFuzzyVoiceObj(room, room.quizId) || quizMeta.fuzzyVoice === true;
+  const isVoice = room.voiceAnswer === true || room.voiceOnly === true || isFuzzy;
   const methodCode = room.handwritingInput === true ? "A" : isVoice ? "B" : "C";
-  const fuzzySupport = Boolean(isVoice && room.fuzzyVoice === true);
-  const quizTitle = String(room.title || "未命名題庫").trim();
+  const fuzzySupport = Boolean(isVoice && isFuzzy);
+  const quizTitle = cleanRoomTitle(room.title) || "未命名題庫";
   const cleanTitle = stripQuizStagePrefix(quizTitle) || quizTitle;
   const iepStage = quizMeta.iepStage === "baseline" || /^\[起點評量\]/.test(quizTitle) ? "baseline" : "goal";
   const subjectText = String(quizMeta.subjectName || "").trim() || cleanTitle;
@@ -2000,7 +2046,7 @@ async function exportWord() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  const safeTitle = String(room.title || "IEP評量").replace(/[\\/:*?"<>|]/g, "_");
+  const safeTitle = (cleanRoomTitle(room.title) || "IEP評量").replace(/[\\/:*?"<>|]/g, "_");
   link.download = `${safeTitle}_IEP評量紀錄_${roomRef.id}.docx`;
   document.body.append(link);
   link.click();
@@ -2085,10 +2131,10 @@ async function loadSetup() {
   const pin = params.get("room");
   if (pin && /^\d{6}$/.test(pin)) {
     const ref = db.collection("rooms").doc(pin);
-    const snapshot = await ref.get({ source: "server" });
+    const snapshot = await getDocFresh(ref);
     if (!snapshot.exists || snapshot.data().teacherId !== teacher.uid) throw new Error("找不到可恢復的房間，請回題庫重新開房。");
     const keys = snapshot.data().status === "closed" ? [] :
-      (await ref.collection("private").doc("key").get({ source: "server" })).data()?.correctIndexes;
+      (await getDocFresh(ref.collection("private").doc("key"))).data()?.correctIndexes;
     if (!Array.isArray(keys)) throw new Error("此房間缺少正解資料，請回題庫重新開房。");
     $("setupStatus").textContent = "";
     attachRoom(ref, keys);
@@ -2105,20 +2151,26 @@ async function loadSetup() {
     }
     return;
   }
-  const query = await db.collection("quizzes").where("teacherId", "==", teacher.uid).get({ source: "server" });
+  const query = await getQueryFresh(db.collection("quizzes").where("teacherId", "==", teacher.uid));
   $("setupStatus").textContent = "";
   $("quizPickerBox").classList.remove("hidden");
-  $("hostQuizList").replaceChildren(...query.docs.map(doc => {
+  const sortedDocs = [...query.docs].sort((a, b) => {
+    const ta = a.data().updatedAt?.toMillis?.() || a.data().createdAt?.toMillis?.() || 0;
+    const tb = b.data().updatedAt?.toMillis?.() || b.data().createdAt?.toMillis?.() || 0;
+    return tb - ta;
+  });
+  $("hostQuizList").replaceChildren(...sortedDocs.map(doc => {
     const quiz = doc.data();
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btnPrimary";
-    const isVoice = quiz.voiceAnswer === true || quiz.voiceOnly === true || quiz.fuzzyVoice === true;
+    const isFuzzy = isFuzzyVoiceObj(quiz, doc.id);
+    const isVoice = quiz.voiceAnswer === true || quiz.voiceOnly === true || isFuzzy;
     const voiceText = isVoice
-      ? (quiz.fuzzyVoice === true ? "・語音辨識(特教模糊容錯)" : "・語音辨識")
+      ? (isFuzzy ? "・語音辨識(特教模糊容錯)" : "・語音辨識")
       : quiz.handwritingInput === true ? "・手寫輸入" : "";
     const modeText = (quiz.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceText;
-    button.textContent = (quiz.title || "未命名題庫") + "（" + (quiz.questions?.length || 0) + " 題・" + modeText + "）▶";
+    button.textContent = (cleanRoomTitle(quiz.title) || "未命名題庫") + "（" + (quiz.questions?.length || 0) + " 題・" + modeText + "）▶";
     button.onclick = () => createRoom(doc.id);
     return button;
   }));

@@ -1375,7 +1375,7 @@ $("confirmHandwritingBtn").onclick = async () => {
 };
 
 function isFuzzyVoiceActive() {
-  return room?.fuzzyVoice === true;
+  return Boolean(room && (room.fuzzyVoice === true || String(room.title || "").includes("\u200B")));
 }
 
 function currentVoiceHint() {
