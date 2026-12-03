@@ -83,9 +83,13 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
 /* 題目卡片 */
 .qCard{border:2px solid #e2e8f0;border-radius:14px;padding:16px;margin:14px 0;background:#fafbfe;position:relative}
-.qHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.qHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.qHeadLeft{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .qNum{font-weight:900;color:var(--purple);font-size:16px}
-.qTools{display:flex;gap:6px}
+.qModeBar{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;padding:4px 10px;border-radius:9px}
+.qModeLabel{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--purple);cursor:pointer;user-select:none}
+.qModeLabel input[type="checkbox"]{width:15px;height:15px;margin:0;accent-color:var(--purple);cursor:pointer}
+.qTools{display:flex;gap:6px;flex-wrap:wrap}
 .qTools button{padding:6px 10px;font-size:12px}
 .imgDrop{border:2px dashed #cbd5e1;border-radius:12px;padding:12px;text-align:center;background:#fff;cursor:pointer;margin:8px 0;transition:.15s}
 .imgDrop:hover,.imgDrop.dragover,.imgDrop:focus{border-color:var(--purple);background:#f5f3ff;outline:none}
@@ -191,7 +195,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <label class="modeCheckLabel"><input id="aiEnableBaseline" type="checkbox" checked> 起點評量</label>
         <label class="modeCheckLabel"><input id="aiEnableGoal" type="checkbox" checked> 學期目標</label>
         <span style="color:#cbd5e1">｜</span>
-        <label class="modeCheckLabel" title="自動從上傳的圖片、PDF 頁面或 Word 插圖中擷取對應圖案，上傳至 Google Drive 並放入題目圖片或選項圖片"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️ 自動將教材圖片放入題目與選項圖片</label>
+        <label class="modeCheckLabel" title="每題優先擷取教材原圖放入題目或選項；若無教材原圖，自動由 AI 為該題繪製教學插圖並上傳雲端硬碟"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️🎨 每題自動配圖（擷取教材圖或自動生成題目插圖）</label>
       </div>
 
       <div class="aiCtrlBar">
@@ -233,7 +237,10 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
           </div>
         </div>
-        <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="shuffleOptionsBtn" class="btnLight" type="button" title="將所有題目的選項重新隨機排列，使正解平均亂數分布於 1～4">🔀 正解選項亂數重排</button>
+          <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
+        </div>
       </div>
 
       <p id="voiceAnswerHint" class="status hidden">啟用「語音辨識」後，學生端不顯示答案選項按鈕，須直接說出「答案文字內容」才算正確（已內建特教構音與模糊語音容錯辨識，僅說選項編號不予計分）。</p>
@@ -309,6 +316,155 @@ db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimenta
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+/* --- 單題作答模式無痕編碼／解碼與 Google Drive 多重備援圖片載入器 --- */
+const QMODE_TAG_RE = /\u200D\u200C([\u200B\u200C]+)\u200D/g;
+
+function stripQuestionModeTag(rawText) {
+  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(/\u200B/g, "").trim();
+}
+
+function encodeQuestionModeInText(cleanText, flags = {}) {
+  const base = stripQuestionModeTag(cleanText);
+  const isVoice = Boolean(flags.voiceAnswer || flags.fuzzyVoice);
+  const isFuzzy = Boolean(isVoice && flags.fuzzyVoice);
+  const isHw = Boolean(!isVoice && flags.handwritingInput);
+  let code = "\u200B"; // choice (四色點選)
+  if (isFuzzy) code = "\u200B\u200B\u200B";
+  else if (isVoice) code = "\u200B\u200B";
+  else if (isHw) code = "\u200C";
+  return base + "\u200D\u200C" + code + "\u200D";
+}
+
+function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
+  const raw = String(q?.text ?? "");
+  const match = /\u200D\u200C([\u200B\u200C]+)\u200D/.exec(raw);
+  const cleanText = stripQuestionModeTag(raw);
+
+  if (match) {
+    const code = match[1];
+    if (code === "\u200B\u200B\u200B") {
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, mode: "voice_fuzzy", explicit: true };
+    }
+    if (code === "\u200B\u200B") {
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, mode: "voice", explicit: true };
+    }
+    if (code === "\u200C") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, mode: "handwriting", explicit: true };
+    }
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, mode: "choice", explicit: true };
+  }
+
+  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean")) {
+    const v = Boolean(q.voiceAnswer || q.fuzzyVoice);
+    const fz = Boolean(v && q.fuzzyVoice);
+    const hw = Boolean(!v && q.handwritingInput);
+    const mode = fz ? "voice_fuzzy" : v ? "voice" : hw ? "handwriting" : "choice";
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, mode, explicit: true };
+  }
+
+  const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
+  const fbVoice = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.voiceAnswer === true || fallbackRoomOrQuiz.voiceOnly === true || fbFuzzy));
+  const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && fallbackRoomOrQuiz.handwritingInput === true);
+  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHw ? "handwriting" : "choice";
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, mode: fbMode, explicit: false };
+}
+
+const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
+function readLocalDriveImgCache(driveId) {
+  if (!driveId) return "";
+  try {
+    const raw = sessionStorage.getItem(IMG_CACHE_STORAGE_KEY) || localStorage.getItem(IMG_CACHE_STORAGE_KEY);
+    if (!raw) return "";
+    const map = JSON.parse(raw);
+    return typeof map?.[driveId] === "string" ? map[driveId] : "";
+  } catch {
+    return "";
+  }
+}
+
+function saveLocalDriveImgCache(driveId, dataUrl) {
+  if (!driveId || !dataUrl || dataUrl.length > 180000) return;
+  const writeTo = store => {
+    try {
+      const prev = JSON.parse(store.getItem(IMG_CACHE_STORAGE_KEY) || "{}");
+      const keys = Object.keys(prev).filter(k => k !== driveId);
+      while (keys.length >= 14) {
+        delete prev[keys.shift()];
+      }
+      prev[driveId] = dataUrl;
+      store.setItem(IMG_CACHE_STORAGE_KEY, JSON.stringify(prev));
+    } catch {}
+  };
+  writeTo(sessionStorage);
+  writeTo(localStorage);
+}
+
+function driveImageCandidates(driveId, widthPx = 1000) {
+  const clean = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
+  if (!clean) return [];
+  const safe = encodeURIComponent(clean);
+  const list = [];
+  const cached = readLocalDriveImgCache(clean);
+  if (cached) list.push(cached);
+  list.push(`https://lh3.googleusercontent.com/d/${safe}=w${widthPx}`);
+  list.push(`https://drive.google.com/thumbnail?id=${safe}&sz=w${widthPx}`);
+  list.push(`https://drive.google.com/uc?export=view&id=${safe}`);
+  list.push(`https://drive.usercontent.google.com/download?id=${safe}&export=view`);
+  return list;
+}
+
+function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, onFailAll = null) {
+  if (!imgEl) return false;
+  const cleanId = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
+  const b64 = typeof fallbackBase64 === "string" && fallbackBase64.startsWith("data:image/") ? fallbackBase64 : "";
+
+  if (!cleanId && !b64) {
+    imgEl.dataset.smartKey = "";
+    imgEl.onerror = null;
+    imgEl.removeAttribute("src");
+    imgEl.classList.add("hidden");
+    return false;
+  }
+
+  const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : `b64:${b64.slice(0, 64)}`;
+  imgEl.referrerPolicy = "no-referrer";
+  imgEl.classList.remove("hidden");
+
+  if (imgEl.dataset.smartKey === targetKey && imgEl.getAttribute("src")) {
+    return true;
+  }
+  imgEl.dataset.smartKey = targetKey;
+
+  const sources = cleanId ? driveImageCandidates(cleanId, widthPx) : [];
+  if (b64) sources.push(b64);
+
+  let step = 0;
+  const tryNext = () => {
+    if (imgEl.dataset.smartKey !== targetKey) return;
+    if (step >= sources.length) {
+      imgEl.onerror = null;
+      if (typeof onFailAll === "function") onFailAll();
+      return;
+    }
+    const nextUrl = sources[step++];
+    if (imgEl.getAttribute("src") !== nextUrl) {
+      imgEl.src = nextUrl;
+    } else {
+      tryNext();
+    }
+  };
+
+  imgEl.onload = () => {
+    if (imgEl.dataset.smartKey === targetKey && imgEl.naturalWidth === 0) {
+      tryNext();
+    }
+  };
+  imgEl.onerror = () => tryNext();
+  tryNext();
+  return true;
+}
+
 
 let currentUser = null;
 let editingQuizId = "";
@@ -504,7 +660,9 @@ async function getDriveFolder() {
 }
 async function uploadDriveImage(data, user, version) {
   const raw = atob(data.split(",")[1]);
-  return uploadDriveMedia(Uint8Array.from(raw, c => c.charCodeAt(0)), "image/jpeg", "jpg", user, version);
+  const id = await uploadDriveMedia(Uint8Array.from(raw, c => c.charCodeAt(0)), "image/jpeg", "jpg", user, version);
+  saveLocalDriveImgCache(id, data);
+  return id;
 }
 async function uploadDriveMedia(bytes, mime, extension, user, version) {
   const folder = await getDriveFolder();
@@ -679,27 +837,61 @@ async function saveQuizDocSafe(existingId, fullPayload, isCreate = false) {
 
 function formatModeSummary(d, docId = "") {
   const localMeta = docId ? loadLocalQuizIepMeta(docId) : null;
-  const isFuzzy = d.fuzzyVoice === true || String(d.title || "").includes("\u200B") || localMeta?.fuzzyVoice === true;
-  const isVoice = d.voiceAnswer === true || d.voiceOnly === true || isFuzzy;
-  const isHw = !isVoice && d.handwritingInput === true;
-  const inputLabel = isVoice
-    ? (isFuzzy ? "・語音辨識(特教模糊容錯)" : "・語音辨識")
-    : isHw ? "・手寫輸入" : "";
-  return (normalizePlayMode(d.playMode) === "remote" ? "遠端使用" : "教室內使用") + inputLabel;
+  const merged = { ...(localMeta || {}), ...(d || {}) };
+  const qs = Array.isArray(merged.questions) ? merged.questions : [];
+  const modes = new Set(qs.map(q => parseQuestionModeFromObj(q, merged).mode));
+  let inputLabel = "";
+  if (modes.size <= 1) {
+    const only = modes.size === 1 ? [...modes][0] : (
+      (merged.fuzzyVoice === true || String(merged.title || "").includes("\u200B")) ? "voice_fuzzy" :
+      (merged.voiceAnswer === true || merged.voiceOnly === true) ? "voice" :
+      merged.handwritingInput === true ? "handwriting" : "choice"
+    );
+    inputLabel = only === "voice_fuzzy"
+      ? "・語音辨識(特教模糊容錯)"
+      : only === "voice"
+        ? "・語音辨識"
+        : only === "handwriting"
+          ? "・手寫輸入"
+          : "";
+  } else {
+    const names = [];
+    if (modes.has("choice")) names.push("指認");
+    if (modes.has("voice_fuzzy")) names.push("模糊語音");
+    else if (modes.has("voice")) names.push("語音");
+    if (modes.has("handwriting")) names.push("手寫");
+    inputLabel = `・單題混合(${names.join("/")})`;
+  }
+  return (normalizePlayMode(merged.playMode) === "remote" ? "遠端使用" : "教室內使用") + inputLabel;
+}
+
+function applyTopModeToAllQuestions() {
+  const v = $("voiceAnswer").checked || $("fuzzyVoice").checked;
+  const fz = v && $("fuzzyVoice").checked;
+  const hw = !v && $("handwritingInput").checked;
+  questions.forEach(q => {
+    q.voiceAnswer = v;
+    q.fuzzyVoice = fz;
+    q.handwritingInput = hw;
+  });
+  renderQuestions();
 }
 
 $("voiceAnswer").addEventListener("change", () => {
   setVoiceAnswer($("voiceAnswer").checked);
+  applyTopModeToAllQuestions();
   scheduleDraftSave();
 });
 
 $("fuzzyVoice").addEventListener("change", () => {
   setFuzzyVoice($("fuzzyVoice").checked);
+  applyTopModeToAllQuestions();
   scheduleDraftSave();
 });
 
 $("handwritingInput").addEventListener("change", () => {
   setHandwritingInput($("handwritingInput").checked);
+  applyTopModeToAllQuestions();
   scheduleDraftSave();
 });
 
@@ -722,6 +914,9 @@ function setStatus(id, msg, type = "") {
 }
 
 function createEmptyQuestion() {
+  const v = $("voiceAnswer")?.checked || $("fuzzyVoice")?.checked || false;
+  const fz = Boolean(v && $("fuzzyVoice")?.checked);
+  const hw = Boolean(!v && $("handwritingInput")?.checked);
   return {
     text: "",
     imageBase64: "",
@@ -729,8 +924,56 @@ function createEmptyQuestion() {
     videoDriveId: "",
     optionImageDriveIds: ["", "", "", ""],
     options: ["", "", "", ""],
-    correctIndex: 0
+    correctIndex: Math.floor(Math.random() * 4),
+    voiceAnswer: v,
+    fuzzyVoice: fz,
+    handwritingInput: hw
   };
+}
+
+// 將題目陣列的選項文字與選項圖片成對隨機洗牌，並使正解平均分布於 1.~4.
+function randomizeQuizOptionsDistribution(questionsArr) {
+  if (!Array.isArray(questionsArr) || !questionsArr.length) return questionsArr;
+  const targetPool = [];
+  while (targetPool.length < questionsArr.length) {
+    const block = [0, 1, 2, 3];
+    for (let i = block.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [block[i], block[j]] = [block[j], block[i]];
+    }
+    targetPool.push(...block);
+  }
+
+  questionsArr.forEach((q, qIdx) => {
+    const validSlots = [0, 1, 2, 3].filter(i =>
+      Boolean(String(q.options?.[i] || "").trim() || validDriveId(q.optionImageDriveIds?.[i]))
+    );
+    if (validSlots.length < 2) return;
+    const entries = validSlots.map(i => ({
+      text: String(q.options?.[i] || ""),
+      imgId: validDriveId(q.optionImageDriveIds?.[i]),
+      isCorrect: i === Number(q.correctIndex || 0)
+    }));
+    for (let i = entries.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [entries[i], entries[j]] = [entries[j], entries[i]];
+    }
+    const desiredSlot = targetPool[qIdx] % entries.length;
+    const curCorrectPos = entries.findIndex(e => e.isCorrect);
+    if (curCorrectPos >= 0 && curCorrectPos !== desiredSlot) {
+      [entries[curCorrectPos], entries[desiredSlot]] = [entries[desiredSlot], entries[curCorrectPos]];
+    }
+    const nextOpts = ["", "", "", ""];
+    const nextImgs = ["", "", "", ""];
+    entries.forEach((e, idx) => {
+      nextOpts[idx] = e.text;
+      nextImgs[idx] = e.imgId;
+      if (e.isCorrect) q.correctIndex = idx;
+    });
+    q.options = nextOpts;
+    q.optionImageDriveIds = nextImgs;
+  });
+  return questionsArr;
 }
 
 // 圖片僅在瀏覽器草稿中使用 Base64，儲存時上傳 Google Drive。
@@ -805,17 +1048,26 @@ function validImage(value) {
   return /^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(value || "") ? value : "";
 }
 
-function normalizeQuestion(q) {
+function normalizeQuestion(q, fallbackQuiz = null) {
   q ||= {};
   const correct = Number(q.correctIndex);
+  const fallback = fallbackQuiz || {
+    voiceAnswer: $("voiceAnswer")?.checked,
+    fuzzyVoice: $("fuzzyVoice")?.checked,
+    handwritingInput: $("handwritingInput")?.checked
+  };
+  const parsedMode = parseQuestionModeFromObj(q, fallback);
   return {
-    text: String(q.text || ""),
+    text: parsedMode.cleanText,
     imageBase64: validImage(q.imageBase64),
     imageDriveId: validDriveId(q.imageDriveId),
     videoDriveId: validDriveId(q.videoDriveId),
     optionImageDriveIds: Array.from({length:4}, (_,i)=>validDriveId(q.optionImageDriveIds?.[i])),
     options: Array.from({ length: 4 }, (_, index) => String(q.options?.[index] || "")),
-    correctIndex: Number.isInteger(correct) && correct >= 0 && correct <= 3 ? correct : 0
+    correctIndex: Number.isInteger(correct) && correct >= 0 && correct <= 3 ? correct : 0,
+    voiceAnswer: parsedMode.voiceAnswer,
+    fuzzyVoice: parsedMode.fuzzyVoice,
+    handwritingInput: parsedMode.handwritingInput
   };
 }
 function restoreDraft() {
@@ -839,7 +1091,7 @@ function restoreDraft() {
     $("iepBaselineItemsInput").value = data.baselineItemsText || "";
     editingLinkedBaselineId = data.editingLinkedBaselineId || "";
     editingAiReason = data.editingAiReason || "";
-    questions = data.questions.map(normalizeQuestion);
+    questions = data.questions.map(q => normalizeQuestion(q, data));
     $("editorHeading").textContent = "編輯雲端題庫";
     return true;
   } catch (e) {
@@ -852,7 +1104,14 @@ function renderQuestions() {
   container.innerHTML = questions.map((q, idx) => `
     <div class="qCard" data-idx="${idx}">
       <div class="qHead">
-        <span class="qNum">第 ${idx + 1} 題</span>
+        <div class="qHeadLeft">
+          <span class="qNum">第 ${idx + 1} 題</span>
+          <div class="qModeBar" role="group" aria-label="第 ${idx + 1} 題作答模式">
+            <label class="qModeLabel"><input type="checkbox" class="qModeVoice" data-idx="${idx}" ${q.voiceAnswer ? "checked" : ""}> 語音辨識</label>
+            <label class="qModeLabel"><input type="checkbox" class="qModeFuzzy" data-idx="${idx}" ${q.fuzzyVoice ? "checked" : ""}> 模糊語音容錯</label>
+            <label class="qModeLabel"><input type="checkbox" class="qModeHw" data-idx="${idx}" ${(!q.voiceAnswer && q.handwritingInput) ? "checked" : ""}> 手寫輸入</label>
+          </div>
+        </div>
         <div class="qTools">
           <button type="button" class="btnLight" onclick="moveQuestion(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑ 上移</button>
           <button type="button" class="btnLight" onclick="moveQuestion(${idx}, 1)" ${idx === questions.length - 1 ? "disabled" : ""}>↓ 下移</button>
@@ -876,14 +1135,18 @@ function renderQuestions() {
                      <a href="${esc(driveView(q.videoDriveId))}" target="_blank" rel="noopener noreferrer" style="font-size:12px">開啟雲端影片</a>
                    </div>
                  </div>`
-              : `<img class="imgPreview" src="${esc(q.imageBase64 || driveImage(q.imageDriveId))}" alt="題目插圖">${q.imageDriveId && !q.imageBase64 ? `<a href="${esc(driveView(q.imageDriveId))}" target="_blank" rel="noopener noreferrer">開啟雲端圖片</a>` : ""}`
+              : `<img class="imgPreview qDrivePreviewImg" data-drive-id="${esc(q.imageDriveId || "")}" data-b64="${esc(q.imageBase64 || "")}" referrerpolicy="no-referrer" alt="題目插圖">${q.imageDriveId && !q.imageBase64 ? `<a href="${esc(driveView(q.imageDriveId))}" target="_blank" rel="noopener noreferrer">開啟雲端圖片</a>` : ""}`
             }
             <div style="display:grid;gap:6px">
               <button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">更換圖片／影片</button>
+              <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">🎨 AI 重新生成插圖</button>
               <button type="button" class="btnDanger qDelMediaBtn" data-idx="${idx}">移除圖片／影片</button>
             </div>
           </div>
-        ` : `<button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">🖼️🎬 加入圖片／影片（可拖曳或 Ctrl+V 貼上）</button>`}
+        ` : `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+               <button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">🖼️🎬 加入圖片／影片（可拖曳或 Ctrl+V 貼上）</button>
+               <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">🎨 AI 依題目生成插圖</button>
+             </div>`}
       </div>
       <div class="optGrid">
         ${[0, 1, 2, 3].map(optIdx => `
@@ -893,7 +1156,7 @@ function renderQuestions() {
               <input type="radio" name="correct_${idx}" class="qCorrectRadio" data-idx="${idx}" data-opt="${optIdx}" ${Number(q.correctIndex) === optIdx ? "checked" : ""}>
               正解
             </label>
-            <div class="optMedia">${q.optionImageDriveIds?.[optIdx] ? `<img src="${esc(driveImage(q.optionImageDriveIds[optIdx]))}" alt="選項圖片"><button type="button" class="btnDanger qRemoveOptImg" data-idx="${idx}" data-opt="${optIdx}">移除圖片</button>` : ""}<label>🖼️ 選項圖片（可拖曳或 Ctrl+V 貼上） <input type="file" class="qOptFile" data-idx="${idx}" data-opt="${optIdx}" accept="image/*"></label></div>
+            <div class="optMedia">${q.optionImageDriveIds?.[optIdx] ? `<img class="qOptPreviewImg" data-drive-id="${esc(q.optionImageDriveIds[optIdx])}" referrerpolicy="no-referrer" alt="選項圖片"><button type="button" class="btnDanger qRemoveOptImg" data-idx="${idx}" data-opt="${optIdx}">移除圖片</button>` : ""}<label>🖼️ 選項圖片（可拖曳或 Ctrl+V 貼上） <input type="file" class="qOptFile" data-idx="${idx}" data-opt="${optIdx}" accept="image/*"></label></div>
           </div>
         `).join("")}
       </div>
@@ -1072,6 +1335,62 @@ function bindQuestionEvents() {
       scheduleDraftSave();
     });
   });
+  document.querySelectorAll(".qDrivePreviewImg").forEach(imgEl => {
+    setSmartDriveImg(imgEl, imgEl.dataset.driveId, imgEl.dataset.b64, 800);
+  });
+  document.querySelectorAll(".qOptPreviewImg").forEach(imgEl => {
+    setSmartDriveImg(imgEl, imgEl.dataset.driveId, "", 500);
+  });
+  document.querySelectorAll(".qModeVoice").forEach(el => {
+    el.addEventListener("change", e => {
+      const i = Number(e.target.dataset.idx);
+      const q = questions[i];
+      if (!q) return;
+      q.voiceAnswer = e.target.checked;
+      if (q.voiceAnswer) {
+        q.handwritingInput = false;
+      } else {
+        q.fuzzyVoice = false;
+      }
+      renderQuestions();
+      scheduleDraftSave();
+    });
+  });
+  document.querySelectorAll(".qModeFuzzy").forEach(el => {
+    el.addEventListener("change", e => {
+      const i = Number(e.target.dataset.idx);
+      const q = questions[i];
+      if (!q) return;
+      q.fuzzyVoice = e.target.checked;
+      if (q.fuzzyVoice) {
+        q.voiceAnswer = true;
+        q.handwritingInput = false;
+      }
+      renderQuestions();
+      scheduleDraftSave();
+    });
+  });
+  document.querySelectorAll(".qModeHw").forEach(el => {
+    el.addEventListener("change", e => {
+      const i = Number(e.target.dataset.idx);
+      const q = questions[i];
+      if (!q) return;
+      q.handwritingInput = e.target.checked;
+      if (q.handwritingInput) {
+        q.voiceAnswer = false;
+        q.fuzzyVoice = false;
+      }
+      renderQuestions();
+      scheduleDraftSave();
+    });
+  });
+  document.querySelectorAll(".qGenAiImgBtn").forEach(el => {
+    el.addEventListener("click", async e => {
+      e.stopPropagation();
+      const i = Number(e.currentTarget.dataset.idx);
+      await generateIllustrationForQuestionInEditor(i);
+    });
+  });
   document.querySelectorAll(".qPickMediaBtn").forEach(el => {
     el.addEventListener("click", e => {
       e.stopPropagation();
@@ -1163,6 +1482,14 @@ $("addQuestionBtn").onclick = () => {
   scheduleDraftSave();
 };
 
+$("shuffleOptionsBtn").onclick = () => {
+  if ($("saveQuizBtn").disabled || !questions.length) return;
+  randomizeQuizOptionsDistribution(questions);
+  renderQuestions();
+  scheduleDraftSave();
+  setStatus("editorStatus", "🔀 已將所有題目的選項隨機重排，正解已平均亂數分布！請記得儲存題庫。", "ok");
+};
+
 $("newQuizBtn").onclick = () => {
   if ($("saveQuizBtn").disabled) return;
   editorVersion++;
@@ -1211,7 +1538,7 @@ $("saveQuizBtn").onclick = async () => {
     if (!hasOpt(Number(q.correctIndex || 0))) {
       return setStatus("editorStatus", `第 ${i + 1} 題的正解選項必須有文字或圖片。`, "err");
     }
-    if ($("voiceAnswer").checked && !String(q.options[Number(q.correctIndex || 0)] || "").trim()) {
+    if ((q.voiceAnswer || q.fuzzyVoice) && !String(q.options[Number(q.correctIndex || 0)] || "").trim()) {
       return setStatus("editorStatus", `第 ${i + 1} 題已啟用「語音辨識」，正解選項必須填寫答案文字，學生才能說出答案文字作答。`, "err");
     }
   }
@@ -1232,9 +1559,12 @@ $("saveQuizBtn").onclick = async () => {
     if (pending.length) renderQuestions();
     if (questions.some(q => q.imageBase64)) throw new Error("有新圖片尚未上傳，請再次儲存。");
   } catch(e) { setStatus("editorStatus", e.message, "err"); $("saveQuizBtn").disabled = false; return; }
-  const voiceAnswer = $("voiceAnswer").checked || $("fuzzyVoice").checked;
-  const fuzzyVoice = voiceAnswer && $("fuzzyVoice").checked;
-  const handwritingInput = !voiceAnswer && $("handwritingInput").checked;
+  const allVoice = questions.every(q => q.voiceAnswer || q.fuzzyVoice);
+  const allFuzzy = allVoice && questions.every(q => q.fuzzyVoice);
+  const allHw = !allVoice && questions.every(q => !q.voiceAnswer && q.handwritingInput);
+  const voiceAnswer = allVoice;
+  const fuzzyVoice = allFuzzy;
+  const handwritingInput = allHw;
   const payload = {
     teacherId: currentUser.uid,
     teacherEmail: currentUser.email || "",
@@ -1255,7 +1585,7 @@ $("saveQuizBtn").onclick = async () => {
     hideOptionText: false,
     questionCount: questions.length,
     questions: questions.map(q => ({
-      text: q.text.trim(),
+      text: encodeQuestionModeInText(q.text, q),
       imageBase64: "",
       imageDriveId: validDriveId(q.imageDriveId),
       videoDriveId: validDriveId(q.videoDriveId),
@@ -1382,7 +1712,7 @@ async function loadQuizToEditor(id) {
     if (d.subjectName || d.annualGoal || (Array.isArray(d.baselineItems) && d.baselineItems.length)) {
       $("iepMetaDetails").open = true;
     }
-    questions = Array.isArray(d.questions) ? d.questions.map(normalizeQuestion) : [];
+    questions = Array.isArray(d.questions) ? d.questions.map(q => normalizeQuestion(q, d)) : [];
     if (!questions.length) questions = [createEmptyQuestion()];
     renderQuestions();
     scheduleDraftSave();
@@ -1944,7 +2274,134 @@ function cropCandidateToJpegDataUrl(candidate, box2d) {
   return outCanvas.toDataURL("image/jpeg", 0.80);
 }
 
-function buildQuestionItemSchema(hasCandidateImages) {
+function svgMarkupToJpegDataUrl(svgMarkup) {
+  return new Promise(resolve => {
+    const raw = String(svgMarkup || "").trim();
+    const match = raw.match(/<svg[\s\S]*<\/svg>/i);
+    if (!match) return resolve("");
+    let svgStr = match[0]
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/on[a-z]+\s*=\s*["'][^"']*["']/gi, "");
+    if (!/xmlns\s*=/.test(svgStr)) {
+      svgStr = svgStr.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+    }
+    if (!/viewBox\s*=/i.test(svgStr)) {
+      svgStr = svgStr.replace(/^<svg/i, '<svg viewBox="0 0 800 540"');
+    }
+    const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 540;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.84));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve("");
+    };
+    img.src = url;
+  });
+}
+
+async function generateIllustrationDataUrlViaGemini(apiKey, preferredModel, questionText, optionsArr, correctIdx) {
+  const correctAns = String(optionsArr?.[correctIdx] || "").trim();
+  const prompt = `請為以下特教／國小互動問答題繪製一張清晰、色彩柔和鮮明、兒童友善的教學情境 SVG 插圖：
+題目：${questionText}
+選項參考：${(optionsArr || []).filter(Boolean).join("、")}
+
+嚴格設計規則：
+1. 請只回傳完整的 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" width="800" height="540">...</svg> 原始碼，不要加任何說明文字。
+2. 畫面背景請使用柔和淺色圓角底卡，透過幾何圖形、可愛圖示、物件插畫或視覺化圖表呈現「題目情境提示」。
+3. 絕對不可在圖片中直接寫出正確答案文字「${correctAns}」，以免洩題！若需標示未知處可用「？」號代替。`;
+
+  const modelsToTry = [preferredModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+    .filter((v, i, a) => v && a.indexOf(v) === i);
+
+  for (const modelName of modelsToTry) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4 }
+        })
+      });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const textOut = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+      const jpegUrl = await svgMarkupToJpegDataUrl(textOut);
+      if (jpegUrl) return jpegUrl;
+    } catch {}
+  }
+  return "";
+}
+
+async function generateIllustrationForQuestionInEditor(qIdx) {
+  if (!currentUser || $("saveQuizBtn").disabled || aiGenerating) return;
+  const q = questions[qIdx];
+  if (!q) return;
+  if (!q.text.trim()) {
+    return setStatus("editorStatus", `請先輸入第 ${qIdx + 1} 題的題目文字，再點擊 AI 生成插圖。`, "err");
+  }
+  const apiKey = $("geminiApiKeyInput").value.trim();
+  if (!apiKey) {
+    $("geminiApiKeyInput").focus();
+    return setStatus("editorStatus", "請先在上方貼上 Gemini API Key，才能使用 AI 生成題目插圖。", "err");
+  }
+
+  const user = currentUser;
+  const version = editorVersion;
+  $("saveQuizBtn").disabled = true;
+  try {
+    if (!isDriveReady()) {
+      setStatus("editorStatus", "🔗 正在連結 Google 雲端硬碟以儲存生成的插圖…");
+      await requestDriveTokenInteractive();
+    }
+    setStatus("editorStatus", `🎨 正在透過 Gemini 為第 ${qIdx + 1} 題繪製專屬教學插圖…`);
+    const jpegUrl = await generateIllustrationDataUrlViaGemini(
+      apiKey,
+      $("geminiModelSelect").value,
+      q.text,
+      q.options,
+      q.correctIndex
+    );
+    if (!jpegUrl) throw new Error("AI 未能產生有效插圖，請稍後再試一次。");
+    if (currentUser !== user || editorVersion !== version || !questions.includes(q)) return;
+
+    if (isDriveReady()) {
+      setStatus("editorStatus", `☁️ 正在將第 ${qIdx + 1} 題的 AI 插圖上傳至 Google 雲端硬碟…`);
+      const id = await uploadDriveImage(jpegUrl, user, version);
+      q.imageDriveId = id;
+      q.imageBase64 = "";
+      q.videoDriveId = "";
+      saveDraft();
+      renderQuestions();
+      setStatus("editorStatus", `✅ 第 ${qIdx + 1} 題插圖已生成並存入雲端硬碟！請記得按「儲存題庫到雲端」。`, "ok");
+    } else {
+      q.imageBase64 = jpegUrl;
+      q.imageDriveId = "";
+      q.videoDriveId = "";
+      renderQuestions();
+      scheduleDraftSave();
+      setStatus("editorStatus", `✅ 第 ${qIdx + 1} 題插圖已生成暫存！請連結 Google 雲端硬碟後儲存題庫。`, "ok");
+    }
+  } catch (err) {
+    setStatus("editorStatus", "生成插圖失敗：" + (err?.message || err), "err");
+  } finally {
+    $("saveQuizBtn").disabled = false;
+  }
+}
+
+function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations = false) {
   const imageRefSchema = {
     type: "OBJECT",
     properties: {
@@ -1961,6 +2418,11 @@ function buildQuestionItemSchema(hasCandidateImages) {
 
   const props = {
     text: { type: "STRING", description: "清楚完整的題目問句" },
+    answerMode: {
+      type: "STRING",
+      enum: ["choice", "voice", "voice_fuzzy", "handwriting"],
+      description: "此單題最適合的作答模式（可與整份題庫一致或依該題特性設定）"
+    },
     options: {
       type: "ARRAY",
       items: { type: "STRING" },
@@ -1981,6 +2443,13 @@ function buildQuestionItemSchema(hasCandidateImages) {
     };
   }
 
+  if (wantGenerateIllustrations) {
+    props.svgIllustration = {
+      type: "STRING",
+      description: "當本題未使用教材圖片時，請提供一段完整 <svg viewBox='0 0 800 540'>...</svg> 彩色兒童友善教學情境插圖（不可在SVG文字直接寫出正解文字）；若本題已使用教材圖片則填空字串"
+    };
+  }
+
   return {
     type: "OBJECT",
     properties: props,
@@ -1988,8 +2457,8 @@ function buildQuestionItemSchema(hasCandidateImages) {
   };
 }
 
-function buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages }) {
-  const questionSchema = buildQuestionItemSchema(hasCandidateImages);
+function buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, wantGenerateIllustrations }) {
+  const questionSchema = buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations);
   const properties = {
     subjectName: {
       type: "STRING",
@@ -2111,21 +2580,27 @@ async function resolveAiImageSpecToDriveId(imgSpec, candidateImages, uploadCache
   return task;
 }
 
-async function sanitizeAndUploadAiQuestions(rawQuestions, answerMode, candidateImages, uploadCache, user, version, onImgProgress) {
+async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, candidateImages, uploadCache, user, version, autoGenOpts = {}, onImgProgress = null) {
+  const { enableAutoIllustration = false, apiKey = "", modelName = "gemini-3.8-flash" } = autoGenOpts;
   const list = Array.isArray(rawQuestions) ? rawQuestions : [];
   const cleaned = [];
   let attachedImgCount = 0;
 
   for (let qi = 0; qi < list.length; qi++) {
     const item = list[qi];
-    const qText = String(item?.text || "").trim();
+    const qText = stripQuestionModeTag(item?.text || "");
     if (!qText) continue;
+    const effectiveEnum = ["choice", "voice", "voice_fuzzy", "handwriting"].includes(item?.answerMode)
+      ? item.answerMode
+      : defaultAnswerMode;
+    const qFlags = modeFlagsFromAiEnum(effectiveEnum);
+
     const rawOpts = Array.isArray(item?.options) ? item.options.map(o => String(o ?? "").trim()) : [];
     const opts = Array.from({ length: 4 }, (_, i) => rawOpts[i] || `選項 ${i + 1}`);
     let cIdx = Number(item?.correctIndex);
     if (!Number.isInteger(cIdx) || cIdx < 0 || cIdx > 3) cIdx = 0;
 
-    if (answerMode === "voice" || answerMode === "voice_fuzzy") {
+    if (qFlags.voiceAnswer) {
       for (let i = 0; i < 4; i++) {
         if (/^以上皆[是非]$/.test(opts[i])) opts[i] = i === cIdx ? "正確答案" : "其他項目";
       }
@@ -2134,17 +2609,17 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, answerMode, candidateI
     let qDriveId = "";
     const optDriveIds = ["", "", "", ""];
 
-    if (candidateImages.length && isDriveReady()) {
-      if (item?.questionImage?.useImage === true) {
-        onImgProgress?.();
+    if (isDriveReady()) {
+      if (candidateImages.length && item?.questionImage?.useImage === true) {
+        onImgProgress?.(`🖼️ 正在擷取教材圖片並上傳至雲端硬碟（第 ${qi + 1} 題）…`);
         qDriveId = await resolveAiImageSpecToDriveId(item.questionImage, candidateImages, uploadCache, user, version);
         if (qDriveId) attachedImgCount++;
       }
-      if (Array.isArray(item?.optionImages)) {
+      if (candidateImages.length && Array.isArray(item?.optionImages)) {
         for (let oi = 0; oi < 4; oi++) {
           const oSpec = item.optionImages[oi];
           if (oSpec?.useImage === true) {
-            onImgProgress?.();
+            onImgProgress?.(`🖼️ 正在擷取選項圖片並上傳至雲端硬碟（第 ${qi + 1} 題）…`);
             const oid = await resolveAiImageSpecToDriveId(oSpec, candidateImages, uploadCache, user, version);
             if (oid) {
               optDriveIds[oi] = oid;
@@ -2153,10 +2628,29 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, answerMode, candidateI
           }
         }
       }
+
+      // 若本題未擷取到教材圖片且開啟「每題自動配圖」，自動將 AI 繪製的教學插圖轉成 JPG 上傳雲端硬碟
+      const hasAnyOptImg = optDriveIds.some(Boolean);
+      if (!qDriveId && !hasAnyOptImg && enableAutoIllustration) {
+        onImgProgress?.(`🎨 正在為第 ${qi + 1} 題自動生成專屬教學插圖並上傳至雲端硬碟…`);
+        let genJpeg = "";
+        if (item?.svgIllustration && /<svg/i.test(item.svgIllustration)) {
+          genJpeg = await svgMarkupToJpegDataUrl(item.svgIllustration);
+        }
+        if (!genJpeg && apiKey) {
+          genJpeg = await generateIllustrationDataUrlViaGemini(apiKey, modelName, qText, opts, cIdx);
+        }
+        if (genJpeg) {
+          try {
+            qDriveId = await uploadDriveImage(genJpeg, user, version);
+            if (qDriveId) attachedImgCount++;
+          } catch {}
+        }
+      }
     }
 
     cleaned.push({
-      text: qText,
+      text: encodeQuestionModeInText(qText, qFlags),
       imageBase64: "",
       imageDriveId: qDriveId,
       videoDriveId: "",
@@ -2168,6 +2662,9 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, answerMode, candidateI
     });
   }
   if (!cleaned.length) throw new Error("AI 未能從教材產生有效題目，請補充更明確的教材內容後重試。");
+
+  // 強制執行選項亂數洗牌，確保每題正解平均隨機分布於 1.~4.
+  randomizeQuizOptionsDistribution(cleaned);
   return { questions: cleaned, attachedImgCount };
 }
 
@@ -2231,7 +2728,8 @@ $("syncGeminiModelsBtn").onclick = async () => {
 async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgress) {
   const { candidateImages, fallbackMediaParts, combinedText, wantBaseline, wantGoal, goalSetMode, baseCount, goalCount, attachImagesEnabled } = config;
   const hasCandidateImages = Boolean(attachImagesEnabled && candidateImages.length > 0);
-  const schema = buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages });
+  const wantGenerateIllustrations = Boolean(attachImagesEnabled);
+  const schema = buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, wantGenerateIllustrations });
 
   const goalCountInstruction = !wantGoal
     ? ""
@@ -2252,16 +2750,18 @@ async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgr
     : `【起點行為評量檢核項目 (baselineCheckItems)】
 - 本次不需建立起點評量題目，但請列出 3～4 項學習本教材所需的先備能力檢核項目於 baselineCheckItems，供 IEP 報表填寫參考。`;
 
-  const imageInstruction = hasCandidateImages
-    ? `【任務：將教材圖片自動配入「題目圖片 (questionImage)」與「選項圖片 (optionImages)」】
+  const imageInstruction = [
+    hasCandidateImages
+      ? `【任務：優先將教材圖片自動配入「題目圖片 (questionImage)」與「選項圖片 (optionImages)」】
 上方已依序提供編號 imageIndex = 0 到 ${candidateImages.length - 1} 的教材圖片來源。
-1. 當某題適合呈現教材中的插圖、照片、實物圖卡或圖表作為「題目圖片」時，請設定 questionImage: { "useImage": true, "imageIndex": 圖片編號, "box2d": [ymin, xmin, ymax, xmax] }。
-2. 當某題（特別是 "choice" 四色指認模式，如看詞選圖、圖形辨識）適合將教材中的不同圖案分別放入 4 個選項作為「選項圖片」時，請設定 optionImages（長度固定為 4，對應選項 0~3），將有圖的選項設為 useImage: true 並給定對應的 imageIndex 與 box2d。
-3. box2d 採用 0 到 1000 的整數正規化座標 [上緣ymin, 左緣xmin, 下緣ymax, 右緣xmax]：
-   - 若整張來源圖本身就是單一目標圖卡，請填 [0, 0, 1000, 1000]。
-   - 若來源圖是整頁課本、學習單或包含多個物件的版面，請精準框出「該單一插圖／圖表／物品」的局部座標 [ymin, xmin, ymax, xmax]（盡量避開會直接洩漏答案的文字標籤）。
-4. 若某題或某選項無合適插圖（或僅有純文字段落），請將 useImage 設為 false，切勿框選純文字當作圖片！即使選項附有圖片，options 文字陣列仍須填寫清楚的詞彙名稱。`
-    : "";
+1. 當教材中有對應的插圖、照片、實物圖卡或圖表時，請優先設定 questionImage 或 optionImages: { "useImage": true, "imageIndex": 圖片編號, "box2d": [ymin, xmin, ymax, xmax] }（0~1000 整數座標，單張圖填 [0,0,1000,1000]，整頁學習單請精準框出局部圖案並避開答案文字）。
+2. 切勿框選純文字段落當作圖片；若該題使用了教材圖片，svgIllustration 請填空字串 ""。`
+      : "",
+    wantGenerateIllustrations
+      ? `【任務：無教材原圖的題目自動繪製教學插圖 (svgIllustration)】
+對於任何「沒有合適教材原圖可用」的題目，請在該題的 svgIllustration 欄位繪製一段完整的 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" width="800" height="540">...</svg> 彩色兒童友善教學情境插圖（用清楚的圖形、生活物品、圖表或視覺提示輔助特教與國小學生理解題意，絕對不可在 SVG 內寫出正確答案文字以免洩題！未知處可用「？」標示）。`
+      : ""
+  ].filter(Boolean).join("\n\n");
 
   const promptInstruction = `你是一位台灣特殊教育（IEP 個別化教育計畫）與課程評量設計專家。
 請仔細分析教師提供的教材內容，完全依據教材的學科屬性與教學目標完成評量設計（一律使用繁體中文與台灣教育用語）：
@@ -2432,11 +2932,7 @@ $("aiGenerateBtn").onclick = async () => {
     return setAiStatus("請至少上傳一份教材檔案（PDF／圖片／Word／文字檔），或在文字框貼上教材內容。", "err");
   }
 
-  const hasPotentialImageFiles = aiMaterialFiles.some(f => {
-    const n = f.name.toLowerCase();
-    return f.type.startsWith("image/") || f.type === "application/pdf" || /\.(png|jpe?g|webp|gif|bmp|pdf|docx)$/i.test(n);
-  });
-  const wantAttachImagesPref = $("aiAutoAttachImages").checked && hasPotentialImageFiles;
+  const wantAttachImagesPref = $("aiAutoAttachImages").checked;
 
   // 若教師勾選自動放入教材圖片但尚未連結 Google Drive，於點擊當下直接引導授權（不阻斷純文字備援）
   let driveAuthSkippedNote = "";
@@ -2521,7 +3017,8 @@ $("aiGenerateBtn").onclick = async () => {
         uploadCache,
         user,
         versionSnapshot,
-        () => setAiStatus("🖼️ 正在自動裁切教材圖片並上傳至 Google 雲端硬碟（起點評量）…")
+        { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value },
+        msg => setAiStatus(msg)
       );
       totalUploadedImgs += attachedImgCount;
 
@@ -2590,7 +3087,8 @@ $("aiGenerateBtn").onclick = async () => {
           uploadCache,
           user,
           versionSnapshot,
-          () => setAiStatus(`🖼️ 正在自動裁切教材圖片並上傳至 Google 雲端硬碟（學期目標 ${gi + 1}/${rawGoals.length}）…`)
+          { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value },
+          msg => setAiStatus(msg)
         );
         totalUploadedImgs += attachedImgCount;
 

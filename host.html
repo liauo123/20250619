@@ -49,7 +49,7 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .qBadge{background:var(--purple);color:#fff;padding:8px 16px;border-radius:999px;font-weight:900;font-size:16px}
 .questionBox{background:#fff;border-radius:20px;padding:24px;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.07);margin-bottom:18px}
 .questionText{font-size:clamp(24px,3.6vw,38px);font-weight:1000;line-height:1.4;margin:0}
-.questionImg{max-height:240px;max-width:100%;border-radius:14px;margin-top:14px;object-fit:contain;border:1px solid #e2e8f0}
+.questionImg{display:block;max-height:min(34vh,300px);max-width:100%;border-radius:14px;margin:14px auto 0;object-fit:contain;border:1px solid #e2e8f0;background:#fff;padding:4px}
 .stageVideo{display:block;width:min(100%,640px);height:min(36vw,360px);max-height:38vh;aspect-ratio:16/9;margin:10px auto;border:0;border-radius:12px;background:#000}
 .hostOptionImage{width:clamp(115px,19vw,250px);height:clamp(105px,19vh,200px);object-fit:contain;background:#fff;border-radius:12px;padding:4px;border:2px solid rgba(255,255,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.18);flex-shrink:0}
 .optCard.noOptText{justify-content:center;padding:16px}
@@ -188,7 +188,7 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 
     <div id="stageQuestionBox" class="questionBox">
       <p id="stageQuestionText" class="questionText"></p>
-      <img id="stageQuestionImg" class="questionImg hidden" alt="題目圖片">
+      <img id="stageQuestionImg" class="questionImg hidden" referrerpolicy="no-referrer" alt="題目圖片">
       <a id="stageDriveLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟雲端圖片（若未顯示）</a>
       <video id="stageNativeVideo" class="stageVideo hidden" controls playsinline preload="metadata"></video>
       <iframe id="stageVideo" class="stageVideo hidden" title="題目影片" allowfullscreen></iframe>
@@ -396,6 +396,183 @@ function showView(id) {
 function notice(message = "") {
   $("gameStatus").textContent = message;
   $("gameStatus").classList.toggle("hidden", !message);
+}
+
+
+/* --- 單題作答模式無痕編碼／解碼與 Google Drive 多重備援圖片載入器 --- */
+const QMODE_TAG_RE = /\u200D\u200C([\u200B\u200C]+)\u200D/g;
+
+function stripQuestionModeTag(rawText) {
+  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(/\u200B/g, "").trim();
+}
+
+function encodeQuestionModeInText(cleanText, flags = {}) {
+  const base = stripQuestionModeTag(cleanText);
+  const isVoice = Boolean(flags.voiceAnswer || flags.fuzzyVoice);
+  const isFuzzy = Boolean(isVoice && flags.fuzzyVoice);
+  const isHw = Boolean(!isVoice && flags.handwritingInput);
+  let code = "\u200B"; // choice (四色點選)
+  if (isFuzzy) code = "\u200B\u200B\u200B";
+  else if (isVoice) code = "\u200B\u200B";
+  else if (isHw) code = "\u200C";
+  return base + "\u200D\u200C" + code + "\u200D";
+}
+
+function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
+  const raw = String(q?.text ?? "");
+  const match = /\u200D\u200C([\u200B\u200C]+)\u200D/.exec(raw);
+  const cleanText = stripQuestionModeTag(raw);
+
+  if (match) {
+    const code = match[1];
+    if (code === "\u200B\u200B\u200B") {
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, mode: "voice_fuzzy", explicit: true };
+    }
+    if (code === "\u200B\u200B") {
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, mode: "voice", explicit: true };
+    }
+    if (code === "\u200C") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, mode: "handwriting", explicit: true };
+    }
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, mode: "choice", explicit: true };
+  }
+
+  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean")) {
+    const v = Boolean(q.voiceAnswer || q.fuzzyVoice);
+    const fz = Boolean(v && q.fuzzyVoice);
+    const hw = Boolean(!v && q.handwritingInput);
+    const mode = fz ? "voice_fuzzy" : v ? "voice" : hw ? "handwriting" : "choice";
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, mode, explicit: true };
+  }
+
+  const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
+  const fbVoice = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.voiceAnswer === true || fallbackRoomOrQuiz.voiceOnly === true || fbFuzzy));
+  const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && fallbackRoomOrQuiz.handwritingInput === true);
+  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHw ? "handwriting" : "choice";
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, mode: fbMode, explicit: false };
+}
+
+const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
+function readLocalDriveImgCache(driveId) {
+  if (!driveId) return "";
+  try {
+    const raw = sessionStorage.getItem(IMG_CACHE_STORAGE_KEY) || localStorage.getItem(IMG_CACHE_STORAGE_KEY);
+    if (!raw) return "";
+    const map = JSON.parse(raw);
+    return typeof map?.[driveId] === "string" ? map[driveId] : "";
+  } catch {
+    return "";
+  }
+}
+
+function saveLocalDriveImgCache(driveId, dataUrl) {
+  if (!driveId || !dataUrl || dataUrl.length > 180000) return;
+  const writeTo = store => {
+    try {
+      const prev = JSON.parse(store.getItem(IMG_CACHE_STORAGE_KEY) || "{}");
+      const keys = Object.keys(prev).filter(k => k !== driveId);
+      while (keys.length >= 14) {
+        delete prev[keys.shift()];
+      }
+      prev[driveId] = dataUrl;
+      store.setItem(IMG_CACHE_STORAGE_KEY, JSON.stringify(prev));
+    } catch {}
+  };
+  writeTo(sessionStorage);
+  writeTo(localStorage);
+}
+
+function driveImageCandidates(driveId, widthPx = 1000) {
+  const clean = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
+  if (!clean) return [];
+  const safe = encodeURIComponent(clean);
+  const list = [];
+  const cached = readLocalDriveImgCache(clean);
+  if (cached) list.push(cached);
+  list.push(`https://lh3.googleusercontent.com/d/${safe}=w${widthPx}`);
+  list.push(`https://drive.google.com/thumbnail?id=${safe}&sz=w${widthPx}`);
+  list.push(`https://drive.google.com/uc?export=view&id=${safe}`);
+  list.push(`https://drive.usercontent.google.com/download?id=${safe}&export=view`);
+  return list;
+}
+
+function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, onFailAll = null) {
+  if (!imgEl) return false;
+  const cleanId = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
+  const b64 = typeof fallbackBase64 === "string" && fallbackBase64.startsWith("data:image/") ? fallbackBase64 : "";
+
+  if (!cleanId && !b64) {
+    imgEl.dataset.smartKey = "";
+    imgEl.onerror = null;
+    imgEl.removeAttribute("src");
+    imgEl.classList.add("hidden");
+    return false;
+  }
+
+  const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : `b64:${b64.slice(0, 64)}`;
+  imgEl.referrerPolicy = "no-referrer";
+  imgEl.classList.remove("hidden");
+
+  if (imgEl.dataset.smartKey === targetKey && imgEl.getAttribute("src")) {
+    return true;
+  }
+  imgEl.dataset.smartKey = targetKey;
+
+  const sources = cleanId ? driveImageCandidates(cleanId, widthPx) : [];
+  if (b64) sources.push(b64);
+
+  let step = 0;
+  const tryNext = () => {
+    if (imgEl.dataset.smartKey !== targetKey) return;
+    if (step >= sources.length) {
+      imgEl.onerror = null;
+      if (typeof onFailAll === "function") onFailAll();
+      return;
+    }
+    const nextUrl = sources[step++];
+    if (imgEl.getAttribute("src") !== nextUrl) {
+      imgEl.src = nextUrl;
+    } else {
+      tryNext();
+    }
+  };
+
+  imgEl.onload = () => {
+    if (imgEl.dataset.smartKey === targetKey && imgEl.naturalWidth === 0) {
+      tryNext();
+    }
+  };
+  imgEl.onerror = () => tryNext();
+  tryNext();
+  return true;
+}
+
+function summarizeQuestionsModeLabel(obj, quizId = "") {
+  const qs = Array.isArray(obj?.questions) ? obj.questions : [];
+  const modes = new Set();
+  for (const q of qs) {
+    modes.add(parseQuestionModeFromObj(q, obj).mode);
+  }
+  if (!modes.size) {
+    const isFuzzy = isFuzzyVoiceObj(obj, quizId);
+    const isVoice = obj?.voiceAnswer === true || obj?.voiceOnly === true || isFuzzy;
+    if (isVoice) return isFuzzy ? "・語音辨識(特教模糊容錯)" : "・語音辨識";
+    if (obj?.handwritingInput === true) return "・手寫輸入";
+    return "";
+  }
+  if (modes.size === 1) {
+    const only = [...modes][0];
+    if (only === "voice_fuzzy") return "・語音辨識(特教模糊容錯)";
+    if (only === "voice") return "・語音辨識";
+    if (only === "handwriting") return "・手寫輸入";
+    return "";
+  }
+  const names = [];
+  if (modes.has("choice")) names.push("指認");
+  if (modes.has("voice_fuzzy")) names.push("模糊語音");
+  else if (modes.has("voice")) names.push("語音");
+  if (modes.has("handwriting")) names.push("手寫");
+  return `・單題混合(${names.join("/")})`;
 }
 
 function cleanRoomTitle(rawTitle) {
@@ -794,11 +971,7 @@ function attachRoom(ref, keys) {
 }
 
 function renderLobby() {
-  const isFuzzy = isFuzzyVoiceObj(room, room.quizId);
-  const isVoice = room.voiceAnswer === true || room.voiceOnly === true || isFuzzy;
-  const voiceLabel = isVoice
-    ? (isFuzzy ? "・語音辨識(特教模糊容錯)" : "・語音辨識")
-    : room.handwritingInput === true ? "・手寫輸入" : "";
+  const voiceLabel = summarizeQuestionsModeLabel(room, room.quizId);
   const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
   $("lobbyQuizTitle").textContent = cleanRoomTitle(room.title) + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
   $("lobbyPlayerCount").textContent = "目前等待人數：" + players.length + " 人";
@@ -964,23 +1137,26 @@ function renderQuestion() {
     return;
   }
 
-  $("stageQuestionText").textContent = question.text;
+  const qMode = parseQuestionModeFromObj(question, room);
+  $("stageQuestionText").textContent = qMode.cleanText;
   const image = $("stageQuestionImg");
-  const driveId = /^[A-Za-z0-9_-]{10,150}$/.test(question.imageDriveId || "") ? question.imageDriveId : "";
-  const src = driveId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveId)}&sz=w1000` : question.imageBase64;
+  const driveId = mediaId(question.imageDriveId);
   const link = $("stageDriveLink");
-  link.classList.toggle("hidden", !driveId);
-  if (driveId) link.href = `https://drive.google.com/file/d/${encodeURIComponent(driveId)}/view`; else link.removeAttribute("href");
-  image.classList.toggle("hidden", !src);
-  if (src) { if (image.getAttribute("src") !== src) image.src = src; }
-  else image.removeAttribute("src");
+  link.classList.add("hidden");
+  if (driveId) link.href = `https://drive.google.com/file/d/${encodeURIComponent(driveId)}/view`;
+  else link.removeAttribute("href");
+  setSmartDriveImg(image, driveId, question.imageBase64, 1000, () => {
+    if (driveId) link.classList.remove("hidden");
+  });
   syncStageVideo(question.videoDriveId);
 
   // 教室內使用：直接顯示題目及有內容的選項，揭曉時才標示正解。
   $("optionsGrid").classList.remove("hidden");
-  $("livePromptText").textContent = (room.voiceAnswer === true || room.voiceOnly === true)
-    ? "請學生在手機上透過語音直接說出「答案文字內容」！"
-    : room.handwritingInput === true
+  $("livePromptText").textContent = qMode.voiceAnswer
+    ? (qMode.fuzzyVoice
+        ? "請學生在手機上透過語音說出「答案文字內容」（特教模糊容錯已開啟）！"
+        : "請學生在手機上透過語音直接說出「答案文字內容」！")
+    : qMode.handwritingInput
       ? "請學生在手機上手寫輸入答案，點選上方挑選字後按確認送出！"
       : "請學生在手機上點擊對應的選項！";
 
@@ -993,9 +1169,14 @@ function renderQuestion() {
     $("optText_" + index).classList.toggle("hidden", !displayText);
     card.classList.toggle("noOptText", !displayText && Boolean(id));
     let picture = card.querySelector(".hostOptionImage");
-    if (!picture) { picture = document.createElement("img"); picture.className = "hostOptionImage hidden"; picture.alt = `選項 ${index+1} 圖片`; card.insertBefore(picture, $("optText_" + index)); }
-    picture.classList.toggle("hidden", !id);
-    if (id) { const url = `https://drive.google.com/thumbnail?id=${id}&sz=w800`; if (picture.getAttribute("src") !== url) picture.src = url; } else picture.removeAttribute("src");
+    if (!picture) {
+      picture = document.createElement("img");
+      picture.className = "hostOptionImage hidden";
+      picture.referrerPolicy = "no-referrer";
+      picture.alt = `選項 ${index + 1} 圖片`;
+      card.insertBefore(picture, $("optText_" + index));
+    }
+    setSmartDriveImg(picture, id, "", 800);
     const correct = isReveal && index === room.revealedAnswer;
     card.classList.toggle("correctGlow", correct);
     card.classList.toggle("dimmed", isReveal && !correct);
@@ -1008,7 +1189,7 @@ function renderQuestion() {
   watchQuestion(room.currentIndex);
   updateAnsweredCount();
   if (isClassroom && room.status === "question" && (room.narrationDoneIndex ?? -1) === -1) {
-    speakClassroomQuestion(room.currentIndex, question.text);
+    speakClassroomQuestion(room.currentIndex, qMode.cleanText);
   }
   if (isReveal) {
     renderOptionCounts();
@@ -1086,9 +1267,13 @@ function renderOptionCounts() {
 
 function showOpenQuestion() {
   $("timerCircle").textContent = "∞";
-  $("livePromptText").textContent = (room?.voiceAnswer === true || room?.voiceOnly === true)
-    ? "不限時作答，請學生在手機上用語音直接說出「答案文字內容」。"
-    : room?.handwritingInput === true
+  const curQ = room?.questions?.[room?.currentIndex];
+  const qMode = parseQuestionModeFromObj(curQ, room);
+  $("livePromptText").textContent = qMode.voiceAnswer
+    ? (qMode.fuzzyVoice
+        ? "不限時作答，請學生在手機上用語音說出「答案文字內容」（特教模糊容錯開啟中）。"
+        : "不限時作答，請學生在手機上用語音直接說出「答案文字內容」。")
+    : qMode.handwritingInput
       ? "不限時作答，請學生在手機上手寫輸入答案並按確認送出。"
       : "不限時作答，請在手機上點擊對應選項。";
 }
@@ -1459,7 +1644,7 @@ function renderLeaderboard(ranked, final, index) {
       if (wrongs.length) {
         const unans = new Set(Array.isArray(player.unansweredIndices) ? player.unansweredIndices : []);
         const detail = wrongs.map(qi => {
-          const title = String(room?.questions?.[qi]?.text || "").trim();
+          const title = stripQuestionModeTag(room?.questions?.[qi]?.text || "");
           const tag = unans.has(qi) ? "（未作答）" : "";
           return `第 ${qi + 1} 題${tag}${title ? "：" + title : ""}`;
         }).join("；");
@@ -1807,7 +1992,7 @@ function buildStudentIepPageXml(studentObj, meta) {
       baselineLines.push(`${resultTag}共 ${qCount} 題全數答對（達成率 ${pct}%，等級 ${gradeStr}），已精熟${isBaselineStage ? "先備" : "目標"}內容。`);
     } else if (wrongs.length > 0) {
       const wrongDetail = wrongs.map(qi => {
-        const qTitle = String(room?.questions?.[qi]?.text || "").trim();
+        const qTitle = stripQuestionModeTag(room?.questions?.[qi]?.text || "");
         const tag = unans.has(qi) ? "(未作答)" : "";
         return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
       }).join("、");
@@ -1964,10 +2149,28 @@ async function exportWord() {
     } catch {}
   }
 
-  const isFuzzy = isFuzzyVoiceObj(room, room.quizId) || quizMeta.fuzzyVoice === true;
-  const isVoice = room.voiceAnswer === true || room.voiceOnly === true || isFuzzy;
-  const methodCode = room.handwritingInput === true ? "A" : isVoice ? "B" : "C";
-  const fuzzySupport = Boolean(isVoice && isFuzzy);
+  const methodSet = new Set();
+  let hasAnyFuzzy = false;
+  const evalQs = (room.questions || []).slice(0, Math.max(1, qCount));
+  if (evalQs.length) {
+    for (const qItem of evalQs) {
+      const pm = parseQuestionModeFromObj(qItem, room);
+      if (pm.handwritingInput) methodSet.add("A");
+      else if (pm.voiceAnswer) {
+        methodSet.add("B");
+        if (pm.fuzzyVoice) hasAnyFuzzy = true;
+      } else {
+        methodSet.add("C");
+      }
+    }
+  } else {
+    const isFuzzyFallback = isFuzzyVoiceObj(room, room.quizId) || quizMeta.fuzzyVoice === true;
+    const isVoiceFallback = room.voiceAnswer === true || room.voiceOnly === true || isFuzzyFallback;
+    methodSet.add(room.handwritingInput === true ? "A" : isVoiceFallback ? "B" : "C");
+    if (isVoiceFallback && isFuzzyFallback) hasAnyFuzzy = true;
+  }
+  const methodCode = ["A", "B", "C"].filter(c => methodSet.has(c)).join("、") || "C";
+  const fuzzySupport = hasAnyFuzzy;
   const quizTitle = cleanRoomTitle(room.title) || "未命名題庫";
   const cleanTitle = stripQuizStagePrefix(quizTitle) || quizTitle;
   const iepStage = quizMeta.iepStage === "baseline" || /^\[起點評量\]/.test(quizTitle) ? "baseline" : "goal";
@@ -2164,11 +2367,7 @@ async function loadSetup() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btnPrimary";
-    const isFuzzy = isFuzzyVoiceObj(quiz, doc.id);
-    const isVoice = quiz.voiceAnswer === true || quiz.voiceOnly === true || isFuzzy;
-    const voiceText = isVoice
-      ? (isFuzzy ? "・語音辨識(特教模糊容錯)" : "・語音辨識")
-      : quiz.handwritingInput === true ? "・手寫輸入" : "";
+    const voiceText = summarizeQuestionsModeLabel(quiz, doc.id);
     const modeText = (quiz.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceText;
     button.textContent = (cleanRoomTitle(quiz.title) || "未命名題庫") + "（" + (quiz.questions?.length || 0) + " 題・" + modeText + "）▶";
     button.onclick = () => createRoom(doc.id);

@@ -44,16 +44,19 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .padBtn{position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 7px 0 rgba(0,0,0,.24),0 8px 18px rgba(15,23,42,.12);word-break:break-word;text-align:center}
 .padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
 .padBtn.selectedChoice{outline:5px solid #fde047;outline-offset:1px;transform:scale(1.02)}
-/* 手寫輸入單頁自適應鎖定（確保所有物件依載具視窗大小自動縮放並同屏顯示，無須捲動） */
-html.hwViewportLock,body.hwViewportLock{height:100vh;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;overscroll-behavior:none}
-.wrap.inGame.hwModeActive{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
-.hwModeActive #playView{flex:1;min-height:0;overflow:hidden}
-.hwModeActive .topHud{flex-shrink:0;padding:clamp(3px,.7dvh,7px) 10px;margin-bottom:clamp(3px,.7dvh,6px)}
-.hwModeActive #playStatus{flex-shrink:0;padding:4px 10px;margin:0 0 4px!important;font-size:12px}
-.hwModeActive #studentQuestion{flex-shrink:0;max-height:24dvh;overflow-y:auto;padding:4px 8px!important;margin:0 0 4px!important}
-.hwModeActive #studentQuestionImg{max-height:min(11dvh,110px)!important}
-.hwModeActive .studentVideo{height:auto;max-height:13dvh}
-.hwModeActive .answerControls{flex:1;min-height:0;overflow:hidden}
+/* 作答單頁自適應鎖定（無論是否有題目圖片、四色選項、語音或手寫，皆自動依視窗縮放同屏顯示） */
+html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;overscroll-behavior:none}
+.wrap.inGame.playFitActive{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.playFitActive #playView{flex:1;min-height:0;overflow:hidden}
+.playFitActive .topHud{flex-shrink:0;padding:clamp(3px,.7dvh,7px) 10px;margin-bottom:clamp(3px,.7dvh,6px)}
+.playFitActive #playStatus{flex-shrink:0;padding:4px 10px;margin:0 0 4px!important;font-size:12px}
+.playFitActive #studentQuestion{flex-shrink:0;max-height:30dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow-y:auto;padding:5px 8px!important;margin:0 0 5px!important}
+.playFitActive.hwModeActive #studentQuestion{max-height:23dvh}
+.playFitActive #studentQuestionImg{display:block;width:auto;max-width:100%;max-height:clamp(68px,18dvh,185px)!important;object-fit:contain;margin:2px auto 0!important;border-radius:10px;background:#fff;padding:2px}
+.playFitActive.hwModeActive #studentQuestionImg{max-height:clamp(56px,12dvh,115px)!important}
+.playFitActive .studentVideo{height:auto;max-height:15dvh;margin:2px auto}
+.playFitActive .answerControls{flex:1;min-height:0;overflow:hidden}
+.playFitActive #voiceAnswerPanel{flex:1;min-height:0;margin:0}
 
 .handwritingPanel{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"cands" "bar" "pad" "foot";gap:clamp(4px,1dvh,10px);background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:clamp(6px,1.4vmin,12px);box-shadow:0 6px 20px rgba(70,23,143,.09);overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .handwritingPanel.writingActive .hwCandidateSection,.handwritingPanel.writingActive .hwWrittenBar,.handwritingPanel.writingActive .hwCanvasFooter{pointer-events:none}
@@ -83,24 +86,26 @@ html.hwViewportLock,body.hwViewportLock{height:100vh;height:var(--vvh,100dvh);ma
   .hwSectionLabel{display:none}
 }
 @media (orientation:landscape) and (max-height:680px){
-  .hwModeActive #playView:not(.remote) .handwritingPanel{grid-template-columns:minmax(200px,.95fr) minmax(0,1.25fr);grid-template-rows:auto auto 1fr;grid-template-areas:"cands pad" "bar pad" "foot pad";align-items:start}
-  .hwModeActive #playView:not(.remote) .hwCandidateSection .hwCandidates{grid-template-columns:repeat(5,minmax(0,1fr))}
-  .hwModeActive #playView:not(.remote) .hwWrittenBar{flex-wrap:wrap}
-  .hwModeActive #playView:not(.remote) .hwActions{width:100%;justify-content:flex-end}
-  .hwModeActive #playView:not(.remote) .hwCanvasWrap{height:100%;align-self:stretch}
-  .hwModeActive #playView:not(.remote) .hwCanvasFooter{align-self:end;flex-wrap:wrap}
-  .hwModeActive #playView:not(.remote) .hwStatusInline{text-align:left;white-space:normal}
+  .hwModeActive #playView:not(.hasQuestionCard) .handwritingPanel{grid-template-columns:minmax(200px,.95fr) minmax(0,1.25fr);grid-template-rows:auto auto 1fr;grid-template-areas:"cands pad" "bar pad" "foot pad";align-items:start}
+  .hwModeActive #playView:not(.hasQuestionCard) .hwCandidateSection .hwCandidates{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .hwModeActive #playView:not(.hasQuestionCard) .hwWrittenBar{flex-wrap:wrap}
+  .hwModeActive #playView:not(.hasQuestionCard) .hwActions{width:100%;justify-content:flex-end}
+  .hwModeActive #playView:not(.hasQuestionCard) .hwCanvasWrap{height:100%;align-self:stretch}
+  .hwModeActive #playView:not(.hasQuestionCard) .hwCanvasFooter{align-self:end;flex-wrap:wrap}
+  .hwModeActive #playView:not(.hasQuestionCard) .hwStatusInline{text-align:left;white-space:normal}
 
-  .hwModeActive #playView.remote:not(.hidden){display:grid!important;grid-template-columns:minmax(0,.82fr) minmax(0,1.38fr);grid-template-rows:auto auto minmax(0,1fr);gap:5px}
-  .hwModeActive #playView.remote #studentQuestion{max-height:100%;height:100%;min-height:0;margin:0!important}
-  .hwModeActive #playView.remote #answerControls{height:100%;min-height:0}
+  .playFitActive #playView.hasQuestionCard:not(.hidden){display:grid!important;grid-template-columns:minmax(0,.86fr) minmax(0,1.34fr);grid-template-rows:auto auto minmax(0,1fr);gap:6px}
+  .playFitActive #playView.hasQuestionCard .topHud,.playFitActive #playView.hasQuestionCard #playStatus{grid-column:1/-1}
+  .playFitActive #playView.hasQuestionCard #studentQuestion{grid-column:1;grid-row:3;max-height:100%;height:100%;min-height:0;margin:0!important}
+  .playFitActive #playView.hasQuestionCard #studentQuestionImg{max-height:min(56dvh,250px)!important}
+  .playFitActive #playView.hasQuestionCard #answerControls,.playFitActive #playView.hasQuestionCard #submittedBanner,.playFitActive #playView.hasQuestionCard #resultBanner,.playFitActive #playView.hasQuestionCard #countdownBanner{grid-column:2;grid-row:3;height:100%;min-height:0}
 }
 .wrongReviewBox{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;text-align:left;line-height:1.55;max-height:28dvh;overflow-y:auto}
 .padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}
 .padBtn.voiceOnlyLocked:active{transform:none}
 .pad0{background:var(--red)}.pad1{background:var(--blue)}.pad2{background:var(--yellow)}.pad3{background:var(--green)}
-.padNum{position:absolute;top:8px;left:12px;color:#fff;font-size:16px;font-weight:1000;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.28)}
-.padLabel{font-size:clamp(16px,4.5vw,21px);line-height:1.25}
+.padNum{position:absolute;top:8px;left:12px;color:#fff;font-size:clamp(15px,2.8vmin,22px);font-weight:1000;line-height:1;text-shadow:0 2px 4px rgba(0,0,0,.28)}
+.padLabel{font-size:clamp(20px,min(5.6vw,4.8dvh),42px);font-weight:1000;line-height:1.22;letter-spacing:.02em;text-shadow:0 2px 6px rgba(0,0,0,.2)}
 
 /* 全螢幕狀態回饋與 3 秒倒數特效 */
 .fullBanner{flex:1;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:#fff}
@@ -142,12 +147,14 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
 #startVoiceBtn{background:var(--purple);color:white;padding:10px 18px;min-height:46px;font-size:16px;box-shadow:0 4px 12px rgba(70,23,143,.25)}
 #voiceAnswerStatus{font-size:14px;margin:7px 0 0;font-weight:900;color:var(--purple)}
 #studentQuestion a{font-size:12px;display:inline-block}
-.inGame .padGrid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:14px;padding:4px;min-height:clamp(160px,40dvh,420px)}
-.inGame .padBtn{min-width:0;min-height:72px;padding:8px;gap:6px;box-shadow:0 5px 0 rgba(0,0,0,.24)}
-.inGame .padLabel{font-size:clamp(13px,3.2vw,20px);overflow-wrap:anywhere}
+.inGame .padGrid{flex:1;min-height:0;height:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(8px,1.8vmin,16px);padding:3px}
+.inGame .padBtn{min-width:0;min-height:0;padding:clamp(8px,1.6vmin,16px);gap:clamp(4px,1dvh,10px);box-shadow:0 5px 0 rgba(0,0,0,.24);overflow:hidden}
+.inGame .padLabel{font-size:clamp(22px,min(6.2vw,5.2dvh),44px);font-weight:1000;line-height:1.22;overflow-wrap:anywhere}
+.inGame .padBtn.longOptText:not(.hasOptImg) .padLabel{font-size:clamp(17px,min(4.5vw,3.8dvh),30px);font-weight:900;line-height:1.25}
+.inGame .padBtn.hasOptImg .padLabel{font-size:clamp(15px,min(4vw,3dvh),25px);font-weight:900;line-height:1.18;flex-shrink:0}
 .padImage,#resultImage{display:block;width:100%;object-fit:contain;background:white;border-radius:10px;padding:3px}
-.padImage{height:clamp(135px,30dvh,320px)}
-.padBtn.imgOnly .padImage{height:clamp(165px,35dvh,360px)}
+.padImage{flex:1;min-height:0;height:auto;max-height:100%}
+.padBtn.imgOnly .padImage{flex:1;min-height:0;height:100%;max-height:100%}
 #resultImage{width:min(100%,620px);height:clamp(120px,42dvh,440px)}
 .inGame .fullBanner{padding:12px;overflow-wrap:anywhere}
 .inGame .bigIcon{font-size:clamp(33px,10dvh,84px)}
@@ -165,7 +172,7 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
   .remote .topHud,.remote #playStatus{grid-column:1/-1}
   .remote #studentQuestion{grid-column:1;grid-row:3;align-self:start}
   .remote #answerControls,.remote #submittedBanner,.remote #resultBanner,.remote #countdownBanner{grid-column:2;grid-row:3}
-  .inGame .padLabel{font-size:clamp(12px,3vmin,18px)}
+  .inGame .padBtn:not(.hasOptImg):not(.longOptText) .padLabel{font-size:clamp(18px,4.5vmin,32px)}
 }
 
 /* 加入遊戲：依瀏覽器可用高度調整座號與表單，不影響作答畫面 */
@@ -219,7 +226,7 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
     <div id="studentQuestion" class="card hidden" style="margin:0 0 12px">
       <div id="studentQuestionText" style="font-size:20px;font-weight:800;overflow-wrap:anywhere"></div>
       <button id="readQuestionBtn" class="readQuestionBtn" type="button">🔊 朗讀題目</button>
-      <img id="studentQuestionImg" class="hidden" style="max-width:100%;max-height:200px;object-fit:contain;margin-top:8px" alt="題目圖片">
+      <img id="studentQuestionImg" class="hidden" referrerpolicy="no-referrer" style="max-width:100%;max-height:200px;object-fit:contain;margin-top:4px" alt="題目圖片">
       <a id="studentDriveLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟雲端圖片（若未顯示）</a>
       <video id="studentNativeVideo" class="studentVideo hidden" controls playsinline preload="metadata"></video>
       <iframe id="studentVideo" class="studentVideo hidden" title="題目影片" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen playsinline></iframe>
@@ -396,6 +403,164 @@ let voiceSubmitting = false;
 let hwSubmitting = false;
 const VOICE_STD_HINT = "請直接說出「答案的文字內容」。";
 const VOICE_FUZZY_HINT = "請直接說出「答案的文字內容」（已開啟特教模糊語音容錯）。";
+
+
+/* --- 單題作答模式無痕編碼／解碼與 Google Drive 多重備援圖片載入器 --- */
+const QMODE_TAG_RE = /\u200D\u200C([\u200B\u200C]+)\u200D/g;
+
+function stripQuestionModeTag(rawText) {
+  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(/\u200B/g, "").trim();
+}
+
+function encodeQuestionModeInText(cleanText, flags = {}) {
+  const base = stripQuestionModeTag(cleanText);
+  const isVoice = Boolean(flags.voiceAnswer || flags.fuzzyVoice);
+  const isFuzzy = Boolean(isVoice && flags.fuzzyVoice);
+  const isHw = Boolean(!isVoice && flags.handwritingInput);
+  let code = "\u200B"; // choice (四色點選)
+  if (isFuzzy) code = "\u200B\u200B\u200B";
+  else if (isVoice) code = "\u200B\u200B";
+  else if (isHw) code = "\u200C";
+  return base + "\u200D\u200C" + code + "\u200D";
+}
+
+function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
+  const raw = String(q?.text ?? "");
+  const match = /\u200D\u200C([\u200B\u200C]+)\u200D/.exec(raw);
+  const cleanText = stripQuestionModeTag(raw);
+
+  if (match) {
+    const code = match[1];
+    if (code === "\u200B\u200B\u200B") {
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, mode: "voice_fuzzy", explicit: true };
+    }
+    if (code === "\u200B\u200B") {
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, mode: "voice", explicit: true };
+    }
+    if (code === "\u200C") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, mode: "handwriting", explicit: true };
+    }
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, mode: "choice", explicit: true };
+  }
+
+  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean")) {
+    const v = Boolean(q.voiceAnswer || q.fuzzyVoice);
+    const fz = Boolean(v && q.fuzzyVoice);
+    const hw = Boolean(!v && q.handwritingInput);
+    const mode = fz ? "voice_fuzzy" : v ? "voice" : hw ? "handwriting" : "choice";
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, mode, explicit: true };
+  }
+
+  const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
+  const fbVoice = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.voiceAnswer === true || fallbackRoomOrQuiz.voiceOnly === true || fbFuzzy));
+  const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && fallbackRoomOrQuiz.handwritingInput === true);
+  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHw ? "handwriting" : "choice";
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, mode: fbMode, explicit: false };
+}
+
+const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
+function readLocalDriveImgCache(driveId) {
+  if (!driveId) return "";
+  try {
+    const raw = sessionStorage.getItem(IMG_CACHE_STORAGE_KEY) || localStorage.getItem(IMG_CACHE_STORAGE_KEY);
+    if (!raw) return "";
+    const map = JSON.parse(raw);
+    return typeof map?.[driveId] === "string" ? map[driveId] : "";
+  } catch {
+    return "";
+  }
+}
+
+function saveLocalDriveImgCache(driveId, dataUrl) {
+  if (!driveId || !dataUrl || dataUrl.length > 180000) return;
+  const writeTo = store => {
+    try {
+      const prev = JSON.parse(store.getItem(IMG_CACHE_STORAGE_KEY) || "{}");
+      const keys = Object.keys(prev).filter(k => k !== driveId);
+      while (keys.length >= 14) {
+        delete prev[keys.shift()];
+      }
+      prev[driveId] = dataUrl;
+      store.setItem(IMG_CACHE_STORAGE_KEY, JSON.stringify(prev));
+    } catch {}
+  };
+  writeTo(sessionStorage);
+  writeTo(localStorage);
+}
+
+function driveImageCandidates(driveId, widthPx = 1000) {
+  const clean = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
+  if (!clean) return [];
+  const safe = encodeURIComponent(clean);
+  const list = [];
+  const cached = readLocalDriveImgCache(clean);
+  if (cached) list.push(cached);
+  list.push(`https://lh3.googleusercontent.com/d/${safe}=w${widthPx}`);
+  list.push(`https://drive.google.com/thumbnail?id=${safe}&sz=w${widthPx}`);
+  list.push(`https://drive.google.com/uc?export=view&id=${safe}`);
+  list.push(`https://drive.usercontent.google.com/download?id=${safe}&export=view`);
+  return list;
+}
+
+function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, onFailAll = null) {
+  if (!imgEl) return false;
+  const cleanId = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
+  const b64 = typeof fallbackBase64 === "string" && fallbackBase64.startsWith("data:image/") ? fallbackBase64 : "";
+
+  if (!cleanId && !b64) {
+    imgEl.dataset.smartKey = "";
+    imgEl.onerror = null;
+    imgEl.removeAttribute("src");
+    imgEl.classList.add("hidden");
+    return false;
+  }
+
+  const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : `b64:${b64.slice(0, 64)}`;
+  imgEl.referrerPolicy = "no-referrer";
+  imgEl.classList.remove("hidden");
+
+  if (imgEl.dataset.smartKey === targetKey && imgEl.getAttribute("src")) {
+    return true;
+  }
+  imgEl.dataset.smartKey = targetKey;
+
+  const sources = cleanId ? driveImageCandidates(cleanId, widthPx) : [];
+  if (b64) sources.push(b64);
+
+  let step = 0;
+  const tryNext = () => {
+    if (imgEl.dataset.smartKey !== targetKey) return;
+    if (step >= sources.length) {
+      imgEl.onerror = null;
+      if (typeof onFailAll === "function") onFailAll();
+      return;
+    }
+    const nextUrl = sources[step++];
+    if (imgEl.getAttribute("src") !== nextUrl) {
+      imgEl.src = nextUrl;
+    } else {
+      tryNext();
+    }
+  };
+
+  imgEl.onload = () => {
+    if (imgEl.dataset.smartKey === targetKey && imgEl.naturalWidth === 0) {
+      tryNext();
+    }
+  };
+  imgEl.onerror = () => tryNext();
+  tryNext();
+  return true;
+}
+
+function currentActiveQuestionObj() {
+  const idx = activeQuestionIndex();
+  return Number.isInteger(idx) && idx >= 0 ? room?.questions?.[idx] : null;
+}
+
+function getEffectiveQuestionMode(qObj = currentActiveQuestionObj()) {
+  return parseQuestionModeFromObj(qObj, room);
+}
 
 /* --- 本場次學生端錯題紀錄（僅限當場次，不跨場次留存） --- */
 let localWrongSet = new Set();
@@ -981,15 +1146,22 @@ function fitHandwritingCanvas() {
   if (canvas.style.height !== px) canvas.style.height = px;
 }
 
-function setHwViewportLock(active) {
-  const on = Boolean(active);
-  document.documentElement.classList.toggle("hwViewportLock", on);
-  document.body.classList.toggle("hwViewportLock", on);
-  document.querySelector(".wrap")?.classList.toggle("hwModeActive", on);
-  if (on) {
+function setPlayViewportLock(fitActive, hwActive = false) {
+  const fitOn = Boolean(fitActive);
+  const hwOn = Boolean(fitOn && hwActive);
+  document.documentElement.classList.toggle("playFitLock", fitOn);
+  document.body.classList.toggle("playFitLock", fitOn);
+  const wrapEl = document.querySelector(".wrap");
+  wrapEl?.classList.toggle("playFitActive", fitOn);
+  wrapEl?.classList.toggle("hwModeActive", hwOn);
+  if (fitOn) {
     syncVisualViewportHeight();
-    requestAnimationFrame(fitHandwritingCanvas);
+    if (hwOn) requestAnimationFrame(fitHandwritingCanvas);
   }
+}
+
+function setHwViewportLock(active) {
+  setPlayViewportLock(active, active);
 }
 
 (() => {
@@ -1375,7 +1547,7 @@ $("confirmHandwritingBtn").onclick = async () => {
 };
 
 function isFuzzyVoiceActive() {
-  return Boolean(room && (room.fuzzyVoice === true || String(room.title || "").includes("\u200B")));
+  return getEffectiveQuestionMode().fuzzyVoice;
 }
 
 function currentVoiceHint() {
@@ -1482,7 +1654,7 @@ function retryRemoteNarration() {
       sendingIndex === index || voiceRecognition || remoteUtterance ||
       remoteNarrationFailedKey !== remoteQuestionKey(index)) return;
   const question = room.questions[index];
-  if (question) speakRemoteQuestion(index, question.text, true);
+  if (question) speakRemoteQuestion(index, stripQuestionModeTag(question.text), true);
 }
 
 $("studentSwitchVideoBtn").onclick = () => {
@@ -1500,7 +1672,7 @@ $("readQuestionBtn").onclick = () => {
   const question = room?.questions?.[index];
   if (voiceRecognition) return;
   if (room?.playMode === "remote" && room.status === "question" && question) {
-    speakRemoteQuestion(index, question.text, true);
+    speakRemoteQuestion(index, stripQuestionModeTag(question.text), true);
   }
 };
 
@@ -1594,13 +1766,7 @@ function syncStudentVideo(vid, forceMode = "") {
 
 function showOptionImage(image, value) {
   const id = mediaId(value);
-  image.classList.toggle("hidden", !id);
-  if (id) {
-    const url = `https://drive.google.com/thumbnail?id=${id}&sz=w1000`;
-    if (image.getAttribute("src") !== url) image.src = url;
-  } else {
-    image.removeAttribute("src");
-  }
+  setSmartDriveImg(image, id, "", 900);
 }
 
 function showView(active) {
@@ -1895,14 +2061,15 @@ function watchAnswer(index) {
 }
 
 function setPlaySections({ countdown = false, choices = false, waiting = false, result = false }) {
-  const isVoiceMode = room?.voiceAnswer === true || room?.voiceOnly === true;
-  const isHwMode = !isVoiceMode && room?.handwritingInput === true;
+  const qMode = getEffectiveQuestionMode();
+  const isVoiceMode = qMode.voiceAnswer;
+  const isHwMode = !isVoiceMode && qMode.handwritingInput;
   const showPads = choices && !isVoiceMode && !isHwMode;
   $("countdownBanner").classList.toggle("hidden", !countdown);
   $("answerControls").classList.toggle("hidden", !choices);
   $("padGrid").classList.toggle("hidden", !showPads);
   if (!choices) {
-    setHwViewportLock(false);
+    setPlayViewportLock(false, false);
     stopVoiceRecognition();
   }
   $("submittedBanner").classList.toggle("hidden", !waiting);
@@ -1984,7 +2151,7 @@ function render() {
       wrongBox.append(heading);
       for (const qi of wrongList) {
         const item = document.createElement("div");
-        const qTitle = String(room.questions?.[qi]?.text || "").trim();
+        const qTitle = stripQuestionModeTag(room.questions?.[qi]?.text || "");
         item.textContent = `・第 ${qi + 1} 題${qTitle ? "：" + qTitle : ""}`;
         wrongBox.append(item);
       }
@@ -2019,36 +2186,51 @@ function render() {
   }
   if (!(room.status === "grading" && player.lastScoredIndex === index)) $("playScore").textContent = player.totalScore + " 分";
 
-  // 遠端模式顯示題目語音、文字、圖片、影片；教室內模式由大螢幕顯示題目，學生端專注於倒數與選項
-  $("studentQuestion").classList.toggle("hidden", !isRemote);
-  if (isRemote) {
-    $("studentQuestionText").textContent = question.text;
+  const qMode = parseQuestionModeFromObj(question, room);
+  const qCleanText = qMode.cleanText;
+  const qDriveId = mediaId(question?.imageDriveId);
+  const hasQuestionImg = Boolean(qDriveId || question?.imageBase64);
+  const sending = room.status === "question" && sendingIndex === index;
+  const narrationFinished = isRemote || room.narrationDoneIndex === index;
+  const countingDown = room.status === "question" && !isRemote && room.narrationDoneIndex === -2;
+  const waitingForNarration = room.status === "question" && !countingDown && !narrationFinished;
+  const choicesOpen = room.status === "question" && !countingDown && !waitingForNarration && !sending && !answer;
+
+  // 遠端模式完整顯示題目圖文影音；教室內模式若該題附有題目圖片，於作答時同步自適應顯示題目圖片並確保下方物件完整呈現
+  const showStudentQCard = isRemote || (choicesOpen && hasQuestionImg);
+  $("studentQuestion").classList.toggle("hidden", !showStudentQCard);
+  $("playView").classList.toggle("hasQuestionCard", showStudentQCard);
+
+  if (showStudentQCard) {
+    $("studentQuestionText").textContent = qCleanText;
+    $("studentQuestionText").classList.toggle("hidden", !isRemote);
     const picture = $("studentQuestionImg");
-    const driveId = /^[A-Za-z0-9_-]{10,150}$/.test(question.imageDriveId || "") ? question.imageDriveId : "";
-    const src = driveId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveId)}&sz=w1000` : question.imageBase64;
     const link = $("studentDriveLink");
-    link.classList.toggle("hidden", !driveId);
-    if (driveId) link.href = `https://drive.google.com/file/d/${encodeURIComponent(driveId)}/view`; else link.removeAttribute("href");
-    picture.classList.toggle("hidden", !src);
-    if (src && picture.getAttribute("src") !== src) picture.src = src;
-    if (!src) picture.removeAttribute("src");
-    syncStudentVideo(question.videoDriveId);
-    $("readQuestionBtn").classList.toggle("hidden", room.status !== "question" || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined");
-    if (room.status === "question" && !voiceRecognition) speakRemoteQuestion(index, question.text);
+    link.classList.add("hidden");
+    if (qDriveId) link.href = `https://drive.google.com/file/d/${encodeURIComponent(qDriveId)}/view`;
+    else link.removeAttribute("href");
+    setSmartDriveImg(picture, qDriveId, question?.imageBase64 || "", 1000, () => {
+      if (qDriveId) link.classList.remove("hidden");
+    });
+    if (isRemote) {
+      syncStudentVideo(question.videoDriveId);
+      $("readQuestionBtn").classList.toggle("hidden", room.status !== "question" || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined");
+      if (room.status === "question" && !voiceRecognition) speakRemoteQuestion(index, qCleanText);
+    } else {
+      stopStudentVideo();
+      stopRemoteSpeech();
+      $("readQuestionBtn").classList.add("hidden");
+    }
   } else {
     stopStudentVideo();
     stopRemoteSpeech();
   }
 
   if (room.status === "question") {
-    const sending = sendingIndex === index;
-    const narrationFinished = isRemote || room.narrationDoneIndex === index;
-    const countingDown = !isRemote && room.narrationDoneIndex === -2;
-    const waitingForNarration = !countingDown && !narrationFinished;
     if (countingDown) updatePrepareCountdown();
     else clearThreeSecCountdown();
 
-    const choices = !countingDown && !waitingForNarration && !sending && !answer;
+    const choices = choicesOpen;
     setPlaySections({
       countdown: countingDown,
       choices,
@@ -2063,8 +2245,8 @@ function render() {
       $("submittedMessage").textContent = isRemote ? "全員作答後會自動進入下一題或顯示最終成績。" : "正在等待其他同學作答與大螢幕揭曉…";
     }
 
-    const isVoiceMode = room.voiceAnswer === true || room.voiceOnly === true;
-    const isHwMode = !isVoiceMode && room.handwritingInput === true;
+    const isVoiceMode = qMode.voiceAnswer;
+    const isHwMode = !isVoiceMode && qMode.handwritingInput;
     const voiceEnabled = choices && isVoiceMode;
     const hwEnabled = choices && isHwMode;
     const padsEnabled = choices && !isVoiceMode && !isHwMode;
@@ -2082,6 +2264,9 @@ function render() {
           : "題目念完後將倒數 3 秒並顯示選項";
     }
 
+    // 開啟作答期間鎖定單頁自適應高度，讓題目圖片與下方所有作答物件同時出現在畫面上
+    setPlayViewportLock(choices, hwEnabled);
+
     const qKey = (roomRef?.id || "") + ":" + index;
     if (hwEnabled && hwQuestionKey !== qKey) {
       hwQuestionKey = qKey;
@@ -2090,7 +2275,6 @@ function render() {
       resetHandwritingAll();
     }
     $("handwritingPanel").classList.toggle("hidden", !hwEnabled);
-    setHwViewportLock(hwEnabled);
     if (hwEnabled) {
       const canWrite = !sending && !answer;
       $("handwritingCanvas").dataset.disabled = canWrite ? "0" : "1";
@@ -2108,9 +2292,11 @@ function render() {
         const label = question.options[choice];
         const optImgId = mediaId(question.optionImageDriveIds?.[choice]);
         const hasContent = Boolean(String(label || "").trim() || optImgId);
-        const displayLabel = label;
+        const displayLabel = String(label || "").trim();
         button.classList.toggle("hidden", !hasContent);
         button.classList.remove("voiceOnlyLocked", "selectedChoice");
+        button.classList.toggle("hasOptImg", Boolean(optImgId));
+        button.classList.toggle("longOptText", displayLabel.length > 8);
         button.classList.toggle("imgOnly", !displayLabel && Boolean(optImgId));
         $("padLabel_" + choice).textContent = displayLabel;
         $("padLabel_" + choice).classList.toggle("hidden", !displayLabel);
@@ -2124,7 +2310,7 @@ function render() {
 
     $("voiceAnswerPanel").classList.toggle("hidden", !voiceEnabled);
     if (voiceEnabled) {
-      $("voicePanelTitle").textContent = isFuzzyVoiceActive()
+      $("voicePanelTitle").textContent = qMode.fuzzyVoice
         ? "🎙 語音辨識作答（特教模糊容錯）"
         : "🎙 語音辨識作答";
       const supported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -2139,6 +2325,7 @@ function render() {
     return;
   }
 
+  setPlayViewportLock(false, false);
   clearThreeSecCountdown();
   stopRemoteSpeech();
   if (room.status === "grading") {
@@ -3052,7 +3239,9 @@ function activeQuestionIndex() {
 }
 
 function voiceAnswerAvailable(index) {
-  return (room?.voiceAnswer === true || room?.voiceOnly === true) && room.status === "question" &&
+  const qObj = Number.isInteger(index) ? room?.questions?.[index] : null;
+  const qMode = parseQuestionModeFromObj(qObj, room);
+  return qMode.voiceAnswer && room?.status === "question" &&
     Number.isInteger(index) && index === activeQuestionIndex() && index === answerIndex &&
     answerReady && !answer && sendingIndex !== index &&
     (room.playMode === "remote" || room.narrationDoneIndex === index);
@@ -3231,15 +3420,17 @@ function submissionWarning(error) {
 }
 
 $("padGrid").onclick = event => {
-  if (room?.voiceAnswer === true || room?.voiceOnly === true || room?.handwritingInput === true) return;
+  const qMode = getEffectiveQuestionMode();
+  if (qMode.voiceAnswer || qMode.handwritingInput) return;
   const button = event.target.closest(".padBtn");
   if (!button || button.disabled) return;
   return submitChoice(Number(button.dataset.choice));
 };
 
 async function submitChoice(choice) {
-  const isVoiceMode = room?.voiceAnswer === true || room?.voiceOnly === true;
-  const isHwMode = !isVoiceMode && room?.handwritingInput === true;
+  const qMode = getEffectiveQuestionMode();
+  const isVoiceMode = qMode.voiceAnswer;
+  const isHwMode = !isVoiceMode && qMode.handwritingInput;
   if (isVoiceMode && !voiceSubmitting) return;
   if (isHwMode && !hwSubmitting) return;
   const index = activeQuestionIndex();
@@ -3313,7 +3504,7 @@ async function submitChoice(choice) {
       if (sendingIndex === index) sendingIndex = -1;
       if (index === answerIndex && room.status === "question" && warning) {
         playStatus(warning, true);
-        if (room.voiceAnswer || room.voiceOnly) $("voiceAnswerStatus").textContent = currentVoiceHint();
+        if (getEffectiveQuestionMode().voiceAnswer) $("voiceAnswerStatus").textContent = currentVoiceHint();
       }
       render();
     }
