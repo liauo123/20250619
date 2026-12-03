@@ -253,7 +253,7 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
     <div id="rankList" class="rankList"></div>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px">
       <button id="nextQuestionBtn" class="btnPrimary" style="font-size:18px;padding:14px 28px">▶ 下一題</button>
-      <button id="exportWordBtn" class="btnGreen hidden" type="button" style="font-size:16px;padding:14px 22px">📄 匯出學生評量 Word (.docx)</button>
+      <button id="exportWordBtn" class="btnGreen hidden" type="button" style="font-size:16px;padding:14px 22px">📄 匯出學生 IEP 評量紀錄 (.docx)</button>
       <button id="finishCleanupBtn" class="btnDanger hidden" style="font-size:16px;padding:14px 22px">🗑️ 結束並清除房間資料</button>
     </div>
   </section>
@@ -1574,233 +1574,375 @@ function buildZipStoreBlob(entries) {
   });
 }
 
-function wPara(text, opts = {}) {
-  const { bold = false, size = 22, color = "1E293B", align = "left", spaceBefore = 60, spaceAfter = 80, shading = "" } = opts;
-  const pShd = shading ? `<w:shd w:val="clear" w:color="auto" w:fill="${shading}"/>` : "";
-  return `<w:p>
-    <w:pPr>
-      <w:jc w:val="${align}"/>
-      <w:spacing w:before="${spaceBefore}" w:after="${spaceAfter}"/>
-      ${pShd}
-    </w:pPr>
-    <w:r>
-      <w:rPr>
-        ${bold ? "<w:b/><w:bCs/>" : ""}
-        <w:color w:val="${color}"/>
-        <w:sz w:val="${size}"/><w:szCs w:val="${size}"/>
-      </w:rPr>
-      <w:t xml:space="preserve">${xmlEsc(text)}</w:t>
-    </w:r>
-  </w:p>`;
+function iepRunXml(text, opts = {}) {
+  const { sz = 0, bold = false, wingdingsCheck = false } = opts;
+  const szXml = sz ? `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>` : "";
+  const bXml = bold ? "<w:b/><w:bCs/>" : "";
+  if (wingdingsCheck) {
+    return `<w:r><w:rPr><w:rFonts w:ascii="標楷體" w:eastAsia="標楷體" w:hAnsi="標楷體"/>${bXml}${szXml}</w:rPr><w:sym w:font="Wingdings 2" w:char="F050"/></w:r>`;
+  }
+  const lines = String(text ?? "").split("\n");
+  return lines.map((ln, idx) => {
+    const br = idx > 0 ? "<w:br/>" : "";
+    return `<w:r><w:rPr><w:rFonts w:ascii="標楷體" w:eastAsia="標楷體" w:hAnsi="標楷體" w:hint="eastAsia"/>${bXml}${szXml}</w:rPr>${br}<w:t xml:space="preserve">${xmlEsc(ln)}</w:t></w:r>`;
+  }).join("");
 }
 
-function wCell(text, widthDxa, opts = {}) {
-  const { fill = "", color = "1E293B", bold = false, size = 20, align = "left" } = opts;
-  const shd = fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : "";
+function iepCellXml(widthDxa, content, opts = {}) {
+  const {
+    gridSpan = 1,
+    vMerge = "", // "" | "restart" | "continue"
+    shd = "",
+    jc = "center",
+    vAlign = "center",
+    sz = 0,
+    bold = false,
+    wingdingsCheck = false,
+    bTop = 6, bBottom = 6, bLeft = 6, bRight = 6
+  } = opts;
+  const gsXml = gridSpan > 1 ? `<w:gridSpan w:val="${gridSpan}"/>` : "";
+  const vmXml = vMerge === "restart"
+    ? `<w:vMerge w:val="restart"/>`
+    : vMerge === "continue"
+      ? `<w:vMerge/>`
+      : "";
+  const shdXml = shd ? `<w:shd w:val="clear" w:color="auto" w:fill="${shd}"/>` : "";
+  const pContent = vMerge === "continue"
+    ? `<w:p><w:pPr><w:jc w:val="${jc}"/><w:spacing w:before="0" w:after="0"/><w:rPr><w:rFonts w:ascii="標楷體" w:eastAsia="標楷體" w:hAnsi="標楷體"/></w:rPr></w:pPr></w:p>`
+    : `<w:p><w:pPr><w:jc w:val="${jc}"/><w:spacing w:before="0" w:after="0"/><w:rPr><w:rFonts w:ascii="標楷體" w:eastAsia="標楷體" w:hAnsi="標楷體"/></w:rPr></w:pPr>${(content || wingdingsCheck) ? iepRunXml(content, { sz, bold, wingdingsCheck }) : ""}</w:p>`;
+  const wVal = vMerge === "continue" ? 0 : widthDxa;
   return `<w:tc>
     <w:tcPr>
-      <w:tcW w:w="${widthDxa}" w:type="dxa"/>
-      ${shd}
-      <w:tcMar>
-        <w:top w:w="100" w:type="dxa"/>
-        <w:bottom w:w="100" w:type="dxa"/>
-        <w:left w:w="130" w:type="dxa"/>
-        <w:right w:w="130" w:type="dxa"/>
-      </w:tcMar>
-      <w:vAlign w:val="center"/>
+      <w:tcW w:w="${wVal}" w:type="dxa"/>
+      ${gsXml}
+      ${vmXml}
+      <w:tcBorders>
+        <w:top w:val="single" w:sz="${bTop}" w:space="0" w:color="auto"/>
+        <w:left w:val="single" w:sz="${bLeft}" w:space="0" w:color="auto"/>
+        <w:bottom w:val="single" w:sz="${bBottom}" w:space="0" w:color="auto"/>
+        <w:right w:val="single" w:sz="${bRight}" w:space="0" w:color="auto"/>
+      </w:tcBorders>
+      ${shdXml}
+      <w:vAlign w:val="${vAlign}"/>
     </w:tcPr>
-    ${wPara(text, { bold, size, color, align, spaceBefore: 20, spaceAfter: 20 })}
+    ${pContent}
   </w:tc>`;
 }
 
-function wTable(colWidthsDxa, rowsXml, borderColor = "CBD5E1") {
-  const totalW = colWidthsDxa.reduce((a, b) => a + b, 0);
-  const gridCols = colWidthsDxa.map(w => `<w:gridCol w:w="${w}"/>`).join("");
-  return `<w:tbl>
-    <w:tblPr>
-      <w:tblW w:w="${totalW}" w:type="dxa"/>
-      <w:tblLayout w:type="fixed"/>
-      <w:tblBorders>
-        <w:top w:val="single" w:sz="6" w:space="0" w:color="${borderColor}"/>
-        <w:bottom w:val="single" w:sz="6" w:space="0" w:color="${borderColor}"/>
-        <w:left w:val="single" w:sz="6" w:space="0" w:color="${borderColor}"/>
-        <w:right w:val="single" w:sz="6" w:space="0" w:color="${borderColor}"/>
-        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
-        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${borderColor}"/>
-      </w:tblBorders>
-    </w:tblPr>
-    <w:tblGrid>${gridCols}</w:tblGrid>
-    ${rowsXml.join("")}
-  </w:tbl>`;
+function iepSemHeaderRowsXml() {
+  const r1 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="285"/></w:trPr>
+    ${iepCellXml(3967, "學期目標", { gridSpan: 2, vMerge: "restart", jc: "center", bLeft: 12 })}
+    ${iepCellXml(1276, "起訖\n日期", { gridSpan: 3, vMerge: "restart", jc: "center" })}
+    ${iepCellXml(2126, "評  量", { gridSpan: 4, jc: "center" })}
+    ${iepCellXml(1490, "形成性評量", { gridSpan: 2, vMerge: "restart", jc: "center" })}
+    ${iepCellXml(778, "總結\n評量", { gridSpan: 1, vMerge: "restart", jc: "center" })}
+    ${iepCellXml(569, "教學決定", { gridSpan: 1, vMerge: "restart", jc: "center", bRight: 12 })}
+  </w:tr>`;
+  const r2 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="315"/></w:trPr>
+    ${iepCellXml(3967, "", { gridSpan: 2, vMerge: "continue", bLeft: 12 })}
+    ${iepCellXml(1276, "", { gridSpan: 3, vMerge: "continue" })}
+    ${iepCellXml(709, "方式", { gridSpan: 1, jc: "center" })}
+    ${iepCellXml(709, "標準", { gridSpan: 1, jc: "center" })}
+    ${iepCellXml(708, "支持", { gridSpan: 2, jc: "center" })}
+    ${iepCellXml(1490, "", { gridSpan: 2, vMerge: "continue" })}
+    ${iepCellXml(778, "", { gridSpan: 1, vMerge: "continue" })}
+    ${iepCellXml(569, "", { gridSpan: 1, vMerge: "continue", bRight: 12 })}
+  </w:tr>`;
+  return r1 + r2;
 }
 
-function formatOptionDesc(q, choiceIdx) {
-  if (choiceIdx === undefined || choiceIdx === null) return "未作答";
-  if (choiceIdx < 0 || choiceIdx > 3) return "手寫作答（非預設選項）";
-  const txt = String(q?.options?.[choiceIdx] || "").trim();
-  const hasImg = Boolean(mediaId(q?.optionImageDriveIds?.[choiceIdx]));
-  if (txt) return `選項 ${choiceIdx + 1}：${txt}`;
-  if (hasImg) return `選項 ${choiceIdx + 1}（圖片選項）`;
-  return `選項 ${choiceIdx + 1}`;
+function iepGoalSlotRowsXml(slotData = null, isVeryLastRow = false) {
+  const goalText = slotData?.goalText || "";
+  const periodText = slotData?.periodText || "";
+  const methodCode = slotData?.methodCode || "";
+  const stdCode = slotData?.stdCode || "";
+  const supportText = slotData?.supportText || "";
+  const supportWingdingsCheck = Boolean(slotData?.supportWingdingsCheck);
+  const f1Date = slotData?.f1Date || "/";
+  const f1Score = slotData?.f1Score || "";
+  const f2Date = slotData?.f2Date || "/";
+  const f2Score = slotData?.f2Score || "";
+  const sumDate = slotData?.sumDate || "/";
+  const sumScore = slotData?.sumScore || "";
+  const decisionCode = slotData?.decisionCode || "";
+  const botBorder = isVeryLastRow ? 12 : 6;
+
+  const topRow = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="180"/></w:trPr>
+    ${iepCellXml(3967, goalText, { gridSpan: 2, vMerge: "restart", jc: "both", bLeft: 12 })}
+    ${iepCellXml(1276, periodText, { gridSpan: 3, vMerge: "restart", jc: "center" })}
+    ${iepCellXml(709, methodCode, { gridSpan: 1, vMerge: "restart", jc: "center" })}
+    ${iepCellXml(709, stdCode, { gridSpan: 1, vMerge: "restart", jc: "center" })}
+    ${iepCellXml(708, supportText, { gridSpan: 2, vMerge: "restart", jc: "center", wingdingsCheck: supportWingdingsCheck })}
+    ${iepCellXml(709, f1Date, { gridSpan: 1, jc: "center", sz: f1Date !== "/" ? 20 : 24 })}
+    ${iepCellXml(781, f2Date, { gridSpan: 1, jc: "center" })}
+    ${iepCellXml(778, sumDate, { gridSpan: 1, jc: "center" })}
+    ${iepCellXml(569, decisionCode, { gridSpan: 1, vMerge: "restart", jc: "center", bRight: 12 })}
+  </w:tr>`;
+
+  const botRow = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="180"/></w:trPr>
+    ${iepCellXml(3967, "", { gridSpan: 2, vMerge: "continue", bLeft: 12, bBottom: botBorder })}
+    ${iepCellXml(1276, "", { gridSpan: 3, vMerge: "continue", bBottom: botBorder })}
+    ${iepCellXml(709, "", { gridSpan: 1, vMerge: "continue", bBottom: botBorder })}
+    ${iepCellXml(709, "", { gridSpan: 1, vMerge: "continue", bBottom: botBorder })}
+    ${iepCellXml(708, "", { gridSpan: 2, vMerge: "continue", bBottom: botBorder })}
+    ${iepCellXml(709, f1Score, { gridSpan: 1, jc: "center", bold: Boolean(f1Score), bBottom: botBorder })}
+    ${iepCellXml(781, f2Score, { gridSpan: 1, jc: "center", bBottom: botBorder })}
+    ${iepCellXml(778, sumScore, { gridSpan: 1, jc: "center", bBottom: botBorder })}
+    ${iepCellXml(569, "", { gridSpan: 1, vMerge: "continue", bRight: 12, bBottom: botBorder })}
+  </w:tr>`;
+
+  return topRow + botRow;
+}
+
+function iepFootnotesXml() {
+  return `<w:p>
+    <w:pPr><w:ind w:left="-490" w:hanging="480"/><w:jc w:val="both"/><w:spacing w:before="60" w:after="20"/></w:pPr>
+    ${iepRunXml("※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他", { sz: 22 })}
+  </w:p>
+  <w:p>
+    <w:pPr><w:ind w:left="-490" w:hanging="480"/><w:jc w:val="both"/><w:spacing w:before="20" w:after="20"/></w:pPr>
+    ${iepRunXml("※評量標準/結果：５達成100~90% ４達成90~80% ３達成80~70% ２達成70~60% １達成60%以下", { sz: 22 })}
+  </w:p>
+  <w:p>
+    <w:pPr><w:ind w:left="-490" w:hanging="480"/><w:jc w:val="both"/><w:spacing w:before="20" w:after="20"/></w:pPr>
+    ${iepRunXml("※評量支持：", { sz: 22 })}${iepRunXml("", { sz: 22, wingdingsCheck: true })}${iepRunXml("獨立完成 △部份協助  ◎高度協助", { sz: 22 })}
+  </w:p>
+  <w:p>
+    <w:pPr><w:ind w:left="-490" w:hanging="480"/><w:jc w:val="both"/><w:spacing w:before="20" w:after="0"/></w:pPr>
+    ${iepRunXml("※教學決定：P.通過 C.依原目標繼續教學 A.調整目標繼續教學", { sz: 22 })}
+  </w:p>`;
+}
+
+function accuracyToIepGrade(pct) {
+  if (pct >= 90) return { gradeStr: "５", gradeNum: 5 };
+  if (pct >= 80) return { gradeStr: "４", gradeNum: 4 };
+  if (pct >= 70) return { gradeStr: "３", gradeNum: 3 };
+  if (pct >= 60) return { gradeStr: "２", gradeNum: 2 };
+  return { gradeStr: "１", gradeNum: 1 };
+}
+
+function stripQuizStagePrefix(title) {
+  return String(title || "").replace(/^\[(?:起點評量|學期目標)\]\s*/, "").trim();
+}
+
+function buildStudentIepPageXml(studentObj, meta) {
+  const {
+    subjectText, annualGoalText, semesterGoalText, baselineItems, iepStage,
+    teacherName, fullDateStr, shortDateStr, isFirstSem, qCount, methodCode, fuzzySupport
+  } = meta;
+  const gridWidths = [1702, 2265, 1103, 12, 161, 709, 709, 149, 559, 709, 781, 778, 569];
+  const gridColsXml = gridWidths.map(w => `<w:gridCol w:w="${w}"/>`).join("");
+
+  const isBaselineStage = iepStage === "baseline";
+  const stageLabel = isBaselineStage ? "起點行為評量" : "學期目標評量";
+  let headerTitle = "個別化教育計畫（IEP）評量紀錄表";
+  const baselineLines = [];
+  if (Array.isArray(baselineItems) && baselineItems.length) {
+    baselineLines.push("【起點評量項目】" + baselineItems.map((it, idx) => `${idx + 1}.${it}`).join("；"));
+  }
+  let activeSlotData = null;
+
+  if (studentObj) {
+    const cCount = Number(studentObj.correctCount || 0);
+    const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
+    const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
+    const decisionCode = gradeNum >= 4 ? "P" : "C";
+    const wrongs = Array.isArray(studentObj.wrongIndices) ? studentObj.wrongIndices : [];
+    const unans = new Set(Array.isArray(studentObj.unansweredIndices) ? studentObj.unansweredIndices : []);
+
+    headerTitle = `學生姓名：${playerLabel(studentObj)}　　${stageLabel}：答對 ${cCount} / ${qCount} 題（達成率 ${pct}%）`;
+
+    const resultTag = isBaselineStage ? "【起點施測結果】" : "【本次評量診斷】";
+    if (wrongs.length === 0 && qCount > 0) {
+      baselineLines.push(`${resultTag}共 ${qCount} 題全數答對（達成率 ${pct}%，等級 ${gradeStr}），已精熟${isBaselineStage ? "先備" : "目標"}內容。`);
+    } else if (wrongs.length > 0) {
+      const wrongDetail = wrongs.map(qi => {
+        const qTitle = String(room?.questions?.[qi]?.text || "").trim();
+        const tag = unans.has(qi) ? "(未作答)" : "";
+        return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
+      }).join("、");
+      baselineLines.push(`${resultTag}共 ${qCount} 題，答對 ${cCount} 題（達成率 ${pct}%，等級 ${gradeStr}）。待加強題目：${wrongDetail}。`);
+    }
+
+    // 方式C：整份題庫對應單一學期目標；若本場為「[起點評量]」前測，預填學期目標與方式並將形成性評量留待教學後填寫
+    activeSlotData = {
+      goalText: semesterGoalText,
+      periodText: "",
+      methodCode,
+      stdCode: "４",
+      supportText: fuzzySupport ? "△" : "",
+      supportWingdingsCheck: !fuzzySupport,
+      f1Date: isBaselineStage ? "/" : shortDateStr,
+      f1Score: isBaselineStage ? "" : gradeStr,
+      f2Date: "/",
+      f2Score: "",
+      sumDate: "/",
+      sumScore: "",
+      decisionCode: isBaselineStage ? "" : decisionCode
+    };
+  } else {
+    activeSlotData = {
+      goalText: semesterGoalText,
+      periodText: "",
+      methodCode,
+      stdCode: "４",
+      supportText: fuzzySupport ? "△" : "",
+      supportWingdingsCheck: !fuzzySupport,
+      f1Date: isBaselineStage ? "/" : shortDateStr,
+      f1Score: "",
+      f2Date: "/",
+      f2Score: "",
+      sumDate: "/",
+      sumScore: "",
+      decisionCode: ""
+    };
+  }
+
+  const baselineSummary = baselineLines.join("
+");
+
+  const studentBannerXml = `<w:p>
+    <w:pPr><w:ind w:left="-970"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="80"/></w:pPr>
+    ${iepRunXml(headerTitle, { sz: 24, bold: true })}
+  </w:p>`;
+
+  const row0 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="383" w:hRule="atLeast"/></w:trPr>
+    ${iepCellXml(1702, "科目名稱", { gridSpan: 1, jc: "distribute", bTop: 12, bLeft: 12, bBottom: 12, bRight: 4 })}
+    ${iepCellXml(3380, subjectText, { gridSpan: 3, jc: "left", bTop: 12, bLeft: 4, bBottom: 12, bRight: 4 })}
+    ${iepCellXml(1728, "教學者", { gridSpan: 4, jc: "distribute", bTop: 12, bLeft: 4, bBottom: 12, bRight: 4 })}
+    ${iepCellXml(3396, teacherName, { gridSpan: 5, jc: "left", bTop: 12, bLeft: 4, bBottom: 12, bRight: 12 })}
+  </w:tr>`;
+
+  const row1 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="383" w:hRule="atLeast"/></w:trPr>
+    ${iepCellXml(10206, "起點行為評量", { gridSpan: 13, shd: "D9D9D9", jc: "center", bTop: 12, bLeft: 12, bRight: 12 })}
+  </w:tr>`;
+
+  const row2 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="383" w:hRule="atLeast"/></w:trPr>
+    ${iepCellXml(1702, "評量者", { gridSpan: 1, jc: "distribute", bLeft: 12 })}
+    ${iepCellXml(3368, teacherName, { gridSpan: 2, jc: "left" })}
+    ${iepCellXml(1740, "評量日期", { gridSpan: 5, jc: "distribute" })}
+    ${iepCellXml(3396, fullDateStr, { gridSpan: 5, jc: "left", bRight: 12 })}
+  </w:tr>`;
+
+  const row3 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="460" w:hRule="atLeast"/></w:trPr>
+    ${iepCellXml(10206, baselineSummary, { gridSpan: 13, jc: "both", sz: 21, bLeft: 12, bRight: 12 })}
+  </w:tr>`;
+
+  const row4 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="383" w:hRule="atLeast"/></w:trPr>
+    ${iepCellXml(10206, "學年教育目標", { gridSpan: 13, shd: "D9D9D9", jc: "center", bLeft: 12, bRight: 12 })}
+  </w:tr>`;
+
+  const row5 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="280" w:hRule="atLeast"/></w:trPr>
+    ${iepCellXml(10206, annualGoalText, { gridSpan: 13, jc: "both", sz: 22, bLeft: 12, bRight: 12 })}
+  </w:tr>`;
+
+  const row6 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="280"/></w:trPr>
+    ${iepCellXml(10206, "上學期", { gridSpan: 13, jc: "center", sz: 28, bLeft: 12, bRight: 12 })}
+  </w:tr>`;
+
+  const sem1Slots = [0, 1, 2, 3].map(idx =>
+    iepGoalSlotRowsXml(isFirstSem && idx === 0 ? activeSlotData : null, false)
+  ).join("");
+
+  const row17 = `<w:tr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="280"/></w:trPr>
+    ${iepCellXml(10206, "下學期", { gridSpan: 13, jc: "center", sz: 28, bLeft: 12, bRight: 12 })}
+  </w:tr>`;
+
+  const sem2Slots = [0, 1, 2, 3].map(idx =>
+    iepGoalSlotRowsXml(!isFirstSem && idx === 0 ? activeSlotData : null, idx === 3)
+  ).join("");
+
+  const tableXml = `<w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="10206" w:type="dxa"/>
+      <w:tblInd w:w="-970" w:type="dxa"/>
+      <w:tblLayout w:type="fixed"/>
+      <w:tblBorders>
+        <w:top w:val="single" w:sz="12" w:space="0" w:color="auto"/>
+        <w:left w:val="single" w:sz="12" w:space="0" w:color="auto"/>
+        <w:bottom w:val="single" w:sz="12" w:space="0" w:color="auto"/>
+        <w:right w:val="single" w:sz="12" w:space="0" w:color="auto"/>
+        <w:insideH w:val="single" w:sz="6" w:space="0" w:color="auto"/>
+        <w:insideV w:val="single" w:sz="6" w:space="0" w:color="auto"/>
+      </w:tblBorders>
+      <w:tblCellMar>
+        <w:left w:w="28" w:type="dxa"/>
+        <w:right w:w="28" w:type="dxa"/>
+      </w:tblCellMar>
+    </w:tblPr>
+    <w:tblGrid>${gridColsXml}</w:tblGrid>
+    ${row0}${row1}${row2}${row3}${row4}${row5}${row6}
+    ${iepSemHeaderRowsXml()}
+    ${sem1Slots}
+    ${row17}
+    ${iepSemHeaderRowsXml()}
+    ${sem2Slots}
+  </w:tbl>`;
+
+  return studentBannerXml + tableXml + iepFootnotesXml();
 }
 
 async function exportWord() {
   const ranks = await readRanksWithAssessment();
+  // 依座號順序排列每位學生的 IEP 評量表，方便教師歸檔
+  const studentsOrdered = [...ranks].sort((a, b) =>
+    (a.seatNumber || 999) - (b.seatNumber || 999) || a.rank - b.rank || String(a.id || "").localeCompare(String(b.id || ""))
+  );
+
   const qCount = evaluatedQuestionCount();
   const now = new Date();
   const pad2 = n => String(n).padStart(2, "0");
-  const dateStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+  const month = now.getMonth() + 1;
+  const fullDateStr = `${now.getFullYear()}/${pad2(month)}/${pad2(now.getDate())}`;
+  const shortDateStr = `${pad2(month)}/${pad2(now.getDate())}`;
+  // 8月～隔年1月為上學期，2月～7月為下學期
+  const isFirstSem = month >= 8 || month === 1;
+
+  // 讀取雲端題庫中由 AI 或教師設定的 IEP 對應資訊（起點評量項目、科目名稱、學年目標、評量階段）
+  let quizMeta = {};
+  if (room.quizId) {
+    try {
+      const qSnap = await db.collection("quizzes").doc(room.quizId).get();
+      if (qSnap.exists) quizMeta = qSnap.data() || {};
+    } catch {}
+  }
 
   const isVoice = room.voiceAnswer === true || room.voiceOnly === true;
-  const modeDesc = (room.playMode === "remote" ? "遠端使用" : "教室內使用") +
-    (isVoice
-      ? (room.fuzzyVoice === true ? "・語音辨識作答（特教模糊容錯）" : "・語音辨識作答")
-      : room.handwritingInput === true ? "・手寫輸入作答" : "・四色選項作答");
+  const methodCode = room.handwritingInput === true ? "A" : isVoice ? "B" : "C";
+  const fuzzySupport = Boolean(isVoice && room.fuzzyVoice === true);
+  const quizTitle = String(room.title || "未命名題庫").trim();
+  const cleanTitle = stripQuizStagePrefix(quizTitle) || quizTitle;
+  const iepStage = quizMeta.iepStage === "baseline" || /^\[起點評量\]/.test(quizTitle) ? "baseline" : "goal";
+  const subjectText = String(quizMeta.subjectName || "").trim() || cleanTitle;
+  const annualGoalText = String(quizMeta.annualGoal || "").trim();
+  const semesterGoalText = String(quizMeta.semesterGoal || "").trim() || cleanTitle;
+  const baselineItems = Array.isArray(quizMeta.baselineItems)
+    ? quizMeta.baselineItems.map(s => String(s || "").trim()).filter(Boolean)
+    : [];
+  const teacherName = String(teacher?.displayName || (teacher?.email ? teacher.email.split("@")[0] : "")).trim();
 
-  const totalStudents = ranks.length;
-  const totalCorrectSum = ranks.reduce((acc, p) => acc + Number(p.correctCount || 0), 0);
-  const avgAccuracy = (totalStudents > 0 && qCount > 0)
-    ? Math.round((totalCorrectSum / (totalStudents * qCount)) * 100) + "%"
-    : "0%";
+  const meta = {
+    quizTitle, subjectText, annualGoalText, semesterGoalText, baselineItems, iepStage,
+    teacherName, fullDateStr, shortDateStr, isFirstSem, qCount, methodCode, fuzzySupport
+  };
+  const targetList = studentsOrdered.length ? studentsOrdered : [null];
 
-  const bodyParts = [];
-
-  // 大標題與副標題
-  bodyParts.push(wPara("學生互動搶答評量結果報告", { bold: true, size: 36, color: "46178F", align: "center", spaceBefore: 0, spaceAfter: 80 }));
-  bodyParts.push(wPara(`題庫名稱：${room.title || "未命名題庫"}　｜　房號 PIN：${roomRef.id}　｜　匯出時間：${dateStr}`, { size: 20, color: "475569", align: "center", spaceBefore: 0, spaceAfter: 180 }));
-
-  // 測驗摘要資訊表 (總寬 9638 dxa = A4 扣除左右各 2cm 邊界)
-  const metaWidths = [2409, 2410, 2409, 2410];
-  bodyParts.push(wTable(metaWidths, [
-    `<w:tr>
-      ${wCell("作答模式", metaWidths[0], { fill: "F3E8FF", color: "46178F", bold: true, align: "center" })}
-      ${wCell("參與學生人數", metaWidths[1], { fill: "F3E8FF", color: "46178F", bold: true, align: "center" })}
-      ${wCell("已評量題數", metaWidths[2], { fill: "F3E8FF", color: "46178F", bold: true, align: "center" })}
-      ${wCell("全班平均正確率", metaWidths[3], { fill: "F3E8FF", color: "46178F", bold: true, align: "center" })}
-    </w:tr>`,
-    `<w:tr>
-      ${wCell(modeDesc, metaWidths[0], { bold: true, align: "center" })}
-      ${wCell(`${totalStudents} 人`, metaWidths[1], { bold: true, align: "center" })}
-      ${wCell(`共 ${qCount} 題`, metaWidths[2], { bold: true, align: "center" })}
-      ${wCell(avgAccuracy, metaWidths[3], { bold: true, color: "166534", align: "center" })}
-    </w:tr>`
-  ]));
-
-  // 第一部分：全班成績與錯題總表
-  bodyParts.push(wPara("一、全班學生評量成績總表", { bold: true, size: 28, color: "25076B", spaceBefore: 260, spaceAfter: 100 }));
-  const sumWidths = [900, 950, 2000, 1200, 1700, 2888];
-  const sumRows = [
-    `<w:tr><w:trPr><w:tblHeader/></w:trPr>
-      ${wCell("名次", sumWidths[0], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
-      ${wCell("座號", sumWidths[1], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
-      ${wCell("學生姓名", sumWidths[2], { fill: "46178F", color: "FFFFFF", bold: true })}
-      ${wCell("總積分", sumWidths[3], { fill: "46178F", color: "FFFFFF", bold: true, align: "right" })}
-      ${wCell("答對／正確率", sumWidths[4], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
-      ${wCell("需加強（答錯／未作答）題號", sumWidths[5], { fill: "46178F", color: "FFFFFF", bold: true })}
-    </w:tr>`
-  ];
-
-  if (!ranks.length) {
-    sumRows.push(`<w:tr>${wCell("尚無學生作答紀錄", 9638, { align: "center" })}</w:tr>`);
-  } else {
-    ranks.forEach((p, idx) => {
-      const zebra = idx % 2 === 1 ? "F8FAFC" : "FFFFFF";
-      const wrongs = Array.isArray(p.wrongIndices) ? p.wrongIndices : [];
-      const unans = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
-      const cCount = Number(p.correctCount || 0);
-      const rate = qCount > 0 ? Math.round((cCount / qCount) * 100) + "%" : "0%";
-      const wrongLabel = wrongs.length
-        ? wrongs.map(qi => `第${qi + 1}題${unans.has(qi) ? "(未作答)" : ""}`).join("、")
-        : "全數答對";
-      sumRows.push(`<w:tr>
-        ${wCell(`第 ${p.rank} 名`, sumWidths[0], { fill: zebra, bold: p.rank <= 3, align: "center" })}
-        ${wCell(p.seatNumber ? `${p.seatNumber} 號` : "—", sumWidths[1], { fill: zebra, align: "center" })}
-        ${wCell(p.displayName || "玩家", sumWidths[2], { fill: zebra, bold: true })}
-        ${wCell(`${p.totalScore || 0} 分`, sumWidths[3], { fill: zebra, align: "right" })}
-        ${wCell(`${cCount} / ${qCount}（${rate}）`, sumWidths[4], { fill: zebra, align: "center" })}
-        ${wCell(wrongLabel, sumWidths[5], { fill: wrongs.length ? "FFF1F2" : "DCFCE7", color: wrongs.length ? "991B1B" : "166534", bold: true })}
-      </w:tr>`);
-    });
-  }
-  bodyParts.push(wTable(sumWidths, sumRows));
-
-  // 第二部分：各題全班答對率與錯題學生分析
-  bodyParts.push(wPara("二、各題答對率與錯題學生分析", { bold: true, size: 28, color: "25076B", spaceBefore: 280, spaceAfter: 100 }));
-  const qWidths = [850, 3388, 1950, 1350, 2100];
-  const qRows = [
-    `<w:tr><w:trPr><w:tblHeader/></w:trPr>
-      ${wCell("題號", qWidths[0], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
-      ${wCell("題目內容", qWidths[1], { fill: "46178F", color: "FFFFFF", bold: true })}
-      ${wCell("正確答案", qWidths[2], { fill: "46178F", color: "FFFFFF", bold: true })}
-      ${wCell("全班答對率", qWidths[3], { fill: "46178F", color: "FFFFFF", bold: true, align: "center" })}
-      ${wCell("答錯／未作答學生", qWidths[4], { fill: "46178F", color: "FFFFFF", bold: true })}
-    </w:tr>`
-  ];
-  for (let qi = 0; qi < qCount; qi++) {
-    const q = room.questions?.[qi] || {};
-    const rightIdx = correctIndexes?.[qi];
-    let passNum = 0;
-    const missedNames = [];
-    for (const p of ranks) {
-      const ch = p.choicesMap?.get(qi);
-      if (ch !== undefined && ch !== null && ch === rightIdx) passNum++;
-      else missedNames.push(playerLabel(p));
-    }
-    const qRate = totalStudents > 0 ? Math.round((passNum / totalStudents) * 100) + "%" : "0%";
-    const zebra = qi % 2 === 1 ? "F8FAFC" : "FFFFFF";
-    qRows.push(`<w:tr>
-      ${wCell(`第 ${qi + 1} 題`, qWidths[0], { fill: zebra, bold: true, align: "center" })}
-      ${wCell(q.text || "", qWidths[1], { fill: zebra })}
-      ${wCell(formatOptionDesc(q, rightIdx), qWidths[2], { fill: zebra, color: "166534", bold: true })}
-      ${wCell(`${passNum}/${totalStudents}（${qRate}）`, qWidths[3], { fill: zebra, align: "center", bold: true })}
-      ${wCell(missedNames.length ? missedNames.join("、") : "全班皆答對", qWidths[4], { fill: zebra, color: missedNames.length ? "991B1B" : "166534" })}
-    </w:tr>`);
-  }
-  bodyParts.push(wTable(qWidths, qRows));
-
-  // 第三部分：個別學生逐題評量明細
-  bodyParts.push(wPara("三、個別學生逐題評量紀錄明細", { bold: true, size: 28, color: "25076B", spaceBefore: 300, spaceAfter: 80 }));
-  const dWidths = [850, 3588, 2100, 1950, 1150];
-
-  for (const p of ranks) {
-    const cCount = Number(p.correctCount || 0);
-    const rate = qCount > 0 ? Math.round((cCount / qCount) * 100) + "%" : "0%";
-    bodyParts.push(wPara(
-      `【${playerLabel(p)}】 名次：第 ${p.rank} 名 ｜ 總積分：${p.totalScore || 0} 分 ｜ 答對：${cCount} / ${qCount} 題（${rate}）`,
-      { bold: true, size: 23, color: "46178F", spaceBefore: 200, spaceAfter: 60, shading: "F5F3FF" }
-    ));
-
-    const pRows = [
-      `<w:tr><w:trPr><w:tblHeader/></w:trPr>
-        ${wCell("題號", dWidths[0], { fill: "EDE9FE", color: "25076B", bold: true, align: "center" })}
-        ${wCell("題目內容", dWidths[1], { fill: "EDE9FE", color: "25076B", bold: true })}
-        ${wCell("學生作答", dWidths[2], { fill: "EDE9FE", color: "25076B", bold: true })}
-        ${wCell("正確答案", dWidths[3], { fill: "EDE9FE", color: "25076B", bold: true })}
-        ${wCell("評量結果", dWidths[4], { fill: "EDE9FE", color: "25076B", bold: true, align: "center" })}
-      </w:tr>`
-    ];
-
-    for (let qi = 0; qi < qCount; qi++) {
-      const q = room.questions?.[qi] || {};
-      const rightIdx = correctIndexes?.[qi];
-      const ch = p.choicesMap?.get(qi);
-      const unans = ch === undefined || ch === null;
-      const isRight = !unans && ch === rightIdx;
-      const rowFill = isRight ? "FFFFFF" : unans ? "F8FAFC" : "FFF1F2";
-      const statusText = isRight ? "✓ 答對" : unans ? "— 未作答" : "✕ 答錯";
-      const statusColor = isRight ? "166534" : unans ? "475569" : "991B1B";
-      const statusBg = isRight ? "DCFCE7" : unans ? "E2E8F0" : "FEE2E2";
-
-      pRows.push(`<w:tr>
-        ${wCell(`第 ${qi + 1} 題`, dWidths[0], { fill: rowFill, align: "center", bold: true })}
-        ${wCell(q.text || "", dWidths[1], { fill: rowFill })}
-        ${wCell(formatOptionDesc(q, ch), dWidths[2], { fill: rowFill, color: isRight ? "1E293B" : statusColor, bold: !isRight })}
-        ${wCell(formatOptionDesc(q, rightIdx), dWidths[3], { fill: rowFill, color: "166534" })}
-        ${wCell(statusText, dWidths[4], { fill: statusBg, color: statusColor, bold: true, align: "center" })}
-      </w:tr>`);
-    }
-    bodyParts.push(wTable(dWidths, pRows));
-  }
+  const pagesXml = targetList.map((stu, idx) => {
+    const pageBreak = idx > 0 ? `<w:p><w:r><w:br w:type="page"/></w:r></w:p>` : "";
+    return pageBreak + buildStudentIepPageXml(stu, meta);
+  }).join("\n");
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -1825,9 +1967,9 @@ async function exportWord() {
   <w:docDefaults>
     <w:rPrDefault>
       <w:rPr>
-        <w:rFonts w:ascii="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei" w:eastAsia="Microsoft JhengHei" w:cs="Microsoft JhengHei"/>
-        <w:sz w:val="21"/>
-        <w:szCs w:val="21"/>
+        <w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體" w:cs="標楷體"/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="22"/>
         <w:lang w:val="en-US" w:eastAsia="zh-TW"/>
       </w:rPr>
     </w:rPrDefault>
@@ -1837,10 +1979,12 @@ async function exportWord() {
   const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:body>
-    ${bodyParts.join("\n")}
+    ${pagesXml}
     <w:sectPr>
       <w:pgSz w:w="11906" w:h="16838"/>
-      <w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/>
+      <w:pgMar w:top="851" w:right="1800" w:bottom="1440" w:left="1800" w:header="851" w:footer="992" w:gutter="0"/>
+      <w:cols w:space="425"/>
+      <w:docGrid w:type="lines" w:linePitch="360"/>
     </w:sectPr>
   </w:body>
 </w:document>`;
@@ -1856,8 +2000,8 @@ async function exportWord() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  const safeTitle = String(room.title || "評量結果").replace(/[\\/:*?"<>|]/g, "_");
-  link.download = `${safeTitle}_學生評量報告_${roomRef.id}.docx`;
+  const safeTitle = String(room.title || "IEP評量").replace(/[\\/:*?"<>|]/g, "_");
+  link.download = `${safeTitle}_IEP評量紀錄_${roomRef.id}.docx`;
   document.body.append(link);
   link.click();
   link.remove();
