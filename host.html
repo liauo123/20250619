@@ -115,6 +115,14 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .streakBadge{background:#fef3c7;color:#b45309;border:1px solid #f59e0b;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:900}
 .scoreBarWrap{flex:1;max-width:180px;height:10px;background:rgba(15,23,42,.1);border-radius:999px;overflow:hidden}
 .scoreBarFill{height:100%;background:linear-gradient(90deg,#7c3aed,#ec4899);border-radius:999px;transition:width .7s ease}
+.hostIepBar{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0 6px;padding:12px 14px;background:#faf5ff;border:1.5px solid #d8b4fe;border-radius:14px;text-align:left}
+@media(min-width:680px){.hostIepBar{grid-template-columns:1fr 1fr}}
+.hostIepField label{display:block;font-size:12px;font-weight:900;color:var(--purple);margin-bottom:4px}
+.hostIepField input{width:100%;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;font-weight:800;font-family:inherit;color:var(--ink);background:#fff;outline:none}
+.hostIepField input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(70,23,143,.14)}
+.hostLedgerHint{grid-column:1/-1;font-size:12.5px;font-weight:800;color:#5b21b6;line-height:1.45}
+.finishIepMergeBox{max-width:780px;margin:18px auto 0;padding:14px 18px;background:linear-gradient(180deg,#faf5ff,#f0fdf4);border:1.5px solid #c4b5fd;border-radius:16px;text-align:left}
+.finishLedgerSummary{margin-top:8px;font-size:13.5px;font-weight:900;color:#166534;line-height:1.55}
 @media(prefers-reduced-motion:reduce){.podiumCol,.podiumAvatar,.rankRow{animation:none!important}}
 </style>
 </head>
@@ -169,6 +177,17 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
             <div id="lobbyPlayerCount" style="font-size:16px;font-weight:800;color:var(--muted);margin-top:4px">目前等待人數：0 人</div>
           </div>
           <button id="startGameBtn" class="btnGreen" style="font-size:20px;padding:14px 28px" disabled>🚀 開始遊戲</button>
+        </div>
+        <div id="hostIepGroupBar" class="hostIepBar">
+          <div class="hostIepField">
+            <label for="hostClassGroupInput">🏫 施測班級／組別（區隔不同班級同座號學生）</label>
+            <input id="hostClassGroupInput" type="text" placeholder="例如：資源A組、三年甲班（選填）">
+          </div>
+          <div class="hostIepField">
+            <label for="hostSubjectInput">📚 合併科目名稱（同班同科跨目標自動併入同份 Word）</label>
+            <input id="hostSubjectInput" type="text" placeholder="例如：生活管理、國語文、數學">
+          </div>
+          <div id="hostLobbyLedgerHint" class="hostLedgerHint">📊 同班組、同科目的不同學期目標測驗結果將自動合併；同目標重測依序填入「形成性1 → 形成性2 → 總結評量」。</div>
         </div>
         <div id="playerCloud" class="playerCloud"></div>
       </div>
@@ -251,9 +270,22 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
     <h2 id="boardHeading" style="font-size:32px;color:var(--purple);margin-top:0">🏆 即時積分排行榜</h2>
     <div id="podiumStage" class="podiumStage hidden"></div>
     <div id="rankList" class="rankList"></div>
+    <div id="finishIepMergeBox" class="finishIepMergeBox hidden">
+      <div class="hostIepBar" style="margin:0;padding:0;background:transparent;border:0">
+        <div class="hostIepField">
+          <label for="finishClassGroupInput">🏫 施測班級／組別（區隔同座號）</label>
+          <input id="finishClassGroupInput" type="text" placeholder="例如：資源A組、三年甲班（選填）">
+        </div>
+        <div class="hostIepField">
+          <label for="finishSubjectInput">📚 合併科目名稱（同班同科自動歸戶）</label>
+          <input id="finishSubjectInput" type="text" placeholder="例如：生活管理、國語文、數學">
+        </div>
+      </div>
+      <div id="finishLedgerSummary" class="finishLedgerSummary">正在同步跨場次 IEP 累計評量庫…</div>
+    </div>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px">
       <button id="nextQuestionBtn" class="btnPrimary" style="font-size:18px;padding:14px 28px">▶ 下一題</button>
-      <button id="exportWordBtn" class="btnGreen hidden" type="button" style="font-size:16px;padding:14px 22px">📄 匯出學生 IEP 評量紀錄 (.docx)</button>
+      <button id="exportWordBtn" class="btnGreen hidden" type="button" style="font-size:16px;padding:14px 22px">📄 匯出同班同科累計 IEP 評量表 (.docx)</button>
       <button id="finishCleanupBtn" class="btnDanger hidden" style="font-size:16px;padding:14px 22px">🗑️ 結束並清除房間資料</button>
     </div>
   </section>
@@ -933,6 +965,9 @@ function attachRoom(ref, keys) {
   remoteAnswers = [];
   watchedIndex = -1;
   lastReveal = -1;
+  iepContextLoadedPin = "";
+  lastRecordedGroupKeyForPin = "";
+  lastFinishedRanks = null;
   const url = new URL("play.html", location.href);
   url.searchParams.set("pin", ref.id);
   $("headerPin").textContent = "PIN: " + ref.id;
@@ -971,6 +1006,7 @@ function attachRoom(ref, keys) {
 }
 
 function renderLobby() {
+  ensureRoomIepContextLoaded();
   const voiceLabel = summarizeQuestionsModeLabel(room, room.quizId);
   const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
   $("lobbyQuizTitle").textContent = cleanRoomTitle(room.title) + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
@@ -1688,11 +1724,18 @@ function renderRoom() {
       const final = room.status === "finished";
       $("rankList").textContent = "正在讀取排行榜…";
       $("nextQuestionBtn").classList.toggle("hidden", final);
+      $("finishIepMergeBox").classList.toggle("hidden", !final);
       $("exportWordBtn").classList.toggle("hidden", !final);
       $("finishCleanupBtn").classList.toggle("hidden", !final);
       showView("leaderboardView");
-      readRanks().then(ranks => {
-        if (renderedState === state) renderLeaderboard(ranks, final, room.currentIndex);
+      ensureRoomIepContextLoaded();
+      readRanks().then(async ranks => {
+        if (renderedState !== state) return;
+        renderLeaderboard(ranks, final, room.currentIndex);
+        if (final) {
+          lastFinishedRanks = ranks;
+          await syncCurrentRoomToIepLedger(ranks);
+        }
       }).catch(error => {
         if (renderedState !== state) return;
         $("rankList").textContent = "讀取排行榜失敗，重新載入頁面可重試。";
@@ -1708,6 +1751,11 @@ function renderRoom() {
   }
 }
 
+
+/* ============================================================================
+ * 跨場次學生 IEP 累計評量庫 ＋ 多學期目標／多次施測合併 Word (.docx) 匯出引擎
+ * （依「班級／組別 ＋ 科目名稱 ＋ 座號」自動歸戶；同一目標重測依序填入：形成性1 → 形成性2 → 總結評量）
+ * ============================================================================ */
 function xmlEsc(value) {
   return String(value ?? "")
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
@@ -1826,7 +1874,7 @@ function iepRunXml(text, opts = {}) {
 function iepCellXml(widthDxa, content, opts = {}) {
   const {
     gridSpan = 1,
-    vMerge = "", // "" | "restart" | "continue"
+    vMerge = "",
     shd = "",
     jc = "center",
     vAlign = "center",
@@ -1913,8 +1961,8 @@ function iepGoalSlotRowsXml(slotData = null, isVeryLastRow = false) {
     ${iepCellXml(709, stdCode, { gridSpan: 1, vMerge: "restart", jc: "center" })}
     ${iepCellXml(708, supportText, { gridSpan: 2, vMerge: "restart", jc: "center", wingdingsCheck: supportWingdingsCheck })}
     ${iepCellXml(709, f1Date, { gridSpan: 1, jc: "center", sz: f1Date !== "/" ? 20 : 24 })}
-    ${iepCellXml(781, f2Date, { gridSpan: 1, jc: "center" })}
-    ${iepCellXml(778, sumDate, { gridSpan: 1, jc: "center" })}
+    ${iepCellXml(781, f2Date, { gridSpan: 1, jc: "center", sz: f2Date !== "/" ? 20 : 24 })}
+    ${iepCellXml(778, sumDate, { gridSpan: 1, jc: "center", sz: sumDate !== "/" ? 20 : 24 })}
     ${iepCellXml(569, decisionCode, { gridSpan: 1, vMerge: "restart", jc: "center", bRight: 12 })}
   </w:tr>`;
 
@@ -1926,8 +1974,8 @@ function iepGoalSlotRowsXml(slotData = null, isVeryLastRow = false) {
     ${iepCellXml(709, "", { gridSpan: 1, vMerge: "continue", bBottom: botBorder })}
     ${iepCellXml(708, "", { gridSpan: 2, vMerge: "continue", bBottom: botBorder })}
     ${iepCellXml(709, f1Score, { gridSpan: 1, jc: "center", bold: Boolean(f1Score), bBottom: botBorder })}
-    ${iepCellXml(781, f2Score, { gridSpan: 1, jc: "center", bBottom: botBorder })}
-    ${iepCellXml(778, sumScore, { gridSpan: 1, jc: "center", bBottom: botBorder })}
+    ${iepCellXml(781, f2Score, { gridSpan: 1, jc: "center", bold: Boolean(f2Score), bBottom: botBorder })}
+    ${iepCellXml(778, sumScore, { gridSpan: 1, jc: "center", bold: Boolean(sumScore), bBottom: botBorder })}
     ${iepCellXml(569, "", { gridSpan: 1, vMerge: "continue", bRight: 12, bBottom: botBorder })}
   </w:tr>`;
 
@@ -1990,18 +2038,19 @@ function resolveSupportCellInfo(supportLevelRaw, goalText = "", fuzzySupport = f
     : { supportText: "", supportWingdingsCheck: true };
 }
 
-function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo, qCount) {
+function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo) {
   const s = String(rawGoalText || "").trim();
-  if (s && s !== cleanTitle) return s;
+  if (s && s !== cleanTitle && /獨立完成|部份協助|部分協助|高度協助|提示/.test(s) && /[%％]|答對/.test(s)) {
+    return s;
+  }
   const base = s || cleanTitle || "完成單元重點目標";
-  // 若使用者未填完整目標句（僅有精簡標題），自動依 F1~F5 補齊支持程度與評量標準，確保匯出報表合規
   if (/獨立完成|部份協助|部分協助|高度協助/.test(base) && /[%％]|答對/.test(base)) return base;
   const supPhrase = supportInfo.supportText === "◎"
     ? "在教師示範引導（高度協助）下"
     : supportInfo.supportText === "△"
       ? "在視覺或口頭提示（部份協助）下"
       : "在無提示（獨立完成）下";
-  const verb = methodCode.includes("A") ? "寫出" : methodCode.includes("B") ? "說出" : "指認";
+  const verb = String(methodCode || "").includes("A") ? "寫出" : String(methodCode || "").includes("B") ? "說出" : "指認";
   const pct = stdStr === "５" ? 90 : stdStr === "３" ? 70 : stdStr === "２" ? 60 : 80;
   const cleanedCore = base.replace(/^能/, "").replace(/[。]+$/, "").trim();
   const hasVerb = /指認|說出|寫出|選出|分類|配對|操作|完成|表達|列舉|朗讀|計算|分辨|回答/.test(cleanedCore);
@@ -2009,129 +2058,512 @@ function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, 
 }
 
 function stripQuizStagePrefix(title) {
-  return cleanRoomTitle(title).replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "").trim();
+  return String(title ?? "")
+    .replace(/\u200B/g, "")
+    .trim()
+    .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "")
+    .trim();
 }
 
-function buildStudentIepPageXml(studentObj, meta) {
-  const {
-    cleanTitle, subjectText, annualGoalText, semesterGoalText, baselineItems, iepStage,
-    teacherName, fullDateStr, shortDateStr, isFirstSem, qCount, methodCode, fuzzySupport,
-    iepSupportLevel, iepStandardGrade, activeSlotIndex, batchGoalPlans
-  } = meta;
-  const gridWidths = [1702, 2265, 1103, 12, 161, 709, 709, 149, 559, 709, 781, 778, 569];
-  const gridColsXml = gridWidths.map(w => `<w:gridCol w:w="${w}"/>`).join("");
+const IEP_LEDGER_PREFIX = "kahootIepCumulativeLedgerV1:";
+const LAST_CLASS_GROUP_KEY = "kahootLastClassGroupV1";
 
-  const isBaselineStage = iepStage === "baseline";
-  const stageLabel = isBaselineStage ? "起點行為評量" : "學期目標評量";
-  let headerTitle = "個別化教育計畫（IEP）評量紀錄表";
-  const baselineLines = [];
-  if (Array.isArray(baselineItems) && baselineItems.length) {
-    baselineLines.push("【起點評量項目】" + baselineItems.map((it, idx) => `${idx + 1}.${it}`).join("；"));
+function iepLedgerStorageKey(uid) {
+  return uid ? IEP_LEDGER_PREFIX + uid : "";
+}
+
+function loadIepLedger(uid) {
+  const key = iepLedgerStorageKey(uid);
+  if (!key) return { version: 1, updatedAt: 0, groups: {} };
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed.groups === "object" && parsed.groups !== null) {
+      return parsed;
+    }
+  } catch {}
+  return { version: 1, updatedAt: 0, groups: {} };
+}
+
+function saveIepLedger(uid, ledger) {
+  const key = iepLedgerStorageKey(uid);
+  if (!key || !ledger) return;
+  ledger.version = 1;
+  ledger.updatedAt = Date.now();
+  try {
+    localStorage.setItem(key, JSON.stringify(ledger));
+  } catch {}
+}
+
+function normalizeLedgerToken(str) {
+  return String(str ?? "").replace(/\u200B/g, "").trim().replace(/\s+/g, " ");
+}
+
+function makeLedgerGroupKey(classGroup, subjectName) {
+  const cg = normalizeLedgerToken(classGroup) || "__DEFAULT__";
+  const sb = normalizeLedgerToken(subjectName) || "未命名科目";
+  return `${cg}||${sb}`;
+}
+
+function resolveCanonicalStudentInfo(playerObj) {
+  const rawSeat = Number(playerObj?.seatNumber);
+  const rawName = String(playerObj?.displayName || "")
+    .trim()
+    .replace(/^#\s*\d+\s+/, "")
+    .trim();
+  if (Number.isInteger(rawSeat) && rawSeat >= 1) {
+    return {
+      studentKey: `seat:${rawSeat}`,
+      seatNumber: rawSeat,
+      displayName: rawName || `座號 ${rawSeat} 號`
+    };
   }
-
-  const primaryStdInfo = resolveStandardGradeInfo(iepStandardGrade, semesterGoalText);
-  const primarySupInfo = resolveSupportCellInfo(iepSupportLevel, semesterGoalText, fuzzySupport);
-  const primaryGoalFull = ensureFullIepGoalFallback(
-    semesterGoalText, cleanTitle, methodCode, primaryStdInfo.stdStr, primarySupInfo, qCount
-  );
-
-  let stuGradeStr = "";
-  let stuDecisionCode = "";
-
-  if (studentObj) {
-    const cCount = Number(studentObj.correctCount || 0);
-    const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
-    const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
-    stuGradeStr = gradeStr;
-    // E 有效性：依據該目標設定的評量標準等級（stdNum）判定是否通過（P）或繼續教學（C）
-    stuDecisionCode = gradeNum >= primaryStdInfo.stdNum ? "P" : "C";
-    const wrongs = Array.isArray(studentObj.wrongIndices) ? studentObj.wrongIndices : [];
-    const unans = new Set(Array.isArray(studentObj.unansweredIndices) ? studentObj.unansweredIndices : []);
-
-    headerTitle = `學生姓名：${playerLabel(studentObj)}　　${stageLabel}：答對 ${cCount} / ${qCount} 題（達成率 ${pct}%）`;
-
-    const resultTag = isBaselineStage ? "【起點施測結果】" : "【本次評量診斷】";
-    if (wrongs.length === 0 && qCount > 0) {
-      baselineLines.push(`${resultTag}共 ${qCount} 題全數答對（達成率 ${pct}%，等級 ${gradeStr}），已精熟${isBaselineStage ? "先備" : "目標"}內容。`);
-    } else if (wrongs.length > 0) {
-      const wrongDetail = wrongs.map(qi => {
-        const qTitle = stripQuestionModeTag(room?.questions?.[qi]?.text || "");
-        const tag = unans.has(qi) ? "(未作答)" : "";
-        return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
-      }).join("、");
-      baselineLines.push(`${resultTag}共 ${qCount} 題，答對 ${cCount} 題（達成率 ${pct}%，等級 ${gradeStr}）。待加強題目：${wrongDetail}。`);
+  const seatFromName = /^(?:#\s*(\d+)|座號\s*(\d+)\s*號?)$/.exec(rawName);
+  if (seatFromName) {
+    const parsedSeat = Number(seatFromName[1] || seatFromName[2]);
+    if (Number.isInteger(parsedSeat) && parsedSeat >= 1) {
+      return {
+        studentKey: `seat:${parsedSeat}`,
+        seatNumber: parsedSeat,
+        displayName: `座號 ${parsedSeat} 號`
+      };
     }
   }
+  const cleanName = normalizeLedgerToken(rawName) || String(playerObj?.id || "學生");
+  return {
+    studentKey: `name:${cleanName}`,
+    seatNumber: null,
+    displayName: cleanName
+  };
+}
 
-  // 組裝 4 列學期目標槽位（支援單一目標指定列次，以及同單元 3 向度均衡學期目標自動完整並列！）
-  const plansBySlot = new Map();
-  if (Array.isArray(batchGoalPlans)) {
-    for (const bp of batchGoalPlans) {
+function mergeStudentDisplayName(prevName, incomingName, seatNumber) {
+  const isGeneric = s => !s || /^座號\s*\d+\s*號?$/.test(String(s).trim()) || /^玩家$/.test(String(s).trim());
+  const inc = String(incomingName || "").trim().replace(/^#\s*\d+\s+/, "").trim();
+  const prv = String(prevName || "").trim().replace(/^#\s*\d+\s+/, "").trim();
+  if (!isGeneric(inc)) return inc;
+  if (!isGeneric(prv)) return prv;
+  return inc || prv || (seatNumber ? `座號 ${seatNumber} 號` : "學生");
+}
+
+function formatLedgerStudentLabel(stu) {
+  if (!stu) return "學生";
+  const seat = Number(stu.seatNumber);
+  const name = String(stu.displayName || "").trim();
+  if (Number.isInteger(seat) && seat >= 1) {
+    if (!name || /^座號\s*\d+\s*號?$/.test(name)) return `#${seat} 座號 ${seat} 號`;
+    return `#${seat} ${name}`;
+  }
+  return name || "學生";
+}
+
+function normalizeGoalCompareKey(str) {
+  return stripQuizStagePrefix(str)
+    .replace(/[\s，,。；;：:！!？?（）()「」『』]/g, "")
+    .toLowerCase();
+}
+
+function mergeMethodCodesStr(a, b) {
+  const set = new Set();
+  for (const ch of ["A", "B", "C", "D", "E", "F"]) {
+    if (String(a || "").includes(ch) || String(b || "").includes(ch)) set.add(ch);
+  }
+  return [...set].join("、") || "C";
+}
+
+function removeRoomPinFromLedgerGroup(ledger, groupKey, roomPin) {
+  if (!ledger?.groups?.[groupKey] || !roomPin) return;
+  const grp = ledger.groups[groupKey];
+  if (Array.isArray(grp.recordedPins)) {
+    grp.recordedPins = grp.recordedPins.filter(p => p !== roomPin);
+  }
+  const students = grp.students || {};
+  for (const [sKey, stu] of Object.entries(students)) {
+    if (stu?.baseline?.roomPin === roomPin) {
+      delete stu.baseline;
+    }
+    if (stu?.goalResults && typeof stu.goalResults === "object") {
+      for (const [gKey, gRes] of Object.entries(stu.goalResults)) {
+        if (Array.isArray(gRes?.attempts)) {
+          gRes.attempts = gRes.attempts.filter(a => a?.roomPin !== roomPin);
+          if (gRes.attempts.length === 0) delete stu.goalResults[gKey];
+        }
+      }
+    }
+    const hasAnyGoal = stu?.goalResults && Object.keys(stu.goalResults).length > 0;
+    if (!stu?.baseline && !hasAnyGoal) {
+      delete students[sKey];
+    }
+  }
+  if ((!grp.recordedPins || grp.recordedPins.length === 0) && Object.keys(students).length === 0) {
+    delete ledger.groups[groupKey];
+  }
+}
+
+function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
+  semObj.goals = Array.isArray(semObj.goals) ? semObj.goals : [];
+  const goals = semObj.goals;
+
+  if (Array.isArray(goalInfo.batchGoalPlans)) {
+    for (const bp of goalInfo.batchGoalPlans) {
       const sIdx = Number(bp?.slotIndex);
-      if (Number.isInteger(sIdx) && sIdx >= 0 && sIdx <= 3 && bp?.semesterGoal) {
-        plansBySlot.set(sIdx, bp);
+      const bpGoalText = String(bp?.semesterGoal || "").trim();
+      if (!Number.isInteger(sIdx) || sIdx < 0 || sIdx > 7 || !bpGoalText) continue;
+      const alreadyExists = goals.some(g =>
+        g && (
+          (bp.quizId && Array.isArray(g.quizIds) && g.quizIds.includes(bp.quizId)) ||
+          (normalizeGoalCompareKey(g.goalText) && normalizeGoalCompareKey(g.goalText) === normalizeGoalCompareKey(bpGoalText))
+        )
+      );
+      if (!alreadyExists && !goals[sIdx]) {
+        goals[sIdx] = {
+          goalUid: bp.quizId || `plan_${sIdx}`,
+          quizIds: bp.quizId ? [bp.quizId] : [],
+          goalText: bpGoalText,
+          cleanShortTitle: "",
+          domain: bp.domain || "",
+          relatedIssue: bp.relatedIssue || "",
+          methodCode: bp.methodCode || "C",
+          stdCode: bp.stdCode || "４",
+          supportLevel: bp.supportLevel || "auto",
+          fuzzySupport: false,
+          isPlaceholder: true
+        };
       }
     }
   }
 
-  const slotArray = [0, 1, 2, 3].map(idx => {
-    if (!isBaselineStage && idx === activeSlotIndex) {
-      return {
-        goalText: primaryGoalFull,
-        periodText: "",
-        methodCode,
-        stdCode: primaryStdInfo.stdStr,
-        supportText: primarySupInfo.supportText,
-        supportWingdingsCheck: primarySupInfo.supportWingdingsCheck,
-        f1Date: shortDateStr,
-        f1Score: studentObj ? stuGradeStr : "",
-        f2Date: "/",
-        f2Score: "",
-        sumDate: "/",
-        sumScore: "",
-        decisionCode: studentObj ? stuDecisionCode : ""
-      };
+  if (goalInfo.isBaseline) return -1;
+
+  const targetCompare = normalizeGoalCompareKey(goalInfo.goalText);
+  const shortCompare = normalizeGoalCompareKey(goalInfo.cleanTitle);
+
+  let matchIdx = -1;
+  for (let i = 0; i < goals.length; i++) {
+    const g = goals[i];
+    if (!g) continue;
+    if (goalInfo.quizId && Array.isArray(g.quizIds) && g.quizIds.includes(goalInfo.quizId)) {
+      matchIdx = i;
+      break;
     }
-    if (plansBySlot.has(idx)) {
-      const bp = plansBySlot.get(idx);
-      const bpStd = resolveStandardGradeInfo(bp.stdCode, bp.semesterGoal);
-      const bpSup = resolveSupportCellInfo(bp.supportLevel, bp.semesterGoal, false);
-      return {
-        goalText: bp.semesterGoal,
-        periodText: "",
-        methodCode: bp.methodCode || methodCode,
-        stdCode: bpStd.stdStr,
-        supportText: bpSup.supportText,
-        supportWingdingsCheck: bpSup.supportWingdingsCheck,
-        f1Date: "/",
-        f1Score: "",
-        f2Date: "/",
-        f2Score: "",
-        sumDate: "/",
-        sumScore: "",
-        decisionCode: ""
-      };
+    if (targetCompare && normalizeGoalCompareKey(g.goalText) === targetCompare) {
+      matchIdx = i;
+      break;
     }
-    if (isBaselineStage && idx === 0 && !plansBySlot.size && semesterGoalText) {
-      return {
-        goalText: primaryGoalFull,
-        periodText: "",
-        methodCode,
-        stdCode: primaryStdInfo.stdStr,
-        supportText: primarySupInfo.supportText,
-        supportWingdingsCheck: primarySupInfo.supportWingdingsCheck,
-        f1Date: "/",
-        f1Score: "",
-        f2Date: "/",
-        f2Score: "",
-        sumDate: "/",
-        sumScore: "",
-        decisionCode: ""
-      };
+    if (shortCompare && g.cleanShortTitle && normalizeGoalCompareKey(g.cleanShortTitle) === shortCompare) {
+      matchIdx = i;
+      break;
     }
-    return null;
+  }
+
+  if (matchIdx >= 0) {
+    const g = goals[matchIdx];
+    g.quizIds = Array.isArray(g.quizIds) ? g.quizIds : [];
+    if (goalInfo.quizId && !g.quizIds.includes(goalInfo.quizId)) g.quizIds.push(goalInfo.quizId);
+    if (goalInfo.goalText) g.goalText = goalInfo.goalText;
+    if (goalInfo.cleanTitle) g.cleanShortTitle = goalInfo.cleanTitle;
+    if (goalInfo.domain) g.domain = goalInfo.domain;
+    if (goalInfo.relatedIssue) g.relatedIssue = goalInfo.relatedIssue;
+    g.methodCode = mergeMethodCodesStr(g.methodCode, goalInfo.methodCode);
+    if (goalInfo.stdCode) g.stdCode = goalInfo.stdCode;
+    if (goalInfo.supportLevel && goalInfo.supportLevel !== "auto") g.supportLevel = goalInfo.supportLevel;
+    g.fuzzySupport = Boolean(g.fuzzySupport || goalInfo.fuzzySupport);
+    g.isPlaceholder = false;
+    return matchIdx;
+  }
+
+  const pref = Number.isInteger(goalInfo.preferredSlot) && goalInfo.preferredSlot >= 0 ? goalInfo.preferredSlot : 0;
+  let assigned = -1;
+  if (!goals[pref]) {
+    assigned = pref;
+  } else {
+    for (let i = 0; i <= goals.length; i++) {
+      if (!goals[i]) {
+        assigned = i;
+        break;
+      }
+    }
+  }
+
+  goals[assigned] = {
+    goalUid: goalInfo.quizId || `goal_${Date.now()}_${assigned}`,
+    quizIds: goalInfo.quizId ? [goalInfo.quizId] : [],
+    goalText: goalInfo.goalText,
+    cleanShortTitle: goalInfo.cleanTitle || "",
+    domain: goalInfo.domain || "",
+    relatedIssue: goalInfo.relatedIssue || "",
+    methodCode: goalInfo.methodCode || "C",
+    stdCode: goalInfo.stdCode || "４",
+    supportLevel: goalInfo.supportLevel || "auto",
+    fuzzySupport: Boolean(goalInfo.fuzzySupport),
+    isPlaceholder: false
+  };
+  return assigned;
+}
+
+function recordSessionIntoIepLedger(uid, payload) {
+  const ledger = loadIepLedger(uid);
+  const classGroup = normalizeLedgerToken(payload.classGroup);
+  const subjectName = normalizeLedgerToken(payload.subjectName) || "未命名科目";
+  const groupKey = makeLedgerGroupKey(classGroup, subjectName);
+
+  if (payload.previousGroupKey && payload.previousGroupKey !== groupKey && payload.roomPin) {
+    removeRoomPinFromLedgerGroup(ledger, payload.previousGroupKey, payload.roomPin);
+  }
+
+  if (!ledger.groups[groupKey]) {
+    ledger.groups[groupKey] = {
+      groupKey,
+      classGroup,
+      subjectName,
+      teacherName: payload.teacherName || "",
+      annualGoal: payload.annualGoal || "",
+      baselineItems: [],
+      updatedAt: Date.now(),
+      recordedPins: [],
+      semesters: {
+        sem1: { goals: [] },
+        sem2: { goals: [] }
+      },
+      students: {}
+    };
+  }
+
+  const grp = ledger.groups[groupKey];
+  grp.classGroup = classGroup;
+  grp.subjectName = subjectName;
+  if (payload.teacherName) grp.teacherName = payload.teacherName;
+  if (payload.annualGoal) grp.annualGoal = payload.annualGoal;
+  if (Array.isArray(payload.baselineItems)) {
+    const existingSet = new Set(grp.baselineItems || []);
+    for (const item of payload.baselineItems) {
+      const cleanItem = String(item || "").trim();
+      if (cleanItem && !existingSet.has(cleanItem)) {
+        existingSet.add(cleanItem);
+        grp.baselineItems.push(cleanItem);
+      }
+    }
+  }
+
+  grp.semesters = grp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
+  grp.semesters.sem1 = grp.semesters.sem1 || { goals: [] };
+  grp.semesters.sem2 = grp.semesters.sem2 || { goals: [] };
+
+  const semKey = payload.isFirstSem ? "sem1" : "sem2";
+  const assignedSlotIdx = findOrAssignSemesterGoalSlot(grp.semesters[semKey], {
+    isBaseline: payload.iepStage === "baseline",
+    quizId: payload.quizId || "",
+    goalText: payload.fullGoalText || "",
+    cleanTitle: payload.cleanTitle || "",
+    domain: payload.domain || "",
+    relatedIssue: payload.relatedIssue || "",
+    preferredSlot: payload.activeSlotIndex ?? 0,
+    methodCode: payload.methodCode || "C",
+    stdCode: payload.stdCode || "４",
+    supportLevel: payload.supportLevel || "auto",
+    fuzzySupport: Boolean(payload.fuzzySupport),
+    batchGoalPlans: payload.batchGoalPlans || []
   });
 
+  const qCount = Math.max(0, Number(payload.qCount || 0));
+  const questionsArr = Array.isArray(payload.questions) ? payload.questions : [];
+  let maxAttemptRoundSeen = 1;
+
+  for (const p of (payload.students || [])) {
+    const info = resolveCanonicalStudentInfo(p);
+    if (!grp.students[info.studentKey]) {
+      grp.students[info.studentKey] = {
+        studentKey: info.studentKey,
+        seatNumber: info.seatNumber,
+        displayName: info.displayName,
+        baseline: null,
+        goalResults: {}
+      };
+    }
+    const stu = grp.students[info.studentKey];
+    if (info.seatNumber && !stu.seatNumber) stu.seatNumber = info.seatNumber;
+    stu.displayName = mergeStudentDisplayName(stu.displayName, info.displayName, stu.seatNumber);
+
+    const cCount = Number(p.correctCount || 0);
+    const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
+    const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
+    const wrongs = Array.isArray(p.wrongIndices) ? p.wrongIndices : [];
+    const unans = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
+    const wrongQuestions = wrongs.map(qi => {
+      const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
+      const tag = unans.has(qi) ? "(未作答)" : "";
+      return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
+    });
+
+    const attemptRecord = {
+      roomPin: payload.roomPin || `manual_${Date.now()}`,
+      quizId: payload.quizId || "",
+      fullDateStr: payload.fullDateStr,
+      shortDateStr: payload.shortDateStr,
+      correctCount: cCount,
+      qCount,
+      pct,
+      gradeStr,
+      gradeNum,
+      wrongQuestions
+    };
+
+    if (payload.iepStage === "baseline") {
+      stu.baseline = attemptRecord;
+    } else if (assignedSlotIdx >= 0) {
+      const resKey = `${semKey}:${assignedSlotIdx}`;
+      stu.goalResults = stu.goalResults || {};
+      if (!stu.goalResults[resKey] || !Array.isArray(stu.goalResults[resKey].attempts)) {
+        stu.goalResults[resKey] = { attempts: [] };
+      }
+      const attList = stu.goalResults[resKey].attempts;
+      const existIdx = payload.roomPin ? attList.findIndex(a => a?.roomPin === payload.roomPin) : -1;
+      if (existIdx >= 0) {
+        attList[existIdx] = attemptRecord;
+      } else {
+        attList.push(attemptRecord);
+      }
+      if (attList.length > maxAttemptRoundSeen) maxAttemptRoundSeen = attList.length;
+    }
+  }
+
+  grp.recordedPins = Array.isArray(grp.recordedPins) ? grp.recordedPins : [];
+  if (payload.roomPin && !grp.recordedPins.includes(payload.roomPin)) {
+    grp.recordedPins.push(payload.roomPin);
+  }
+  grp.updatedAt = Date.now();
+  saveIepLedger(uid, ledger);
+
+  return {
+    ledger,
+    group: grp,
+    groupKey,
+    semKey,
+    assignedSlotIdx,
+    maxAttemptRoundSeen
+  };
+}
+
+function summarizeLedgerGroupStats(grp) {
+  const stuList = Object.values(grp?.students || {});
+  const sem1Goals = (grp?.semesters?.sem1?.goals || []).filter(Boolean);
+  const sem2Goals = (grp?.semesters?.sem2?.goals || []).filter(Boolean);
+  const testedGoalKeys = new Set();
+  let hasBaselineResult = false;
+  for (const s of stuList) {
+    if (s?.baseline) hasBaselineResult = true;
+    for (const [rk, rv] of Object.entries(s?.goalResults || {})) {
+      if (Array.isArray(rv?.attempts) && rv.attempts.length > 0) testedGoalKeys.add(rk);
+    }
+  }
+  return {
+    studentCount: stuList.length,
+    totalCatalogGoals: sem1Goals.length + sem2Goals.length,
+    testedGoalCount: testedGoalKeys.size,
+    hasBaselineResult,
+    sessionCount: Array.isArray(grp?.recordedPins) ? grp.recordedPins.length : 0
+  };
+}
+
+function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "") {
+  const gridWidths = [1702, 2265, 1103, 12, 161, 709, 709, 149, 559, 709, 781, 778, 569];
+  const gridColsXml = gridWidths.map(w => `<w:gridCol w:w="${w}"/>`).join("");
+
+  const classGroup = normalizeLedgerToken(grp?.classGroup);
+  const subjectText = normalizeLedgerToken(grp?.subjectName) || "未命名科目";
+  const teacherName = normalizeLedgerToken(grp?.teacherName || fallbackTeacherName);
+  const annualGoalText = String(grp?.annualGoal || "").trim();
+  const baselineItems = Array.isArray(grp?.baselineItems) ? grp.baselineItems.filter(Boolean) : [];
+
+  let latestDateStr = stu?.baseline?.fullDateStr || "";
+  let completedGoalCount = 0;
+  const goalDiagLines = [];
+
+  const buildSemesterSlotArray = (semKey, semLabel) => {
+    const rawGoals = grp?.semesters?.[semKey]?.goals || [];
+    const slotCount = Math.max(4, rawGoals.length);
+    const arr = [];
+    for (let sIdx = 0; sIdx < slotCount; sIdx++) {
+      const gDef = rawGoals[sIdx];
+      if (!gDef) {
+        arr.push(null);
+        continue;
+      }
+      const stdInfo = resolveStandardGradeInfo(gDef.stdCode, gDef.goalText);
+      const supInfo = resolveSupportCellInfo(gDef.supportLevel, gDef.goalText, gDef.fuzzySupport);
+      const fullGoalText = ensureFullIepGoalFallback(
+        gDef.goalText,
+        gDef.cleanShortTitle,
+        gDef.methodCode || "C",
+        stdInfo.stdStr,
+        supInfo
+      );
+
+      const attempts = Array.isArray(stu?.goalResults?.[`${semKey}:${sIdx}`]?.attempts)
+        ? stu.goalResults[`${semKey}:${sIdx}`].attempts
+        : [];
+
+      const a1 = attempts[0] || null;
+      const a2 = attempts[1] || null;
+      const aSum = attempts.length >= 3 ? attempts[attempts.length - 1] : null;
+      const latest = attempts.length > 0 ? attempts[attempts.length - 1] : null;
+      const decisionCode = latest ? (latest.gradeNum >= stdInfo.stdNum ? "P" : "C") : "";
+
+      if (latest) {
+        completedGoalCount++;
+        if (latest.fullDateStr && latest.fullDateStr > latestDateStr) latestDateStr = latest.fullDateStr;
+        const traj = attempts.map((a, idx) => {
+          const colTag = idx === 0 ? "形一" : idx === 1 ? "形二" : idx === attempts.length - 1 ? "總結" : `第${idx + 1}次`;
+          return `${colTag}(${a.shortDateStr})${a.correctCount}/${a.qCount}題[${a.gradeStr}]`;
+        }).join("→");
+        const wrongTail = Array.isArray(latest.wrongQuestions) && latest.wrongQuestions.length
+          ? `｜待加強：${latest.wrongQuestions.join("、")}`
+          : "｜已精熟";
+        goalDiagLines.push(`【${semLabel}目標${sIdx + 1}歷程】${traj}${wrongTail}`);
+      }
+
+      arr.push({
+        goalText: fullGoalText,
+        periodText: "",
+        methodCode: gDef.methodCode || "C",
+        stdCode: stdInfo.stdStr,
+        supportText: supInfo.supportText,
+        supportWingdingsCheck: supInfo.supportWingdingsCheck,
+        f1Date: a1 ? a1.shortDateStr : "/",
+        f1Score: a1 ? a1.gradeStr : "",
+        f2Date: a2 ? a2.shortDateStr : "/",
+        f2Score: a2 ? a2.gradeStr : "",
+        sumDate: aSum ? aSum.shortDateStr : "/",
+        sumScore: aSum ? aSum.gradeStr : "",
+        decisionCode
+      });
+    }
+    return arr;
+  };
+
+  const sem1SlotArray = buildSemesterSlotArray("sem1", "上學期");
+  const sem2SlotArray = buildSemesterSlotArray("sem2", "下學期");
+
+  const baselineLines = [];
+  if (baselineItems.length) {
+    baselineLines.push("【起點評量項目】" + baselineItems.map((it, i) => `${i + 1}.${it}`).join("；"));
+  }
+  if (stu?.baseline) {
+    const b = stu.baseline;
+    if (b.wrongQuestions?.length) {
+      baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題，答對 ${b.correctCount} 題（達成率 ${b.pct}%，等級 ${b.gradeStr}）。待加強：${b.wrongQuestions.join("、")}。`);
+    } else {
+      baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題全數答對（達成率 ${b.pct}%，等級 ${b.gradeStr}），已精熟先備內容。`);
+    }
+  }
+  for (const diag of goalDiagLines) baselineLines.push(diag);
+
+  const classPrefix = classGroup ? `班級／組別：${classGroup}　　` : "";
+  const headerTitle = stu
+    ? `${classPrefix}學生姓名：${formatLedgerStudentLabel(stu)}　　科目：${subjectText}（已累計 ${completedGoalCount} 項學期目標${stu.baseline ? "・含起點評量" : ""}）`
+    : `${classPrefix}個別化教育計畫（IEP）評量紀錄表`;
+
+  const displayEvalDate = stu?.baseline?.fullDateStr || latestDateStr || fallbackFullDateStr;
   const baselineSummary = baselineLines.join("\n");
 
   const studentBannerXml = `<w:p>
@@ -2157,12 +2589,12 @@ function buildStudentIepPageXml(studentObj, meta) {
     ${iepCellXml(1702, "評量者", { gridSpan: 1, jc: "distribute", bLeft: 12 })}
     ${iepCellXml(3368, teacherName, { gridSpan: 2, jc: "left" })}
     ${iepCellXml(1740, "評量日期", { gridSpan: 5, jc: "distribute" })}
-    ${iepCellXml(3396, fullDateStr, { gridSpan: 5, jc: "left", bRight: 12 })}
+    ${iepCellXml(3396, displayEvalDate, { gridSpan: 5, jc: "left", bRight: 12 })}
   </w:tr>`;
 
   const row3 = `<w:tr>
     <w:trPr><w:cantSplit/><w:trHeight w:val="460" w:hRule="atLeast"/></w:trPr>
-    ${iepCellXml(10206, baselineSummary, { gridSpan: 13, jc: "both", sz: 21, bLeft: 12, bRight: 12 })}
+    ${iepCellXml(10206, baselineSummary, { gridSpan: 13, jc: "both", sz: 20, bLeft: 12, bRight: 12 })}
   </w:tr>`;
 
   const row4 = `<w:tr>
@@ -2180,17 +2612,15 @@ function buildStudentIepPageXml(studentObj, meta) {
     ${iepCellXml(10206, "上學期", { gridSpan: 13, jc: "center", sz: 28, bLeft: 12, bRight: 12 })}
   </w:tr>`;
 
-  const sem1Slots = [0, 1, 2, 3].map(idx =>
-    iepGoalSlotRowsXml(isFirstSem ? slotArray[idx] : null, false)
-  ).join("");
+  const sem1SlotsXml = sem1SlotArray.map(slot => iepGoalSlotRowsXml(slot, false)).join("");
 
   const row17 = `<w:tr>
     <w:trPr><w:cantSplit/><w:trHeight w:val="280"/></w:trPr>
     ${iepCellXml(10206, "下學期", { gridSpan: 13, jc: "center", sz: 28, bLeft: 12, bRight: 12 })}
   </w:tr>`;
 
-  const sem2Slots = [0, 1, 2, 3].map(idx =>
-    iepGoalSlotRowsXml(!isFirstSem ? slotArray[idx] : null, idx === 3)
+  const sem2SlotsXml = sem2SlotArray.map((slot, idx) =>
+    iepGoalSlotRowsXml(slot, idx === sem2SlotArray.length - 1)
   ).join("");
 
   const tableXml = `<w:tbl>
@@ -2214,108 +2644,29 @@ function buildStudentIepPageXml(studentObj, meta) {
     <w:tblGrid>${gridColsXml}</w:tblGrid>
     ${row0}${row1}${row2}${row3}${row4}${row5}${row6}
     ${iepSemHeaderRowsXml()}
-    ${sem1Slots}
+    ${sem1SlotsXml}
     ${row17}
     ${iepSemHeaderRowsXml()}
-    ${sem2Slots}
+    ${sem2SlotsXml}
   </w:tbl>`;
 
   return studentBannerXml + tableXml + iepFootnotesXml();
 }
 
-async function exportWord() {
-  const ranks = await readRanksWithAssessment();
-  // 依座號順序排列每位學生的 IEP 評量表，方便教師歸檔
-  const studentsOrdered = [...ranks].sort((a, b) =>
-    (a.seatNumber || 999) - (b.seatNumber || 999) || a.rank - b.rank || String(a.id || "").localeCompare(String(b.id || ""))
-  );
-
-  const qCount = evaluatedQuestionCount();
+function exportLedgerGroupToWordDocx(grp, fallbackTeacherName = "", suffixTag = "") {
   const now = new Date();
   const pad2 = n => String(n).padStart(2, "0");
-  const month = now.getMonth() + 1;
-  const fullDateStr = `${now.getFullYear()}/${pad2(month)}/${pad2(now.getDate())}`;
-  const shortDateStr = `${pad2(month)}/${pad2(now.getDate())}`;
-  // 8月～隔年1月為上學期，2月～7月為下學期
-  const isFirstSem = month >= 8 || month === 1;
+  const fullDateStr = `${now.getFullYear()}/${pad2(now.getMonth() + 1)}/${pad2(now.getDate())}`;
 
-  // 讀取雲端題庫與本機快取中由 AI 或教師設定的 IEP 對應資訊（起點評量項目、科目名稱、學年目標、評量階段）
-  let quizMeta = loadLocalQuizIepMeta(room.quizId) || {};
-  if (room.quizId) {
-    try {
-      const qSnap = await db.collection("quizzes").doc(room.quizId).get();
-      if (qSnap.exists) quizMeta = { ...quizMeta, ...(qSnap.data() || {}) };
-    } catch {}
-  }
-
-  const methodSet = new Set();
-  let hasAnyFuzzy = false;
-  const evalQs = (room.questions || []).slice(0, Math.max(1, qCount));
-  if (evalQs.length) {
-    for (const qItem of evalQs) {
-      const pm = parseQuestionModeFromObj(qItem, room);
-      if (pm.handwritingInput) methodSet.add("A");
-      else if (pm.voiceAnswer) {
-        methodSet.add("B");
-        if (pm.fuzzyVoice) hasAnyFuzzy = true;
-      } else {
-        methodSet.add("C");
-      }
-    }
-  } else {
-    const isFuzzyFallback = isFuzzyVoiceObj(room, room.quizId) || quizMeta.fuzzyVoice === true;
-    const isVoiceFallback = room.voiceAnswer === true || room.voiceOnly === true || isFuzzyFallback;
-    methodSet.add(room.handwritingInput === true ? "A" : isVoiceFallback ? "B" : "C");
-    if (isVoiceFallback && isFuzzyFallback) hasAnyFuzzy = true;
-  }
-  const methodCode = ["A", "B", "C"].filter(c => methodSet.has(c)).join("、") || "C";
-  const fuzzySupport = hasAnyFuzzy;
-  const quizTitle = cleanRoomTitle(room.title) || "未命名題庫";
-  const cleanTitle = stripQuizStagePrefix(quizTitle) || quizTitle;
-  const iepStage = quizMeta.iepStage === "baseline" || /^\[起點評量\]/.test(quizTitle) ? "baseline" : "goal";
-  const subjectText = String(quizMeta.subjectName || "").trim() || cleanTitle;
-  const annualGoalText = String(quizMeta.annualGoal || "").trim();
-  const semesterGoalText = String(quizMeta.semesterGoal || "").trim();
-  const iepSupportLevel = String(quizMeta.iepSupportLevel || "auto").trim();
-  const iepStandardGrade = String(quizMeta.iepStandardGrade || "４").trim();
-
-  // 從標題前綴（例如 [學期目標2・技能]）或 quizMeta.iepGoalSlotIndex 決定目標列次 (0~3)
-  let activeSlotIndex = Number(quizMeta.iepGoalSlotIndex);
-  if (!Number.isInteger(activeSlotIndex) || activeSlotIndex < 0 || activeSlotIndex > 3) {
-    const numMatch = /^\[學期目標\s*([1-4])/.exec(quizTitle);
-    activeSlotIndex = numMatch ? (Number(numMatch[1]) - 1) : 0;
-  }
-
-  // 若有同單元多向度學期目標藍圖（batchGoalPlans），同步融合本機最新微調紀錄
-  const rawBatchPlans = Array.isArray(quizMeta.batchGoalPlans) ? quizMeta.batchGoalPlans : [];
-  const batchGoalPlans = rawBatchPlans.map(bp => {
-    const copy = { ...bp };
-    if (copy.quizId) {
-      const latestLocal = loadLocalQuizIepMeta(copy.quizId);
-      if (latestLocal?.semesterGoal) copy.semesterGoal = latestLocal.semesterGoal;
-      if (latestLocal?.iepStandardGrade) copy.stdCode = latestLocal.iepStandardGrade;
-      if (latestLocal?.iepSupportLevel && latestLocal.iepSupportLevel !== "auto") {
-        copy.supportLevel = latestLocal.iepSupportLevel;
-      }
-    }
-    return copy;
-  });
-
-  const baselineItems = Array.isArray(quizMeta.baselineItems)
-    ? quizMeta.baselineItems.map(s => String(s || "").trim()).filter(Boolean)
-    : [];
-  const teacherName = String(teacher?.displayName || (teacher?.email ? teacher.email.split("@")[0] : "")).trim();
-
-  const meta = {
-    quizTitle, cleanTitle, subjectText, annualGoalText, semesterGoalText, baselineItems, iepStage,
-    teacherName, fullDateStr, shortDateStr, isFirstSem, qCount, methodCode, fuzzySupport,
-    iepSupportLevel, iepStandardGrade, activeSlotIndex, batchGoalPlans
-  };
+  const studentsOrdered = Object.values(grp?.students || {}).sort((a, b) =>
+    (a.seatNumber || 999) - (b.seatNumber || 999) ||
+    String(a.studentKey || "").localeCompare(String(b.studentKey || ""), "zh-Hant", { numeric: true })
+  );
   const targetList = studentsOrdered.length ? studentsOrdered : [null];
 
   const pagesXml = targetList.map((stu, idx) => {
     const pageBreak = idx > 0 ? `<w:p><w:r><w:br w:type="page"/></w:r></w:p>` : "";
-    return pageBreak + buildStudentIepPageXml(stu, meta);
+    return pageBreak + buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName, fullDateStr);
   }).join("\n");
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -2374,12 +2725,269 @@ async function exportWord() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  const safeTitle = (cleanRoomTitle(room.title) || "IEP評量").replace(/[\\/:*?"<>|]/g, "_");
-  link.download = `${safeTitle}_IEP評量紀錄_${roomRef.id}.docx`;
+  const cgPart = grp?.classGroup ? `${grp.classGroup}_` : "";
+  const sbPart = grp?.subjectName || "IEP評量";
+  const safeBase = `${cgPart}${sbPart}_IEP累計評量紀錄${suffixTag ? "_" + suffixTag : ""}`
+    .replace(/[\\/:*?"<>|]/g, "_");
+  link.download = `${safeBase}.docx`;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+let iepContextLoadedPin = "";
+let cachedRoomQuizMeta = {};
+let activeSessionClassGroup = "";
+let activeSessionSubjectName = "";
+let lastRecordedGroupKeyForPin = "";
+let lastFinishedRanks = null;
+
+function roomOverrideStorageKey(pin) {
+  return pin ? `kahootRoomIepOverrideV1:${pin}` : "";
+}
+
+function saveRoomIepOverride() {
+  if (!roomRef?.id) return;
+  try {
+    sessionStorage.setItem(roomOverrideStorageKey(roomRef.id), JSON.stringify({
+      classGroup: activeSessionClassGroup,
+      subjectName: activeSessionSubjectName
+    }));
+    if (activeSessionClassGroup) {
+      localStorage.setItem(LAST_CLASS_GROUP_KEY, activeSessionClassGroup);
+    }
+  } catch {}
+}
+
+function syncHostIepInputsUI() {
+  if ($("hostClassGroupInput").value !== activeSessionClassGroup) {
+    $("hostClassGroupInput").value = activeSessionClassGroup;
+  }
+  if ($("finishClassGroupInput").value !== activeSessionClassGroup) {
+    $("finishClassGroupInput").value = activeSessionClassGroup;
+  }
+  if ($("hostSubjectInput").value !== activeSessionSubjectName) {
+    $("hostSubjectInput").value = activeSessionSubjectName;
+  }
+  if ($("finishSubjectInput").value !== activeSessionSubjectName) {
+    $("finishSubjectInput").value = activeSessionSubjectName;
+  }
+  refreshLobbyLedgerHint();
+}
+
+function refreshLobbyLedgerHint() {
+  const hintEl = $("hostLobbyLedgerHint");
+  if (!hintEl || !teacher) return;
+  const ledger = loadIepLedger(teacher.uid);
+  const gKey = makeLedgerGroupKey(activeSessionClassGroup, activeSessionSubjectName || "未命名科目");
+  const grp = ledger.groups?.[gKey];
+  const cgDisp = activeSessionClassGroup ? `班組「${activeSessionClassGroup}」・` : "";
+  const sbDisp = `科目「${activeSessionSubjectName || "未命名科目"}」`;
+  if (grp) {
+    const st = summarizeLedgerGroupStats(grp);
+    hintEl.textContent = `📊 ${cgDisp}${sbDisp}目前已累計 ${st.studentCount} 位學生、${st.testedGoalCount} 項學期目標${st.hasBaselineResult ? "（含起點評量）" : ""}；本場作答結束後將自動合併至同一份 IEP Word 報表！`;
+  } else {
+    hintEl.textContent = `📊 本場將歸入 ${cgDisp}${sbDisp}；同座號學生完成不同學期目標測驗後，將自動合併至同一份 IEP Word 報表（同目標重測依序填入：形成性1 → 形成性2 → 總結）。`;
+  }
+}
+
+async function ensureRoomIepContextLoaded() {
+  if (!room || !roomRef?.id || iepContextLoadedPin === roomRef.id) return;
+  iepContextLoadedPin = roomRef.id;
+
+  const quizTitle = cleanRoomTitle(room.title) || "未命名題庫";
+  const cleanTitle = stripQuizStagePrefix(quizTitle) || quizTitle;
+  let meta = loadLocalQuizIepMeta(room.quizId) || {};
+  cachedRoomQuizMeta = meta;
+
+  let override = null;
+  try {
+    const rawOv = sessionStorage.getItem(roomOverrideStorageKey(roomRef.id));
+    if (rawOv) override = JSON.parse(rawOv);
+  } catch {}
+
+  activeSessionClassGroup = override?.classGroup !== undefined
+    ? String(override.classGroup).trim()
+    : String(meta.classGroup ?? "").trim();
+  activeSessionSubjectName = override?.subjectName
+    ? String(override.subjectName).trim()
+    : (String(meta.subjectName || "").trim() || cleanTitle);
+  syncHostIepInputsUI();
+
+  if (room.quizId) {
+    try {
+      const qSnap = await db.collection("quizzes").doc(room.quizId).get();
+      if (qSnap.exists && roomRef?.id === iepContextLoadedPin) {
+        meta = { ...meta, ...(qSnap.data() || {}) };
+        cachedRoomQuizMeta = meta;
+        if (!override) {
+          if (!activeSessionClassGroup && meta.classGroup) {
+            activeSessionClassGroup = String(meta.classGroup).trim();
+          }
+          if ((!activeSessionSubjectName || activeSessionSubjectName === cleanTitle) && meta.subjectName) {
+            activeSessionSubjectName = String(meta.subjectName).trim();
+          }
+          syncHostIepInputsUI();
+        }
+      }
+    } catch {}
+  }
+}
+
+async function syncCurrentRoomToIepLedger(ranksInput = null) {
+  if (!teacher || !room || !roomRef?.id) return null;
+  await ensureRoomIepContextLoaded();
+  const ranks = ranksInput || lastFinishedRanks || await readRanksWithAssessment();
+  lastFinishedRanks = ranks;
+
+  const qCount = evaluatedQuestionCount();
+  const now = new Date();
+  const pad2 = n => String(n).padStart(2, "0");
+  const month = now.getMonth() + 1;
+  const fullDateStr = `${now.getFullYear()}/${pad2(month)}/${pad2(now.getDate())}`;
+  const shortDateStr = `${pad2(month)}/${pad2(now.getDate())}`;
+  const isFirstSem = month >= 8 || month === 1;
+
+  let quizMeta = { ...(loadLocalQuizIepMeta(room.quizId) || {}), ...cachedRoomQuizMeta };
+  const methodSet = new Set();
+  let hasAnyFuzzy = false;
+  const evalQs = (room.questions || []).slice(0, Math.max(1, qCount));
+  if (evalQs.length) {
+    for (const qItem of evalQs) {
+      const pm = parseQuestionModeFromObj(qItem, room);
+      if (pm.handwritingInput) methodSet.add("A");
+      else if (pm.voiceAnswer) {
+        methodSet.add("B");
+        if (pm.fuzzyVoice) hasAnyFuzzy = true;
+      } else {
+        methodSet.add("C");
+      }
+    }
+  } else {
+    const isFuzzyFallback = isFuzzyVoiceObj(room, room.quizId) || quizMeta.fuzzyVoice === true;
+    const isVoiceFallback = room.voiceAnswer === true || room.voiceOnly === true || isFuzzyFallback;
+    methodSet.add(room.handwritingInput === true ? "A" : isVoiceFallback ? "B" : "C");
+    if (isVoiceFallback && isFuzzyFallback) hasAnyFuzzy = true;
+  }
+  const methodCode = ["A", "B", "C"].filter(c => methodSet.has(c)).join("、") || "C";
+
+  const quizTitle = cleanRoomTitle(room.title) || "未命名題庫";
+  const cleanTitle = stripQuizStagePrefix(quizTitle) || quizTitle;
+  const iepStage = quizMeta.iepStage === "baseline" || /^\[起點評量\]/.test(quizTitle) ? "baseline" : "goal";
+  const classGroup = normalizeLedgerToken(activeSessionClassGroup);
+  const subjectName = normalizeLedgerToken(activeSessionSubjectName) || String(quizMeta.subjectName || "").trim() || cleanTitle;
+  const annualGoalText = String(quizMeta.annualGoal || "").trim();
+  const rawSemesterGoal = String(quizMeta.semesterGoal || "").trim();
+  const iepSupportLevel = String(quizMeta.iepSupportLevel || "auto").trim();
+  const iepStandardGrade = String(quizMeta.iepStandardGrade || "４").trim();
+
+  const stdInfo = resolveStandardGradeInfo(iepStandardGrade, rawSemesterGoal);
+  const supInfo = resolveSupportCellInfo(iepSupportLevel, rawSemesterGoal, hasAnyFuzzy);
+  const fullGoalText = iepStage === "baseline"
+    ? rawSemesterGoal
+    : ensureFullIepGoalFallback(rawSemesterGoal, cleanTitle, methodCode, stdInfo.stdStr, supInfo);
+
+  let activeSlotIndex = Number(quizMeta.iepGoalSlotIndex);
+  if (!Number.isInteger(activeSlotIndex) || activeSlotIndex < 0 || activeSlotIndex > 3) {
+    const numMatch = /^\[學期目標\s*([1-4])/.exec(quizTitle);
+    activeSlotIndex = numMatch ? (Number(numMatch[1]) - 1) : 0;
+  }
+
+  const rawBatchPlans = Array.isArray(quizMeta.batchGoalPlans) ? quizMeta.batchGoalPlans : [];
+  const batchGoalPlans = rawBatchPlans.map(bp => {
+    const copy = { ...bp };
+    if (copy.quizId) {
+      const latestLocal = loadLocalQuizIepMeta(copy.quizId);
+      if (latestLocal?.semesterGoal) copy.semesterGoal = latestLocal.semesterGoal;
+      if (latestLocal?.iepStandardGrade) copy.stdCode = latestLocal.iepStandardGrade;
+      if (latestLocal?.iepSupportLevel && latestLocal.iepSupportLevel !== "auto") {
+        copy.supportLevel = latestLocal.iepSupportLevel;
+      }
+    }
+    return copy;
+  });
+
+  const baselineItems = Array.isArray(quizMeta.baselineItems)
+    ? quizMeta.baselineItems.map(s => String(s || "").trim()).filter(Boolean)
+    : [];
+  const teacherName = String(teacher?.displayName || (teacher?.email ? teacher.email.split("@")[0] : "")).trim();
+
+  const res = recordSessionIntoIepLedger(teacher.uid, {
+    roomPin: roomRef.id,
+    previousGroupKey: lastRecordedGroupKeyForPin,
+    quizId: room.quizId || "",
+    classGroup,
+    subjectName,
+    teacherName,
+    annualGoal: annualGoalText,
+    baselineItems,
+    iepStage,
+    isFirstSem,
+    fullDateStr,
+    shortDateStr,
+    fullGoalText,
+    cleanTitle,
+    domain: quizMeta.iepDomain || "",
+    relatedIssue: quizMeta.iepIssue || "",
+    activeSlotIndex,
+    methodCode,
+    stdCode: stdInfo.stdStr,
+    supportLevel: iepSupportLevel,
+    fuzzySupport: hasAnyFuzzy,
+    batchGoalPlans,
+    qCount,
+    questions: room.questions || [],
+    students: ranks
+  });
+
+  lastRecordedGroupKeyForPin = res.groupKey;
+  const stats = summarizeLedgerGroupStats(res.group);
+  const cgBadge = classGroup ? `班級／組別「${classGroup}」・` : "";
+  const roundDesc = iepStage === "baseline"
+    ? "已寫入「起點行為評量」欄"
+    : res.maxAttemptRoundSeen === 1
+      ? `已寫入第 ${res.assignedSlotIdx + 1} 列目標「形成性評量第 1 欄」`
+      : res.maxAttemptRoundSeen === 2
+        ? `同目標第 2 次施測 → 已自動往右填入第 ${res.assignedSlotIdx + 1} 列目標「形成性評量第 2 欄」`
+        : `同目標第 ${res.maxAttemptRoundSeen} 次施測 → 已自動往右填入第 ${res.assignedSlotIdx + 1} 列目標「總結評量欄」`;
+
+  const sumEl = $("finishLedgerSummary");
+  if (sumEl) {
+    sumEl.textContent = `✅ 本場成績${roundDesc}！目前【${cgBadge}科目：${subjectName}】共累計 ${stats.studentCount} 位座號學生、${stats.testedGoalCount} 項已測學期目標${stats.hasBaselineResult ? "（含起點評量）" : ""}。點擊下方匯出即可產出合併後的完整 IEP Word 評量表！`;
+  }
+  refreshLobbyLedgerHint();
+  return res;
+}
+
+function handleHostIepGroupEdit(fromFinishBox = false) {
+  activeSessionClassGroup = (fromFinishBox ? $("finishClassGroupInput").value : $("hostClassGroupInput").value).trim();
+  activeSessionSubjectName = (fromFinishBox ? $("finishSubjectInput").value : $("hostSubjectInput").value).trim();
+  syncHostIepInputsUI();
+  saveRoomIepOverride();
+  if (room?.status === "finished" && lastFinishedRanks) {
+    syncCurrentRoomToIepLedger(lastFinishedRanks);
+  }
+}
+
+$("hostClassGroupInput").addEventListener("input", () => handleHostIepGroupEdit(false));
+$("hostSubjectInput").addEventListener("input", () => handleHostIepGroupEdit(false));
+$("finishClassGroupInput").addEventListener("change", () => handleHostIepGroupEdit(true));
+$("finishSubjectInput").addEventListener("change", () => handleHostIepGroupEdit(true));
+
+async function exportWord() {
+  activeSessionClassGroup = $("finishClassGroupInput").value.trim() || activeSessionClassGroup;
+  activeSessionSubjectName = $("finishSubjectInput").value.trim() || activeSessionSubjectName;
+  syncHostIepInputsUI();
+  saveRoomIepOverride();
+
+  const ranks = await readRanksWithAssessment();
+  lastFinishedRanks = ranks;
+  const synced = await syncCurrentRoomToIepLedger(ranks);
+  if (!synced?.group) throw new Error("無法建立累計評量資料，請重試。");
+
+  const teacherName = String(teacher?.displayName || (teacher?.email ? teacher.email.split("@")[0] : "")).trim();
+  exportLedgerGroupToWordDocx(synced.group, teacherName, roomRef.id);
 }
 
 async function clearCollection(name, targetRef = roomRef) {
