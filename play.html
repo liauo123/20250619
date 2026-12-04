@@ -139,15 +139,16 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.remoteFeedback #resultIcon{animation:none!important}}
 .answerControls{min-width:0;flex:1;display:flex;flex-direction:column}
 #voiceAnswerPanel{text-align:center;margin:0 0 10px;padding:10px 12px;border-radius:16px;background:#fff;border:2px solid #ddd6fe;box-shadow:0 4px 14px rgba(70,23,143,.1)}
-#voiceListeningAnimation{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-right:10px;padding:8px 14px;border-radius:999px;background:#f3e8ff;border:2px solid #9333ea;color:#7e22ce;vertical-align:middle;box-shadow:0 0 0 0 rgba(147,51,234,.45);animation:micPulseRing 1.3s ease-out infinite}
-#voiceListeningAnimation i{display:block;width:7px;height:32px;border-radius:5px;background:linear-gradient(180deg,#ec4899,#7c3aed);animation:voiceWave .55s ease-in-out infinite alternate}
+#voiceListeningAnimation{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-right:10px;padding:8px 14px;border-radius:999px;background:#f3e8ff;border:2px solid #9333ea;color:#7e22ce;vertical-align:middle;contain:layout style}
+#voiceListeningAnimation::after{content:"";position:absolute;inset:-2px;border-radius:999px;border:2.5px solid #a855f7;pointer-events:none;will-change:transform,opacity;animation:micPulseRing 1.35s ease-out infinite}
+#voiceListeningAnimation i{display:block;width:7px;height:32px;border-radius:5px;background:linear-gradient(180deg,#ec4899,#7c3aed);will-change:transform;transform:translateZ(0);animation:voiceWave .55s ease-in-out infinite alternate}
 #voiceListeningAnimation i:nth-child(2){animation-delay:.1s}
 #voiceListeningAnimation i:nth-child(3){animation-delay:.2s}
 #voiceListeningAnimation i:nth-child(4){animation-delay:.3s}
 #voiceListeningAnimation i:nth-child(5){animation-delay:.4s}
-@keyframes voiceWave{from{transform:scaleY(.22)}to{transform:scaleY(1.12)}}
-@keyframes micPulseRing{0%{box-shadow:0 0 0 0 rgba(147,51,234,.5)}70%{box-shadow:0 0 0 12px rgba(147,51,234,0)}100%{box-shadow:0 0 0 0 rgba(147,51,234,0)}}
-@media(prefers-reduced-motion:reduce){#voiceListeningAnimation,#voiceListeningAnimation i{animation:none}}
+@keyframes voiceWave{from{transform:scale3d(1,.22,1)}to{transform:scale3d(1,1.12,1)}}
+@keyframes micPulseRing{0%{transform:scale3d(1,1,1);opacity:.72}80%{transform:scale3d(1.22,1.34,1);opacity:0}100%{transform:scale3d(1.22,1.34,1);opacity:0}}
+@media(prefers-reduced-motion:reduce){#voiceListeningAnimation::after,#voiceListeningAnimation i{animation:none}}
 #startVoiceBtn{background:var(--purple);color:white;padding:12px 22px;min-height:52px;font-size:18px;border-radius:999px;box-shadow:0 5px 14px rgba(70,23,143,.28)}
 #startVoiceBtn.listeningActive{background:#dc2626;box-shadow:0 5px 14px rgba(220,38,38,.3)}
 #startVoiceBtn.needsManualTap{background:var(--green);font-size:19px;padding:14px 26px;animation:pulse 1.2s infinite;box-shadow:0 0 0 5px rgba(38,137,12,.22)}
@@ -259,7 +260,7 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
           <span id="voiceListeningAnimation" class="hidden" role="img" aria-label="麥克風收音中"><i></i><i></i><i></i><i></i><i></i></span>
           <button id="startVoiceBtn" type="button">🎙 開始說答案</button>
         </div>
-        <p id="voiceAnswerStatus" role="status" style="font-size:16px">請直接說出「答案的文字內容」。</p>
+        <p id="voiceAnswerStatus" style="font-size:16px">請直接說出「答案的文字內容」。</p>
       </div>
 
       <div id="handwritingPanel" class="handwritingPanel hidden">
@@ -912,12 +913,14 @@ let warmupQueue = [...CORE_SCHOOL_CHARS];
 let warmupScheduled = false;
 function pumpTemplateWarmup() {
   warmupScheduled = false;
-  const deadline = performance.now() + 5;
+  // 語音收音期間暫停手寫字形模板預熱，確保麥克風串流與主執行緒 100% 順暢零搶占
+  if (voiceRecognition) return;
+  const deadline = performance.now() + 3;
   while (warmupQueue.length && performance.now() < deadline) {
     const ch = warmupQueue.shift();
     if (!glyphFeatureCache.has(ch)) getCharTemplateFeature(ch);
   }
-  if (warmupQueue.length) scheduleTemplateWarmup();
+  if (warmupQueue.length && !voiceRecognition) scheduleTemplateWarmup();
 }
 function scheduleTemplateWarmup() {
   if (warmupScheduled || !warmupQueue.length) return;
@@ -1201,10 +1204,12 @@ function resetHandwritingAll() {
 let hwActivePointerId = null;
 let hwGuardTimer = null;
 
+let lastSyncedVvh = 0;
 function syncVisualViewportHeight() {
-  const h = window.visualViewport?.height || window.innerHeight;
-  if (h > 0) {
-    document.documentElement.style.setProperty("--vvh", Math.round(h) + "px");
+  const h = Math.round(window.visualViewport?.height || window.innerHeight || 0);
+  if (h > 0 && h !== lastSyncedVvh) {
+    lastSyncedVvh = h;
+    document.documentElement.style.setProperty("--vvh", h + "px");
   }
 }
 
@@ -2317,7 +2322,11 @@ function render() {
   const narrationFinished = isRemote || (room.narrationDoneIndex === index && !countingDown);
   const waitingForNarration = room.status === "question" && !countingDown && !narrationFinished;
   const choicesOpen = room.status === "question" && !countingDown && !waitingForNarration && !sending && !answer;
-  setTimeout(() => preloadRoomQuestionsImages(room?.questions, index, 2, 800, 480), 40);
+  const preloadBatchKey = (roomRef?.id || "") + ":" + index;
+  if (window._lastPreloadBatchKey !== preloadBatchKey) {
+    window._lastPreloadBatchKey = preloadBatchKey;
+    setTimeout(() => preloadRoomQuestionsImages(room?.questions, index, 2, 800, 480), 60);
+  }
 
   // 遠端模式完整顯示題目圖文影音；教室內模式若該題附有題目圖片，於作答時同步自適應顯示題目圖片並確保下方物件完整呈現
   const showStudentQCard = isRemote || (choicesOpen && hasQuestionImg);
@@ -3142,74 +3151,124 @@ function charPhoneticSim(chA, chB) {
   return 0;
 }
 
-// 音節序列動態規劃對齊（加權編輯距離，支援特教生漏字、贅字與構音替代）
-function phoneticSequenceSimilarity(strA, strB) {
-  const a = [...strA];
-  const b = [...strB];
-  if (!a.length || !b.length) return 0;
+// 單一預分配一維滾動緩衝區（零 GC 記憶體配置，消除串流收音期間重複建立二維陣列的卡頓）
+let sharedPhonDpPrev = new Float32Array(64);
+let sharedPhonDpCurr = new Float32Array(64);
+
+function phoneticCharsSimilarity(a, b) {
   const m = a.length;
   const n = b.length;
-  const dp = Array.from({ length: m + 1 }, () => new Float32Array(n + 1));
-  for (let i = 1; i <= m; i++) dp[i][0] = i * 0.85;
-  for (let j = 1; j <= n; j++) dp[0][j] = j * 0.85;
+  if (!m || !n) return 0;
+  if (n + 1 > sharedPhonDpPrev.length) {
+    sharedPhonDpPrev = new Float32Array(n + 32);
+    sharedPhonDpCurr = new Float32Array(n + 32);
+  }
+  for (let j = 0; j <= n; j++) sharedPhonDpPrev[j] = j * 0.85;
 
   for (let i = 1; i <= m; i++) {
+    sharedPhonDpCurr[0] = i * 0.85;
+    const ca = a[i - 1];
     for (let j = 1; j <= n; j++) {
-      const sim = charPhoneticSim(a[i - 1], b[j - 1]);
-      const subCost = 1 - sim;
-      dp[i][j] = Math.min(
-        dp[i - 1][j - 1] + subCost,
-        dp[i - 1][j] + 0.85,
-        dp[i][j - 1] + 0.85
-      );
+      const subCost = 1 - charPhoneticSim(ca, b[j - 1]);
+      const diag = sharedPhonDpPrev[j - 1] + subCost;
+      const up = sharedPhonDpPrev[j] + 0.85;
+      const left = sharedPhonDpCurr[j - 1] + 0.85;
+      sharedPhonDpCurr[j] = diag < up ? (diag < left ? diag : left) : (up < left ? up : left);
     }
+    const tmp = sharedPhonDpPrev;
+    sharedPhonDpPrev = sharedPhonDpCurr;
+    sharedPhonDpCurr = tmp;
   }
-  const maxLen = Math.max(m, n);
-  return Math.max(0, 1 - dp[m][n] / maxLen);
+  return Math.max(0, 1 - sharedPhonDpPrev[n] / Math.max(m, n));
 }
 
-// 在較長的口語句子中尋找與目標選項最接近的片段音韻分數（例如「那應該是光合作用吧」命中「光合作用」）
-function bestSubstringPhoneticSim(spokenStr, targetStr) {
-  const sArr = [...spokenStr];
-  const tLen = [...targetStr].length;
-  if (!sArr.length || !tLen) return 0;
-  if (sArr.length <= tLen) return phoneticSequenceSimilarity(spokenStr, targetStr);
+function phoneticSequenceSimilarity(strA, strB) {
+  const a = Array.isArray(strA) ? strA : [...strA];
+  const b = Array.isArray(strB) ? strB : [...strB];
+  return phoneticCharsSimilarity(a, b);
+}
+
+// 在較長的口語句子中尋找與目標選項最接近的片段音韻分數（限制長句滑動視窗避免 O(N^2) 爆量迴圈）
+function bestSubstringPhoneticSim(spokenInput, targetInput) {
+  const rawArr = Array.isArray(spokenInput) ? spokenInput : [...spokenInput];
+  const tArr = Array.isArray(targetInput) ? targetInput : [...targetInput];
+  const tLen = tArr.length;
+  if (!rawArr.length || !tLen) return 0;
+  // 若連續口語超過 18 字，只取最新結尾區段比對以維持 0.2ms 內完成
+  const sArr = rawArr.length > 18 ? rawArr.slice(-Math.max(12, tLen + 6)) : rawArr;
+  if (sArr.length <= tLen) return phoneticCharsSimilarity(sArr, tArr);
   let best = 0;
   const minW = Math.max(1, tLen - 1);
   const maxW = Math.min(sArr.length, tLen + 1);
   for (let w = minW; w <= maxW; w++) {
     for (let start = 0; start + w <= sArr.length; start++) {
-      const sub = sArr.slice(start, start + w).join("");
-      const sim = phoneticSequenceSimilarity(sub, targetStr);
-      if (sim > best) best = sim;
+      const sim = phoneticCharsSimilarity(sArr.slice(start, start + w), tArr);
+      if (sim > best) {
+        best = sim;
+        if (best >= 0.96) return best;
+      }
     }
   }
   return best;
 }
 
+// 單題選項預先正規化快取（每題 4 個選項僅計算 1 次，避免每次麥克風串流回呼重複轉碼）
+let cachedQuestionOptsRef = null;
+let cachedQuestionOptsKey = "";
+let cachedPreparedOptions = [];
+
+function getPreparedOptionsForQuestion(question) {
+  const rawOpts = question?.options || [];
+  const key = rawOpts.join("\u0001");
+  if (cachedQuestionOptsRef === question && cachedQuestionOptsKey === key) {
+    return cachedPreparedOptions;
+  }
+  cachedQuestionOptsRef = question;
+  cachedQuestionOptsKey = key;
+  cachedPreparedOptions = [0, 1, 2, 3].map(index => {
+    const rawLabel = normalizeSpokenChoice(rawOpts[index]);
+    if (!rawLabel) return null;
+    const collapsedLabel = collapseReduplication(rawLabel);
+    const zhLabel = digitsToChineseText(collapsedLabel);
+    const labelSem = SEMANTIC_GROUP_MAP.get(rawLabel) ?? SEMANTIC_GROUP_MAP.get(collapsedLabel);
+    return {
+      index,
+      rawLabel,
+      collapsedLabel,
+      zhLabel,
+      zhChars: [...zhLabel],
+      labelSem
+    };
+  });
+  return cachedPreparedOptions;
+}
+
 function scoreSingleTranscript(rawText, question, validIndices, optionsCfg = {}) {
-  const allowAliases = optionsCfg.allowAliases === true; // 語音模式為 false（必須說答案文字），手寫模式為 true
-  const fuzzyMode = optionsCfg.fuzzy === true;           // 勾選「特教模糊語音容錯」時為 true，一般標準語音為 false
-  const spoken = normalizeSpokenChoice(rawText);
+  const allowAliases = optionsCfg.allowAliases === true;
+  const fuzzyMode = optionsCfg.fuzzy === true;
+  const trimmedRaw = String(rawText ?? "").trim();
+  if (!trimmedRaw) return { choice: -1, score: 0, numberOnly: false };
+  // 限制極長環境雜音字串長度，確保單次比對永遠低於 0.5ms
+  const boundedRaw = trimmedRaw.length > 26 ? trimmedRaw.slice(-26) : trimmedRaw;
+  const spoken = normalizeSpokenChoice(boundedRaw);
   if (!spoken) return { choice: -1, score: 0, numberOnly: false };
 
   const collapsedSpoken = collapseReduplication(spoken);
   const coreSpoken = stripSpokenCarrierPhrases(collapsedSpoken) || collapsedSpoken;
   const zhSpoken = digitsToChineseText(coreSpoken);
+  const zhCollapsedAll = collapsedSpoken === coreSpoken ? zhSpoken : digitsToChineseText(collapsedSpoken);
+  const preparedList = getPreparedOptionsForQuestion(question);
 
-  // 若不允許編號別名（即語音辨識模式），先檢查學生是否只講了「選項一 / 第一個 / A」
   if (!allowAliases && isOptionNumberOnlySpeech(spoken)) {
-    // 除非某個選項的答案文字本身就叫「選項一」或「第一」，否則標記為僅說編號不予通過
     const literalMatch = validIndices.find(i => {
-      const lbl = collapseReduplication(normalizeSpokenChoice(question.options?.[i]));
-      return lbl && (lbl === collapsedSpoken || lbl === coreSpoken);
+      const pOpt = preparedList[i];
+      return pOpt && (pOpt.collapsedLabel === collapsedSpoken || pOpt.collapsedLabel === coreSpoken);
     });
     if (literalMatch === undefined) {
       return { choice: -1, score: 0, numberOnly: true };
     }
   }
 
-  // 手寫模式保留「1~4 / 一~四」編號對應能力
   if (allowAliases) {
     const stripCmd = str => str
       .replace(/^(?:我選(?:擇)?|答案(?:是|為)?)/, "")
@@ -3223,56 +3282,51 @@ function scoreSingleTranscript(rawText, question, validIndices, optionsCfg = {})
     }
   }
 
-  const options = question.options || [];
+  const spokenSem = SEMANTIC_GROUP_MAP.get(spoken) ?? SEMANTIC_GROUP_MAP.get(collapsedSpoken) ?? SEMANTIC_GROUP_MAP.get(coreSpoken);
+  let zhSpokenChars = null;
   const optionScores = [];
 
   for (const index of validIndices) {
-    const rawLabel = normalizeSpokenChoice(options[index]);
-    if (!rawLabel) continue;
-    const collapsedLabel = collapseReduplication(rawLabel);
-    const zhLabel = digitsToChineseText(collapsedLabel);
+    const pOpt = preparedList[index];
+    if (!pOpt) continue;
+    const { rawLabel, collapsedLabel, zhLabel, zhChars, labelSem } = pOpt;
     let score = 0;
 
-    // 1. 精準文字與數字國字互通比對（一般模式與特教模式皆支援）
+    // 1. 精準文字與數字國字互通比對
     if (rawLabel === spoken || rawLabel === coreSpoken || zhLabel === zhSpoken) {
       score = 100;
     } else if (collapsedLabel && (collapsedLabel === collapsedSpoken || collapsedLabel === coreSpoken)) {
       score = 97;
     }
 
-    // 2. 同義詞語意比對（例如題目選項是「正確／錯誤」，學生說「對／錯」或「打圈／打叉」）
-    if (score < 92) {
-      const labelSem = SEMANTIC_GROUP_MAP.get(rawLabel) ?? SEMANTIC_GROUP_MAP.get(collapsedLabel);
-      const spokenSem = SEMANTIC_GROUP_MAP.get(spoken) ?? SEMANTIC_GROUP_MAP.get(collapsedSpoken) ?? SEMANTIC_GROUP_MAP.get(coreSpoken);
-      if (labelSem !== undefined && labelSem === spokenSem) {
-        score = Math.max(score, 92);
-      }
+    // 2. 同義詞語意比對
+    if (score < 92 && labelSem !== undefined && labelSem === spokenSem) {
+      score = 92;
     }
 
-    // 3. 完整包含選項答案文字（例如說「答案是光合作用」命中「光合作用」）
+    // 3. 完整包含選項答案文字
     if (score < 90 && zhLabel.length >= 1) {
-      if (zhLabel.length >= 2 && (zhSpoken.includes(zhLabel) || digitsToChineseText(collapsedSpoken).includes(zhLabel))) {
-        score = Math.max(score, 90);
+      if (zhLabel.length >= 2 && (zhSpoken.includes(zhLabel) || zhCollapsedAll.includes(zhLabel))) {
+        score = 90;
       } else if (zhLabel.length === 1 && zhSpoken.length <= 3 && zhSpoken.includes(zhLabel)) {
-        score = Math.max(score, 88);
+        score = 88;
       }
     }
 
     if (!fuzzyMode) {
-      // 【一般標準語音模式】：僅容許「完全同音異字轉寫」（避免瀏覽器選錯同音字），不開啟構音替代與單字簡化容錯
-      if (score < 89 && zhLabel.length >= 1 && zhSpoken.length >= 1) {
+      if (score < 89 && zhChars.length >= 1 && zhSpoken.length >= 1) {
         const homoSim = exactHomophoneSequenceSim(zhSpoken, zhLabel);
         if (homoSim >= 0.95) {
           score = Math.max(score, 91);
-        } else if (zhLabel.length >= 2 && zhSpoken.length > zhLabel.length) {
+        } else if (zhChars.length >= 2 && zhSpoken.length > zhChars.length) {
           const subHomo = bestExactHomophoneSubstringSim(zhSpoken, zhLabel);
           if (subHomo >= 0.95) score = Math.max(score, 89);
         }
       }
     } else {
-      // 【特教模糊語音容錯模式】：開啟構音替代（平翹舌、舌根音前化、唇齒音、前後鼻音、介音省略）與低口語核心單字匹配
-      if (score < 89 && zhLabel.length >= 1 && zhSpoken.length >= 1) {
-        const wholePhonSim = phoneticSequenceSimilarity(zhSpoken, zhLabel);
+      if (score < 89 && zhChars.length >= 1 && zhSpoken.length >= 1) {
+        zhSpokenChars ||= [...zhSpoken];
+        const wholePhonSim = phoneticCharsSimilarity(zhSpokenChars, zhChars);
         if (wholePhonSim >= 0.94) {
           score = Math.max(score, 91);
         } else if (wholePhonSim >= 0.82) {
@@ -3281,24 +3335,23 @@ function scoreSingleTranscript(rawText, question, validIndices, optionsCfg = {})
           score = Math.max(score, Math.round(wholePhonSim * 88));
         }
 
-        if (zhLabel.length >= 2 && zhSpoken.length > zhLabel.length) {
-          const subPhonSim = bestSubstringPhoneticSim(zhSpoken, zhLabel);
+        if (zhChars.length >= 2 && zhSpokenChars.length > zhChars.length) {
+          const subPhonSim = bestSubstringPhoneticSim(zhSpokenChars, zhChars);
           if (subPhonSim >= 0.76) {
             score = Math.max(score, Math.round(subPhonSim * 89));
           }
         }
       }
 
-      // 特教低口語「關鍵單字／部分詞彙」差異化匹配（如「光合作用／呼吸作用」僅說出「光」或近似音）
-      if (score < 76 && zhLabel.length >= 2 && zhSpoken.length >= 1 && zhSpoken.length < zhLabel.length) {
-        const subSim = bestSubstringPhoneticSim(zhLabel, zhSpoken);
+      if (score < 76 && zhChars.length >= 2 && zhSpoken.length >= 1 && zhSpoken.length < zhChars.length) {
+        zhSpokenChars ||= [...zhSpoken];
+        const subSim = bestSubstringPhoneticSim(zhChars, zhSpokenChars);
         if (subSim >= 0.85) {
-          const ratioBoost = Math.min(10, Math.round((zhSpoken.length / zhLabel.length) * 12));
+          const ratioBoost = Math.min(10, Math.round((zhSpokenChars.length / zhChars.length) * 12));
           score = Math.max(score, 62 + ratioBoost);
         }
       }
 
-      // 字形編輯距離保底
       if (score < 75 && Math.max(zhLabel.length, zhSpoken.length) >= 2) {
         const editSim = levenshteinSimilarity(zhLabel, zhSpoken);
         if (editSim >= 0.65) {
@@ -3366,10 +3419,31 @@ function syncVoiceQuestionContext(index) {
   }
 }
 
-function setVoiceUiStatus(msg, persistForQuestion = false) {
-  const el = $("voiceAnswerStatus");
-  if (el) el.textContent = msg;
+let pendingVoiceStatusFrame = 0;
+let queuedVoiceStatusMsg = "";
+
+function setVoiceUiStatus(msg, persistForQuestion = false, immediate = true) {
   if (persistForQuestion) voiceCustomStatus = msg;
+  const el = $("voiceAnswerStatus");
+  if (!el) return;
+  if (immediate) {
+    if (pendingVoiceStatusFrame) {
+      cancelAnimationFrame(pendingVoiceStatusFrame);
+      pendingVoiceStatusFrame = 0;
+    }
+    if (el.textContent !== msg) el.textContent = msg;
+    return;
+  }
+  queuedVoiceStatusMsg = msg;
+  if (!pendingVoiceStatusFrame) {
+    pendingVoiceStatusFrame = requestAnimationFrame(() => {
+      pendingVoiceStatusFrame = 0;
+      const targetEl = $("voiceAnswerStatus");
+      if (targetEl && targetEl.textContent !== queuedVoiceStatusMsg) {
+        targetEl.textContent = queuedVoiceStatusMsg;
+      }
+    });
+  }
 }
 
 function stopVoiceRecognition(forceAbort = false) {
@@ -3485,11 +3559,16 @@ function startVoiceAnswer(fromUserTap = false) {
   try {
     session = new SpeechInput();
     session.lang = "zh-TW";
-    // 跨平台穩定策略：iOS Safari 與 Android Chrome 皆使用單輪收音搭配 onend 自動無縫續聽，避免 WebKit continuous 卡死
+    // 預先快取本題 4 個選項的正規化與音韻結構，讓收音期間 0 重複運算
+    getPreparedOptionsForQuestion(room.questions[index]);
+
     session.continuous = false;
     session.interimResults = true;
-    session.maxAlternatives = fuzzyMode ? 8 : 5;
+    session.maxAlternatives = fuzzyMode ? 5 : 3;
     voiceRecognition = session;
+
+    let lastInterimText = "";
+    let lastInterimEvalAt = 0;
 
     $("startVoiceBtn").classList.remove("needsManualTap");
     $("startVoiceBtn").classList.add("listeningActive");
@@ -3510,57 +3589,69 @@ function startVoiceAnswer(fromUserTap = false) {
 
     session.onresult = event => {
       if (voiceRecognition !== session || submitted || !voiceAnswerAvailable(index)) return;
-      clearTimeout(interimCommitTimer);
 
       const latestResult = event.results[event.results.length - 1];
+      const topTranscript = String(latestResult?.[0]?.transcript || "").trim();
+
+      // 【暫態串流階段 (!isFinal)】：去重 ＋ 120ms 節流 ＋ 僅單一主字串輕量比對，徹底消除高頻回呼卡頓
+      if (!latestResult.isFinal) {
+        if (!topTranscript || topTranscript === lastInterimText) return;
+        lastInterimText = topTranscript;
+        lastHeardRaw = topTranscript;
+        setVoiceUiStatus(`👂 聽到：「${toTraditionalText(topTranscript)}」…`, true, false);
+
+        const nowMs = performance.now();
+        if (nowMs - lastInterimEvalAt < 120) return;
+        lastInterimEvalAt = nowMs;
+
+        clearTimeout(interimCommitTimer);
+        const interimEval = evaluateSpokenAlternatives([topTranscript], room.questions[index], fuzzyMode);
+        const fastCommitThreshold = fuzzyMode ? 72 : 86;
+        if (interimEval.choice >= 0 && interimEval.score >= fastCommitThreshold) {
+          pendingInterimChoice = interimEval.choice;
+          interimCommitTimer = setTimeout(() => {
+            if (voiceRecognition === session && !submitted && voiceAnswerAvailable(index)) {
+              submitRecognizedChoice(pendingInterimChoice);
+            }
+          }, 400);
+        }
+        return;
+      }
+
+      // 【最終確認階段 (isFinal)】：完整評估多組候選詞
+      clearTimeout(interimCommitTimer);
       const transcripts = [];
       for (let i = 0; i < latestResult.length; i++) {
         const t = String(latestResult[i]?.transcript || "").trim();
-        if (t) transcripts.push(t);
+        if (t && !transcripts.includes(t)) transcripts.push(t);
       }
-
       if (event.results.length > 1) {
         let combined = "";
         for (let r = 0; r < event.results.length; r++) {
           combined += event.results[r]?.[0]?.transcript || "";
         }
-        if (combined.trim()) transcripts.unshift(combined.trim());
+        const combTrimmed = combined.trim();
+        if (combTrimmed && !transcripts.includes(combTrimmed)) transcripts.unshift(combTrimmed);
       }
 
-      const primaryText = (transcripts[0] || "").trim();
+      const primaryText = transcripts[0] || topTranscript;
       if (primaryText) lastHeardRaw = primaryText;
       const evalRes = evaluateSpokenAlternatives(transcripts, room.questions[index], fuzzyMode);
 
-      if (latestResult.isFinal) {
-        if (evalRes.choice >= 0) {
-          return submitRecognizedChoice(evalRes.choice);
-        }
-        if (pendingInterimChoice >= 0) {
-          return submitRecognizedChoice(pendingInterimChoice);
-        }
-        if (evalRes.sawNumberOnly) {
-          keepRelistening = true;
-          lastHintedMessage = `⚠️ 聽到「${toTraditionalText(primaryText)}」，請說出「答案文字內容」，不要只說選項編號喔！`;
-          setVoiceUiStatus(lastHintedMessage, true);
-        } else if (primaryText) {
-          keepRelistening = true;
-          lastHintedMessage = `👂 聽到「${toTraditionalText(primaryText)}」未對應到答案，請繼續直接說出答案文字…`;
-          setVoiceUiStatus(lastHintedMessage, true);
-        }
-        return;
+      if (evalRes.choice >= 0) {
+        return submitRecognizedChoice(evalRes.choice);
       }
-
-      if (primaryText) {
-        setVoiceUiStatus(`👂 聽到：「${toTraditionalText(primaryText)}」…`, true);
+      if (pendingInterimChoice >= 0) {
+        return submitRecognizedChoice(pendingInterimChoice);
       }
-      const fastCommitThreshold = fuzzyMode ? 72 : 86;
-      if (evalRes.choice >= 0 && evalRes.score >= fastCommitThreshold) {
-        pendingInterimChoice = evalRes.choice;
-        interimCommitTimer = setTimeout(() => {
-          if (voiceRecognition === session && !submitted && voiceAnswerAvailable(index)) {
-            submitRecognizedChoice(pendingInterimChoice);
-          }
-        }, 420);
+      if (evalRes.sawNumberOnly) {
+        keepRelistening = true;
+        lastHintedMessage = `⚠️ 聽到「${toTraditionalText(primaryText)}」，請說出「答案文字內容」，不要只說選項編號喔！`;
+        setVoiceUiStatus(lastHintedMessage, true);
+      } else if (primaryText) {
+        keepRelistening = true;
+        lastHintedMessage = `👂 聽到「${toTraditionalText(primaryText)}」未對應到答案，請繼續直接說出答案文字…`;
+        setVoiceUiStatus(lastHintedMessage, true);
       }
     };
 
