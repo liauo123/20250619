@@ -77,9 +77,23 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .iepMetaDetails summary{cursor:pointer;font-size:13px;font-weight:900;color:var(--purple);user-select:none}
 .iepMetaGrid{display:grid;gap:8px;margin-top:10px}
 @media(min-width:640px){.iepMetaGrid{grid-template-columns:1fr 1fr}}
-.stageTag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900;margin-right:6px;vertical-align:middle}
+.stageTag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900;margin-right:5px;vertical-align:middle}
 .stageTag.baseline{background:#dcfce7;color:#166534;border:1px solid #86efac}
 .stageTag.goal{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}
+.stageTag.domainCog{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
+.stageTag.domainSkill{background:#fef3c7;color:#b45309;border:1px solid #fcd34d}
+.stageTag.domainAff{background:#fce7f3;color:#9d174d;border:1px solid #f9a8d4}
+.stageTag.issueTag{background:#ecfdf5;color:#047857;border:1px solid #6ee7b7}
+.aiRubricRow{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px;padding:10px 12px;background:rgba(255,255,255,.86);border:1px solid #ddd6fe;border-radius:11px}
+@media(min-width:760px){.aiRubricRow{grid-template-columns:1fr 1fr 1fr}}
+.aiRubricField label{display:block;font-size:12px;font-weight:800;color:var(--purple);margin-bottom:3px}
+.aiRubricField select,.aiRubricField input{padding:8px 10px;font-size:13px}
+.goalFullStmtBox{background:#faf5ff;border:1px solid #ddd6fe;border-radius:9px;padding:8px 10px;margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--ink)}
+.quizGoalPreview{font-size:12px;color:#4c1d95;background:#faf5ff;border-left:3px solid #8b5cf6;padding:5px 8px;border-radius:0 7px 7px 0;margin:4px 0 8px;line-height:1.45}
+.rubricCheckHint{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;font-weight:800}
+.rubricPill{padding:2px 8px;border-radius:999px;border:1px solid transparent}
+.rubricPill.pass{background:#dcfce7;color:#166534;border-color:#86efac}
+.rubricPill.warn{background:#fef3c7;color:#92400e;border-color:#fcd34d}
 
 /* 題目卡片 */
 .qCard{border:2px solid #e2e8f0;border-radius:14px;padding:16px;margin:14px 0;background:#fafbfe;position:relative}
@@ -185,13 +199,13 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     <section class="aiGenBox" id="aiGenBox" aria-label="AI 教材自動出題與起點評量產生器">
       <div class="aiGenHead">
         <div class="aiGenTitle">
-          <span>✨ Gemini AI 教材智慧分析｜自動建立「起點評量」與「學期目標」雲端題庫</span>
-          <span class="aiBadgeAuto">支援多學期目標・教材圖片自動配圖</span>
+          <span>✨ Gemini AI 教材智慧分析｜自動建立「起點評量」與「B～F 規準學期目標」雲端題庫</span>
+          <span class="aiBadgeAuto">3向度均衡目標＋議題・精簡標題＋完整IEP句</span>
         </div>
         <a class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px">🔑 取得免費 Gemini API Key</a>
       </div>
       <div style="font-size:13px;color:var(--muted);font-weight:700;line-height:1.5">
-        上傳教材（推薦 <b>Word <code>.docx</code> 支援原圖原位免裁切對齊</b>，亦支援 PDF 兩階段刻度抓圖、課本圖片與純文字），AI 會依教材多寡自動拆分為<b>一個或多個「[學期目標]」</b>；配圖優先使用講義原圖，無原圖之具體實物題將透過<b>官方生圖／實物圖庫並經 Gemini 視覺審圖通過才採用</b>（不符則留白不亂放怪圖），每題與各選項亦可點擊「<b>🌐 網路蒐圖</b>」或「<b>📷 AI 實物圖</b>」自由挑選配圖。
+        上傳教材後，AI 依《填寫目標標準》五大向度（<b>B適切性、C長短程一致、D認知／技能／情意＋議題均衡、E有效性、F清晰性：單一可觀察動詞＋明確評量標準＋支持程度</b>）自動編寫：題庫列表顯示<b>精簡標題</b>，IEP 欄位與匯出 Word 報表自動填入<b>完整標準陳述句</b>。
       </div>
 
       <div class="aiKeyRow">
@@ -222,26 +236,58 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <label class="modeCheckLabel" title="Word 原圖免裁切原位對齊、PDF 兩階段刻度抓圖；無講義圖時僅在通過 Gemini 視覺審圖驗證相符時才放入實物照片，絕不亂放怪圖"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️📷 講義原圖精準配圖＋AI 審圖把關實物照</label>
       </div>
 
+      <div id="aiIepProfileBar" class="aiRubricRow" role="group" aria-label="IEP 目標編寫規準參數">
+        <div class="aiRubricField">
+          <label for="aiStudentStageSelect">👤 學生生理年齡／學段（B2~B6 適切性）</label>
+          <select id="aiStudentStageSelect">
+            <option value="auto" selected>自動依教材推估適齡生活情境</option>
+            <option value="國小低年級（6～8歲）">國小低年級（6～8歲）</option>
+            <option value="國小中年級（8～10歲）">國小中年級（8～10歲）</option>
+            <option value="國小高年級（10～12歲）">國小高年級（10～12歲）</option>
+            <option value="國中階段（12～15歲）">國中階段（12～15歲）</option>
+            <option value="高中職階段（15～18歲）">高中職階段（15～18歲）</option>
+          </select>
+        </div>
+        <div class="aiRubricField">
+          <label for="aiSupportPrefSelect">🤝 目標預設支持程度（F5 清晰性）</label>
+          <select id="aiSupportPrefSelect">
+            <option value="auto" selected>自動依題型與能力註明支持程度</option>
+            <option value="partial">△ 部份協助（視覺圖卡／口頭提示）</option>
+            <option value="independent">✓ 獨立完成（無提示獨立作答）</option>
+            <option value="high">◎ 高度協助（教師示範／步驟引導）</option>
+          </select>
+        </div>
+        <div class="aiRubricField">
+          <label for="aiStdPrefSelect">🎯 預設通過評量標準（F3／E 有效性）</label>
+          <select id="aiStdPrefSelect">
+            <option value="４" selected>４：正確率達 80% 以上（推薦）</option>
+            <option value="５">５：正確率達 90% 以上</option>
+            <option value="３">３：正確率達 70% 以上</option>
+          </select>
+        </div>
+      </div>
+
       <div class="aiCtrlBar">
         <div id="aiBaselineCountWrap" class="aiNumField">
           <label for="aiBaselineCount">起點評量題數</label>
           <input id="aiBaselineCount" type="number" min="2" max="10" value="4">
         </div>
-        <div id="aiGoalSetModeWrap" class="aiSelectField">
-          <label for="aiGoalSetCountSelect">學期目標數量（依教材多寡）</label>
+        <div id="aiGoalSetModeWrap" class="aiSelectField" style="flex:1.15;min-width:270px">
+          <label for="aiGoalSetCountSelect">學期目標向度與數量（D 均衡性規準）</label>
           <select id="aiGoalSetCountSelect">
-            <option value="auto" selected>自動依教材多寡決定（1～4 個學期目標）</option>
+            <option value="balanced3" selected>建議拆分為 3 個均衡向度學期目標（認知／技能／情意＋議題）</option>
+            <option value="auto">自動依教材多寡決定（1～4 個學期目標）</option>
             <option value="1">固定生成 1 個學期目標</option>
             <option value="2">拆分為 2 個學期目標</option>
-            <option value="3">拆分為 3 個學期目標</option>
-            <option value="4">拆分為 4 個學期目標</option>
+            <option value="3">拆分為 3 個學期目標（自訂向度）</option>
+            <option value="4">拆分為 4 個學期目標（認知／技能／情意／生活延伸）</option>
           </select>
         </div>
         <div id="aiGoalCountWrap" class="aiNumField">
           <label for="aiGoalCount">每個學期目標題數</label>
           <input id="aiGoalCount" type="number" min="2" max="15" value="5">
         </div>
-        <button id="aiGenerateBtn" class="btnPrimary" type="button" style="flex:1;min-width:240px;padding:12px 18px;font-size:15px">🪄 AI 分析教材並建立勾選的雲端題庫</button>
+        <button id="aiGenerateBtn" class="btnPrimary" type="button" style="flex:1;min-width:230px;padding:12px 18px;font-size:15px">🪄 AI 分析教材並建立勾選的雲端題庫</button>
       </div>
 
       <div id="aiStatus" class="status hidden" role="status"></div>
@@ -269,11 +315,11 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
       <p id="voiceAnswerHint" class="status hidden">啟用「語音辨識」後，學生端不顯示答案選項按鈕，須直接說出「答案文字內容」才算正確（已內建特教構音與模糊語音容錯辨識，僅說選項編號不予計分）。</p>
       <p id="handwritingHint" class="status hidden">啟用「手寫輸入」後，學生端不顯示答案選項按鈕，改以畫面手寫板寫字、點選上方挑選字並按「確認送出」回答。</p>
-      <label for="quizTitle" style="font-size:13px;font-weight:800;color:var(--muted)">題庫名稱（方式C：匯出 IEP 評量表時預設作為「學期目標」）</label>
-      <input id="quizTitle" placeholder="例如：能認識植物根莖葉的功能">
+      <label for="quizTitle" style="font-size:13px;font-weight:800;color:var(--muted)">題庫精簡標題（顯示於右側題庫列表與主持大螢幕，保持簡潔易讀）</label>
+      <input id="quizTitle" placeholder="例如：[學期目標1・認知] 指認地震防災用品與用途">
 
       <details id="iepMetaDetails" class="iepMetaDetails">
-        <summary>📋 IEP 評量表對應資訊（AI 題庫自動帶入，匯出 IEP Word 表時自動填表，可選填微調）</summary>
+        <summary>📋 IEP 評量表與完整學期目標標準句（依 B～F 評鑑規準編寫，匯出 Word 報表時填入完整標準句）</summary>
         <div class="iepMetaGrid">
           <div>
             <label for="iepStageSelect" style="font-size:12px;font-weight:800;color:var(--muted)">題庫評量定位</label>
@@ -286,17 +332,63 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <label for="iepSubjectInput" style="font-size:12px;font-weight:800;color:var(--muted)">科目名稱（填入 IEP 表左上角科目名稱）</label>
             <input id="iepSubjectInput" type="text" placeholder="例如：國語文、生活管理、社會技巧">
           </div>
-          <div style="grid-column:1/-1">
-            <label for="iepAnnualGoalInput" style="font-size:12px;font-weight:800;color:var(--muted)">學年教育目標（選填，填入 IEP 表「學年教育目標」欄）</label>
-            <input id="iepAnnualGoalInput" type="text" placeholder="例如：能提升日常生活常見物品與場所之詞彙理解與口語表達能力">
+          <div>
+            <label for="iepDomainSelect" style="font-size:12px;font-weight:800;color:var(--muted)">目標向度（D 均衡性：認知／技能／情意）</label>
+            <select id="iepDomainSelect">
+              <option value="">未指定向度</option>
+              <option value="認知">認知向度</option>
+              <option value="技能">技能向度</option>
+              <option value="情意">情意向度（態度／社會互動）</option>
+            </select>
+          </div>
+          <div>
+            <label for="iepIssueInput" style="font-size:12px;font-weight:800;color:var(--muted)">融入相關議題（D 均衡性 5 分加分項）</label>
+            <input id="iepIssueInput" type="text" placeholder="例如：防災教育、安全教育、環境教育、品德教育">
+          </div>
+          <div>
+            <label for="iepSupportSelect" style="font-size:12px;font-weight:800;color:var(--muted)">評量支持程度（F5 明確註明支持程度）</label>
+            <select id="iepSupportSelect">
+              <option value="auto">自動依目標句／題庫模式判定</option>
+              <option value="partial">△ 部份協助（視覺／口頭提示）</option>
+              <option value="independent">✓ 獨立完成（無提示）</option>
+              <option value="high">◎ 高度協助（示範／步驟引導）</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div>
+              <label for="iepStandardSelect" style="font-size:12px;font-weight:800;color:var(--muted)">評量標準（F3／E）</label>
+              <select id="iepStandardSelect">
+                <option value="５">５（90%~100%）</option>
+                <option value="４" selected>４（80%~90%）</option>
+                <option value="３">３（70%~80%）</option>
+                <option value="２">２（60%~70%）</option>
+              </select>
+            </div>
+            <div>
+              <label for="iepGoalSlotSelect" style="font-size:12px;font-weight:800;color:var(--muted)">IEP 表目標列次</label>
+              <select id="iepGoalSlotSelect">
+                <option value="0" selected>第 1 列目標</option>
+                <option value="1">第 2 列目標</option>
+                <option value="2">第 3 列目標</option>
+                <option value="3">第 4 列目標</option>
+              </select>
+            </div>
           </div>
           <div style="grid-column:1/-1">
-            <label for="iepSemesterGoalInput" style="font-size:12px;font-weight:800;color:var(--muted)">對應學期目標陳述句（留白則自動使用題庫名稱去除前綴後填入）</label>
-            <input id="iepSemesterGoalInput" type="text" placeholder="例如：能說出常見交通工具的名稱與用途">
+            <label for="iepAnnualGoalInput" style="font-size:12px;font-weight:800;color:var(--muted)">學年教育目標（C 一致性：統整各向度短程目標之長程目標）</label>
+            <input id="iepAnnualGoalInput" type="text" placeholder="例如：能在生活與學習情境中辨識常見安全用品、執行實用應變步驟並表現合作守規態度">
           </div>
           <div style="grid-column:1/-1">
-            <label for="iepBaselineItemsInput" style="font-size:12px;font-weight:800;color:var(--muted)">起點行為評量檢核項目（每行一項，匯出 IEP 表時列於起點行為評量欄）</label>
-            <textarea id="iepBaselineItemsInput" rows="2" placeholder="例如：&#10;能指認常見基本交通工具照片&#10;能仿說單一雙字詞彙"></textarea>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+              <label for="iepSemesterGoalInput" style="font-size:12px;font-weight:800;color:var(--purple)">完整 IEP 學期目標標準陳述句（匯出 Word 報表時填入此完整句｜需含：支持程度＋生活情境＋單一可觀察動詞＋具體重點＋評量標準）</label>
+              <button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:4px 10px;font-size:12px">🪄 依 B～F 規準補齊目標句</button>
+            </div>
+            <textarea id="iepSemesterGoalInput" rows="2" placeholder="例如：在視覺圖卡提示（部份協助）下，能於生活安全情境中指認常見地震防災用品與用途，正確率達 80% 以上。"></textarea>
+            <div id="iepGoalRubricCheck" class="rubricCheckHint"></div>
+          </div>
+          <div style="grid-column:1/-1">
+            <label for="iepBaselineItemsInput" style="font-size:12px;font-weight:800;color:var(--muted)">起點行為評量檢核項目（含 B5 舊有經驗保留確認，每行一項）</label>
+            <textarea id="iepBaselineItemsInput" rows="2" placeholder="例如：&#10;具備舊有經驗：能配對基本日常用品圖卡&#10;能聽懂簡單單步驟口頭指令"></textarea>
           </div>
         </div>
       </details>
@@ -534,6 +626,7 @@ let currentUser = null;
 let editingQuizId = "";
 let editingLinkedBaselineId = "";
 let editingAiReason = "";
+let editingBatchGoalPlans = [];
 let playMode = "classroom";
 let questions = [];
 let quizzesUnsub = null;
@@ -818,19 +911,197 @@ function cleanQuizTitleText(raw) {
   return String(raw ?? "").replace(/\u200B/g, "").trim();
 }
 
+const NON_OBSERVABLE_VERBS_RE = /認識|理解|了解|瞭解|體會|知道|明白|熟悉|培養|養成|建立|增進|提升|加強|啟發|領略/g;
+const OBSERVABLE_VERBS_RE = /指認|說出|寫出|選出|圈出|分類|配對|操作|完成|表達|列舉|朗讀|計算|分辨|回答|遵循|執行|演練|依序|點選|命名|說名|書寫|判斷/;
+
+function normalizeFullWidthGrade(val) {
+  const map = { "5": "５", "4": "４", "3": "３", "2": "２", "1": "１", "５": "５", "４": "４", "３": "３", "２": "２", "１": "１" };
+  return map[String(val || "").trim()] || "４";
+}
+
+function gradeToCriterionText(stdGrade, qLen = 0) {
+  const g = normalizeFullWidthGrade(stdGrade);
+  const pct = g === "５" ? 90 : g === "３" ? 70 : g === "２" ? 60 : 80;
+  if (qLen >= 4 && qLen <= 15) {
+    const passN = Math.max(1, Math.ceil((qLen * pct) / 100));
+    return `${qLen} 題中答對 ${passN} 題以上（正確率達 ${pct}%）`;
+  }
+  return `正確率達 ${pct}% 以上`;
+}
+
+function supportCodeToPhrase(supportCode, isVoiceMode = false, isHwMode = false) {
+  if (supportCode === "independent") return "在無提示（獨立完成）下";
+  if (supportCode === "high") return "在教師示範與步驟引導（高度協助）下";
+  if (isVoiceMode) return "在視覺圖卡或口頭提示（部份協助）下";
+  if (isHwMode) return "在字形結構或口頭提示（部份協助）下";
+  return "在視覺圖卡或重點提示（部份協助）下";
+}
+
+// 依據《填寫目標標準.docx》F1~F5 指標即時檢核學期目標陳述句
+function evaluateIepGoalRubric(goalText) {
+  const s = String(goalText || "").trim();
+  if (!s) return { empty: true, items: [] };
+  const hasSupport = /獨立完成|無提示|部份協助|部分協助|高度協助|提示|示範|引導|協助|輔具|圖卡/.test(s);
+  const badVerbs = [...new Set(s.match(NON_OBSERVABLE_VERBS_RE) || [])];
+  const hasObsVerb = OBSERVABLE_VERBS_RE.test(s) && badVerbs.length === 0;
+  const hasCriteria = /\d+\s*[%％]|百分之\s*\d+|\d+\s*[題次項個].*?(?:答對|達成|完成|正確|通過)\s*\d+|正確率|達成率/.test(s);
+  const isConciseAndSpecific = s.length >= 18 && s.length <= 82;
+
+  return {
+    empty: false,
+    allPass: hasSupport && hasObsVerb && hasCriteria && isConciseAndSpecific,
+    items: [
+      { code: "F1/F4", ok: isConciseAndSpecific, text: isConciseAndSpecific ? "F1/F4 具體簡明" : (s.length < 18 ? "F1 內容過短宜更具體" : "F4 字數宜精簡扼要") },
+      { code: "F2", ok: hasObsVerb, text: hasObsVerb ? "F2 含可觀察動詞" : (badVerbs.length ? `F2 宜將「${badVerbs.join("、")}」改為可觀察動詞（如指認/說出/寫出/選出）` : "F2 建議加入明確可觀察動詞（指認/說出/寫出/選出）") },
+      { code: "F3", ok: hasCriteria, text: hasCriteria ? "F3 已訂明確評量標準" : "F3 尚未註明評量標準（如正確率達80%以上）" },
+      { code: "F5", ok: hasSupport, text: hasSupport ? "F5 已註明支持程度" : "F5 尚未註明支持程度（獨立完成/部份協助/高度協助）" }
+    ]
+  };
+}
+
+function renderIepGoalRubricHint() {
+  const box = $("iepGoalRubricCheck");
+  if (!box) return;
+  const stage = $("iepStageSelect")?.value || "goal";
+  const raw = $("iepSemesterGoalInput")?.value || "";
+  if (stage === "baseline" && !raw.trim()) {
+    box.innerHTML = `<span class="rubricPill pass">起點行為評量題庫（匯出時結果填入起點評量欄）</span>`;
+    return;
+  }
+  const res = evaluateIepGoalRubric(raw);
+  if (res.empty) {
+    box.innerHTML = `<span class="rubricPill warn">💡 留白時匯出將自動依題庫標題補齊支持程度與評量標準；建議點右上角「🪄 依 B～F 規準補齊目標句」預覽。</span>`;
+    return;
+  }
+  box.innerHTML = res.items.map(it =>
+    `<span class="rubricPill ${it.ok ? "pass" : "warn"}">${it.ok ? "✓" : "⚠️"} ${esc(it.text)}</span>`
+  ).join("");
+}
+
+// 自動將粗略目標或精簡標題升級為符合《填寫目標標準.docx》B~F 的完整標準陳述句
+function enforceRubricOnSemesterGoal({
+  rawGoal = "",
+  shortTitle = "",
+  domain = "認知",
+  relatedIssue = "",
+  supportLevel = "partial",
+  standardGrade = "４",
+  answerMode = "choice",
+  questionCount = 5
+}) {
+  const defaultVerb = answerMode === "handwriting"
+    ? "寫出"
+    : (answerMode === "voice" || answerMode === "voice_fuzzy")
+      ? "說出"
+      : domain === "情意"
+        ? "選出適當的"
+        : "指認";
+
+  let core = String(rawGoal || shortTitle || "").trim()
+    .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "")
+    .replace(/[。；;！!]+$/g, "")
+    .trim();
+
+  // 替換內隱不可觀察動詞為具體可觀察行為動詞（F2）
+  core = core.replace(/認識|理解|了解|瞭解|體會|知道|明白|熟悉/g, defaultVerb)
+             .replace(/培養|養成|建立|增進|提升|加強/g, "表現");
+
+  if (!core) {
+    core = `能於生活情境中${defaultVerb}單元重點內容`;
+  }
+
+  const resolvedSupport = ["independent", "partial", "high"].includes(supportLevel)
+    ? supportLevel
+    : (answerMode === "voice_fuzzy" ? "partial" : "partial");
+  const isVoice = answerMode === "voice" || answerMode === "voice_fuzzy";
+  const isHw = answerMode === "handwriting";
+
+  // F5：檢查是否已包含支持程度描述，若無則補上
+  const hasSupport = /獨立完成|無提示|部份協助|部分協助|高度協助|提示|示範|引導|圖卡/.test(core);
+  if (!hasSupport) {
+    const supPrefix = supportCodeToPhrase(resolvedSupport, isVoice, isHw);
+    if (!/^能/.test(core)) {
+      const contextPrefix = relatedIssue ? `能於${relatedIssue}相關生活情境中` : "能於日常生活與學習情境中";
+      core = `${supPrefix}，${contextPrefix}${OBSERVABLE_VERBS_RE.test(core) ? "" : defaultVerb}${core}`;
+    } else {
+      core = `${supPrefix}，${core}`;
+    }
+  } else if (!/獨立完成|部份協助|部分協助|高度協助/.test(core)) {
+    const tag = resolvedSupport === "independent" ? "（獨立完成）" : resolvedSupport === "high" ? "（高度協助）" : "（部份協助）";
+    core = core.replace(/^(在[^，,]+?)(下[，,])/u, `$1${tag}$2`);
+  }
+
+  // F2：確認至少有一個可觀察動詞
+  if (!OBSERVABLE_VERBS_RE.test(core)) {
+    core = core.replace(/能/, `能${defaultVerb}`);
+    if (!OBSERVABLE_VERBS_RE.test(core)) core += `並${defaultVerb}正確答案`;
+  }
+
+  // F3 & E：檢查是否已包含明確量化評量標準，若無則補上
+  const hasCriteria = /\d+\s*[%％]|百分之\s*\d+|\d+\s*[題次項個].*?(?:答對|達成|完成|正確|通過)\s*\d+/.test(core);
+  if (!hasCriteria) {
+    core = `${core}，${gradeToCriterionText(standardGrade, questionCount)}`;
+  }
+
+  return core.replace(/，，+/g, "，") + "。";
+}
+
 function saveLocalQuizIepMeta(quizId, metaObj) {
   if (!quizId || !metaObj) return;
   try {
-    localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify({
+    const record = {
       iepStage: metaObj.iepStage || "goal",
       subjectName: metaObj.subjectName || "",
       annualGoal: metaObj.annualGoal || "",
       semesterGoal: metaObj.semesterGoal || "",
+      iepDomain: metaObj.iepDomain || "",
+      iepIssue: metaObj.iepIssue || "",
+      iepSupportLevel: metaObj.iepSupportLevel || "auto",
+      iepStandardGrade: normalizeFullWidthGrade(metaObj.iepStandardGrade || "４"),
+      iepGoalSlotIndex: Number.isInteger(Number(metaObj.iepGoalSlotIndex)) ? Math.max(0, Math.min(3, Number(metaObj.iepGoalSlotIndex))) : 0,
+      batchGoalPlans: Array.isArray(metaObj.batchGoalPlans) ? metaObj.batchGoalPlans : [],
       baselineItems: Array.isArray(metaObj.baselineItems) ? metaObj.baselineItems : [],
       fuzzyVoice: Boolean(metaObj.fuzzyVoice),
       linkedBaselineQuizId: metaObj.linkedBaselineQuizId || "",
       aiModeReason: metaObj.aiModeReason || ""
-    }));
+    };
+    localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify(record));
+
+    // 若此題庫屬於同單元多向度學期目標批次，同步更新同批次兄弟題庫本機快取中的該列目標資訊
+    if (Array.isArray(record.batchGoalPlans) && record.batchGoalPlans.length > 0 && record.iepStage === "goal") {
+      for (const planItem of record.batchGoalPlans) {
+        if (planItem?.quizId === quizId) {
+          planItem.semesterGoal = record.semesterGoal || planItem.semesterGoal;
+          planItem.stdCode = record.iepStandardGrade || planItem.stdCode;
+          planItem.supportLevel = record.iepSupportLevel !== "auto" ? record.iepSupportLevel : planItem.supportLevel;
+          planItem.domain = record.iepDomain || planItem.domain;
+          planItem.relatedIssue = record.iepIssue || planItem.relatedIssue;
+        }
+      }
+      localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify(record));
+      for (const sibling of record.batchGoalPlans) {
+        if (sibling?.quizId && sibling.quizId !== quizId) {
+          const sibRaw = localStorage.getItem("kahootQuizIepMetaV1:" + sibling.quizId);
+          if (sibRaw) {
+            const sibObj = JSON.parse(sibRaw);
+            sibObj.annualGoal = record.annualGoal || sibObj.annualGoal;
+            sibObj.subjectName = record.subjectName || sibObj.subjectName;
+            sibObj.batchGoalPlans = record.batchGoalPlans;
+            localStorage.setItem("kahootQuizIepMetaV1:" + sibling.quizId, JSON.stringify(sibObj));
+          }
+        }
+      }
+      if (record.linkedBaselineQuizId) {
+        const baseRaw = localStorage.getItem("kahootQuizIepMetaV1:" + record.linkedBaselineQuizId);
+        if (baseRaw) {
+          const baseObj = JSON.parse(baseRaw);
+          baseObj.annualGoal = record.annualGoal || baseObj.annualGoal;
+          baseObj.subjectName = record.subjectName || baseObj.subjectName;
+          baseObj.batchGoalPlans = record.batchGoalPlans;
+          localStorage.setItem("kahootQuizIepMetaV1:" + record.linkedBaselineQuizId, JSON.stringify(baseObj));
+        }
+      }
+    }
   } catch {}
 }
 
@@ -1104,11 +1375,17 @@ function saveDraft() {
       title: $("quizTitle").value,
       iepStage: $("iepStageSelect").value,
       subjectName: $("iepSubjectInput").value,
+      iepDomain: $("iepDomainSelect").value,
+      iepIssue: $("iepIssueInput").value,
+      iepSupportLevel: $("iepSupportSelect").value,
+      iepStandardGrade: $("iepStandardSelect").value,
+      iepGoalSlotIndex: Number($("iepGoalSlotSelect").value || 0),
       annualGoal: $("iepAnnualGoalInput").value,
       semesterGoal: $("iepSemesterGoalInput").value,
       baselineItemsText: $("iepBaselineItemsInput").value,
       editingLinkedBaselineId,
       editingAiReason,
+      editingBatchGoalPlans,
       questions
     }));
   } catch {
@@ -1164,11 +1441,18 @@ function restoreDraft() {
     $("quizTitle").value = data.title || "";
     $("iepStageSelect").value = data.iepStage === "baseline" ? "baseline" : "goal";
     $("iepSubjectInput").value = data.subjectName || "";
+    $("iepDomainSelect").value = data.iepDomain || "";
+    $("iepIssueInput").value = data.iepIssue || "";
+    $("iepSupportSelect").value = data.iepSupportLevel || "auto";
+    $("iepStandardSelect").value = normalizeFullWidthGrade(data.iepStandardGrade || "４");
+    $("iepGoalSlotSelect").value = String(Number.isInteger(Number(data.iepGoalSlotIndex)) ? Math.max(0, Math.min(3, Number(data.iepGoalSlotIndex))) : 0);
     $("iepAnnualGoalInput").value = data.annualGoal || "";
     $("iepSemesterGoalInput").value = data.semesterGoal || "";
     $("iepBaselineItemsInput").value = data.baselineItemsText || "";
     editingLinkedBaselineId = data.editingLinkedBaselineId || "";
     editingAiReason = data.editingAiReason || "";
+    editingBatchGoalPlans = Array.isArray(data.editingBatchGoalPlans) ? data.editingBatchGoalPlans : [];
+    renderIepGoalRubricHint();
     questions = data.questions.map(q => normalizeQuestion(q, data));
     $("editorHeading").textContent = "編輯雲端題庫";
     return true;
@@ -1702,6 +1986,7 @@ $("newQuizBtn").onclick = () => {
   editingQuizId = "";
   editingLinkedBaselineId = "";
   editingAiReason = "";
+  editingBatchGoalPlans = [];
   applyPlayModeUI("classroom");
   setVoiceAnswer(false);
   setFuzzyVoice(false);
@@ -1710,9 +1995,15 @@ $("newQuizBtn").onclick = () => {
   $("quizTitle").value = "";
   $("iepStageSelect").value = "goal";
   $("iepSubjectInput").value = "";
+  $("iepDomainSelect").value = "";
+  $("iepIssueInput").value = "";
+  $("iepSupportSelect").value = "auto";
+  $("iepStandardSelect").value = "４";
+  $("iepGoalSlotSelect").value = "0";
   $("iepAnnualGoalInput").value = "";
   $("iepSemesterGoalInput").value = "";
   $("iepBaselineItemsInput").value = "";
+  renderIepGoalRubricHint();
   questions = [createEmptyQuestion()];
   renderQuestions();
   scheduleDraftSave();
@@ -1720,10 +2011,51 @@ $("newQuizBtn").onclick = () => {
 };
 
 $("quizTitle").addEventListener("input", scheduleDraftSave);
-for (const metaId of ["iepStageSelect", "iepSubjectInput", "iepAnnualGoalInput", "iepSemesterGoalInput", "iepBaselineItemsInput"]) {
-  $(metaId).addEventListener("input", scheduleDraftSave);
-  $(metaId).addEventListener("change", scheduleDraftSave);
+for (const metaId of [
+  "iepStageSelect", "iepSubjectInput", "iepDomainSelect", "iepIssueInput",
+  "iepSupportSelect", "iepStandardSelect", "iepGoalSlotSelect",
+  "iepAnnualGoalInput", "iepSemesterGoalInput", "iepBaselineItemsInput"
+]) {
+  $(metaId).addEventListener("input", () => {
+    renderIepGoalRubricHint();
+    scheduleDraftSave();
+  });
+  $(metaId).addEventListener("change", () => {
+    renderIepGoalRubricHint();
+    scheduleDraftSave();
+  });
 }
+
+$("autoBuildIepGoalBtn").onclick = () => {
+  const curMode = ($("voiceAnswer").checked && $("fuzzyVoice").checked)
+    ? "voice_fuzzy"
+    : $("voiceAnswer").checked
+      ? "voice"
+      : $("handwritingInput").checked
+        ? "handwriting"
+        : "choice";
+  const supSel = $("iepSupportSelect").value;
+  const effectiveSupport = supSel === "auto"
+    ? (curMode === "voice_fuzzy" ? "partial" : "partial")
+    : supSel;
+  const upgraded = enforceRubricOnSemesterGoal({
+    rawGoal: $("iepSemesterGoalInput").value.trim(),
+    shortTitle: $("quizTitle").value.trim(),
+    domain: $("iepDomainSelect").value || "認知",
+    relatedIssue: $("iepIssueInput").value.trim(),
+    supportLevel: effectiveSupport,
+    standardGrade: $("iepStandardSelect").value || "４",
+    answerMode: curMode,
+    questionCount: questions.length || 5
+  });
+  $("iepSemesterGoalInput").value = upgraded;
+  if ($("iepSupportSelect").value === "auto") {
+    $("iepSupportSelect").value = effectiveSupport;
+  }
+  renderIepGoalRubricHint();
+  scheduleDraftSave();
+  setStatus("editorStatus", "✨ 已依據《填寫目標標準》F1～F5 補齊支持程度、單一可觀察動詞與明確評量標準！", "ok");
+};
 
 // 儲存題庫至 Firestore
 $("saveQuizBtn").onclick = async () => {
@@ -1783,9 +2115,15 @@ $("saveQuizBtn").onclick = async () => {
     driveFolderSpec: $("driveFolderInput").value.trim(),
     iepStage: $("iepStageSelect").value === "baseline" ? "baseline" : "goal",
     subjectName: $("iepSubjectInput").value.trim(),
+    iepDomain: $("iepDomainSelect").value,
+    iepIssue: $("iepIssueInput").value.trim(),
+    iepSupportLevel: $("iepSupportSelect").value || "auto",
+    iepStandardGrade: normalizeFullWidthGrade($("iepStandardSelect").value || "４"),
+    iepGoalSlotIndex: Number($("iepGoalSlotSelect").value || 0),
     annualGoal: $("iepAnnualGoalInput").value.trim(),
     semesterGoal: $("iepSemesterGoalInput").value.trim(),
     baselineItems: $("iepBaselineItemsInput").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+    ...(Array.isArray(editingBatchGoalPlans) && editingBatchGoalPlans.length ? { batchGoalPlans: editingBatchGoalPlans } : {}),
     ...(editingLinkedBaselineId ? { linkedBaselineQuizId: editingLinkedBaselineId } : {}),
     ...(editingAiReason ? { aiModeReason: editingAiReason } : {}),
     hideOptionText: false,
@@ -1858,16 +2196,29 @@ function listenMyQuizzes() {
         const count = Array.isArray(d.questions) ? d.questions.length : 0;
         const modeText = formatModeSummary(d, doc.id);
         const isBase = d.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle);
-        const isGoal = !isBase && (d.iepStage === "goal" && (d.subjectName || d.annualGoal || (d.baselineItems && d.baselineItems.length)) || /^\[學期目標/.test(dispTitle));
+        const isGoal = !isBase && (d.iepStage === "goal" && (d.subjectName || d.annualGoal || d.semesterGoal || (d.baselineItems && d.baselineItems.length)) || /^\[學期目標/.test(dispTitle));
         const stageBadge = isBase
           ? '<span class="stageTag baseline">起點評量</span>'
           : isGoal
             ? '<span class="stageTag goal">學期目標</span>'
             : "";
+        const domVal = String(d.iepDomain || "").trim();
+        const domainBadge = !isBase && domVal
+          ? `<span class="stageTag ${domVal === "技能" ? "domainSkill" : domVal === "情意" ? "domainAff" : "domainCog"}">${esc(domVal)}</span>`
+          : "";
+        const issueVal = String(d.iepIssue || "").trim();
+        const issueBadge = !isBase && issueVal
+          ? `<span class="stageTag issueTag">${esc(issueVal)}</span>`
+          : "";
+        const fullGoalStmt = !isBase ? String(d.semesterGoal || "").trim() : "";
+        const goalPreviewHtml = fullGoalStmt && fullGoalStmt !== dispTitle
+          ? `<div class="quizGoalPreview" title="匯出 IEP Word 報表時自動填入此完整學期目標句">📋 <b>IEP 目標：</b>${esc(fullGoalStmt)}</div>`
+          : "";
         return `
           <div class="quizItem">
-            <div class="quizTitle">${stageBadge}${esc(dispTitle)}</div>
+            <div class="quizTitle">${stageBadge}${domainBadge}${issueBadge}${esc(dispTitle)}</div>
             <div class="quizMeta">共 ${count} 題・${modeText}</div>
+            ${goalPreviewHtml}
             <div class="quizActions">
               <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(doc.id))}" target="_blank" data-open-host="1">▶ 開始主持</a>
               <button type="button" class="btnLight" data-quiz-action="loadQuizToEditor" data-quiz-id="${esc(doc.id)}">編輯</button>
@@ -1910,12 +2261,19 @@ async function loadQuizToEditor(id) {
     $("quizTitle").value = dispTitle;
     $("iepStageSelect").value = (d.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle)) ? "baseline" : "goal";
     $("iepSubjectInput").value = d.subjectName || "";
+    $("iepDomainSelect").value = d.iepDomain || "";
+    $("iepIssueInput").value = d.iepIssue || "";
+    $("iepSupportSelect").value = d.iepSupportLevel || "auto";
+    $("iepStandardSelect").value = normalizeFullWidthGrade(d.iepStandardGrade || "４");
+    $("iepGoalSlotSelect").value = String(Number.isInteger(Number(d.iepGoalSlotIndex)) ? Math.max(0, Math.min(3, Number(d.iepGoalSlotIndex))) : 0);
     $("iepAnnualGoalInput").value = d.annualGoal || "";
     $("iepSemesterGoalInput").value = d.semesterGoal || "";
     $("iepBaselineItemsInput").value = Array.isArray(d.baselineItems) ? d.baselineItems.join("\n") : "";
     editingLinkedBaselineId = d.linkedBaselineQuizId || "";
     editingAiReason = d.aiModeReason || "";
-    if (d.subjectName || d.annualGoal || (Array.isArray(d.baselineItems) && d.baselineItems.length)) {
+    editingBatchGoalPlans = Array.isArray(d.batchGoalPlans) ? d.batchGoalPlans : [];
+    renderIepGoalRubricHint();
+    if (d.subjectName || d.annualGoal || d.semesterGoal || (Array.isArray(d.baselineItems) && d.baselineItems.length)) {
       $("iepMetaDetails").open = true;
     }
     questions = Array.isArray(d.questions) ? d.questions.map(q => normalizeQuestion(q, d)) : [];
@@ -1980,13 +2338,20 @@ auth.onAuthStateChanged(user => {
       setHandwritingInput(false);
       editingLinkedBaselineId = "";
       editingAiReason = "";
+      editingBatchGoalPlans = [];
       $("driveFolderInput").value = "";
       $("quizTitle").value = "";
       $("iepStageSelect").value = "goal";
       $("iepSubjectInput").value = "";
+      $("iepDomainSelect").value = "";
+      $("iepIssueInput").value = "";
+      $("iepSupportSelect").value = "auto";
+      $("iepStandardSelect").value = "４";
+      $("iepGoalSlotSelect").value = "0";
       $("iepAnnualGoalInput").value = "";
       $("iepSemesterGoalInput").value = "";
       $("iepBaselineItemsInput").value = "";
+      renderIepGoalRubricHint();
       $("editorHeading").textContent = "編輯雲端題庫";
       questions = [createEmptyQuestion()];
     }
@@ -2055,6 +2420,7 @@ function updateAiOptionControlsUI() {
   $("aiBaselineCountWrap").classList.toggle("hidden", !wantBase);
   $("aiGoalSetModeWrap").classList.toggle("hidden", !wantGoal);
   $("aiGoalCountWrap").classList.toggle("hidden", !wantGoal);
+  $("aiIepProfileBar").classList.toggle("hidden", !wantBase && !wantGoal);
 
   if (wantBase && wantGoal) {
     $("aiGenerateBtn").textContent = "🪄 AI 分析教材並建立「起點評量＋學期目標」雲端題庫";
@@ -4076,13 +4442,40 @@ function buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, 
   if (wantGoal) {
     properties.semesterGoalAssessments = {
       type: "ARRAY",
-      description: "依教材內容多寡與知識點自動規劃的 1 至多個獨立學期目標評量題庫陣列",
+      description: "依《填寫目標標準》B適切性、C一致性、D均衡性、E有效性、F清晰性規劃的獨立學期目標評量題庫陣列",
       items: {
         type: "OBJECT",
         properties: {
+          shortTitle: {
+            type: "STRING",
+            description: "題庫列表顯示用的精簡標題（不含任何[學期目標]前綴、不含支持程度與百分比，簡潔扼要8～16字，例如：指認常見防災用品與用途）"
+          },
+          domain: {
+            type: "STRING",
+            enum: ["認知", "技能", "情意"],
+            description: "D均衡性：此學期目標所屬向度（認知／技能／情意）"
+          },
+          relatedIssue: {
+            type: "STRING",
+            description: "D均衡性加分項：結合教材自然融入的相關議題（如：安全教育、防災教育、環境教育、品德教育、家庭教育、生涯規劃教育、健康促進、資訊教育）"
+          },
+          supportLevel: {
+            type: "STRING",
+            enum: ["independent", "partial", "high"],
+            description: "F5清晰性：所需支持程度（independent=獨立完成、partial=部份協助、high=高度協助）"
+          },
+          standardGrade: {
+            type: "STRING",
+            enum: ["５", "４", "３"],
+            description: "F3與E有效性：評量標準代碼（５=達成90%以上、４=達成80%以上、３=達成70%以上）"
+          },
+          observableVerb: {
+            type: "STRING",
+            description: "F2清晰性：此目標使用的單一可觀察行為動詞（如：指認、說出、寫出、選出、分類、配對、表達；嚴禁認識/理解/了解/體會等內隱動詞）"
+          },
           semesterGoal: {
             type: "STRING",
-            description: "符合特教 IEP 方式C規範的單一具體學期目標陳述句（必須以「能…」開頭，不含[學期目標]前綴）"
+            description: "完整IEP學期目標標準陳述句（匯出Word報表用），嚴格採用結構：「在[具體提示方式（註明獨立完成/部份協助/高度協助）]下，能於[生活化或延伸應用情境]中[單一可觀察動詞＋具體明確內容]，[明確評量標準（如正確率達80%以上）]。」"
           },
           answerMode: {
             type: "STRING",
@@ -4098,7 +4491,11 @@ function buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, 
             items: questionSchema
           }
         },
-        required: ["semesterGoal", "answerMode", "modeReason", "questions"]
+        required: [
+          "shortTitle", "domain", "relatedIssue", "supportLevel",
+          "standardGrade", "observableVerb", "semesterGoal",
+          "answerMode", "modeReason", "questions"
+        ]
       }
     };
     required.push("semesterGoalAssessments");
@@ -4294,29 +4691,67 @@ $("syncGeminiModelsBtn").onclick = async () => {
 };
 
 async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgress) {
-  const { candidateImages, fallbackMediaParts, combinedText, wantBaseline, wantGoal, goalSetMode, baseCount, goalCount, attachImagesEnabled } = config;
+  const {
+    candidateImages, fallbackMediaParts, combinedText,
+    wantBaseline, wantGoal, goalSetMode, baseCount, goalCount, attachImagesEnabled,
+    studentStagePref = "auto", supportPref = "auto", stdPref = "４"
+  } = config;
   const hasCandidateImages = Boolean(attachImagesEnabled && candidateImages.length > 0);
   const wantGenerateIllustrations = Boolean(attachImagesEnabled);
   const schema = buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, wantGenerateIllustrations });
 
+  const studentStageDesc = studentStagePref === "auto"
+    ? "請依教材詞彙深度與主題自動推估學生的生理年齡與學習階段，確保情境適齡不幼稚化（B3）且符合認知潛能（B2）"
+    : `目標學生生理年齡／教育階段為「${studentStagePref}」，請務必契合此年齡層的生活經驗與認知潛能（B2、B3）`;
+
+  const supportPrefDesc = supportPref === "independent"
+    ? "預設支持程度請優先採用「independent（獨立完成／無提示）」"
+    : supportPref === "partial"
+      ? "預設支持程度請採用「partial（部份協助，例如：在視覺圖卡提示／口頭提示下）」"
+      : supportPref === "high"
+        ? "預設支持程度請採用「high（高度協助，例如：在教師示範與步驟引導下）」"
+        : "請依各向度目標難度與作答模式，合理設定「independent（獨立完成）」、「partial（部份協助）」或「high（高度協助）」";
+
+  const stdPrefPct = stdPref === "５" ? "90%" : stdPref === "３" ? "70%" : "80%";
+
+  const iepRubricRules = !wantGoal ? "" : `【特教 IEP 學期目標編寫五大強制評鑑規準（依據《填寫目標標準》B～F 滿分標準）】
+1. **B 適切性（B1～B6）**：
+   - B1~B3 學生需求導向、符合認知潛能與生理年齡：${studentStageDesc}。
+   - B4~B6 強調生活化與實用技能教學，兼顧舊有經驗保留維持（B5），並明確將校內教材所學延伸應用至真實日常生活情境（B6）。
+2. **C 一致性（長短程目標 100% 相符）**：
+   - 先擬定涵蓋全單元的「學年教育目標 (annualGoal)」，再確保每一個「學期目標 (semesterGoal)」皆 100% 緊扣並具體落實該學年教育目標（不可脫鉤）。
+3. **D 均衡性（涵括認知、技能、情意與相關議題且比例均衡）**：
+   - 當拆分為多個目標時，必須均衡涵蓋「認知」、「技能」、「情意」三大向度，並自然融入法定或生活「相關議題 (relatedIssue)」（如：安全教育、防災教育、環境教育、品德教育、生涯規劃教育、健康促進等），以達成滿分 5 分規準。
+   - 「情意」向度之互動評量題目，請設計為「真實生活情境中的正向態度選擇、合作禮儀判斷、安全／環境守則實踐或適當求助／情緒表達」。
+4. **E 有效性 & F 清晰性（F1～F5 結構公式）**：
+   - F1 具體明確、F4 簡明扼要把握重點（完整目標句請控制在 34～58 字）。
+   - F2 **每個目標僅包含「一個」可觀察行為動詞**（如：指認、說出、寫出、選出、分類、配對、列舉、表達）；**絕對禁止使用「認識、理解、了解、體會、知道、明白、熟悉、培養、養成」等不可觀察的內隱動詞！**
+   - F3 每個目標都必須設定明確量化的評量標準（預設採用 standardGrade="${stdPref}"，即「正確率達 ${stdPrefPct} 以上」或「${goalCount} 題中答對 ${Math.ceil(goalCount * (parseInt(stdPrefPct, 10) / 100))} 題以上」）。
+   - F5 目標句開頭必須明確註明所需支持程度（${supportPrefDesc}）。
+   - **semesterGoal 必填標準句型**：「在【具體提示條件（註明獨立完成／部份協助／高度協助）】下，能於【生活化／延伸應用情境】中【單一可觀察動詞＋具體明確重點】，【明確評量標準】。」
+   - **shortTitle 必填精簡標題**：供題庫列表顯示，請濃縮為 8～16 字的核心動作與主題（不含前綴、不含支持條件與百分比，例如：「指認地震防災用品與用途」）。`;
+
   const goalCountInstruction = !wantGoal
     ? ""
-    : goalSetMode === "auto"
-      ? `【任務：依教材多寡自動生成一個或多個「學期目標」(semesterGoalAssessments)】
-- 請根據教材篇幅多寡、知識點廣度與技能層次，自動決定要拆分成幾個獨立的學期目標（1～4 個）：
-  • 若教材簡短、聚焦單一概念或單一技能，請產出 1 個學期目標。
-  • 若教材篇幅豐富、包含多個子主題或不同能力面向（例如同時涵蓋概念辨識、口語問答、生字或計算應用），請自動拆分為 2～4 個獨立且互不重複的學期目標！
-- 每個學期目標都必須依據 IEP「方式C」撰寫一句以「能…」開頭的可觀察行為目標陳述句（semesterGoal），各自獨立判斷最適合的 answerMode，並各設計剛好 ${goalCount} 題選擇題。`
-      : `【任務：生成指定數量的「學期目標」(semesterGoalAssessments)】
-- 請將教材重點拆分為剛好 ${Number(goalSetMode)} 個獨立且互不重複的學期目標（semesterGoalAssessments 陣列長度必須為 ${Number(goalSetMode)}）。
-- 每個學期目標皆以「能…」開頭撰寫具體行為目標陳述句，各自獨立選擇最適合的 answerMode，並各設計剛好 ${goalCount} 題選擇題。`;
+    : goalSetMode === "balanced3"
+      ? `【任務：拆分為 3 個均衡向度學期目標（認知／技能／情意＋議題）】
+- semesterGoalAssessments 陣列長度必須剛好為 3，依序對應三個均衡向度（比例 1:1:1）：
+  1. 第 1 個學期目標：domain = "認知"（聚焦核心概念辨識、舊經驗連結與知識判讀）
+  2. 第 2 個學期目標：domain = "技能"（聚焦實用生活技能步驟、口語表達、書寫或實際問題解決應用）
+  3. 第 3 個學期目標：domain = "情意"（聚焦生活情境正向態度、人際社會技巧、安全或環境規範實踐判斷）
+- 3 個目標皆須自然融入相關議題（relatedIssue），各自獨立決定最適合的 answerMode，並各設計剛好 ${goalCount} 題選擇題。`
+      : goalSetMode === "auto"
+        ? `【任務：依教材多寡自動生成 1～4 個均衡向度學期目標 (semesterGoalAssessments)】
+- 請依教材篇幅決定拆分為 1～4 個學期目標；若達 3 個（含）以上，請務必均衡涵蓋「認知、技能、情意」三個向度並融入相關議題，每個目標各設計剛好 ${goalCount} 題選擇題。`
+        : `【任務：生成指定數量（${Number(goalSetMode)} 個）的學期目標 (semesterGoalAssessments)】
+- semesterGoalAssessments 陣列長度必須剛好為 ${Number(goalSetMode)}，請盡可能跨「認知、技能、情意」向度均衡分配並融入相關議題，每個目標各設計剛好 ${goalCount} 題選擇題。`;
 
   const baselineInstruction = wantBaseline
     ? `【任務：產生「起點行為評量」項目與前測題目 (baselineAssessment)】
-- 分析學習本教材前學生必須具備的先備知識與基礎能力，列出 3～4 項具體的 checkItems（起點評量檢核項目）。
+- 分析學習本教材前學生必須具備的先備知識與舊有經驗保留項目（B5），列出 3～4 項具體可觀察的 checkItems（起點評量檢核項目）。
 - 設計剛好 ${baseCount} 題難度退階、檢驗先備基礎能力的選擇題，並獨立決定最適合的 answerMode。`
     : `【起點行為評量檢核項目 (baselineCheckItems)】
-- 本次不需建立起點評量題目，但請列出 3～4 項學習本教材所需的先備能力檢核項目於 baselineCheckItems，供 IEP 報表填寫參考。`;
+- 本次不需建立起點評量題目，但請列出 3～4 項學習本教材所需的先備能力與舊有經驗檢核項目（B5）於 baselineCheckItems，供 IEP 報表填寫參考。`;
 
   const imageInstruction = [
     hasCandidateImages
@@ -4347,6 +4782,8 @@ async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgr
 【出題關鍵規則】
 - 在 "voice"、"voice_fuzzy"、"handwriting" 模式下，學生手機端不顯示四色按鈕，必須直接說出或寫出「正確選項的文字內容」；題幹問句必須具體明確，且絕對不可使用「以上皆是」、「以上皆非」、「A和B」等選項文字。
 - 四個選項的正解位置 (correctIndex 0~3) 請平均隨機分布。
+
+${iepRubricRules}
 
 ${baselineInstruction}
 
@@ -4551,6 +4988,10 @@ $("aiGenerateBtn").onclick = async () => {
       : "";
     setAiStatus(`🤖 正在連線 Gemini 分析教材${imgPoolHint}並設計勾選的雲端題庫（約需 10～25 秒）…`);
 
+    const studentStagePref = $("aiStudentStageSelect").value || "auto";
+    const supportPref = $("aiSupportPrefSelect").value || "auto";
+    const stdPref = normalizeFullWidthGrade($("aiStdPrefSelect").value || "４");
+
     const result = await callGeminiGenerateQuizzes(
       apiKey,
       $("geminiModelSelect").value,
@@ -4563,7 +5004,10 @@ $("aiGenerateBtn").onclick = async () => {
         goalSetMode,
         baseCount,
         goalCount,
-        attachImagesEnabled: canAttachImages
+        attachImagesEnabled: canAttachImages,
+        studentStagePref,
+        supportPref,
+        stdPref
       },
       progressMsg => setAiStatus(progressMsg)
     );
@@ -4583,6 +5027,7 @@ $("aiGenerateBtn").onclick = async () => {
     const uploadCache = new Map();
     const createdCardsHtml = [];
     let createdBaselineId = "";
+    let baselineSavedPayload = null;
     let firstGoalId = "";
     let totalUploadedImgs = 0;
     let totalSkippedImgs = 0;
@@ -4604,15 +5049,13 @@ $("aiGenerateBtn").onclick = async () => {
       totalSkippedImgs += skippedUnverifiedCount;
 
       const cleanBaseTitle = String(baseRaw.quizTitle || `${subjectName}先備能力檢核`)
-        .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?)\]\s*/, "")
+        .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "")
+        .slice(0, 22)
         .trim();
       const fullBaselineTitle = `[起點評量] ${cleanBaseTitle}`;
-      const firstGoalText = Array.isArray(result?.semesterGoalAssessments) && result.semesterGoalAssessments[0]?.semesterGoal
-        ? String(result.semesterGoalAssessments[0].semesterGoal).replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?)\]\s*/, "").trim()
-        : "";
 
       setAiStatus("☁️ 正在儲存「[起點評量]」雲端題庫…");
-      createdBaselineId = await saveQuizDocSafe("", {
+      baselineSavedPayload = {
         teacherId: user.uid,
         teacherEmail: user.email || "",
         title: fullBaselineTitle,
@@ -4625,19 +5068,20 @@ $("aiGenerateBtn").onclick = async () => {
         iepStage: "baseline",
         subjectName,
         annualGoal,
-        semesterGoal: firstGoalText,
+        semesterGoal: "",
         baselineItems,
         aiModeReason: String(baseRaw.modeReason || "").trim(),
         hideOptionText: false,
         questionCount: baseQuestions.length,
         questions: baseQuestions,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, true);
+      };
+      createdBaselineId = await saveQuizDocSafe("", baselineSavedPayload, true);
       totalCreatedQuizzes++;
 
       createdCardsHtml.push(`
         <div class="aiCreatedCard baselineCard">
-          <div style="font-size:12px;font-weight:900;color:#166534">✅ 已建立雲端題庫：起點行為評量</div>
+          <div style="font-size:12px;font-weight:900;color:#166534">✅ 已建立雲端題庫：起點行為評量（含 B5 舊經驗檢核）</div>
           <div style="font-size:16px;font-weight:900;margin:4px 0">${esc(fullBaselineTitle)}</div>
           <div style="font-size:13px;color:var(--ink)"><b>題數：</b>共 ${baseQuestions.length} 題${attachedImgCount ? `（含 ${attachedImgCount} 張審核通過配圖）` : ""} ｜ <b>AI 選定模式：</b>${esc(baseModeFlags.label)}</div>
           ${baseRaw.modeReason ? `<div style="font-size:12px;color:var(--muted);margin-top:3px">💡 AI 判斷依據：${esc(baseRaw.modeReason)}</div>` : ""}
@@ -4657,6 +5101,7 @@ $("aiGenerateBtn").onclick = async () => {
           : [];
       if (!rawGoals.length) throw new Error("AI 未回傳學期目標題庫資料，請重試一次。");
 
+      const preparedGoals = [];
       for (let gi = 0; gi < rawGoals.length; gi++) {
         const gItem = rawGoals[gi] || {};
         const gModeFlags = modeFlagsFromAiEnum(gItem.answerMode);
@@ -4673,51 +5118,152 @@ $("aiGenerateBtn").onclick = async () => {
         totalUploadedImgs += attachedImgCount;
         totalSkippedImgs += skippedUnverifiedCount;
 
-        const cleanGoalText = String(gItem.semesterGoal || `能理解並應用${subjectName}單元重點(${gi + 1})`)
-          .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?)\]\s*/, "")
-          .trim();
-        const prefix = rawGoals.length > 1 ? `[學期目標 ${gi + 1}]` : "[學期目標]";
-        const fullGoalTitle = `${prefix} ${cleanGoalText}`;
+        const domain = ["認知", "技能", "情意"].includes(gItem.domain)
+          ? gItem.domain
+          : (["認知", "技能", "情意"][gi % 3]);
+        const relatedIssue = String(gItem.relatedIssue || "").trim();
+        const resolvedSupport = supportPref !== "auto"
+          ? supportPref
+          : (["independent", "partial", "high"].includes(gItem.supportLevel)
+              ? gItem.supportLevel
+              : (gModeFlags.fuzzyVoice ? "partial" : "partial"));
+        const resolvedStd = normalizeFullWidthGrade(gItem.standardGrade || stdPref || "４");
 
-        setAiStatus(`☁️ 正在儲存「${prefix}」雲端題庫（${gi + 1} / ${rawGoals.length}）…`);
-        const gId = await saveQuizDocSafe("", {
+        // 1. 整理精簡標題（供題庫列表與主持大螢幕顯示）
+        let rawShort = String(gItem.shortTitle || "")
+          .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "")
+          .replace(/[。；;！!]+$/g, "")
+          .trim();
+        if (!rawShort || rawShort.length > 22) {
+          rawShort = String(gItem.observableVerb || "完成") + subjectName + `重點(${gi + 1})`;
+        }
+        const prefix = rawGoals.length > 1 ? `[學期目標${gi + 1}・${domain}]` : `[學期目標・${domain}]`;
+        const conciseQuizTitle = `${prefix} ${rawShort}`;
+
+        // 2. 嚴格檢核並補齊符合 B～F 規準的完整 IEP 學期目標標準陳述句（供 IEP 欄位與匯出 Word 報表使用）
+        const fullStandardGoalStmt = enforceRubricOnSemesterGoal({
+          rawGoal: gItem.semesterGoal || "",
+          shortTitle: rawShort,
+          domain,
+          relatedIssue,
+          supportLevel: resolvedSupport,
+          standardGrade: resolvedStd,
+          answerMode: gItem.answerMode || "choice",
+          questionCount: gQuestions.length
+        });
+
+        const methodCode = gModeFlags.handwritingInput ? "A" : gModeFlags.voiceAnswer ? "B" : "C";
+
+        preparedGoals.push({
+          gi,
+          slotIndex: Math.min(3, gi),
+          gItem,
+          gModeFlags,
+          gQuestions,
+          attachedImgCount,
+          domain,
+          relatedIssue,
+          resolvedSupport,
+          resolvedStd,
+          methodCode,
+          prefix,
+          conciseQuizTitle,
+          fullStandardGoalStmt
+        });
+      }
+
+      // 建立跨目標共用藍圖，讓匯出 IEP Word 表時可一次完整呈現本單元所有均衡向度學期目標！
+      const batchGoalPlans = preparedGoals.map(pg => ({
+        quizId: "",
+        slotIndex: pg.slotIndex,
+        domain: pg.domain,
+        relatedIssue: pg.relatedIssue,
+        semesterGoal: pg.fullStandardGoalStmt,
+        methodCode: pg.methodCode,
+        stdCode: pg.resolvedStd,
+        supportLevel: pg.resolvedSupport
+      }));
+
+      const savedGoalPayloads = [];
+      for (let gi = 0; gi < preparedGoals.length; gi++) {
+        const pg = preparedGoals[gi];
+        setAiStatus(`☁️ 正在儲存「${pg.prefix}」雲端題庫（${gi + 1} / ${preparedGoals.length}）…`);
+        const gPayload = {
           teacherId: user.uid,
           teacherEmail: user.email || "",
-          title: fullGoalTitle,
+          title: pg.conciseQuizTitle,
           playMode: currentPlayMode,
-          voiceAnswer: gModeFlags.voiceAnswer,
-          voiceOnly: gModeFlags.voiceOnly,
-          fuzzyVoice: gModeFlags.fuzzyVoice,
-          handwritingInput: gModeFlags.handwritingInput,
+          voiceAnswer: pg.gModeFlags.voiceAnswer,
+          voiceOnly: pg.gModeFlags.voiceOnly,
+          fuzzyVoice: pg.gModeFlags.fuzzyVoice,
+          handwritingInput: pg.gModeFlags.handwritingInput,
           driveFolderSpec: folderSpec,
           iepStage: "goal",
           subjectName,
+          iepDomain: pg.domain,
+          iepIssue: pg.relatedIssue,
+          iepSupportLevel: pg.resolvedSupport,
+          iepStandardGrade: pg.resolvedStd,
+          iepGoalSlotIndex: pg.slotIndex,
           annualGoal,
-          semesterGoal: cleanGoalText,
+          semesterGoal: pg.fullStandardGoalStmt,
+          batchGoalPlans,
           baselineItems,
           ...(createdBaselineId ? { linkedBaselineQuizId: createdBaselineId } : {}),
-          aiModeReason: String(gItem.modeReason || "").trim(),
+          aiModeReason: String(pg.gItem.modeReason || "").trim(),
           hideOptionText: false,
-          questionCount: gQuestions.length,
-          questions: gQuestions,
+          questionCount: pg.gQuestions.length,
+          questions: pg.gQuestions,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, true);
+        };
+        const gId = await saveQuizDocSafe("", gPayload, true);
+        batchGoalPlans[gi].quizId = gId;
+        savedGoalPayloads.push({ gId, gPayload });
 
         if (!firstGoalId) firstGoalId = gId;
         totalCreatedQuizzes++;
 
+        const supLabel = pg.resolvedSupport === "independent"
+          ? "✓ 獨立完成"
+          : pg.resolvedSupport === "high"
+            ? "◎ 高度協助"
+            : "△ 部份協助";
+        const domClass = pg.domain === "技能" ? "domainSkill" : pg.domain === "情意" ? "domainAff" : "domainCog";
+
         createdCardsHtml.push(`
           <div class="aiCreatedCard">
-            <div style="font-size:12px;font-weight:900;color:var(--purple)">✅ 已建立雲端題庫：學期目標評量${rawGoals.length > 1 ? `（第 ${gi + 1} 個目標）` : ""}</div>
-            <div style="font-size:16px;font-weight:900;margin:4px 0">${esc(fullGoalTitle)}</div>
-            <div style="font-size:13px;color:var(--ink)"><b>題數：</b>共 ${gQuestions.length} 題${attachedImgCount ? `（含 ${attachedImgCount} 張審核通過配圖）` : ""} ｜ <b>AI 選定模式：</b>${esc(gModeFlags.label)}</div>
-            ${gItem.modeReason ? `<div style="font-size:12px;color:var(--muted);margin-top:3px">💡 AI 判斷依據：${esc(gItem.modeReason)}</div>` : ""}
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+              <span style="font-size:12px;font-weight:900;color:var(--purple)">✅ 學期目標 ${gi + 1}</span>
+              <span class="stageTag ${domClass}">${esc(pg.domain)}向度</span>
+              ${pg.relatedIssue ? `<span class="stageTag issueTag">議題：${esc(pg.relatedIssue)}</span>` : ""}
+              <span style="font-size:11px;font-weight:800;color:var(--muted)">標準 ${esc(pg.resolvedStd)}｜${esc(supLabel)}</span>
+            </div>
+            <div style="font-size:16px;font-weight:900;margin:2px 0">${esc(pg.conciseQuizTitle)}</div>
+            <div class="goalFullStmtBox"><b>📋 完整 IEP 學期目標標準句（匯出 Word 自動填入）：</b><br>${esc(pg.fullStandardGoalStmt)}</div>
+            <div style="font-size:12.5px;color:var(--ink);margin-top:6px"><b>題數：</b>共 ${pg.gQuestions.length} 題${pg.attachedImgCount ? `（含 ${pg.attachedImgCount} 張配圖）` : ""} ｜ <b>作答模式：</b>${esc(pg.gModeFlags.label)}</div>
+            ${pg.gItem.modeReason ? `<div style="font-size:12px;color:var(--muted);margin-top:2px">💡 AI 判斷依據：${esc(pg.gItem.modeReason)}</div>` : ""}
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
               <button type="button" class="btnLight aiLoadCreatedBtn" data-qid="${esc(gId)}" style="flex:1;padding:8px 10px;font-size:13px">📝 載入編輯器檢視</button>
               <a class="btnLink btnPrimary" href="host.html?quiz=${esc(encodeURIComponent(gId))}" target="_blank" style="flex:1;padding:8px 10px;font-size:13px">▶ 主持此目標</a>
             </div>
           </div>
         `);
+      }
+
+      // 將完整產生後的 batchGoalPlans（含各目標實際 quizId）回寫至本機快取與雲端（若權限允許）
+      for (const { gId, gPayload } of savedGoalPayloads) {
+        gPayload.batchGoalPlans = batchGoalPlans;
+        saveLocalQuizIepMeta(gId, gPayload);
+        db.collection("quizzes").doc(gId).update({ batchGoalPlans }).catch(() => {});
+      }
+      if (createdBaselineId && baselineSavedPayload) {
+        baselineSavedPayload.semesterGoal = batchGoalPlans[0]?.semesterGoal || "";
+        baselineSavedPayload.batchGoalPlans = batchGoalPlans;
+        saveLocalQuizIepMeta(createdBaselineId, baselineSavedPayload);
+        db.collection("quizzes").doc(createdBaselineId).update({
+          semesterGoal: baselineSavedPayload.semesterGoal,
+          batchGoalPlans
+        }).catch(() => {});
       }
     }
 

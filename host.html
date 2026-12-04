@@ -1903,10 +1903,11 @@ function iepGoalSlotRowsXml(slotData = null, isVeryLastRow = false) {
   const sumScore = slotData?.sumScore || "";
   const decisionCode = slotData?.decisionCode || "";
   const botBorder = isVeryLastRow ? 12 : 6;
+  const goalFontSz = goalText.length > 30 ? 20 : 22;
 
   const topRow = `<w:tr>
-    <w:trPr><w:cantSplit/><w:trHeight w:val="180"/></w:trPr>
-    ${iepCellXml(3967, goalText, { gridSpan: 2, vMerge: "restart", jc: "both", bLeft: 12 })}
+    <w:trPr><w:cantSplit/><w:trHeight w:val="220" w:hRule="atLeast"/></w:trPr>
+    ${iepCellXml(3967, goalText, { gridSpan: 2, vMerge: "restart", jc: "both", sz: goalFontSz, bLeft: 12 })}
     ${iepCellXml(1276, periodText, { gridSpan: 3, vMerge: "restart", jc: "center" })}
     ${iepCellXml(709, methodCode, { gridSpan: 1, vMerge: "restart", jc: "center" })}
     ${iepCellXml(709, stdCode, { gridSpan: 1, vMerge: "restart", jc: "center" })}
@@ -1918,7 +1919,7 @@ function iepGoalSlotRowsXml(slotData = null, isVeryLastRow = false) {
   </w:tr>`;
 
   const botRow = `<w:tr>
-    <w:trPr><w:cantSplit/><w:trHeight w:val="180"/></w:trPr>
+    <w:trPr><w:cantSplit/><w:trHeight w:val="220" w:hRule="atLeast"/></w:trPr>
     ${iepCellXml(3967, "", { gridSpan: 2, vMerge: "continue", bLeft: 12, bBottom: botBorder })}
     ${iepCellXml(1276, "", { gridSpan: 3, vMerge: "continue", bBottom: botBorder })}
     ${iepCellXml(709, "", { gridSpan: 1, vMerge: "continue", bBottom: botBorder })}
@@ -1960,14 +1961,62 @@ function accuracyToIepGrade(pct) {
   return { gradeStr: "１", gradeNum: 1 };
 }
 
+function resolveStandardGradeInfo(stdCodeRaw, goalText = "") {
+  const c = String(stdCodeRaw || "").trim();
+  const map = {
+    "５": { stdStr: "５", stdNum: 5 }, "5": { stdStr: "５", stdNum: 5 },
+    "４": { stdStr: "４", stdNum: 4 }, "4": { stdStr: "４", stdNum: 4 },
+    "３": { stdStr: "３", stdNum: 3 }, "3": { stdStr: "３", stdNum: 3 },
+    "２": { stdStr: "２", stdNum: 2 }, "2": { stdStr: "２", stdNum: 2 },
+    "１": { stdStr: "１", stdNum: 1 }, "1": { stdStr: "１", stdNum: 1 }
+  };
+  if (map[c]) return map[c];
+  if (/9\d\s*[%％]|100\s*[%％]/.test(goalText)) return { stdStr: "５", stdNum: 5 };
+  if (/7\d\s*[%％]/.test(goalText)) return { stdStr: "３", stdNum: 3 };
+  if (/6\d\s*[%％]/.test(goalText)) return { stdStr: "２", stdNum: 2 };
+  return { stdStr: "４", stdNum: 4 };
+}
+
+function resolveSupportCellInfo(supportLevelRaw, goalText = "", fuzzySupport = false) {
+  const lvl = String(supportLevelRaw || "").trim();
+  if (lvl === "high") return { supportText: "◎", supportWingdingsCheck: false };
+  if (lvl === "partial") return { supportText: "△", supportWingdingsCheck: false };
+  if (lvl === "independent") return { supportText: "", supportWingdingsCheck: true };
+  if (/高度協助|示範引導/.test(goalText)) return { supportText: "◎", supportWingdingsCheck: false };
+  if (/部份協助|部分協助|提示/.test(goalText)) return { supportText: "△", supportWingdingsCheck: false };
+  if (/獨立完成|無提示/.test(goalText)) return { supportText: "", supportWingdingsCheck: true };
+  return fuzzySupport
+    ? { supportText: "△", supportWingdingsCheck: false }
+    : { supportText: "", supportWingdingsCheck: true };
+}
+
+function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo, qCount) {
+  const s = String(rawGoalText || "").trim();
+  if (s && s !== cleanTitle) return s;
+  const base = s || cleanTitle || "完成單元重點目標";
+  // 若使用者未填完整目標句（僅有精簡標題），自動依 F1~F5 補齊支持程度與評量標準，確保匯出報表合規
+  if (/獨立完成|部份協助|部分協助|高度協助/.test(base) && /[%％]|答對/.test(base)) return base;
+  const supPhrase = supportInfo.supportText === "◎"
+    ? "在教師示範引導（高度協助）下"
+    : supportInfo.supportText === "△"
+      ? "在視覺或口頭提示（部份協助）下"
+      : "在無提示（獨立完成）下";
+  const verb = methodCode.includes("A") ? "寫出" : methodCode.includes("B") ? "說出" : "指認";
+  const pct = stdStr === "５" ? 90 : stdStr === "３" ? 70 : stdStr === "２" ? 60 : 80;
+  const cleanedCore = base.replace(/^能/, "").replace(/[。]+$/, "").trim();
+  const hasVerb = /指認|說出|寫出|選出|分類|配對|操作|完成|表達|列舉|朗讀|計算|分辨|回答/.test(cleanedCore);
+  return `${supPhrase}，能於生活與學習情境中${hasVerb ? "" : verb}${cleanedCore}，正確率達 ${pct}% 以上。`;
+}
+
 function stripQuizStagePrefix(title) {
-  return cleanRoomTitle(title).replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?)\]\s*/, "").trim();
+  return cleanRoomTitle(title).replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "").trim();
 }
 
 function buildStudentIepPageXml(studentObj, meta) {
   const {
-    subjectText, annualGoalText, semesterGoalText, baselineItems, iepStage,
-    teacherName, fullDateStr, shortDateStr, isFirstSem, qCount, methodCode, fuzzySupport
+    cleanTitle, subjectText, annualGoalText, semesterGoalText, baselineItems, iepStage,
+    teacherName, fullDateStr, shortDateStr, isFirstSem, qCount, methodCode, fuzzySupport,
+    iepSupportLevel, iepStandardGrade, activeSlotIndex, batchGoalPlans
   } = meta;
   const gridWidths = [1702, 2265, 1103, 12, 161, 709, 709, 149, 559, 709, 781, 778, 569];
   const gridColsXml = gridWidths.map(w => `<w:gridCol w:w="${w}"/>`).join("");
@@ -1979,13 +2028,23 @@ function buildStudentIepPageXml(studentObj, meta) {
   if (Array.isArray(baselineItems) && baselineItems.length) {
     baselineLines.push("【起點評量項目】" + baselineItems.map((it, idx) => `${idx + 1}.${it}`).join("；"));
   }
-  let activeSlotData = null;
+
+  const primaryStdInfo = resolveStandardGradeInfo(iepStandardGrade, semesterGoalText);
+  const primarySupInfo = resolveSupportCellInfo(iepSupportLevel, semesterGoalText, fuzzySupport);
+  const primaryGoalFull = ensureFullIepGoalFallback(
+    semesterGoalText, cleanTitle, methodCode, primaryStdInfo.stdStr, primarySupInfo, qCount
+  );
+
+  let stuGradeStr = "";
+  let stuDecisionCode = "";
 
   if (studentObj) {
     const cCount = Number(studentObj.correctCount || 0);
     const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
     const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
-    const decisionCode = gradeNum >= 4 ? "P" : "C";
+    stuGradeStr = gradeStr;
+    // E 有效性：依據該目標設定的評量標準等級（stdNum）判定是否通過（P）或繼續教學（C）
+    stuDecisionCode = gradeNum >= primaryStdInfo.stdNum ? "P" : "C";
     const wrongs = Array.isArray(studentObj.wrongIndices) ? studentObj.wrongIndices : [];
     const unans = new Set(Array.isArray(studentObj.unansweredIndices) ? studentObj.unansweredIndices : []);
 
@@ -2002,40 +2061,76 @@ function buildStudentIepPageXml(studentObj, meta) {
       }).join("、");
       baselineLines.push(`${resultTag}共 ${qCount} 題，答對 ${cCount} 題（達成率 ${pct}%，等級 ${gradeStr}）。待加強題目：${wrongDetail}。`);
     }
-
-    // 方式C：整份題庫對應單一學期目標；若本場為「[起點評量]」前測，預填學期目標與方式並將形成性評量留待教學後填寫
-    activeSlotData = {
-      goalText: semesterGoalText,
-      periodText: "",
-      methodCode,
-      stdCode: "４",
-      supportText: fuzzySupport ? "△" : "",
-      supportWingdingsCheck: !fuzzySupport,
-      f1Date: isBaselineStage ? "/" : shortDateStr,
-      f1Score: isBaselineStage ? "" : gradeStr,
-      f2Date: "/",
-      f2Score: "",
-      sumDate: "/",
-      sumScore: "",
-      decisionCode: isBaselineStage ? "" : decisionCode
-    };
-  } else {
-    activeSlotData = {
-      goalText: semesterGoalText,
-      periodText: "",
-      methodCode,
-      stdCode: "４",
-      supportText: fuzzySupport ? "△" : "",
-      supportWingdingsCheck: !fuzzySupport,
-      f1Date: isBaselineStage ? "/" : shortDateStr,
-      f1Score: "",
-      f2Date: "/",
-      f2Score: "",
-      sumDate: "/",
-      sumScore: "",
-      decisionCode: ""
-    };
   }
+
+  // 組裝 4 列學期目標槽位（支援單一目標指定列次，以及同單元 3 向度均衡學期目標自動完整並列！）
+  const plansBySlot = new Map();
+  if (Array.isArray(batchGoalPlans)) {
+    for (const bp of batchGoalPlans) {
+      const sIdx = Number(bp?.slotIndex);
+      if (Number.isInteger(sIdx) && sIdx >= 0 && sIdx <= 3 && bp?.semesterGoal) {
+        plansBySlot.set(sIdx, bp);
+      }
+    }
+  }
+
+  const slotArray = [0, 1, 2, 3].map(idx => {
+    if (!isBaselineStage && idx === activeSlotIndex) {
+      return {
+        goalText: primaryGoalFull,
+        periodText: "",
+        methodCode,
+        stdCode: primaryStdInfo.stdStr,
+        supportText: primarySupInfo.supportText,
+        supportWingdingsCheck: primarySupInfo.supportWingdingsCheck,
+        f1Date: shortDateStr,
+        f1Score: studentObj ? stuGradeStr : "",
+        f2Date: "/",
+        f2Score: "",
+        sumDate: "/",
+        sumScore: "",
+        decisionCode: studentObj ? stuDecisionCode : ""
+      };
+    }
+    if (plansBySlot.has(idx)) {
+      const bp = plansBySlot.get(idx);
+      const bpStd = resolveStandardGradeInfo(bp.stdCode, bp.semesterGoal);
+      const bpSup = resolveSupportCellInfo(bp.supportLevel, bp.semesterGoal, false);
+      return {
+        goalText: bp.semesterGoal,
+        periodText: "",
+        methodCode: bp.methodCode || methodCode,
+        stdCode: bpStd.stdStr,
+        supportText: bpSup.supportText,
+        supportWingdingsCheck: bpSup.supportWingdingsCheck,
+        f1Date: "/",
+        f1Score: "",
+        f2Date: "/",
+        f2Score: "",
+        sumDate: "/",
+        sumScore: "",
+        decisionCode: ""
+      };
+    }
+    if (isBaselineStage && idx === 0 && !plansBySlot.size && semesterGoalText) {
+      return {
+        goalText: primaryGoalFull,
+        periodText: "",
+        methodCode,
+        stdCode: primaryStdInfo.stdStr,
+        supportText: primarySupInfo.supportText,
+        supportWingdingsCheck: primarySupInfo.supportWingdingsCheck,
+        f1Date: "/",
+        f1Score: "",
+        f2Date: "/",
+        f2Score: "",
+        sumDate: "/",
+        sumScore: "",
+        decisionCode: ""
+      };
+    }
+    return null;
+  });
 
   const baselineSummary = baselineLines.join("\n");
 
@@ -2086,7 +2181,7 @@ function buildStudentIepPageXml(studentObj, meta) {
   </w:tr>`;
 
   const sem1Slots = [0, 1, 2, 3].map(idx =>
-    iepGoalSlotRowsXml(isFirstSem && idx === 0 ? activeSlotData : null, false)
+    iepGoalSlotRowsXml(isFirstSem ? slotArray[idx] : null, false)
   ).join("");
 
   const row17 = `<w:tr>
@@ -2095,7 +2190,7 @@ function buildStudentIepPageXml(studentObj, meta) {
   </w:tr>`;
 
   const sem2Slots = [0, 1, 2, 3].map(idx =>
-    iepGoalSlotRowsXml(!isFirstSem && idx === 0 ? activeSlotData : null, idx === 3)
+    iepGoalSlotRowsXml(!isFirstSem ? slotArray[idx] : null, idx === 3)
   ).join("");
 
   const tableXml = `<w:tbl>
@@ -2180,15 +2275,41 @@ async function exportWord() {
   const iepStage = quizMeta.iepStage === "baseline" || /^\[起點評量\]/.test(quizTitle) ? "baseline" : "goal";
   const subjectText = String(quizMeta.subjectName || "").trim() || cleanTitle;
   const annualGoalText = String(quizMeta.annualGoal || "").trim();
-  const semesterGoalText = String(quizMeta.semesterGoal || "").trim() || cleanTitle;
+  const semesterGoalText = String(quizMeta.semesterGoal || "").trim();
+  const iepSupportLevel = String(quizMeta.iepSupportLevel || "auto").trim();
+  const iepStandardGrade = String(quizMeta.iepStandardGrade || "４").trim();
+
+  // 從標題前綴（例如 [學期目標2・技能]）或 quizMeta.iepGoalSlotIndex 決定目標列次 (0~3)
+  let activeSlotIndex = Number(quizMeta.iepGoalSlotIndex);
+  if (!Number.isInteger(activeSlotIndex) || activeSlotIndex < 0 || activeSlotIndex > 3) {
+    const numMatch = /^\[學期目標\s*([1-4])/.exec(quizTitle);
+    activeSlotIndex = numMatch ? (Number(numMatch[1]) - 1) : 0;
+  }
+
+  // 若有同單元多向度學期目標藍圖（batchGoalPlans），同步融合本機最新微調紀錄
+  const rawBatchPlans = Array.isArray(quizMeta.batchGoalPlans) ? quizMeta.batchGoalPlans : [];
+  const batchGoalPlans = rawBatchPlans.map(bp => {
+    const copy = { ...bp };
+    if (copy.quizId) {
+      const latestLocal = loadLocalQuizIepMeta(copy.quizId);
+      if (latestLocal?.semesterGoal) copy.semesterGoal = latestLocal.semesterGoal;
+      if (latestLocal?.iepStandardGrade) copy.stdCode = latestLocal.iepStandardGrade;
+      if (latestLocal?.iepSupportLevel && latestLocal.iepSupportLevel !== "auto") {
+        copy.supportLevel = latestLocal.iepSupportLevel;
+      }
+    }
+    return copy;
+  });
+
   const baselineItems = Array.isArray(quizMeta.baselineItems)
     ? quizMeta.baselineItems.map(s => String(s || "").trim()).filter(Boolean)
     : [];
   const teacherName = String(teacher?.displayName || (teacher?.email ? teacher.email.split("@")[0] : "")).trim();
 
   const meta = {
-    quizTitle, subjectText, annualGoalText, semesterGoalText, baselineItems, iepStage,
-    teacherName, fullDateStr, shortDateStr, isFirstSem, qCount, methodCode, fuzzySupport
+    quizTitle, cleanTitle, subjectText, annualGoalText, semesterGoalText, baselineItems, iepStage,
+    teacherName, fullDateStr, shortDateStr, isFirstSem, qCount, methodCode, fuzzySupport,
+    iepSupportLevel, iepStandardGrade, activeSlotIndex, batchGoalPlans
   };
   const targetList = studentsOrdered.length ? studentsOrdered : [null];
 
