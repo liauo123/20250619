@@ -364,8 +364,12 @@ const firebaseConfig = {
 const app = firebase.initializeApp(firebaseConfig, "classroom-student");
 const auth = app.auth();
 const db = app.firestore();
-// 啟用高速串流即時同步，遇特殊防火牆緩衝時自動偵測切換長輪詢。
-db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
+// 強制啟用短週期長輪詢即時沖刷（避免校園網路、防火牆或行動電信緩衝小封包串流造成 play→host 延遲）
+try {
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true, longPollingOptions: { timeoutSeconds: 14 } });
+} catch {
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
+}
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const joinViewElement = document.getElementById("joinView");
 const $ = id => document.getElementById(id) ||
@@ -2119,16 +2123,29 @@ async function joinRoom() {
     const ref = db.collection("rooms").doc(pin);
     const member = ref.collection("players").doc(student.uid);
     const seatRef = seat ? ref.collection("seats").doc(String(seat)) : null;
-    await db.runTransaction(async transaction => {
-      const [roomSnap, playerSnap] = await Promise.all([transaction.get(ref), transaction.get(member)]);
-      if (!roomSnap.exists || roomSnap.data().status === "closed") throw new Error("找不到此房號，請確認大螢幕顯示的號碼。");
-      if (playerSnap.exists) {
-        if (playerSnap.data().onlineStatus === "left") transaction.update(member, { onlineStatus: "online" });
-        return;
+    // 並行單跳檢查後以 WriteBatch 一次送出（免除全班同時加入對 rooms 文件執行 Transaction 排隊鎖定的延遲）
+    const snaps = await Promise.all([
+      ref.get(),
+      member.get(),
+      ...(seatRef ? [seatRef.get()] : [])
+    ]);
+    const roomSnap = snaps[0];
+    const playerSnap = snaps[1];
+    const seatSnap = seatRef ? snaps[2] : null;
+    if (!roomSnap.exists || roomSnap.data().status === "closed") {
+      throw new Error("找不到此房號，請確認大螢幕顯示的號碼。");
+    }
+    if (playerSnap.exists) {
+      if (playerSnap.data().onlineStatus === "left") {
+        await member.update({ onlineStatus: "online" });
       }
+    } else {
       if (roomSnap.data().status !== "lobby") throw new Error("遊戲已開始，請等下一場。");
-      if (seatRef && (await transaction.get(seatRef)).exists) throw new Error("此座號已被選走，請重新選擇。");
-      transaction.set(member, {
+      if (seatSnap?.exists && seatSnap.data()?.uid !== student.uid) {
+        throw new Error("此座號已被選走，請重新選擇。");
+      }
+      const batch = db.batch();
+      batch.set(member, {
         uid: student.uid,
         displayName: name,
         seatNumber: seat || null,
@@ -2140,8 +2157,14 @@ async function joinRoom() {
         onlineStatus: "online",
         joinedAt: stamp()
       });
-      if (seatRef) transaction.set(seatRef, { uid: student.uid });
-    });
+      if (seatRef) batch.set(seatRef, { uid: student.uid });
+      try {
+        await batch.commit();
+      } catch (batchErr) {
+        if (seatRef) throw new Error("此座號剛被選走，請重新選擇其他座號。");
+        throw batchErr;
+      }
+    }
     // 成功加入後立即清空並關閉登入表單畫面，進入學生等待與作答畫面
     $("pinInput").value = "";
     $("nameInput").value = "";
@@ -3605,15 +3628,25 @@ function startVoiceAnswer(fromUserTap = false) {
         lastInterimEvalAt = nowMs;
 
         clearTimeout(interimCommitTimer);
-        const interimEval = evaluateSpokenAlternatives([topTranscript], room.questions[index], fuzzyMode);
+        const curQuestion = room.questions[index];
+        const interimEval = evaluateSpokenAlternatives([topTranscript], curQuestion, fuzzyMode);
         const fastCommitThreshold = fuzzyMode ? 72 : 86;
         if (interimEval.choice >= 0 && interimEval.score >= fastCommitThreshold) {
           pendingInterimChoice = interimEval.choice;
+          // 若已精準完整說出該選項文字（score >= 97）且不是同題其他較長選項的前綴詞，0 秒立即送出免等待！
+          const prepOpts = getPreparedOptionsForQuestion(curQuestion);
+          const hitOpt = prepOpts[interimEval.choice];
+          const isPrefixOfOther = hitOpt && prepOpts.some((o, oi) =>
+            o && oi !== interimEval.choice && o.zhLabel.length > hitOpt.zhLabel.length && o.zhLabel.startsWith(hitOpt.zhLabel)
+          );
+          if (interimEval.score >= 97 && !isPrefixOfOther) {
+            return submitRecognizedChoice(pendingInterimChoice);
+          }
           interimCommitTimer = setTimeout(() => {
             if (voiceRecognition === session && !submitted && voiceAnswerAvailable(index)) {
               submitRecognizedChoice(pendingInterimChoice);
             }
-          }, 400);
+          }, 260);
         }
         return;
       }

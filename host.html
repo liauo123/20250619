@@ -85,6 +85,12 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .optionsGrid.showCounts .optCard.dimmed::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--bg);opacity:.68;pointer-events:none}
 .optionsGrid.showCounts .optCard.dimmed .optCount{z-index:1}
 
+/* 作答進行中：即時作答送達狀態列（不洩漏所選答案） */
+.liveStudentStrip{background:#fff;border-radius:14px;padding:10px 16px;margin:0 0 14px;box-shadow:0 4px 14px rgba(15,23,42,.05);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.liveStripLabel{font-size:13px;font-weight:900;color:var(--purple);margin-right:4px;white-space:nowrap}
+.liveStuBadge{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;font-size:14px;font-weight:900;border:1.5px solid #cbd5e1;background:#f8fafc;color:#64748b;transition:transform .16s ease,background-color .16s ease,border-color .16s ease}
+.liveStuBadge.done{background:#dcfce7;color:#15803d;border-color:#4ade80;transform:scale(1.03);box-shadow:0 2px 8px rgba(22,163,74,.16)}
+
 /* 揭曉畫面：個別學生答對／答錯面板 */
 .revealStudentPanel{background:#fff;border-radius:18px;padding:18px 20px;margin-top:18px;box-shadow:0 8px 24px rgba(15,23,42,.07)}
 .revealStudentHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -240,6 +246,12 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
       </div>
     </div>
 
+    <!-- 作答中即時送達名單（誰已傳送答案立刻亮綠燈，不洩漏選項） -->
+    <div id="liveStudentStrip" class="liveStudentStrip hidden" aria-live="off">
+      <span class="liveStripLabel">⚡ 即時作答狀態：</span>
+      <div id="liveStudentBadges" style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"></div>
+    </div>
+
     <!-- 四色選項顯示（不顯示選項數字） -->
     <div id="optionsGrid" class="optionsGrid">
       <div id="optCard_0" class="optCard opt0">
@@ -308,8 +320,12 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-// 啟用高速串流即時同步，遇特殊防火牆緩衝時自動偵測切換長輪詢。
-db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
+// 強制啟用短週期長輪詢即時沖刷（避免校園網路、防火牆或行動電信緩衝小封包串流造成 play→host 延遲）
+try {
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true, longPollingOptions: { timeoutSeconds: 14 } });
+} catch {
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
+}
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const $ = id => document.getElementById(id);
 
@@ -1048,9 +1064,19 @@ function attachRoom(ref, keys) {
     $("qrBox").textContent = "請使用下方學生加入網址。";
   }
 
-  stopPlayers = ref.collection("players").onSnapshot({ includeMetadataChanges: true }, snapshot => {
-    if (!snapshot.metadata.fromCache) playersReady = true;
-    players = snapshot.docs.map(doc => ({ ...doc.data({ serverTimestamps: "estimate" }), id: doc.id }));
+  const playersMap = new Map();
+  const answersMap = new Map();
+
+  stopPlayers = ref.collection("players").onSnapshot(snapshot => {
+    playersReady = true;
+    for (const change of snapshot.docChanges()) {
+      if (change.type === "removed") {
+        playersMap.delete(change.doc.id);
+      } else {
+        playersMap.set(change.doc.id, { ...change.doc.data({ serverTimestamps: "estimate" }), id: change.doc.id });
+      }
+    }
+    players = Array.from(playersMap.values());
     if (room?.status === "lobby") renderLobby();
     if (room?.playMode === "remote" && ["question", "grading", "reveal"].includes(room.status)) renderRemoteProgress();
     if (room?.status === "question") {
@@ -1060,13 +1086,28 @@ function attachRoom(ref, keys) {
     if (room?.status === "reveal") renderRevealStudentResults();
   }, error => notice("讀取玩家失敗：" + error.message));
 
-  // 全房單一常駐作答監聽器：免除每題重新訂閱與結算排行榜重複向雲端全表查詢的延遲
-  stopAnswers = ref.collection("answers").onSnapshot({ includeMetadataChanges: true }, snapshot => {
+  // 全房單一常駐增量作答監聽器：採用 docChanges() O(1) 即時增量更新，收到單筆作答 0 延遲刷新畫面
+  stopAnswers = ref.collection("answers").onSnapshot(snapshot => {
     if (roomRef !== ref) return;
-    if (!snapshot.metadata.fromCache) answersReady = true;
-    remoteAnswers = snapshot.docs.map(doc => doc.data({ serverTimestamps: "estimate" }));
+    answersReady = true;
+    let newlyAddedCurrentQ = false;
+    for (const change of snapshot.docChanges()) {
+      if (change.type === "removed") {
+        answersMap.delete(change.doc.id);
+      } else {
+        const d = change.doc.data({ serverTimestamps: "estimate" });
+        answersMap.set(change.doc.id, d);
+        if (change.type === "added" && room?.status === "question" && d.qIndex === room.currentIndex) {
+          newlyAddedCurrentQ = true;
+        }
+      }
+    }
+    remoteAnswers = Array.from(answersMap.values());
     if (!room) return;
     answers = remoteAnswers.filter(a => a.qIndex === room.currentIndex);
+    if (newlyAddedCurrentQ && (room.playMode || "classroom") === "classroom") {
+      tone(660, 0.06);
+    }
     if (room.playMode === "remote" && ["question", "grading", "reveal"].includes(room.status)) {
       updateAnsweredCount();
       renderRemoteProgress();
@@ -1172,7 +1213,34 @@ function renderRemoteProgress() {
 
 function updateAnsweredCount() {
   const answered = new Set(answers.map(answer => answer.uid));
-  $("answeredCount").textContent = players.filter(player => answered.has(player.id)).length + " / " + players.length;
+  const doneCount = players.filter(player => answered.has(player.id)).length;
+  $("answeredCount").textContent = doneCount + " / " + players.length;
+  renderLiveStudentStrip(answered);
+}
+
+function renderLiveStudentStrip(answeredSet = null) {
+  const strip = $("liveStudentStrip");
+  const container = $("liveStudentBadges");
+  if (!strip || !container) return;
+  const isClassroomQuestion = Boolean(
+    room &&
+    (room.playMode || "classroom") === "classroom" &&
+    !room.selfPaced &&
+    room.status === "question" &&
+    players.length > 0
+  );
+  strip.classList.toggle("hidden", !isClassroomQuestion);
+  if (!isClassroomQuestion) return;
+
+  const answered = answeredSet || new Set(answers.map(a => a.uid));
+  const ordered = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99) || a.id.localeCompare(b.id));
+  container.replaceChildren(...ordered.map(p => {
+    const isDone = answered.has(p.id);
+    const badge = document.createElement("span");
+    badge.className = "liveStuBadge" + (isDone ? " done" : "");
+    badge.textContent = (isDone ? "✓ " : "⏳ ") + playerLabel(p);
+    return badge;
+  }));
 }
 
 function maybeReveal() {
@@ -1217,6 +1285,7 @@ function renderQuestion() {
   $("stageQuestionBox").classList.toggle("hidden", !isClassroom);
   $("remoteProgress").classList.toggle("hidden", isClassroom);
   $("liveHud").classList.toggle("hidden", room.selfPaced || room.status !== "question");
+  if (room.selfPaced || room.status !== "question") $("liveStudentStrip")?.classList.add("hidden");
   $("revealNowBtn").classList.toggle("hidden", !isClassroom && (isReveal || room.selfPaced));
   $("revealNowBtn").textContent = room.status === "grading" ? "繼續結算本題" : isClassroom ? "提前揭曉答案" : "⏹ 結束本題作答";
   $("stageNextQuestionBtn").classList.toggle("hidden", !isClassroom);
@@ -1460,71 +1529,65 @@ function maybeGradeRemote() {
 }
 
 async function gradeRemoteAnswers(ref, liveRoom, answerIndex, members, expectedStatus) {
-  for (let start = 0; start < members.length; start += 10) {
-    const group = members.slice(start, start + 10);
-    await db.runTransaction(async transaction => {
-      const snapshot = await transaction.get(ref);
-      if (snapshot.data()?.status !== expectedStatus) return;
-      const fresh = await Promise.all(group.map(({ id }) => transaction.get(ref.collection("players").doc(id))));
-      for (const member of fresh) {
-        if (!member.exists) continue;
-        const player = member.data();
-        const answers = answerIndex.get(member.id);
-        let index = (player.lastScoredIndex ?? -1) + 1;
-        if (!answers?.has(index)) continue;
-        let totalScore = Number(player.totalScore || 0);
-        let correctCount = Number(player.correctCount || 0);
-        let streak = Number(player.streak || 0);
-        let lastPoints = 0;
-        while (answers.has(index)) {
-          const answer = answers.get(index);
-          const previousTime = answers.get(index - 1)?.submittedAt?.toMillis?.();
-          const startedAt = index === 0 ? liveRoom.questionStartedAt?.toMillis?.() :
-            Number.isFinite(previousTime) ? previousTime + REMOTE_FEEDBACK_MS : undefined;
-          const correct = correctIndexes[index];
-          const passed = answer.choiceIndex === correct;
-          lastPoints = standardPoints(answer, correct, startedAt);
-          totalScore += lastPoints;
-          correctCount += Number(passed);
-          streak = passed ? streak + 1 : 0;
-          index++;
-        }
-        transaction.update(member.ref, {
-          totalScore, correctCount, streak, lastPoints, lastScoredIndex: index - 1
-        });
-      }
+  if (room?.status && room.status !== expectedStatus) return;
+  const batch = db.batch();
+  let writeCount = 0;
+  for (const item of members) {
+    const player = typeof item.data === "function" ? { ...item.data(), id: item.id } : item;
+    if (!player?.id) continue;
+    const pAnswers = answerIndex.get(player.id);
+    let index = (player.lastScoredIndex ?? -1) + 1;
+    if (!pAnswers?.has(index)) continue;
+    let totalScore = Number(player.totalScore || 0);
+    let correctCount = Number(player.correctCount || 0);
+    let streak = Number(player.streak || 0);
+    let lastPoints = 0;
+    while (pAnswers.has(index)) {
+      const answer = pAnswers.get(index);
+      const previousTime = pAnswers.get(index - 1)?.submittedAt?.toMillis?.();
+      const startedAt = index === 0 ? liveRoom.questionStartedAt?.toMillis?.() :
+        Number.isFinite(previousTime) ? previousTime + REMOTE_FEEDBACK_MS : undefined;
+      const correct = correctIndexes[index];
+      const passed = answer.choiceIndex === correct;
+      lastPoints = standardPoints(answer, correct, startedAt);
+      totalScore += lastPoints;
+      correctCount += Number(passed);
+      streak = passed ? streak + 1 : 0;
+      index++;
+    }
+    batch.update(ref.collection("players").doc(player.id), {
+      totalScore, correctCount, streak, lastPoints, lastScoredIndex: index - 1
     });
+    writeCount++;
   }
+  if (writeCount > 0) await batch.commit();
 }
 
 function finishRemoteRoom() {
   return run(async () => {
     const ref = roomRef;
-    const frozen = await db.runTransaction(async transaction => {
-      const current = (await transaction.get(ref)).data();
-      if (!current?.selfPaced || !["question", "grading"].includes(current.status)) return null;
-      if (current.status === "question") transaction.update(ref, { status: "grading" });
-      return current;
-    });
-    if (!frozen) return;
-    const [answerSnapshot, memberSnapshot] = await Promise.all([
-      ref.collection("answers").get({ source: "server" }),
-      ref.collection("players").get({ source: "server" })
-    ]);
-    const index = remoteAnswersByPlayer(answerSnapshot.docs.map(doc => doc.data()), frozen.questions.length);
-    await gradeRemoteAnswers(ref, frozen, index, memberSnapshot.docs, "grading");
+    if (!room?.selfPaced || !["question", "grading"].includes(room.status)) return;
+    if (room.status === "question") await ref.update({ status: "grading" });
+    let livePlayers = players;
+    let liveAllAnswers = remoteAnswers;
+    if (!playersReady || !answersReady) {
+      const [answerSnap, memberSnap] = await Promise.all([
+        ref.collection("answers").get(),
+        ref.collection("players").get()
+      ]);
+      liveAllAnswers = answerSnap.docs.map(doc => doc.data({ serverTimestamps: "estimate" }));
+      livePlayers = memberSnap.docs.map(doc => ({ ...doc.data({ serverTimestamps: "estimate" }), id: doc.id }));
+    }
+    const index = remoteAnswersByPlayer(liveAllAnswers, room.questions.length);
+    await gradeRemoteAnswers(ref, room, index, livePlayers, "grading");
     await finalizeRemoteRoom(ref, "grading");
   });
 }
 
 async function finalizeRemoteRoom(ref, expectedStatus) {
-  await saveFinalRanks();
-  await db.runTransaction(async transaction => {
-    const current = (await transaction.get(ref)).data();
-    if (current?.selfPaced && current.status === expectedStatus) {
-      transaction.update(ref, { status: "finished" });
-    }
-  });
+  if (room?.selfPaced && room.status === expectedStatus) {
+    await saveFinalRanks({ status: "finished" });
+  }
 }
 
 function computeRanksFromMemory(playersList, allAnswersList, qCountOverride = null) {
