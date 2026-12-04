@@ -118,18 +118,24 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .quizActions{display:flex;gap:7px;flex-wrap:wrap}
 .quizActions button,.quizActions a{flex:1;min-width:85px;padding:8px 10px;font-size:13px}
 
-/* 手動框選講義截圖視窗 */
-.cropModalBackdrop{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}
-.cropModalCard{background:#fff;border-radius:18px;width:min(1040px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.32);overflow:hidden}
-.cropModalHeader{padding:14px 18px;background:var(--purple);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.cropModalToolbar{padding:10px 16px;background:#f8fafc;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.cropModalBody{flex:1;min-height:0;display:grid;grid-template-columns:1fr;gap:12px;padding:14px;overflow:auto;background:#eef2f6}
-@media(min-width:820px){.cropModalBody{grid-template-columns:minmax(0,1fr) 230px}}
-.cropCanvasViewport{background:#334155;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;min-height:300px;max-height:62vh;overflow:auto;position:relative}
-#docCropStageCanvas{max-width:100%;max-height:58vh;width:auto;height:auto;cursor:crosshair;touch-action:none;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);background:#fff;display:block}
-.cropSidePanel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-start}
-#docCropPreviewCanvas{max-width:100%;max-height:170px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;object-fit:contain}
-.cropModalFooter{padding:12px 18px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+/* 網路蒐圖視窗 */
+.webSearchBackdrop{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}
+.webSearchModalCard{background:#fff;border-radius:18px;width:min(1060px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.32);overflow:hidden}
+.webSearchHeader{padding:14px 18px;background:var(--purple);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.webSearchToolbar{padding:12px 16px;background:#f8fafc;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.webSearchInputRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.webSearchInputRow input{flex:1;min-width:200px}
+.webSearchAssistRow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.webSearchBody{flex:1;min-height:280px;max-height:62vh;padding:14px;overflow-y:auto;background:#eef2f6}
+.webSearchGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px}
+.webImgCard{background:#fff;border:2px solid #e2e8f0;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:.15s;text-align:left}
+.webImgCard:hover,.webImgCard:focus-visible{border-color:var(--purple);transform:translateY(-2px);box-shadow:0 8px 18px rgba(70,23,143,.16);outline:none}
+.webImgThumbWrap{width:100%;height:128px;background:#f8fafc;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.webImgThumbWrap img{width:100%;height:100%;object-fit:contain;display:block}
+.webImgMeta{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:800}
+.webImgSourceTag{background:#f3e8ff;color:var(--purple);padding:2px 6px;border-radius:6px;white-space:nowrap}
+.webImgTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;color:var(--ink)}
+.webSearchFooter{padding:11px 18px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -185,7 +191,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <a class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px">🔑 取得免費 Gemini API Key</a>
       </div>
       <div style="font-size:13px;color:var(--muted);font-weight:700;line-height:1.5">
-        上傳教材（推薦 <b>Word <code>.docx</code> 支援原圖原位免裁切對齊</b>，亦支援 PDF 兩階段刻度抓圖、課本圖片與純文字），AI 會依教材多寡自動拆分為<b>一個或多個「[學期目標]」</b>；配圖優先使用講義原圖，無原圖之具體實物題將透過<b>官方生圖／實物圖庫並經 Gemini 視覺審圖通過才採用</b>（不符則留白不亂放怪圖），每題亦可點擊「✂️ 從講義框選截圖」精準截取。
+        上傳教材（推薦 <b>Word <code>.docx</code> 支援原圖原位免裁切對齊</b>，亦支援 PDF 兩階段刻度抓圖、課本圖片與純文字），AI 會依教材多寡自動拆分為<b>一個或多個「[學期目標]」</b>；配圖優先使用講義原圖，無原圖之具體實物題將透過<b>官方生圖／實物圖庫並經 Gemini 視覺審圖通過才採用</b>（不符則留白不亂放怪圖），每題與各選項亦可點擊「<b>🌐 網路蒐圖</b>」或「<b>📷 AI 實物圖</b>」自由挑選配圖。
       </div>
 
       <div class="aiKeyRow">
@@ -314,50 +320,43 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       </div>
     </aside>
   </div>
-  <!-- 手動框選講義截圖對話視窗 -->
-  <div id="docCropModal" class="cropModalBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="docCropModalTitle">
-    <div class="cropModalCard">
-      <div class="cropModalHeader">
+  <!-- 🌐 網路蒐圖對話視窗 -->
+  <div id="webImgSearchModal" class="webSearchBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="webImgSearchTitle">
+    <div class="webSearchModalCard">
+      <div class="webSearchHeader">
         <div>
-          <div id="docCropModalTitle" style="font-size:17px;font-weight:900">✂️ 從講義框選截圖（精準放入題目或選項）</div>
-          <div id="docCropTargetLabel" style="font-size:12px;opacity:.9;margin-top:2px">目標位置：第 1 題</div>
+          <div id="webImgSearchTitle" style="font-size:17px;font-weight:900">🌐 網路蒐圖（點選實物照片立即上傳套用）</div>
+          <div id="webImgSearchTargetLabel" style="font-size:12px;opacity:.9;margin-top:2px">套用目標：第 1 題</div>
         </div>
-        <button id="docCropCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
+        <button id="webImgSearchCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
       </div>
-      <div class="cropModalToolbar">
-        <button id="docCropLoadFileBtn" class="btnPrimary" type="button" style="padding:7px 12px;font-size:13px">📂 載入講義檔（PDF／Word／圖片）</button>
-        <input id="docCropFileInput" type="file" class="hidden" multiple accept=".pdf,application/pdf,image/*,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-        <button id="docCropPrevPageBtn" class="btnLight" type="button" style="padding:7px 10px;font-size:13px">◀ 上一張</button>
-        <select id="docCropPageSelect" aria-label="選擇講義頁面或內嵌圖片" style="flex:1;min-width:200px;padding:7px 10px;font-size:13px"></select>
-        <button id="docCropNextPageBtn" class="btnLight" type="button" style="padding:7px 10px;font-size:13px">下一張 ▶</button>
-        <button id="docCropSelectFullBtn" class="btnLight" type="button" style="padding:7px 11px;font-size:13px">📐 全圖選取</button>
-      </div>
-      <div class="cropModalBody">
-        <div class="cropCanvasViewport">
-          <div id="docCropEmptyHint" style="color:#e2e8f0;text-align:center;font-weight:800;line-height:1.7;padding:24px">
-            尚未載入講義畫面。<br>請點擊左上角「📂 載入講義檔（PDF／Word／圖片）」或先於上方 AI 教材區上傳檔案。
-          </div>
-          <canvas id="docCropStageCanvas" class="hidden"></canvas>
+
+      <div class="webSearchToolbar">
+        <div class="webSearchInputRow">
+          <input id="webImgSearchQueryInput" type="text" placeholder="輸入物品關鍵字（例如：蘋果、消防車、悠遊卡、牙刷）">
+          <button id="webImgSearchRunBtn" class="btnPrimary" type="button" style="flex:none;padding:10px 16px">🔍 搜尋圖片</button>
+          <button id="webImgOpenGoogleBtn" class="btnLight" type="button" style="flex:none;padding:10px 13px" title="在新分頁開啟 Google 圖片搜尋，右鍵複製圖片後回到此視窗按 Ctrl+V 即可套用">🔎 Google 圖片搜尋</button>
+          <button id="webImgPasteClipBtn" class="btnGreen" type="button" style="flex:none;padding:10px 13px" title="將剛剛複製在剪貼簿的圖片直接上傳套用">📋 貼上複製的圖</button>
         </div>
-        <div class="cropSidePanel">
-          <div style="font-size:13px;font-weight:900;color:var(--purple);align-self:flex-start">🔍 截取結果預覽</div>
-          <canvas id="docCropPreviewCanvas" width="200" height="150"></canvas>
-          <label class="modeCheckLabel" style="font-size:12px;align-self:flex-start">
-            <input id="docCropAutoTrim" type="checkbox" checked> 自動修整外圍多餘白邊
-          </label>
-          <div style="font-size:12px;color:var(--muted);line-height:1.5">
-            💡 <b>操作說明：</b><br>
-            1. 若為 <b>Word 講義</b>，系統已自動拆出獨立高清原圖，可直接按「全圖選取」免拉框。<br>
-            2. 若為 <b>PDF 或學習單照片</b>，直接用滑鼠或手指在左圖拖曳拉出框選範圍即可。
+        <div class="webSearchAssistRow">
+          <span>💡 點擊下方任一縮圖即可自動轉存雲端硬碟並套用；若找台灣在地特定商品，可點「🔎 Google 圖片搜尋」右鍵<b>複製圖片</b>後，回此視窗按 <b>Ctrl+V</b> 或「📋 貼上複製的圖」。</span>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <input id="webImgDirectUrlInput" type="url" placeholder="或直接貼上圖片網址 (https://...)" style="width:230px;padding:6px 10px;font-size:12px">
+            <button id="webImgApplyUrlBtn" class="btnLight" type="button" style="padding:6px 10px;font-size:12px">套用網址</button>
           </div>
         </div>
       </div>
-      <div class="cropModalFooter">
-        <div id="docCropStatusText" style="font-size:13px;font-weight:800;color:var(--purple)">請在左側畫面拖曳框選要截取的插圖區域</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button id="docCropCancelBtn" class="btnLight" type="button">取消</button>
-          <button id="docCropApplyBtn" class="btnGreen" type="button" disabled>✅ 套用截圖並上傳</button>
+
+      <div class="webSearchBody">
+        <div id="webImgSearchEmptyHint" style="text-align:center;color:var(--muted);font-weight:800;padding:42px 16px;line-height:1.7">
+          請在上方輸入關鍵字並按「🔍 搜尋圖片」，系統將同步檢索中英文維基百科、Wikimedia 實物圖庫與 Openverse 開放攝影庫。
         </div>
+        <div id="webImgSearchGrid" class="webSearchGrid hidden"></div>
+      </div>
+
+      <div class="webSearchFooter">
+        <div id="webImgSearchStatusText" style="font-size:13px;font-weight:800;color:var(--purple)">輸入關鍵字即可搜尋真實物品圖片</div>
+        <button id="webImgSearchCancelBtn" class="btnLight" type="button">關閉視窗</button>
       </div>
     </div>
   </div>
@@ -1218,14 +1217,14 @@ function renderQuestions() {
             }
             <div style="display:grid;gap:6px">
               <button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">更換圖片／影片</button>
-              <button type="button" class="btnLight qCropFromDocBtn" data-idx="${idx}">✂️ 從講義框選截圖</button>
+              <button type="button" class="btnLight qWebImgSearchBtn" data-idx="${idx}">🌐 網路蒐圖</button>
               <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">📷 AI 重新檢索／生成實物圖</button>
               <button type="button" class="btnDanger qDelMediaBtn" data-idx="${idx}">移除圖片／影片</button>
             </div>
           </div>
         ` : `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
                <button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">🖼️🎬 加入圖片／影片（可拖曳或 Ctrl+V 貼上）</button>
-               <button type="button" class="btnLight qCropFromDocBtn" data-idx="${idx}">✂️ 從講義框選截圖</button>
+               <button type="button" class="btnLight qWebImgSearchBtn" data-idx="${idx}">🌐 網路蒐圖</button>
                <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">📷 AI 實物圖（經審圖把關）</button>
              </div>`}
       </div>
@@ -1239,7 +1238,7 @@ function renderQuestions() {
               <input type="radio" name="correct_${idx}" class="qCorrectRadio" data-idx="${idx}" data-opt="${optIdx}" ${Number(q.correctIndex) === optIdx ? "checked" : ""}>
               正解
             </label>
-            <div class="optMedia">${q.optionImageDriveIds?.[optIdx] ? `<img class="qOptPreviewImg" data-drive-id="${esc(q.optionImageDriveIds[optIdx])}" referrerpolicy="no-referrer" alt="選項圖片"><button type="button" class="btnDanger qRemoveOptImg" data-idx="${idx}" data-opt="${optIdx}">移除圖片</button>` : ""}<button type="button" class="btnLight qCropOptFromDocBtn" data-idx="${idx}" data-opt="${optIdx}" style="padding:4px 8px;font-size:12px">✂️ 講義截圖</button><button type="button" class="btnLight qGenOptAiImgBtn" data-idx="${idx}" data-opt="${optIdx}" style="padding:4px 8px;font-size:12px">📷 AI 實物圖</button><label style="cursor:pointer;font-size:12px">🖼️ 上傳圖 <input type="file" class="qOptFile" data-idx="${idx}" data-opt="${optIdx}" accept="image/*" style="display:none"></label></div>
+            <div class="optMedia">${q.optionImageDriveIds?.[optIdx] ? `<img class="qOptPreviewImg" data-drive-id="${esc(q.optionImageDriveIds[optIdx])}" referrerpolicy="no-referrer" alt="選項圖片"><button type="button" class="btnDanger qRemoveOptImg" data-idx="${idx}" data-opt="${optIdx}">移除圖片</button>` : ""}<button type="button" class="btnLight qOptWebImgSearchBtn" data-idx="${idx}" data-opt="${optIdx}" style="padding:4px 8px;font-size:12px">🌐 網路蒐圖</button><button type="button" class="btnLight qGenOptAiImgBtn" data-idx="${idx}" data-opt="${optIdx}" style="padding:4px 8px;font-size:12px">📷 AI 實物圖</button><label style="cursor:pointer;font-size:12px">🖼️ 上傳圖 <input type="file" class="qOptFile" data-idx="${idx}" data-opt="${optIdx}" accept="image/*" style="display:none"></label></div>
           </div>
         `).join("")}
       </div>
@@ -1341,6 +1340,13 @@ document.addEventListener("paste", async e => {
   const imageFile = imageItem?.getAsFile() || [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/"));
   if (!imageFile) return;
 
+  // 若目前開啟「🌐 網路蒐圖」視窗，按 Ctrl+V 直接將複製的圖片套用至指定題目或選項
+  if (!$("webImgSearchModal").classList.contains("hidden")) {
+    e.preventDefault();
+    await applyBlobFileToWebSearchTarget(imageFile);
+    return;
+  }
+
   const activeEl = document.activeElement;
   const targetEl = (e.target instanceof Element ? e.target : null) || (activeEl instanceof Element ? activeEl : null);
   const aiBox = targetEl?.closest?.("#aiGenBox");
@@ -1376,16 +1382,16 @@ function bindQuestionEvents() {
     const file = el.files?.[0], q = questions[el.dataset.idx], opt = Number(el.dataset.opt);
     await applyOptionImageFile(q, opt, file, el);
   });
-  document.querySelectorAll(".qCropFromDocBtn").forEach(btn => {
-    btn.addEventListener("click", async e => {
+  document.querySelectorAll(".qWebImgSearchBtn").forEach(btn => {
+    btn.addEventListener("click", e => {
       e.stopPropagation();
-      await openDocCropModal(Number(btn.dataset.idx), -1);
+      openWebImgSearchModal(Number(btn.dataset.idx), -1);
     });
   });
-  document.querySelectorAll(".qCropOptFromDocBtn").forEach(btn => {
-    btn.addEventListener("click", async e => {
+  document.querySelectorAll(".qOptWebImgSearchBtn").forEach(btn => {
+    btn.addEventListener("click", e => {
       e.stopPropagation();
-      await openDocCropModal(Number(btn.dataset.idx), Number(btn.dataset.opt));
+      openWebImgSearchModal(Number(btn.dataset.idx), Number(btn.dataset.opt));
     });
   });
   document.querySelectorAll(".qGenOptAiImgBtn").forEach(btn => {
@@ -2576,36 +2582,6 @@ async function renderPdfPagesAsCandidates(file, maxPages = 10) {
   return { pageCandidates, totalPages: pdfDoc.numPages, rawBuffer: buf };
 }
 
-/* --- 手動框選講義截圖來源庫（自動同步上傳之講義，亦可隨時在截圖視窗載入） --- */
-let lectureCropSources = [];
-let syncedCropFilesSignature = "";
-
-async function ingestFilesIntoCropSources(files, replaceExisting = false) {
-  const list = [...(files || [])];
-  if (!list.length) return;
-  if (replaceExisting) lectureCropSources = [];
-
-  for (const file of list) {
-    const lower = file.name.toLowerCase();
-    try {
-      if (file.type === "application/pdf" || lower.endsWith(".pdf")) {
-        const { pageCandidates } = await renderPdfPagesAsCandidates(file, 15);
-        for (const pc of pageCandidates) {
-          lectureCropSources.push({ label: pc.label, canvas: pc.canvas, isStandalone: false });
-        }
-      } else if (lower.endsWith(".docx") || file.type.includes("wordprocessingml")) {
-        const { images } = await extractDocxTextAndImages(file, true);
-        for (const im of images) {
-          lectureCropSources.push({ label: im.label, canvas: im.canvas, isStandalone: true });
-        }
-      } else if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(lower)) {
-        const cand = await blobOrFileToCanvasCandidate(file, `圖片「${file.name}」`, 1700, { isStandalone: true });
-        if (cand) lectureCropSources.push({ label: cand.label, canvas: cand.canvas, isStandalone: true });
-      }
-    } catch {}
-  }
-}
-
 async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages) {
   const candidateImages = [];
   const rawPageCandidates = [];
@@ -2619,10 +2595,6 @@ async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages)
     return cand.index;
   };
 
-  if (files.length) {
-    lectureCropSources = [];
-  }
-
   for (const file of files) {
     const lower = file.name.toLowerCase();
     if (file.type === "application/pdf" || lower.endsWith(".pdf")) {
@@ -2630,7 +2602,6 @@ async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages)
         try {
           const { pageCandidates, totalPages, rawBuffer } = await renderPdfPagesAsCandidates(file, 8);
           for (const pc of pageCandidates) {
-            lectureCropSources.push({ label: pc.label, canvas: pc.canvas, isStandalone: false });
             rawPageCandidates.push(pc);
           }
           extractedTexts.push(`【已解析 PDF 教材檔：${file.name}（共 ${totalPages} 頁）】`);
@@ -2648,7 +2619,6 @@ async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages)
     } else if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(lower)) {
       const cand = await blobOrFileToCanvasCandidate(file, `教材圖片「${file.name}」`, 1600);
       if (cand) {
-        lectureCropSources.push({ label: cand.label, canvas: cand.canvas, isStandalone: false });
         if (wantExtractImages) {
           // 單張正方形或小圖視為獨立圖卡，長條形大圖（如整頁學習單拍照）同時納入第一階段視覺抓圖偵測
           const ratio = cand.canvas.width / Math.max(1, cand.canvas.height);
@@ -2672,7 +2642,6 @@ async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages)
       let mappedDocText = text;
       if (wantExtractImages && images.length) {
         images.forEach((im, localSlot) => {
-          lectureCropSources.push({ label: im.label, canvas: im.canvas, isStandalone: true });
           const gIdx = pushCandidate(im);
           const token = `__DOCX_SLOT_${localSlot}__`;
           if (gIdx >= 0) {
@@ -2692,8 +2661,6 @@ async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages)
       }
     }
   }
-
-  syncedCropFilesSignature = files.map(f => `${f.name}:${f.size}:${f.lastModified}`).join("|");
 
   if (extraText.trim()) {
     extractedTexts.push(`【教師輸入／貼上之教材內容】：\n${extraText.trim()}`);
@@ -3297,7 +3264,7 @@ async function generateIllustrationForQuestionInEditor(qIdx) {
       { questionText: q.text, avoidAnswerLeak: isVoiceOrHw ? correctAns : "" }
     );
     if (!jpegUrl) {
-      throw new Error(`未找到通過 AI 視覺審圖的「${plan.subjectZh || "此題"}」清晰實物照（已自動攔截不符或品質不佳的圖片）。建議點擊「✂️ 從講義框選截圖」或直接貼上圖片。`);
+      throw new Error(`未找到通過 AI 視覺審圖的「${plan.subjectZh || "此題"}」清晰實物照（已自動攔截不符或品質不佳的圖片）。建議點擊旁側「🌐 網路蒐圖」自行挑選或直接貼上圖片。`);
     }
     if (currentUser !== user || editorVersion !== version || !questions.includes(q)) return;
 
@@ -3365,7 +3332,7 @@ async function generateIllustrationForOptionInEditor(qIdx, optIdx) {
       { questionText: q.text, avoidAnswerLeak: "" }
     );
     if (!jpegUrl) {
-      throw new Error(`未找到通過 AI 審圖的「${optText}」清晰實物照片（已自動攔截不符圖片）。建議點擊「✂️ 講義截圖」或直接貼上圖片。`);
+      throw new Error(`未找到通過 AI 審圖的「${optText}」清晰實物照片（已自動攔截不符圖片）。建議點擊旁側「🌐 網路蒐圖」自行挑選或直接貼上圖片。`);
     }
     if (currentUser !== user || editorVersion !== version || !questions.includes(q)) return;
 
@@ -3384,236 +3351,329 @@ async function generateIllustrationForOptionInEditor(qIdx, optIdx) {
 }
 
 /* ============================================================================
- * 手動框選講義截圖工具（支援 Word 獨立原圖一鍵選取、PDF 各頁與圖片自由拉框裁切）
+ * 🌐 網路蒐圖工具（多圖庫視覺化縮圖檢索 ＋ 雙語智慧擴充 ＋ Google 圖片剪貼簿連動）
  * ============================================================================ */
-let cropModalTarget = { qIdx: 0, optIdx: -1 };
-let cropModalPageIdx = 0;
-let cropRectNorm = { xmin: 0, ymin: 0, xmax: 1000, ymax: 1000 };
-let cropDragging = false;
-let cropStartPt = null;
+let webSearchTarget = { qIdx: 0, optIdx: -1 };
+let webSearchSeq = 0;
+let webSearchApplying = false;
 
-function renderDocCropStageAndPreview() {
-  const stageCanvas = $("docCropStageCanvas");
-  const emptyHint = $("docCropEmptyHint");
-  const applyBtn = $("docCropApplyBtn");
-  const selectEl = $("docCropPageSelect");
-  const total = lectureCropSources.length;
-
-  $("docCropPrevPageBtn").disabled = total <= 1 || cropModalPageIdx <= 0;
-  $("docCropNextPageBtn").disabled = total <= 1 || cropModalPageIdx >= total - 1;
-  $("docCropSelectFullBtn").disabled = total === 0;
-
-  if (!total) {
-    stageCanvas.classList.add("hidden");
-    emptyHint.classList.remove("hidden");
-    applyBtn.disabled = true;
-    selectEl.innerHTML = `<option value="">（尚未載入講義檔案）</option>`;
-    const pCanvas = $("docCropPreviewCanvas");
-    pCanvas.getContext("2d").clearRect(0, 0, pCanvas.width, pCanvas.height);
-    return;
-  }
-
-  cropModalPageIdx = Math.max(0, Math.min(total - 1, cropModalPageIdx));
-  selectEl.innerHTML = lectureCropSources.map((src, i) =>
-    `<option value="${i}" ${i === cropModalPageIdx ? "selected" : ""}>[${i + 1}/${total}] ${esc(src.label)}${src.isStandalone ? "（獨立原圖）" : ""}</option>`
-  ).join("");
-
-  const currentSrc = lectureCropSources[cropModalPageIdx];
-  const srcC = currentSrc.canvas;
-  emptyHint.classList.add("hidden");
-  stageCanvas.classList.remove("hidden");
-  stageCanvas.width = srcC.width;
-  stageCanvas.height = srcC.height;
-
-  const ctx = stageCanvas.getContext("2d");
-  ctx.clearRect(0, 0, srcC.width, srcC.height);
-  ctx.drawImage(srcC, 0, 0);
-
-  const rx = Math.round((cropRectNorm.xmin / 1000) * srcC.width);
-  const ry = Math.round((cropRectNorm.ymin / 1000) * srcC.height);
-  const rw = Math.max(4, Math.round(((cropRectNorm.xmax - cropRectNorm.xmin) / 1000) * srcC.width));
-  const rh = Math.max(4, Math.round(((cropRectNorm.ymax - cropRectNorm.ymin) / 1000) * srcC.height));
-
-  // 半透明遮罩凸顯框選區域
-  ctx.fillStyle = "rgba(15, 23, 42, 0.42)";
-  ctx.fillRect(0, 0, srcC.width, ry);
-  ctx.fillRect(0, ry + rh, srcC.width, srcC.height - (ry + rh));
-  ctx.fillRect(0, ry, rx, rh);
-  ctx.fillRect(rx + rw, ry, srcC.width - (rx + rw), rh);
-
-  ctx.strokeStyle = "#fde047";
-  ctx.lineWidth = Math.max(3, Math.round(Math.max(srcC.width, srcC.height) / 260));
-  ctx.setLineDash([10, 6]);
-  ctx.strokeRect(rx, ry, rw, rh);
-  ctx.setLineDash([]);
-
-  // 更新右側即時預覽
-  const previewCanvas = $("docCropPreviewCanvas");
-  const cropped = cropCandidateToCanvas(
-    srcC,
-    [cropRectNorm.ymin, cropRectNorm.xmin, cropRectNorm.ymax, cropRectNorm.xmax],
-    $("docCropAutoTrim").checked
-  );
-  const pctx = previewCanvas.getContext("2d");
-  pctx.fillStyle = "#ffffff";
-  pctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
-  if (cropped) {
-    const sc = Math.min(previewCanvas.width / cropped.width, previewCanvas.height / cropped.height);
-    const dw = Math.round(cropped.width * sc);
-    const dh = Math.round(cropped.height * sc);
-    pctx.drawImage(cropped, Math.round((previewCanvas.width - dw) / 2), Math.round((previewCanvas.height - dh) / 2), dw, dh);
-    applyBtn.disabled = false;
-  } else {
-    applyBtn.disabled = true;
-  }
-}
-
-function selectCropPage(idx) {
-  if (!lectureCropSources.length) return;
-  cropModalPageIdx = Math.max(0, Math.min(lectureCropSources.length - 1, idx));
-  const src = lectureCropSources[cropModalPageIdx];
-  // 若為 Word 拆出的獨立原圖，預設直接全圖選取；若為整頁 PDF 預設選取中央區域提示可拉框
-  cropRectNorm = src?.isStandalone
-    ? { xmin: 0, ymin: 0, xmax: 1000, ymax: 1000 }
-    : { xmin: 80, ymin: 120, xmax: 920, ymax: 780 };
-  renderDocCropStageAndPreview();
-}
-
-async function openDocCropModal(qIdx, optIdx = -1) {
-  if (!currentUser || $("saveQuizBtn").disabled || aiGenerating) return;
-  cropModalTarget = { qIdx, optIdx };
-  $("docCropTargetLabel").textContent = optIdx >= 0
-    ? `套用目標：第 ${qIdx + 1} 題 － 選項圖片`
-    : `套用目標：第 ${qIdx + 1} 題 － 題目圖片`;
-  $("docCropModal").classList.remove("hidden");
-
-  // 若上方 AI 教材區已選擇檔案但尚未轉入截圖來源庫，自動同步載入
-  const currentSig = aiMaterialFiles.map(f => `${f.name}:${f.size}:${f.lastModified}`).join("|");
-  if (aiMaterialFiles.length && (!lectureCropSources.length || syncedCropFilesSignature !== currentSig)) {
-    $("docCropStatusText").textContent = "⏳ 正在載入上方已選擇的講義頁面與內嵌圖片…";
-    await ingestFilesIntoCropSources(aiMaterialFiles, true);
-    syncedCropFilesSignature = currentSig;
-  }
-
-  if (lectureCropSources.length) {
-    selectCropPage(Math.min(cropModalPageIdx, lectureCropSources.length - 1));
-    $("docCropStatusText").textContent = "請在左側畫面按住滑鼠／手指拖曳框選插圖，或點擊「全圖選取」後按套用。";
-  } else {
-    renderDocCropStageAndPreview();
-    $("docCropStatusText").textContent = "請點擊左上角「📂 載入講義檔（PDF／Word／圖片）」選擇要截圖的講義。";
-  }
-}
-
-function closeDocCropModal() {
-  cropDragging = false;
-  cropStartPt = null;
-  $("docCropModal").classList.add("hidden");
-}
-
-$("docCropCloseTopBtn").onclick = closeDocCropModal;
-$("docCropCancelBtn").onclick = closeDocCropModal;
-$("docCropLoadFileBtn").onclick = () => $("docCropFileInput").click();
-$("docCropFileInput").onchange = async e => {
-  const files = [...(e.target.files || [])];
-  e.target.value = "";
-  if (!files.length) return;
-  $("docCropStatusText").textContent = "⏳ 正在解析講義頁面與內嵌原圖…";
-  const prevLen = lectureCropSources.length;
-  await ingestFilesIntoCropSources(files, false);
-  if (lectureCropSources.length > prevLen) {
-    selectCropPage(prevLen);
-    $("docCropStatusText").textContent = `✅ 已載入講義畫面（共 ${lectureCropSources.length} 張）！請拖曳框選要截取的區域。`;
-  } else {
-    renderDocCropStageAndPreview();
-    $("docCropStatusText").textContent = "檔案中未找到可顯示的頁面或內嵌圖片，請確認檔案內容。";
-  }
+// 內建特教與國小高頻日常實物雙語詞典（即使未填 Gemini API Key 也能秒速雙語擴充搜尋）
+const QUICK_ZH_EN_DICT = {
+  "蘋果": "apple fruit", "香蕉": "banana", "橘子": "mandarin orange", "柳丁": "orange fruit", "西瓜": "watermelon",
+  "草莓": "strawberry", "葡萄": "grapes", "芭樂": "guava", "芒果": "mango", "鳳梨": "pineapple", "水蜜桃": "peach",
+  "奇異果": "kiwifruit", "木瓜": "papaya", "櫻桃": "cherry", "檸檬": "lemon", "番茄": "tomato", "高麗菜": "cabbage",
+  "胡蘿蔔": "carrot", "紅蘿蔔": "carrot", "馬鈴薯": "potato", "玉米": "corn", "青椒": "bell pepper", "洋蔥": "onion",
+  "小黃瓜": "cucumber", "花椰菜": "broccoli", "香菇": "shiitake mushroom", "雞蛋": "chicken egg", "牛奶": "milk glass",
+  "麵包": "bread", "白飯": "cooked rice bowl", "麵條": "noodles", "水餃": "dumplings", "漢堡": "hamburger",
+  "披薩": "pizza", "蛋糕": "cake", "冰淇淋": "ice cream", "餅乾": "cookies", "巧克力": "chocolate", "開水": "glass of water",
+  "果汁": "orange juice", "牙刷": "toothbrush", "牙膏": "toothpaste", "毛巾": "towel", "肥皂": "soap bar",
+  "洗髮精": "shampoo bottle", "衛生紙": "tissue box", "梳子": "comb", "鏡子": "mirror", "杯子": "cup mug",
+  "碗": "bowl", "盤子": "plate dish", "筷子": "chopsticks", "湯匙": "spoon", "叉子": "fork",
+  "鉛筆": "pencil", "橡皮擦": "eraser", "尺": "ruler", "剪刀": "scissors", "膠水": "glue stick",
+  "書包": "school backpack", "筆記本": "notebook", "書本": "book", "蠟筆": "crayons", "彩色筆": "markers",
+  "衣服": "t-shirt", "褲子": "pants trousers", "裙子": "skirt", "外套": "jacket coat", "襪子": "socks",
+  "鞋子": "shoes sneakers", "帽子": "hat cap", "眼鏡": "eyeglasses", "口罩": "surgical mask", "雨傘": "umbrella",
+  "雨衣": "raincoat", "手錶": "wristwatch", "時鐘": "wall clock", "鬧鐘": "alarm clock", "電風扇": "electric fan",
+  "冷氣": "air conditioner", "電視": "television", "冰箱": "refrigerator", "洗衣機": "washing machine", "電鍋": "rice cooker",
+  "吹風機": "hair dryer", "掃把": "broom", "畚箕": "dustpan", "拖把": "mop", "垃圾桶": "trash can",
+  "桌子": "table desk", "椅子": "chair", "床": "bed", "沙發": "sofa couch", "檯燈": "desk lamp",
+  "手機": "smartphone", "電腦": "laptop computer", "電話": "telephone", "鑰匙": "key", "錢包": "wallet",
+  "公車": "city bus", "火車": "train", "捷運": "metro train", "高鐵": "high speed train taiwan", "汽車": "car",
+  "計程車": "taxi", "腳踏車": "bicycle", "自行車": "bicycle", "機車": "scooter motorcycle", "摩托車": "motorcycle",
+  "飛機": "airplane", "船": "ship boat", "消防車": "fire engine", "救護車": "ambulance", "警車": "police car",
+  "垃圾車": "garbage truck", "紅綠燈": "traffic light", "斑馬線": "crosswalk", "狗": "dog", "小狗": "puppy dog",
+  "貓": "cat", "小貓": "kitten cat", "兔子": "rabbit", "鳥": "bird", "魚": "fish", "烏龜": "turtle",
+  "大象": "elephant", "獅子": "lion", "老虎": "tiger", "猴子": "monkey", "長頸鹿": "giraffe",
+  "熊貓": "giant panda", "無尾熊": "koala", "企鵝": "penguin", "牛": "cow cattle", "羊": "sheep",
+  "豬": "pig", "馬": "horse", "雞": "chicken", "鴨": "duck", "蝴蝶": "butterfly", "蜜蜂": "honeybee",
+  "螞蟻": "ant", "青蛙": "frog", "太陽": "sun sky", "月亮": "moon", "彩虹": "rainbow"
 };
-$("docCropPageSelect").onchange = e => selectCropPage(Number(e.target.value) || 0);
-$("docCropPrevPageBtn").onclick = () => selectCropPage(cropModalPageIdx - 1);
-$("docCropNextPageBtn").onclick = () => selectCropPage(cropModalPageIdx + 1);
-$("docCropSelectFullBtn").onclick = () => {
-  cropRectNorm = { xmin: 0, ymin: 0, xmax: 1000, ymax: 1000 };
-  renderDocCropStageAndPreview();
-};
-$("docCropAutoTrim").onchange = () => renderDocCropStageAndPreview();
 
-(() => {
-  const stage = $("docCropStageCanvas");
-  const getNormPt = e => {
-    const rect = stage.getBoundingClientRect();
-    const x = Math.max(0, Math.min(1000, Math.round(((e.clientX - rect.left) / Math.max(1, rect.width)) * 1000)));
-    const y = Math.max(0, Math.min(1000, Math.round(((e.clientY - rect.top) / Math.max(1, rect.height)) * 1000)));
-    return { x, y };
-  };
-  stage.addEventListener("pointerdown", e => {
-    if (!lectureCropSources.length) return;
-    e.preventDefault();
-    cropDragging = true;
-    cropStartPt = getNormPt(e);
-    try { stage.setPointerCapture(e.pointerId); } catch {}
+function deriveInitialWebSearchQuery(q, optIdx) {
+  if (!q) return "";
+  if (optIdx >= 0) {
+    const optTxt = String(q.options?.[optIdx] || "").trim();
+    if (optTxt) return optTxt;
+  }
+  const correctTxt = String(q.options?.[q.correctIndex] || "").trim();
+  const rawQ = stripQuestionModeTag(q.text || "")
+    .replace(/^(請問|請看圖|看圖回答|想一想|說說看|寫寫看|選選看)[，、：:\s]*/u, "")
+    .replace(/(下列|以下)?(哪一個|哪一種|哪一項|什麼東西|什麼物品|這是什麼|是什麼|要用什麼|該帶什麼)[？?。！!\s]*$/u, "")
+    .replace(/[？?。！!「」『』（）()]/gu, " ")
+    .trim();
+  if (correctTxt && correctTxt.length <= 10 && !/^(是|否|對|錯|正確|錯誤|以上|其他|無此)/.test(correctTxt)) {
+    if (!rawQ || rawQ.length > 14 || /這是什麼|哪一個/.test(q.text || "")) return correctTxt;
+  }
+  return rawQ.slice(0, 18) || correctTxt.slice(0, 18);
+}
+
+// 將任意支援 CORS 的圖片網址或 Blob 轉成乾淨白底 800x540 標準 JPG DataURL
+function blobToStandardJpegDataUrl(blob) {
+  return new Promise(resolve => {
+    if (!blob) return resolve("");
+    const objUrl = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objUrl);
+      const nw = img.naturalWidth || 0;
+      const nh = img.naturalHeight || 0;
+      if (nw < 48 || nh < 48) return resolve("");
+      const outW = 800, outH = 540, pad = 12;
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, outW, outH);
+      const scale = Math.min((outW - pad * 2) / nw, (outH - pad * 2) / nh);
+      const dw = Math.max(1, Math.round(nw * scale));
+      const dh = Math.max(1, Math.round(nh * scale));
+      ctx.drawImage(img, Math.round((outW - dw) / 2), Math.round((outH - dh) / 2), dw, dh);
+      resolve(canvas.toDataURL("image/jpeg", 0.86));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      resolve("");
+    };
+    img.src = objUrl;
   });
-  stage.addEventListener("pointermove", e => {
-    if (!cropDragging || !cropStartPt) return;
-    e.preventDefault();
-    const cur = getNormPt(e);
-    const xmin = Math.min(cropStartPt.x, cur.x);
-    const xmax = Math.max(cropStartPt.x, cur.x);
-    const ymin = Math.min(cropStartPt.y, cur.y);
-    const ymax = Math.max(cropStartPt.y, cur.y);
-    if (xmax - xmin >= 18 && ymax - ymin >= 18) {
-      cropRectNorm = { xmin, ymin, xmax, ymax };
-      renderDocCropStageAndPreview();
+}
+
+async function fetchUrlAsStandardJpeg(url, timeoutMs = 8000) {
+  if (!url) return "";
+  if (url.startsWith("data:image/")) {
+    return await fitDataOrBlobUrlToStandardJpeg(url, 5000, false);
+  }
+  // 1. 先嘗試透過 fetch CORS 取得原始影像 Blob
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const res = await fetch(url, { mode: "cors", credentials: "omit", signal: ctrl.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const blob = await res.blob();
+      if (blob && blob.size > 400 && /^image\//i.test(blob.type || "image/jpeg")) {
+        const jpeg = await blobToStandardJpegDataUrl(blob);
+        if (jpeg) return jpeg;
+      }
     }
+  } catch {}
+
+  // 2. 備援：透過 Image crossOrigin="anonymous" 載入繪製
+  return await new Promise(resolve => {
+    let doneFlag = false;
+    const finish = val => {
+      if (doneFlag) return;
+      doneFlag = true;
+      clearTimeout(t);
+      resolve(val);
+    };
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.referrerPolicy = "no-referrer";
+    const t = setTimeout(() => {
+      try { img.src = ""; } catch {}
+      finish("");
+    }, timeoutMs);
+    img.onload = () => {
+      try {
+        const nw = img.naturalWidth || 0;
+        const nh = img.naturalHeight || 0;
+        if (nw < 48 || nh < 48) return finish("");
+        const outW = 800, outH = 540, pad = 12;
+        const canvas = document.createElement("canvas");
+        canvas.width = outW;
+        canvas.height = outH;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, outW, outH);
+        const scale = Math.min((outW - pad * 2) / nw, (outH - pad * 2) / nh);
+        const dw = Math.max(1, Math.round(nw * scale));
+        const dh = Math.max(1, Math.round(nh * scale));
+        ctx.drawImage(img, Math.round((outW - dw) / 2), Math.round((outH - dh) / 2), dw, dh);
+        finish(canvas.toDataURL("image/jpeg", 0.86));
+      } catch {
+        finish("");
+      }
+    };
+    img.onerror = () => finish("");
+    img.src = url;
   });
-  const endCropDrag = e => {
-    if (!cropDragging) return;
-    cropDragging = false;
-    try { stage.releasePointerCapture(e.pointerId); } catch {}
-    renderDocCropStageAndPreview();
-  };
-  stage.addEventListener("pointerup", endCropDrag);
-  stage.addEventListener("pointercancel", endCropDrag);
-})();
+}
 
-$("docCropApplyBtn").onclick = async () => {
-  if (!currentUser || !lectureCropSources.length || $("saveQuizBtn").disabled) return;
-  const src = lectureCropSources[cropModalPageIdx];
-  const { qIdx, optIdx } = cropModalTarget;
+function isCleanWebSearchPhotoUrl(url, title = "") {
+  const s = (String(url || "") + " " + String(title || "")).toLowerCase();
+  if (!url || !/^https:\/\//i.test(url)) return false;
+  if (/\.(svg|pdf|djvu|tif|tiff|gif|ogg|ogv|webm)(\?|$)/i.test(url)) return false;
+  if (/\.svg\.png/i.test(url)) return false;
+  if (/locator_map|location_map|blank_map|stroke_order|disambig|question_book|commons-logo|wiki_letter|icon|coat_of_arms|flag_of/i.test(s)) {
+    return false;
+  }
+  return true;
+}
+
+// 搜尋來源 1：中／英文維基百科條目代表圖片（對「悠遊卡、高鐵、珍珠奶茶、蘋果、消防車」等台灣與日常詞彙極精準）
+async function searchWikipediaPageImages(host, query, sourceLabel, limit = 6) {
+  if (!query) return [];
+  const items = [];
+  try {
+    const exactUrl = `https://${host}/w/api.php?action=query&titles=${encodeURIComponent(query)}&prop=pageimages&piprop=thumbnail|name&pithumbsize=900&redirects=1&format=json&origin=*`;
+    const searchUrl = `https://${host}/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=${limit}&prop=pageimages&piprop=thumbnail|name&pithumbsize=900&format=json&origin=*`;
+    const [rExact, rSearch] = await Promise.allSettled([fetch(exactUrl), fetch(searchUrl)]);
+
+    const parsePages = async resObj => {
+      if (resObj.status !== "fulfilled" || !resObj.value.ok) return;
+      const data = await resObj.value.json();
+      const pages = Object.values(data?.query?.pages || {});
+      pages.sort((a, b) => (a.index || 0) - (b.index || 0));
+      for (const p of pages) {
+        const src = p?.thumbnail?.source || "";
+        const imgName = p?.pageimage || "";
+        if (!isCleanWebSearchPhotoUrl(src, imgName)) continue;
+        items.push({
+          thumbUrl: src,
+          fullUrl: src,
+          fallbackCorsUrl: src,
+          title: String(p?.title || query).trim(),
+          source: sourceLabel
+        });
+      }
+    };
+    await parsePages(rExact);
+    await parsePages(rSearch);
+  } catch {}
+  return items;
+}
+
+// 搜尋來源 2：Wikimedia Commons 全球實物攝影圖庫
+async function searchWikimediaCommonsPhotos(query, limit = 14) {
+  if (!query) return [];
+  const items = [];
+  try {
+    const qStr = `${query} filetype:bitmap -map -diagram -logo -icon`;
+    const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(qStr)}&gsrlimit=${limit}&prop=imageinfo&iiprop=url|mime&iiurlwidth=800&format=json&origin=*`;
+    const res = await fetch(apiUrl);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const pages = Object.values(data?.query?.pages || {});
+    pages.sort((a, b) => (a.index || 999) - (b.index || 999));
+    for (const p of pages) {
+      const info = p?.imageinfo?.[0];
+      if (!/^image\/(jpeg|png|webp)$/i.test(String(info?.mime || ""))) continue;
+      const thumb = info?.thumburl || info?.url || "";
+      if (!isCleanWebSearchPhotoUrl(thumb, p?.title || "")) continue;
+      const cleanTitle = String(p?.title || "")
+        .replace(/^File:/i, "")
+        .replace(/\.[a-z0-9]+$/i, "")
+        .replace(/[_-]+/g, " ")
+        .trim();
+      items.push({
+        thumbUrl: thumb,
+        fullUrl: thumb,
+        fallbackCorsUrl: info?.url || thumb,
+        title: cleanTitle || query,
+        source: "Commons 實物"
+      });
+    }
+  } catch {}
+  return items;
+}
+
+// 搜尋來源 3：Openverse 開放授權攝影圖庫（使用 api.openverse.org 原生 CORS 縮圖端點確保 100% 可轉存）
+async function searchOpenversePhotos(query, limit = 12) {
+  if (!query) return [];
+  const items = [];
+  try {
+    const apiUrl = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=${limit}&mature=false`;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5500);
+    const res = await fetch(apiUrl, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const data = await res.json();
+    for (const r of (data?.results || [])) {
+      const ovThumb = String(r?.thumbnail || "").trim();
+      const origUrl = String(r?.url || "").trim();
+      const displayUrl = ovThumb || origUrl;
+      if (!displayUrl || /\.svg(\?|$)/i.test(origUrl)) continue;
+      items.push({
+        thumbUrl: displayUrl,
+        fullUrl: ovThumb || origUrl,
+        fallbackCorsUrl: origUrl,
+        title: String(r?.title || query).trim(),
+        source: "Openverse 攝影"
+      });
+    }
+  } catch {}
+  return items;
+}
+
+// 若填有 Gemini API Key，自動在背景將中文搜尋詞翻譯為精確英文實物搜尋詞以擴充圖庫結果
+async function translateQueryToEnglishViaGemini(query) {
+  const apiKey = $("geminiApiKeyInput").value.trim();
+  if (!apiKey || !/[\u4e00-\u9fff]/.test(query)) return "";
+  const modelsToTry = [$("geminiModelSelect").value, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash"]
+    .filter((v, i, a) => v && a.indexOf(v) === i);
+
+  for (const modelName of modelsToTry.slice(0, 2)) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3800);
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [{ text: `請將這個中文物品或主題詞翻譯成最適合在英文攝影圖庫搜尋真實照片的 1 組精簡英文名詞（只回傳英文詞本身，不要標點或說明）：${query}` }]
+          }],
+          generationConfig: { temperature: 0.1 }
+        })
+      });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const out = (data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "")
+        .replace(/[\r\n"'`.,;!?]/g, " ")
+        .trim();
+      if (out && out.length <= 45) return out;
+    } catch {}
+  }
+  return "";
+}
+
+async function applyJpegDataUrlToWebSearchTarget(jpegDataUrl, labelDesc = "網路圖片") {
+  if (!currentUser || !jpegDataUrl) return;
+  const { qIdx, optIdx } = webSearchTarget;
   const q = questions[qIdx];
-  if (!src || !q) return;
-
-  const cropped = cropCandidateToCanvas(
-    src.canvas,
-    [cropRectNorm.ymin, cropRectNorm.xmin, cropRectNorm.ymax, cropRectNorm.xmax],
-    $("docCropAutoTrim").checked
-  );
-  if (!cropped) return;
-  const jpegDataUrl = cropped.toDataURL("image/jpeg", 0.86);
+  if (!q) return;
 
   const user = currentUser;
   const version = editorVersion;
-  $("docCropApplyBtn").disabled = true;
+  webSearchApplying = true;
   $("saveQuizBtn").disabled = true;
 
   try {
     if (optIdx >= 0) {
       if (!isDriveReady()) {
-        $("docCropStatusText").textContent = "🔗 選項圖片需存入 Google 雲端硬碟，正在開啟授權…";
+        $("webImgSearchStatusText").textContent = "🔗 選項圖片需存入 Google 雲端硬碟，正在開啟授權…";
         const ok = await requestDriveTokenInteractive();
         if (!ok) throw new Error("尚未完成 Google 雲端硬碟授權，無法上傳選項圖片。");
       }
-      $("docCropStatusText").textContent = "☁️ 正在上傳截取的選項圖片至 Google 雲端硬碟…";
+      $("webImgSearchStatusText").textContent = `☁️ 正在上傳「${labelDesc}」至 Google 雲端硬碟…`;
       const id = await uploadDriveImage(jpegDataUrl, user, version);
       if (currentUser !== user || editorVersion !== version || !questions.includes(q)) return;
       if (!Array.isArray(q.optionImageDriveIds)) q.optionImageDriveIds = ["", "", "", ""];
       q.optionImageDriveIds[optIdx] = id;
       saveDraft();
       renderQuestions();
-      closeDocCropModal();
-      setStatus("editorStatus", `✅ 已將講義截圖套用至第 ${qIdx + 1} 題的選項圖片！請記得儲存題庫。`, "ok");
+      closeWebImgSearchModal();
+      setStatus("editorStatus", `✅ 已將網路蒐圖套用至第 ${qIdx + 1} 題的選項圖片！請記得按「儲存題庫到雲端」。`, "ok");
     } else {
       if (isDriveReady()) {
-        $("docCropStatusText").textContent = "☁️ 正在上傳截取的題目圖片至 Google 雲端硬碟…";
+        $("webImgSearchStatusText").textContent = `☁️ 正在上傳「${labelDesc}」至 Google 雲端硬碟…`;
         const id = await uploadDriveImage(jpegDataUrl, user, version);
         if (currentUser !== user || editorVersion !== version || !questions.includes(q)) return;
         q.imageDriveId = id;
@@ -3621,24 +3681,265 @@ $("docCropApplyBtn").onclick = async () => {
         q.videoDriveId = "";
         saveDraft();
         renderQuestions();
-        closeDocCropModal();
-        setStatus("editorStatus", `✅ 已將講義截圖上傳並套用至第 ${qIdx + 1} 題！請記得儲存題庫。`, "ok");
+        closeWebImgSearchModal();
+        setStatus("editorStatus", `✅ 已將網路蒐圖上傳並套用至第 ${qIdx + 1} 題！請記得按「儲存題庫到雲端」。`, "ok");
       } else {
         q.imageBase64 = jpegDataUrl;
         q.imageDriveId = "";
         q.videoDriveId = "";
         renderQuestions();
         scheduleDraftSave();
-        closeDocCropModal();
-        setStatus("editorStatus", `✅ 已將講義截圖暫存至第 ${qIdx + 1} 題！請連結 Google 雲端硬碟後儲存題庫。`, "ok");
+        closeWebImgSearchModal();
+        setStatus("editorStatus", `✅ 已將網路蒐圖暫存至第 ${qIdx + 1} 題！請連結 Google 雲端硬碟後儲存題庫。`, "ok");
       }
     }
   } catch (err) {
-    $("docCropStatusText").textContent = "❌ 套用失敗：" + (err?.message || err);
+    $("webImgSearchStatusText").textContent = "❌ 套用圖片失敗：" + (err?.message || err);
   } finally {
-    $("docCropApplyBtn").disabled = false;
+    webSearchApplying = false;
     $("saveQuizBtn").disabled = false;
   }
+}
+
+async function applyBlobFileToWebSearchTarget(blobOrFile) {
+  if (!blobOrFile || webSearchApplying) return;
+  $("webImgSearchStatusText").textContent = "⏳ 正在處理貼上的圖片…";
+  const jpegDataUrl = await blobToStandardJpegDataUrl(blobOrFile);
+  if (!jpegDataUrl) {
+    $("webImgSearchStatusText").textContent = "❌ 無法解析貼上的圖片，請確認複製的是圖片本身而非網頁連結。";
+    return;
+  }
+  await applyJpegDataUrlToWebSearchTarget(jpegDataUrl, "剪貼簿貼圖");
+}
+
+function appendWebSearchCards(items, seenSet) {
+  const grid = $("webImgSearchGrid");
+  const emptyHint = $("webImgSearchEmptyHint");
+  let added = 0;
+
+  for (const item of items) {
+    const key = item.thumbUrl;
+    if (!key || seenSet.has(key)) continue;
+    seenSet.add(key);
+    added++;
+
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "webImgCard";
+    card.title = `點擊選用此圖片：${item.title}`;
+
+    const wrap = document.createElement("div");
+    wrap.className = "webImgThumbWrap";
+    const img = document.createElement("img");
+    img.referrerPolicy = "no-referrer";
+    img.loading = "lazy";
+    img.alt = item.title || "搜尋結果圖片";
+    img.src = item.thumbUrl;
+    img.onerror = () => {
+      card.remove();
+      if (!grid.children.length) {
+        grid.classList.add("hidden");
+        emptyHint.classList.remove("hidden");
+      }
+    };
+    wrap.appendChild(img);
+
+    const meta = document.createElement("div");
+    meta.className = "webImgMeta";
+    const tag = document.createElement("span");
+    tag.className = "webImgSourceTag";
+    tag.textContent = item.source;
+    const titleSpan = document.createElement("span");
+    titleSpan.className = "webImgTitle";
+    titleSpan.textContent = item.title || "實物圖片";
+    meta.append(tag, titleSpan);
+
+    card.append(wrap, meta);
+    card.onclick = async () => {
+      if (webSearchApplying) return;
+      $("webImgSearchStatusText").textContent = `⏳ 正在載入「${(item.title || "所選圖片").slice(0, 18)}」並轉換格式…`;
+      let jpeg = await fetchUrlAsStandardJpeg(item.fullUrl, 7500);
+      if (!jpeg && item.fallbackCorsUrl && item.fallbackCorsUrl !== item.fullUrl) {
+        jpeg = await fetchUrlAsStandardJpeg(item.fallbackCorsUrl, 7500);
+      }
+      if (!jpeg) {
+        $("webImgSearchStatusText").textContent = "⚠️ 該圖片來源網站限制直接讀取，請改選其他縮圖，或對該圖按右鍵「複製圖片」後直接按 Ctrl+V 貼上！";
+        return;
+      }
+      await applyJpegDataUrlToWebSearchTarget(jpeg, item.title || "網路圖片");
+    };
+
+    grid.appendChild(card);
+  }
+
+  if (grid.children.length > 0) {
+    emptyHint.classList.add("hidden");
+    grid.classList.remove("hidden");
+  }
+  return added;
+}
+
+async function executeWebImageSearch() {
+  const query = $("webImgSearchQueryInput").value.trim();
+  if (!query) {
+    $("webImgSearchQueryInput").focus();
+    $("webImgSearchStatusText").textContent = "請先輸入要搜尋的物品關鍵字。";
+    return;
+  }
+
+  const mySeq = ++webSearchSeq;
+  const grid = $("webImgSearchGrid");
+  const emptyHint = $("webImgSearchEmptyHint");
+  grid.replaceChildren();
+  grid.classList.add("hidden");
+  emptyHint.classList.remove("hidden");
+  emptyHint.textContent = `🔍 正在網路圖庫搜尋「${query}」的真實圖片…`;
+  $("webImgSearchStatusText").textContent = `🔍 正在同步檢索維基百科、Wikimedia Commons 與 Openverse 圖庫…`;
+  $("webImgSearchRunBtn").disabled = true;
+
+  const seenUrls = new Set();
+  const dictEn = QUICK_ZH_EN_DICT[query] || "";
+
+  try {
+    // 第一波：立即以輸入詞（及內建字典英文詞）並行檢索三大公開跨域圖庫
+    const wave1Tasks = [
+      searchWikipediaPageImages("zh.wikipedia.org", query, "中文維基", 6),
+      searchWikimediaCommonsPhotos(dictEn || query, 14),
+      searchOpenversePhotos(dictEn || query, 12)
+    ];
+    if (dictEn) {
+      wave1Tasks.push(searchWikipediaPageImages("en.wikipedia.org", dictEn.split(" ")[0], "英文維基", 4));
+      wave1Tasks.push(searchWikimediaCommonsPhotos(query, 8));
+    }
+
+    const wave1Settled = await Promise.allSettled(wave1Tasks);
+    if (mySeq !== webSearchSeq) return;
+
+    const mergedWave1 = [];
+    for (const r of wave1Settled) {
+      if (r.status === "fulfilled" && Array.isArray(r.value)) mergedWave1.push(...r.value);
+    }
+    appendWebSearchCards(mergedWave1, seenUrls);
+
+    // 第二波：若輸入為中文且不在內建詞典，透過 Gemini 快速轉譯精確英文詞補充更多高品質實物照
+    if (!dictEn && /[\u4e00-\u9fff]/.test(query) && $("geminiApiKeyInput").value.trim()) {
+      $("webImgSearchStatusText").textContent = `🔄 已找到 ${grid.children.length} 張圖片，正在透過 AI 雙語擴充檢索更多實物照片…`;
+      const enTerm = await translateQueryToEnglishViaGemini(query);
+      if (mySeq !== webSearchSeq) return;
+      if (enTerm && enTerm.toLowerCase() !== query.toLowerCase()) {
+        const wave2Settled = await Promise.allSettled([
+          searchWikipediaPageImages("en.wikipedia.org", enTerm, "英文維基", 5),
+          searchWikimediaCommonsPhotos(enTerm, 12),
+          searchOpenversePhotos(enTerm, 10)
+        ]);
+        if (mySeq !== webSearchSeq) return;
+        const mergedWave2 = [];
+        for (const r of wave2Settled) {
+          if (r.status === "fulfilled" && Array.isArray(r.value)) mergedWave2.push(...r.value);
+        }
+        appendWebSearchCards(mergedWave2, seenUrls);
+      }
+    }
+
+    const totalFound = grid.children.length;
+    if (totalFound > 0) {
+      $("webImgSearchStatusText").textContent = `✅ 共找到 ${totalFound} 張候選圖片！直接點擊任一縮圖即可自動上傳並套用。`;
+    } else {
+      emptyHint.innerHTML = `找不到「<b>${esc(query)}</b>」的公開圖庫照片。<br>請換個簡單的關鍵字，或點上方「<b>🔎 Google 圖片搜尋</b>」右鍵複製圖片後回此視窗按 <b>Ctrl+V</b> 貼上！`;
+      $("webImgSearchStatusText").textContent = `未找到公開圖庫結果，建議點擊「🔎 Google 圖片搜尋」複製圖片後按 Ctrl+V 貼上。`;
+    }
+  } finally {
+    if (mySeq === webSearchSeq) {
+      $("webImgSearchRunBtn").disabled = false;
+    }
+  }
+}
+
+function openWebImgSearchModal(qIdx, optIdx = -1) {
+  if (!currentUser || $("saveQuizBtn").disabled || aiGenerating) return;
+  const q = questions[qIdx];
+  if (!q) return;
+
+  webSearchTarget = { qIdx, optIdx };
+  $("webImgSearchTargetLabel").textContent = optIdx >= 0
+    ? `套用目標：第 ${qIdx + 1} 題 － 選項圖片${q.options?.[optIdx] ? `（「${q.options[optIdx]}」）` : ""}`
+    : `套用目標：第 ${qIdx + 1} 題 － 題目圖片`;
+
+  const defaultQuery = deriveInitialWebSearchQuery(q, optIdx);
+  $("webImgSearchQueryInput").value = defaultQuery;
+  $("webImgDirectUrlInput").value = "";
+  $("webImgSearchModal").classList.remove("hidden");
+
+  if (defaultQuery) {
+    executeWebImageSearch();
+  } else {
+    $("webImgSearchGrid").replaceChildren();
+    $("webImgSearchGrid").classList.add("hidden");
+    $("webImgSearchEmptyHint").classList.remove("hidden");
+    $("webImgSearchEmptyHint").textContent = "請在上方輸入物品關鍵字（例如：蘋果、消防車、牙刷）並按「🔍 搜尋圖片」。";
+    $("webImgSearchStatusText").textContent = "請輸入關鍵字開始搜尋，或直接按 Ctrl+V 貼上已複製的圖片。";
+    setTimeout(() => $("webImgSearchQueryInput").focus(), 40);
+  }
+}
+
+function closeWebImgSearchModal() {
+  webSearchSeq++;
+  $("webImgSearchModal").classList.add("hidden");
+}
+
+$("webImgSearchCloseTopBtn").onclick = closeWebImgSearchModal;
+$("webImgSearchCancelBtn").onclick = closeWebImgSearchModal;
+$("webImgSearchRunBtn").onclick = () => executeWebImageSearch();
+$("webImgSearchQueryInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    executeWebImageSearch();
+  }
+});
+
+$("webImgOpenGoogleBtn").onclick = () => {
+  const qStr = $("webImgSearchQueryInput").value.trim() || deriveInitialWebSearchQuery(questions[webSearchTarget.qIdx], webSearchTarget.optIdx) || "日常物品";
+  window.open(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(qStr)}`, "_blank", "noopener,noreferrer");
+  $("webImgSearchStatusText").textContent = "💡 在 Google 圖片對喜歡的照片按右鍵「複製圖片」，回到本視窗按 Ctrl+V 或點「📋 貼上複製的圖」即可立即套用！";
+};
+
+$("webImgPasteClipBtn").onclick = async () => {
+  if (webSearchApplying) return;
+  if (!navigator.clipboard?.read) {
+    $("webImgSearchStatusText").textContent = "此瀏覽器不支援按鈕讀取剪貼簿，請直接在鍵盤按下 Ctrl+V（Mac 按 Cmd+V）貼上圖片！";
+    return;
+  }
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const imgType = item.types.find(t => t.startsWith("image/"));
+      if (imgType) {
+        const blob = await item.getType(imgType);
+        await applyBlobFileToWebSearchTarget(blob);
+        return;
+      }
+    }
+    $("webImgSearchStatusText").textContent = "⚠️ 剪貼簿內目前沒有圖片！請先在圖片上按右鍵選擇「複製圖片」（而非複製圖片網址），再點此處或按 Ctrl+V。";
+  } catch {
+    $("webImgSearchStatusText").textContent = "💡 請直接在鍵盤按下 Ctrl+V（Mac 按 Cmd+V）即可貼上剛複製的圖片！";
+  }
+};
+
+$("webImgApplyUrlBtn").onclick = async () => {
+  if (webSearchApplying) return;
+  const rawUrl = $("webImgDirectUrlInput").value.trim();
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+    $("webImgDirectUrlInput").focus();
+    $("webImgSearchStatusText").textContent = "請貼上有效的圖片網址（以 https:// 開頭）。";
+    return;
+  }
+  $("webImgSearchStatusText").textContent = "⏳ 正在讀取圖片網址並轉換格式…";
+  const jpeg = await fetchUrlAsStandardJpeg(rawUrl, 8000);
+  if (!jpeg) {
+    $("webImgSearchStatusText").textContent = "⚠️ 該網站禁止跨域讀取圖片網址，請改在圖片上按右鍵「複製圖片」，再回此視窗按 Ctrl+V 貼上即可！";
+    return;
+  }
+  await applyJpegDataUrlToWebSearchTarget(jpeg, "網址圖片");
 };
 
 /* ============================================================================
@@ -4439,7 +4740,7 @@ $("aiGenerateBtn").onclick = async () => {
     resultBox.classList.remove("hidden");
 
     const usedModelLabel = result?._usedModel ? `（模型：${result._usedModel}）` : "";
-    const skipNote = totalSkippedImgs > 0 ? `（另有 ${totalSkippedImgs} 題因無相符實物圖已自動攔截留白，可使用「✂️ 從講義框選截圖」補圖）` : "";
+    const skipNote = totalSkippedImgs > 0 ? `（另有 ${totalSkippedImgs} 題因無相符實物圖已自動攔截留白，可點「🌐 網路蒐圖」補圖）` : "";
     const imgSummary = totalUploadedImgs > 0 ? `，已精準配入 ${totalUploadedImgs} 張圖片${skipNote}` : (driveAuthSkippedNote || skipNote);
     setAiStatus(`🎉 已成功建立共 ${totalCreatedQuizzes} 份雲端題庫${imgSummary}${usedModelLabel}！可點擊下方或右側「▶ 開始主持」立即開房。`, "ok");
   } catch (err) {
@@ -4455,6 +4756,12 @@ $("aiResultBox").addEventListener("click", e => {
   const btn = e.target.closest(".aiLoadCreatedBtn");
   if (!btn || $("saveQuizBtn").disabled) return;
   loadQuizToEditor(btn.dataset.qid);
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("webImgSearchModal").classList.contains("hidden") && !webSearchApplying) {
+    closeWebImgSearchModal();
+  }
 });
 
 $("logoutBtn").onclick = () => {
