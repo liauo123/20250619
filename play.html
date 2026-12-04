@@ -364,11 +364,11 @@ const firebaseConfig = {
 const app = firebase.initializeApp(firebaseConfig, "classroom-student");
 const auth = app.auth();
 const db = app.firestore();
-// 強制啟用短週期長輪詢即時沖刷（避免校園網路、防火牆或行動電信緩衝小封包串流造成 play→host 延遲）
+// 啟用 XHR 全雙工多工串流（關閉易遭防火牆區塊緩衝的 Fetch Streams，消除多人同時傳送時的長輪詢重連空窗期；若網路完全阻擋串流仍自動退回長輪詢）
 try {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true, longPollingOptions: { timeoutSeconds: 14 } });
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false, useFetchStreams: false });
 } catch {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
 }
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const joinViewElement = document.getElementById("joinView");
@@ -1983,9 +1983,16 @@ for (let number = 1; number <= 30; number++) {
   $("seatGrid").append(button);
 }
 
+let liveTakenSeats = new Set();
+let seatsWatchedPin = "";
+let prefetchedJoinInfo = { pin: "", ready: false, roomStatus: "", memberExists: false, memberLeft: false };
+let initialAnswerSyncedOnConnect = false;
+
 function watchSeats(pin) {
   stopSeats?.();
   stopSeats = null;
+  liveTakenSeats = new Set();
+  seatsWatchedPin = "";
   for (const button of $("seatGrid").children) {
     button.disabled = false;
     button.classList.remove("taken");
@@ -1993,13 +2000,14 @@ function watchSeats(pin) {
   if (!student || !/^\d{6}$/.test(pin)) return;
   stopSeats = db.collection("rooms").doc(pin).collection("seats").onSnapshot(snapshot => {
     if ($("pinInput").value !== pin || roomRef) return;
-    const taken = new Set(snapshot.docs.map(doc => doc.id));
+    seatsWatchedPin = pin;
+    liveTakenSeats = new Set(snapshot.docs.map(doc => doc.id));
     for (const button of $("seatGrid").children) {
-      const occupied = taken.has(button.dataset.seat);
+      const occupied = liveTakenSeats.has(button.dataset.seat);
       button.disabled = occupied;
       button.classList.toggle("taken", occupied);
     }
-    if (taken.has(String(selectedSeat))) chooseSeat(0);
+    if (liveTakenSeats.has(String(selectedSeat))) chooseSeat(0);
   }, () => {
     if ($("pinInput").value === pin && !roomRef) {
       joinStatus("目前無法顯示座號占用狀態，加入時會再確認。");
@@ -2044,6 +2052,7 @@ function resetSession(message, preservePin = false) {
   localPrepareKey = "";
   localPrepareEndMs = 0;
   localWrongSet = new Set();
+  initialAnswerSyncedOnConnect = false;
   roomRef = playerRef = room = player = answer = null;
   answerIndex = sendingIndex = feedbackIndex = -1;
   answerReady = playerSeen = false;
@@ -2058,20 +2067,27 @@ function resetSession(message, preservePin = false) {
   joinStatus(message);
 }
 
-function connect(ref) {
+function connect(ref, optimisticPlayerObj = null) {
   stopSeats?.();
   stopSeats = null;
   roomRef = ref;
   playerRef = ref.collection("players").doc(student.uid);
+  initialAnswerSyncedOnConnect = false;
+  if (optimisticPlayerObj && !player) {
+    player = optimisticPlayerObj;
+    playerSeen = true;
+  }
   loadLocalWrongs();
   setPinInUrl(ref.id);
-  $("myPlayerBadge").textContent = "正在同步…";
+  $("myPlayerBadge").textContent = player
+    ? (player.seatNumber && player.displayName !== seatLabel(player.seatNumber)
+        ? "#" + player.seatNumber + " " + player.displayName
+        : player.displayName)
+    : "正在同步…";
   showView("lobbyView");
 
-  stopRoom = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
-    if (!room && snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) return;
+  stopRoom = ref.onSnapshot(snapshot => {
     if (!snapshot.exists || snapshot.data().status === "closed") {
-      if (snapshot.metadata.fromCache) return;
       closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
       return;
     }
@@ -2086,10 +2102,8 @@ function connect(ref) {
     }
   });
 
-  stopPlayer = playerRef.onSnapshot({ includeMetadataChanges: true }, snapshot => {
-    if (!player && snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) return;
+  stopPlayer = playerRef.onSnapshot(snapshot => {
     if (!snapshot.exists) {
-      if (snapshot.metadata.fromCache) return;
       if (playerSeen) {
         if (room && room.status !== "lobby") closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
         else resetSession("你已離開房間，請向主持人確認。", true);
@@ -2115,6 +2129,10 @@ async function joinRoom() {
   const name = $("nameInput").value.trim() || (seat ? seatLabel(seat) : "");
   if (!/^\d{6}$/.test(pin)) return joinStatus("請輸入 6 位數房間 PIN 碼。", true);
   if (!name) return joinStatus("請選擇座號或輸入暱稱。", true);
+  if (seat && seatsWatchedPin === pin && liveTakenSeats.has(String(seat))) {
+    chooseSeat(0);
+    return joinStatus("此座號剛被選走，請重新選擇其他座號。", true);
+  }
 
   primeQuestionSpeech();
   $("joinBtn").disabled = true;
@@ -2123,54 +2141,75 @@ async function joinRoom() {
     const ref = db.collection("rooms").doc(pin);
     const member = ref.collection("players").doc(student.uid);
     const seatRef = seat ? ref.collection("seats").doc(String(seat)) : null;
-    // 並行單跳檢查後以 WriteBatch 一次送出（免除全班同時加入對 rooms 文件執行 Transaction 排隊鎖定的延遲）
-    const snaps = await Promise.all([
-      ref.get(),
-      member.get(),
-      ...(seatRef ? [seatRef.get()] : [])
-    ]);
-    const roomSnap = snaps[0];
-    const playerSnap = snaps[1];
-    const seatSnap = seatRef ? snaps[2] : null;
-    if (!roomSnap.exists || roomSnap.data().status === "closed") {
-      throw new Error("找不到此房號，請確認大螢幕顯示的號碼。");
-    }
-    if (playerSnap.exists) {
-      if (playerSnap.data().onlineStatus === "left") {
-        await member.update({ onlineStatus: "online" });
-      }
-    } else {
-      if (roomSnap.data().status !== "lobby") throw new Error("遊戲已開始，請等下一場。");
-      if (seatSnap?.exists && seatSnap.data()?.uid !== student.uid) {
-        throw new Error("此座號已被選走，請重新選擇。");
-      }
+    const newPlayerPayload = {
+      uid: student.uid,
+      displayName: name,
+      seatNumber: seat || null,
+      totalScore: 0,
+      correctCount: 0,
+      streak: 0,
+      lastPoints: 0,
+      lastScoredIndex: -1,
+      onlineStatus: "online",
+      joinedAt: stamp()
+    };
+
+    let joinedOptimisticPlayer = null;
+
+    // 快速路徑：若掃碼進入時 init() 已預檢確認房間在等待室且尚未加入，直接單跳送出 WriteBatch（省去全班 30x3 次預先讀取塞車！）
+    if (prefetchedJoinInfo.ready && prefetchedJoinInfo.pin === pin && prefetchedJoinInfo.roomStatus === "lobby" && !prefetchedJoinInfo.memberExists) {
       const batch = db.batch();
-      batch.set(member, {
-        uid: student.uid,
-        displayName: name,
-        seatNumber: seat || null,
-        totalScore: 0,
-        correctCount: 0,
-        streak: 0,
-        lastPoints: 0,
-        lastScoredIndex: -1,
-        onlineStatus: "online",
-        joinedAt: stamp()
-      });
+      batch.set(member, newPlayerPayload);
       if (seatRef) batch.set(seatRef, { uid: student.uid });
       try {
         await batch.commit();
-      } catch (batchErr) {
-        if (seatRef) throw new Error("此座號剛被選走，請重新選擇其他座號。");
-        throw batchErr;
+        joinedOptimisticPlayer = { ...newPlayerPayload, joinedAt: Date.now() };
+        prefetchedJoinInfo.memberExists = true;
+      } catch {
+        // 若剛好座號撞車或房間狀態改變，退回完整診斷讀取以回報精確原因
+        prefetchedJoinInfo.ready = false;
       }
     }
-    // 成功加入後立即清空並關閉登入表單畫面，進入學生等待與作答畫面
+
+    if (!joinedOptimisticPlayer) {
+      const snaps = await Promise.all([
+        ref.get(),
+        member.get(),
+        ...(seatRef ? [seatRef.get()] : [])
+      ]);
+      const roomSnap = snaps[0];
+      const playerSnap = snaps[1];
+      const seatSnap = seatRef ? snaps[2] : null;
+      if (!roomSnap.exists || roomSnap.data().status === "closed") {
+        throw new Error("找不到此房號，請確認大螢幕顯示的號碼。");
+      }
+      if (playerSnap.exists) {
+        if (playerSnap.data().onlineStatus === "left") {
+          await member.update({ onlineStatus: "online" });
+        }
+        joinedOptimisticPlayer = { ...playerSnap.data(), onlineStatus: "online" };
+      } else {
+        if (roomSnap.data().status !== "lobby") throw new Error("遊戲已開始，請等下一場。");
+        if (seatSnap?.exists && seatSnap.data()?.uid !== student.uid) {
+          throw new Error("此座號已被選走，請重新選擇。");
+        }
+        const batch = db.batch();
+        batch.set(member, newPlayerPayload);
+        if (seatRef) batch.set(seatRef, { uid: student.uid });
+        try {
+          await batch.commit();
+          joinedOptimisticPlayer = { ...newPlayerPayload, joinedAt: Date.now() };
+        } catch (batchErr) {
+          if (seatRef) throw new Error("此座號剛被選走，請重新選擇其他座號。");
+          throw batchErr;
+        }
+      }
+    }
+
     $("pinInput").value = "";
     $("nameInput").value = "";
     chooseSeat(0);
-    showView("lobbyView");
-    connect(ref);
+    connect(ref, joinedOptimisticPlayer);
   } catch (error) {
     joinStatus(error.message || "加入失敗，請重試。", true);
     $("joinBtn").disabled = false;
@@ -2186,19 +2225,37 @@ function watchAnswer(index) {
   stopVoiceRecognition();
   $("voiceAnswerStatus").textContent = currentVoiceHint();
   stopAnswer?.();
+  stopAnswer = null;
+
+  // 教室同步模式：換題時不再讓 30 台手機同時建立新的 answers 即時監聽器（省去每題 30 條訂閱競爭頻寬）
+  if (!room?.selfPaced) {
+    const isSequentialAdvance = initialAnswerSyncedOnConnect && answerIndex >= 0 && index > answerIndex;
+    answerIndex = index;
+    answerReady = true;
+    answer = null;
+    playStatus();
+    if (!isSequentialAdvance) {
+      initialAnswerSyncedOnConnect = true;
+      const activeSession = generation;
+      currentAnswerRef(index).get().then(snap => {
+        if (generation !== activeSession || answerIndex !== index) return;
+        if (snap.exists && !answer) {
+          answer = snap.data({ serverTimestamps: "estimate" }) || null;
+          render();
+        }
+      }).catch(() => {});
+    }
+    return;
+  }
+
   answerIndex = index;
-  // 教室同步模式下答案文件 ID 固定為 uid_index，新題開啟時立即允許作答免等空查詢繞回
-  answerReady = !room?.selfPaced;
+  answerReady = false;
   answer = null;
   playStatus();
-  stopAnswer = currentAnswerRef(index).onSnapshot({ includeMetadataChanges: true }, snapshot => {
-    if (answerIndex !== index || (room?.selfPaced && snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites)) return;
+  stopAnswer = currentAnswerRef(index).onSnapshot(snapshot => {
+    if (answerIndex !== index) return;
     answerReady = true;
-    if (snapshot.exists) {
-      answer = snapshot.data({ serverTimestamps: "estimate" }) || answer;
-    } else if (!snapshot.metadata.fromCache) {
-      answer = null;
-    }
+    answer = snapshot.exists ? (snapshot.data({ serverTimestamps: "estimate" }) || null) : null;
     render();
   }, error => {
     playStatus("讀取作答狀態失敗：" + error.message, true);
@@ -3801,6 +3858,23 @@ async function submitChoice(choice) {
   render();
   let warning = "";
 
+  const setAnswerDocFast = async (docRef, payload) => {
+    // 多人 Wi-Fi 瞬時擁塞保護：若首發封包超過 1.8 秒未獲回應，自動併發一次冪等重送，消除個別手機偶發卡住數秒的現象
+    let retryTimer = null;
+    try {
+      const firstWrite = docRef.set(payload);
+      const raceRes = await Promise.race([
+        firstWrite.then(() => "ok"),
+        new Promise(resolve => { retryTimer = setTimeout(() => resolve("retry"), 1800); })
+      ]);
+      if (raceRes === "retry") {
+        await Promise.any([firstWrite, docRef.set(payload)]);
+      }
+    } finally {
+      clearTimeout(retryTimer);
+    }
+  };
+
   const writeAnswerTx = async targetChoice => {
     const data = { uid: student.uid, qIndex: index, choiceIndex: targetChoice, submittedAt: stamp() };
     const activeRoom = roomRef;
@@ -3811,7 +3885,7 @@ async function submitChoice(choice) {
           (room.playMode !== "remote" && room.narrationDoneIndex !== index)) {
         throw Object.assign(new Error("本題尚未開放作答或已經結束。"), { code: "question-closed" });
       }
-      await ref.set(data);
+      await setAnswerDocFast(ref, data);
       return data;
     }
     return db.runTransaction(async transaction => {
@@ -3957,11 +4031,19 @@ async function init() {
         ref.get(),
         ref.collection("players").doc(student.uid).get()
       ]);
+      if (active.exists) {
+        prefetchedJoinInfo = {
+          pin,
+          ready: true,
+          roomStatus: active.data().status || "",
+          memberExists: member.exists,
+          memberLeft: Boolean(member.exists && member.data().onlineStatus === "left")
+        };
+      }
       if (!roomRef && active.exists && active.data().status !== "closed" && member.exists && member.data().onlineStatus !== "left") {
         $("pinInput").value = "";
         $("nameInput").value = "";
-        showView("lobbyView");
-        connect(ref);
+        connect(ref, member.data({ serverTimestamps: "estimate" }));
         return;
       }
     }

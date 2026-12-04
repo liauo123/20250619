@@ -506,11 +506,11 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-// 強制啟用短週期長輪詢即時沖刷（避免校園網路、防火牆或行動電信緩衝小封包串流造成 play→host 延遲）
+// 啟用 XHR 全雙工多工串流（關閉易遭防火牆區塊緩衝的 Fetch Streams，消除多人同時傳送時的長輪詢重連空窗期；若網路完全阻擋串流仍自動退回長輪詢）
 try {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true, longPollingOptions: { timeoutSeconds: 14 } });
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false, useFetchStreams: false });
 } catch {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
 }
 
 const $ = id => document.getElementById(id);

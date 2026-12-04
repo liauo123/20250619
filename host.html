@@ -320,11 +320,11 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-// 強制啟用短週期長輪詢即時沖刷（避免校園網路、防火牆或行動電信緩衝小封包串流造成 play→host 延遲）
+// 啟用 XHR 全雙工多工串流（關閉易遭防火牆區塊緩衝的 Fetch Streams，消除多人同時傳送時的長輪詢重連空窗期；若網路完全阻擋串流仍自動退回長輪詢）
 try {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true, longPollingOptions: { timeoutSeconds: 14 } });
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false, useFetchStreams: false });
 } catch {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
+  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
 }
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const $ = id => document.getElementById(id);
@@ -1025,15 +1025,170 @@ async function createRoom(quizId) {
   });
 }
 
+const activePlayersMap = new Map();
+const activeAnswersMap = new Map();
+const lobbyChipByUid = new Map();
+const liveBadgeElByUid = new Map();
+let liveStripOrderKey = "";
+let lobbyRenderRaf = 0;
+let liveQuestionUiRaf = 0;
+let lastAnswerToneAt = 0;
+let lastPlayerPushAt = 0;
+let lastAnswerPushAt = 0;
+let microSyncTimer = null;
+let microSyncInFlight = false;
+
+function playAnswerArriveTone() {
+  const now = performance.now();
+  if (now - lastAnswerToneAt < 90) return;
+  lastAnswerToneAt = now;
+  tone(660, 0.05);
+}
+
+function scheduleLobbyRender() {
+  if (lobbyRenderRaf) return;
+  lobbyRenderRaf = requestAnimationFrame(() => {
+    lobbyRenderRaf = 0;
+    if (room?.status === "lobby") renderLobby();
+  });
+}
+
+function scheduleLiveQuestionUi() {
+  if (liveQuestionUiRaf) return;
+  liveQuestionUiRaf = requestAnimationFrame(() => {
+    liveQuestionUiRaf = 0;
+    if (!room) return;
+    if (room.playMode === "remote" && ["question", "grading", "reveal"].includes(room.status)) {
+      updateAnsweredCount();
+      renderRemoteProgress();
+      return;
+    }
+    if (room.status === "question") {
+      updateAnsweredCount();
+    } else if (room.status === "reveal") {
+      renderOptionCounts();
+      renderRevealStudentResults();
+    }
+  });
+}
+
+function syncCurrentQuestionAnswersFromMap() {
+  remoteAnswers = Array.from(activeAnswersMap.values());
+  if (!room) {
+    answers = [];
+    return;
+  }
+  const curIdx = room.currentIndex;
+  const curList = [];
+  for (const ans of remoteAnswers) {
+    if (ans.qIndex === curIdx) curList.push(ans);
+  }
+  answers = curList;
+}
+
+// 活躍期自適應雙軌快查（Adaptive Micro-Sync）：當多人同時傳送遇到 Wi-Fi 掉包或長輪詢重連空窗期超過 1.1 秒時，自動並行補漏同步
+async function runMicroSyncTick() {
+  if (!roomRef || !room || busy || microSyncInFlight || document.hidden) return;
+  const ref = roomRef;
+  const now = Date.now();
+
+  if (room.status === "lobby") {
+    if (now - lastPlayerPushAt < 1500) return;
+    microSyncInFlight = true;
+    try {
+      const snap = await ref.collection("players").get({ source: "server" });
+      if (roomRef !== ref || room?.status !== "lobby") return;
+      lastPlayerPushAt = Date.now();
+      let changed = snap.docs.length !== activePlayersMap.size;
+      const seenIds = new Set();
+      for (const doc of snap.docs) {
+        seenIds.add(doc.id);
+        const d = { ...doc.data({ serverTimestamps: "estimate" }), id: doc.id };
+        const prev = activePlayersMap.get(doc.id);
+        if (!prev || prev.displayName !== d.displayName || prev.seatNumber !== d.seatNumber) {
+          activePlayersMap.set(doc.id, d);
+          changed = true;
+        }
+      }
+      for (const existingId of [...activePlayersMap.keys()]) {
+        if (!seenIds.has(existingId)) {
+          activePlayersMap.delete(existingId);
+          changed = true;
+        }
+      }
+      if (changed) {
+        playersReady = true;
+        players = Array.from(activePlayersMap.values());
+        scheduleLobbyRender();
+      }
+    } catch {} finally {
+      microSyncInFlight = false;
+    }
+    return;
+  }
+
+  if (room.status === "question") {
+    const isAnswerOpen = room.playMode === "remote" || room.narrationDoneIndex === room.currentIndex;
+    if (!isAnswerOpen || !players.length || now - lastAnswerPushAt < 1100) return;
+    if (!room.selfPaced && answers.length >= players.length) return;
+
+    microSyncInFlight = true;
+    try {
+      const qIdx = room.currentIndex;
+      const queryRef = room.selfPaced
+        ? ref.collection("answers")
+        : ref.collection("answers").where("qIndex", "==", qIdx);
+      const snap = await queryRef.get({ source: "server" });
+      if (roomRef !== ref || room?.status !== "question") return;
+      lastAnswerPushAt = Date.now();
+      let addedNew = false;
+      for (const doc of snap.docs) {
+        if (!activeAnswersMap.has(doc.id)) {
+          const d = doc.data({ serverTimestamps: "estimate" });
+          activeAnswersMap.set(doc.id, d);
+          if (d.qIndex === room.currentIndex) addedNew = true;
+        }
+      }
+      if (addedNew) {
+        answersReady = true;
+        syncCurrentQuestionAnswersFromMap();
+        if ((room.playMode || "classroom") === "classroom") playAnswerArriveTone();
+        scheduleLiveQuestionUi();
+        maybeReveal();
+      }
+    } catch {} finally {
+      microSyncInFlight = false;
+    }
+  }
+}
+
+function startActiveMicroSync() {
+  clearInterval(microSyncTimer);
+  microSyncTimer = setInterval(runMicroSyncTick, 850);
+}
+
 function resetListeners() {
   clearInterval(countdown);
+  clearInterval(microSyncTimer);
+  microSyncTimer = null;
+  if (lobbyRenderRaf) { cancelAnimationFrame(lobbyRenderRaf); lobbyRenderRaf = 0; }
+  if (liveQuestionUiRaf) { cancelAnimationFrame(liveQuestionUiRaf); liveQuestionUiRaf = 0; }
   stopClassroomSpeech();
   spokenQuestionKey = "";
   stopRoom?.();
   stopPlayers?.();
   stopAnswers?.();
   stopRoom = stopPlayers = stopAnswers = null;
+  activePlayersMap.clear();
+  activeAnswersMap.clear();
+  lobbyChipByUid.clear();
+  liveBadgeElByUid.clear();
+  liveStripOrderKey = "";
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && roomRef && room) runMicroSyncTick();
+});
 
 function attachRoom(ref, keys) {
   resetListeners();
@@ -1050,6 +1205,8 @@ function attachRoom(ref, keys) {
   iepContextLoadedPin = "";
   lastRecordedGroupKeyForPin = "";
   lastFinishedRanks = null;
+  lastPlayerPushAt = Date.now();
+  lastAnswerPushAt = Date.now();
   const url = new URL("play.html", location.href);
   url.searchParams.set("pin", ref.id);
   $("headerPin").textContent = "PIN: " + ref.id;
@@ -1064,62 +1221,55 @@ function attachRoom(ref, keys) {
     $("qrBox").textContent = "請使用下方學生加入網址。";
   }
 
-  const playersMap = new Map();
-  const answersMap = new Map();
-
   stopPlayers = ref.collection("players").onSnapshot(snapshot => {
+    if (roomRef !== ref) return;
     playersReady = true;
+    lastPlayerPushAt = Date.now();
     for (const change of snapshot.docChanges()) {
       if (change.type === "removed") {
-        playersMap.delete(change.doc.id);
+        activePlayersMap.delete(change.doc.id);
+        lobbyChipByUid.delete(change.doc.id);
+        liveBadgeElByUid.delete(change.doc.id);
       } else {
-        playersMap.set(change.doc.id, { ...change.doc.data({ serverTimestamps: "estimate" }), id: change.doc.id });
+        activePlayersMap.set(change.doc.id, { ...change.doc.data({ serverTimestamps: "estimate" }), id: change.doc.id });
       }
     }
-    players = Array.from(playersMap.values());
-    if (room?.status === "lobby") renderLobby();
-    if (room?.playMode === "remote" && ["question", "grading", "reveal"].includes(room.status)) renderRemoteProgress();
+    players = Array.from(activePlayersMap.values());
+    if (room?.status === "lobby") scheduleLobbyRender();
+    if (room?.playMode === "remote" && ["question", "grading", "reveal"].includes(room.status)) scheduleLiveQuestionUi();
     if (room?.status === "question") {
-      updateAnsweredCount();
+      scheduleLiveQuestionUi();
       maybeReveal();
     }
     if (room?.status === "reveal") renderRevealStudentResults();
   }, error => notice("讀取玩家失敗：" + error.message));
 
-  // 全房單一常駐增量作答監聽器：採用 docChanges() O(1) 即時增量更新，收到單筆作答 0 延遲刷新畫面
+  // 全房單一常駐增量作答監聽器：採用 docChanges() O(1) 增量合併 ＋ rAF 60fps 幀合併繪製，消除多人同時搶答時的畫面卡頓
   stopAnswers = ref.collection("answers").onSnapshot(snapshot => {
     if (roomRef !== ref) return;
     answersReady = true;
+    lastAnswerPushAt = Date.now();
     let newlyAddedCurrentQ = false;
     for (const change of snapshot.docChanges()) {
       if (change.type === "removed") {
-        answersMap.delete(change.doc.id);
+        activeAnswersMap.delete(change.doc.id);
       } else {
         const d = change.doc.data({ serverTimestamps: "estimate" });
-        answersMap.set(change.doc.id, d);
-        if (change.type === "added" && room?.status === "question" && d.qIndex === room.currentIndex) {
+        const existed = activeAnswersMap.has(change.doc.id);
+        activeAnswersMap.set(change.doc.id, d);
+        if (!existed && change.type === "added" && room?.status === "question" && d.qIndex === room.currentIndex) {
           newlyAddedCurrentQ = true;
         }
       }
     }
-    remoteAnswers = Array.from(answersMap.values());
+    syncCurrentQuestionAnswersFromMap();
     if (!room) return;
-    answers = remoteAnswers.filter(a => a.qIndex === room.currentIndex);
     if (newlyAddedCurrentQ && (room.playMode || "classroom") === "classroom") {
-      tone(660, 0.06);
+      playAnswerArriveTone();
     }
-    if (room.playMode === "remote" && ["question", "grading", "reveal"].includes(room.status)) {
-      updateAnsweredCount();
-      renderRemoteProgress();
+    scheduleLiveQuestionUi();
+    if (room.status === "question" || (room.playMode === "remote" && room.selfPaced)) {
       maybeReveal();
-      return;
-    }
-    if (room.status === "question") {
-      updateAnsweredCount();
-      maybeReveal();
-    } else if (room.status === "reveal") {
-      renderOptionCounts();
-      renderRevealStudentResults();
     }
   }, error => notice("讀取作答失敗：" + error.message));
 
@@ -1130,9 +1280,12 @@ function attachRoom(ref, keys) {
       return;
     }
     room = snapshot.data({ serverTimestamps: "estimate" });
-    answers = remoteAnswers.filter(a => a.qIndex === room.currentIndex);
+    lastAnswerPushAt = Date.now();
+    syncCurrentQuestionAnswersFromMap();
     renderRoom();
   }, error => notice("讀取房間失敗：" + error.message));
+
+  startActiveMicroSync();
 }
 
 function renderLobby() {
@@ -1140,29 +1293,51 @@ function renderLobby() {
   preloadRoomQuestionsImages(room.questions, 0, 2, 1000, 640);
   const voiceLabel = summarizeQuestionsModeLabel(room, room.quizId);
   const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
-  $("lobbyQuizTitle").textContent = cleanRoomTitle(room.title) + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
-  $("lobbyPlayerCount").textContent = "目前等待人數：" + players.length + " 人";
-  const order = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99));
-  $("playerCloud").replaceChildren(...order.map(player => {
-    const row = document.createElement("div");
-    row.className = "playerChip";
-    const label = document.createElement("span");
-    label.textContent = playerLabel(player);
-    const kick = document.createElement("button");
-    kick.type = "button";
-    kick.className = "kickBtn";
-    kick.textContent = "✕";
-    kick.setAttribute("aria-label", "移除 " + player.displayName);
-    kick.onclick = () => run(async () => {
+  const quizTitleStr = cleanRoomTitle(room.title) + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
+  if ($("lobbyQuizTitle").textContent !== quizTitleStr) $("lobbyQuizTitle").textContent = quizTitleStr;
+  const pCountStr = "目前等待人數：" + players.length + " 人";
+  if ($("lobbyPlayerCount").textContent !== pCountStr) $("lobbyPlayerCount").textContent = pCountStr;
+
+  const order = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99) || a.id.localeCompare(b.id));
+  const cloud = $("playerCloud");
+  const desiredNodes = order.map(player => {
+    let chipObj = lobbyChipByUid.get(player.id);
+    const lblText = playerLabel(player);
+    if (!chipObj) {
+      const row = document.createElement("div");
+      row.className = "playerChip";
+      const label = document.createElement("span");
+      const kick = document.createElement("button");
+      kick.type = "button";
+      kick.className = "kickBtn";
+      kick.textContent = "✕";
+      row.append(label, kick);
+      chipObj = { row, label, kick, lastLabel: "" };
+      lobbyChipByUid.set(player.id, chipObj);
+    }
+    if (chipObj.lastLabel !== lblText) {
+      chipObj.lastLabel = lblText;
+      chipObj.label.textContent = lblText;
+      chipObj.kick.setAttribute("aria-label", "移除 " + (player.displayName || "玩家"));
+    }
+    chipObj.kick.onclick = () => run(async () => {
       if (room?.status !== "lobby") return;
       const batch = db.batch();
       if (player.seatNumber) batch.delete(roomRef.collection("seats").doc(String(player.seatNumber)));
       batch.delete(roomRef.collection("players").doc(player.id));
       await batch.commit();
     });
-    row.append(label, kick);
-    return row;
-  }));
+    return chipObj.row;
+  });
+
+  // 僅在順序或人數變動時調整節點位置，複用既有 DOM 避免多人同時進房重建卡頓
+  let sameOrder = cloud.children.length === desiredNodes.length;
+  if (sameOrder) {
+    for (let i = 0; i < desiredNodes.length; i++) {
+      if (cloud.children[i] !== desiredNodes[i]) { sameOrder = false; break; }
+    }
+  }
+  if (!sameOrder) cloud.replaceChildren(...desiredNodes);
   setControls();
 }
 
@@ -1212,9 +1387,19 @@ function renderRemoteProgress() {
 }
 
 function updateAnsweredCount() {
-  const answered = new Set(answers.map(answer => answer.uid));
-  const doneCount = players.filter(player => answered.has(player.id)).length;
-  $("answeredCount").textContent = doneCount + " / " + players.length;
+  const answered = new Set();
+  for (const a of answers) {
+    if (a?.uid) answered.add(a.uid);
+  }
+  let doneCount = 0;
+  for (const p of players) {
+    if (answered.has(p.id)) doneCount++;
+  }
+  const countText = doneCount + " / " + players.length;
+  const countEl = $("answeredCount");
+  if (countEl && countEl.textContent !== countText) {
+    countEl.textContent = countText;
+  }
   renderLiveStudentStrip(answered);
 }
 
@@ -1234,13 +1419,36 @@ function renderLiveStudentStrip(answeredSet = null) {
 
   const answered = answeredSet || new Set(answers.map(a => a.uid));
   const ordered = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99) || a.id.localeCompare(b.id));
-  container.replaceChildren(...ordered.map(p => {
-    const isDone = answered.has(p.id);
-    const badge = document.createElement("span");
-    badge.className = "liveStuBadge" + (isDone ? " done" : "");
-    badge.textContent = (isDone ? "✓ " : "⏳ ") + playerLabel(p);
-    return badge;
-  }));
+  const orderKey = ordered.map(p => p.id + ":" + playerLabel(p)).join("|");
+
+  // 僅當班級名單變動時掛載一次徽章容器；多人同時送出答案期間 0 節點拆建，僅原地切換變動學生的 .done 狀態！
+  if (liveStripOrderKey !== orderKey || container.children.length !== ordered.length) {
+    liveStripOrderKey = orderKey;
+    const nodes = ordered.map(p => {
+      let el = liveBadgeElByUid.get(p.id);
+      if (!el) {
+        el = document.createElement("span");
+        el.className = "liveStuBadge";
+        liveBadgeElByUid.set(p.id, el);
+      }
+      el.dataset.done = "";
+      el.dataset.lbl = playerLabel(p);
+      return el;
+    });
+    container.replaceChildren(...nodes);
+  }
+
+  for (const p of ordered) {
+    const el = liveBadgeElByUid.get(p.id);
+    if (!el) continue;
+    const doneFlag = answered.has(p.id) ? "1" : "0";
+    if (el.dataset.done !== doneFlag) {
+      el.dataset.done = doneFlag;
+      const isDone = doneFlag === "1";
+      el.classList.toggle("done", isDone);
+      el.textContent = (isDone ? "✓ " : "⏳ ") + (el.dataset.lbl || playerLabel(p));
+    }
+  }
 }
 
 function maybeReveal() {
