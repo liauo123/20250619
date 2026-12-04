@@ -506,12 +506,8 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-// 啟用 XHR 全雙工多工串流（關閉易遭防火牆區塊緩衝的 Fetch Streams，消除多人同時傳送時的長輪詢重連空窗期；若網路完全阻擋串流仍自動退回長輪詢）
-try {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false, useFetchStreams: false });
-} catch {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
-}
+// 啟用原生 HTTP/2 多工串流（移除 useFetchStreams:false，突破同網域 6 條連線上限，防止第 4 人連線排隊卡死；遇特殊防火牆仍自動偵測切換長輪詢）
+db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));

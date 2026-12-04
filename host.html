@@ -320,12 +320,8 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-// 啟用 XHR 全雙工多工串流（關閉易遭防火牆區塊緩衝的 Fetch Streams，消除多人同時傳送時的長輪詢重連空窗期；若網路完全阻擋串流仍自動退回長輪詢）
-try {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false, useFetchStreams: false });
-} catch {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
-}
+// 啟用原生 HTTP/2 多工串流（移除 useFetchStreams:false，突破同網域 6 條連線上限，防止第 4 人連線排隊卡死；遇特殊防火牆仍自動偵測切換長輪詢）
+db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const $ = id => document.getElementById(id);
 
@@ -1129,7 +1125,7 @@ async function runMicroSyncTick() {
 
   if (room.status === "question") {
     const isAnswerOpen = room.playMode === "remote" || room.narrationDoneIndex === room.currentIndex;
-    if (!isAnswerOpen || !players.length || now - lastAnswerPushAt < 1100) return;
+    if (!isAnswerOpen || !players.length || now - lastAnswerPushAt < 750) return;
     if (!room.selfPaced && answers.length >= players.length) return;
 
     microSyncInFlight = true;
@@ -1164,7 +1160,7 @@ async function runMicroSyncTick() {
 
 function startActiveMicroSync() {
   clearInterval(microSyncTimer);
-  microSyncTimer = setInterval(runMicroSyncTick, 850);
+  microSyncTimer = setInterval(runMicroSyncTick, 600);
 }
 
 function resetListeners() {
@@ -1856,11 +1852,37 @@ function closeQuestion(finishAll = false, destination = "reveal") {
     let liveAllAnswers = remoteAnswers;
     if (!playersReady || !answersReady) {
       const [answerSnap, playerSnap] = await Promise.all([
-        roomRef.collection("answers").get(),
-        roomRef.collection("players").get()
+        getQueryFresh(roomRef.collection("answers")),
+        getQueryFresh(roomRef.collection("players"))
       ]);
-      liveAllAnswers = answerSnap.docs.map(d => d.data({ serverTimestamps: "estimate" }));
-      livePlayers = playerSnap.docs.map(d => ({ ...d.data({ serverTimestamps: "estimate" }), id: d.id }));
+      for (const d of answerSnap.docs) activeAnswersMap.set(d.id, d.data({ serverTimestamps: "estimate" }));
+      for (const d of playerSnap.docs) activePlayersMap.set(d.id, { ...d.data({ serverTimestamps: "estimate" }), id: d.id });
+      playersReady = true;
+      answersReady = true;
+      players = Array.from(activePlayersMap.values());
+      syncCurrentQuestionAnswersFromMap();
+      livePlayers = players;
+      liveAllAnswers = remoteAnswers;
+    } else {
+      // 結算前在途答案補齊：若記憶體內本題已收答案數少於在線人數，主動向伺服器執行一次極速查詢，確保剛送達的第 4 筆答案 100% 納入計分！
+      let memAnsweredForQ = 0;
+      const seenMemUids = new Set();
+      for (const a of liveAllAnswers) {
+        if (a?.qIndex === index && a.uid && !seenMemUids.has(a.uid)) {
+          seenMemUids.add(a.uid);
+          memAnsweredForQ++;
+        }
+      }
+      if (livePlayers.length > 0 && memAnsweredForQ < livePlayers.length) {
+        try {
+          const freshQSnap = await roomRef.collection("answers").where("qIndex", "==", index).get({ source: "server" });
+          for (const doc of freshQSnap.docs) {
+            activeAnswersMap.set(doc.id, doc.data({ serverTimestamps: "estimate" }));
+          }
+          syncCurrentQuestionAnswersFromMap();
+          liveAllAnswers = remoteAnswers;
+        } catch {}
+      }
     }
 
     const answerByUid = new Map();

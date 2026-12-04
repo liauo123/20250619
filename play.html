@@ -364,12 +364,8 @@ const firebaseConfig = {
 const app = firebase.initializeApp(firebaseConfig, "classroom-student");
 const auth = app.auth();
 const db = app.firestore();
-// 啟用 XHR 全雙工多工串流（關閉易遭防火牆區塊緩衝的 Fetch Streams，消除多人同時傳送時的長輪詢重連空窗期；若網路完全阻擋串流仍自動退回長輪詢）
-try {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false, useFetchStreams: false });
-} catch {
-  db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
-}
+// 啟用原生 HTTP/2 多工串流（移除 useFetchStreams:false，突破同網域 6 條連線上限，防止第 4 人連線排隊卡死；遇特殊防火牆仍自動偵測切換長輪詢）
+db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const joinViewElement = document.getElementById("joinView");
 const $ = id => document.getElementById(id) ||
@@ -2043,6 +2039,7 @@ function resetSession(message, preservePin = false) {
   stopVoiceRecognition(true);
   clearTimeout(remoteFeedbackTimer);
   remoteFeedbackTimer = null;
+  clearResultSyncPull();
   remoteIndex = null;
   stopRoom?.();
   stopPlayer?.();
@@ -2313,6 +2310,61 @@ function remoteWaiting(title, message) {
   $("submittedMessage").textContent = message;
 }
 
+let resultSyncTimer = null;
+let resultSyncInFlight = false;
+
+function clearResultSyncPull() {
+  clearTimeout(resultSyncTimer);
+  resultSyncTimer = null;
+}
+
+// 當大螢幕揭曉或結算時，若某位學生因瞬時併發漏接個人分數推播，於 550ms 後自動主動向伺服器補拉最新分數與答案！
+function scheduleResultSyncPull(expectedIndex, needFinalRank = false) {
+  if (resultSyncTimer || resultSyncInFlight || !roomRef || !playerRef) return;
+  const activeSession = generation;
+  resultSyncTimer = setTimeout(async () => {
+    resultSyncTimer = null;
+    if (generation !== activeSession || !roomRef || !playerRef || resultSyncInFlight) return;
+    const stillNeedsPlayer = needFinalRank
+      ? !Number(player?.finalRank || 0)
+      : (player?.lastScoredIndex !== expectedIndex);
+    const stillNeedsAns = !needFinalRank && (!answerReady || (!answer && Number.isInteger(expectedIndex) && expectedIndex >= 0));
+    if (!stillNeedsPlayer && !stillNeedsAns) return;
+
+    resultSyncInFlight = true;
+    try {
+      const tasks = [playerRef.get({ source: "server" })];
+      if (!needFinalRank && Number.isInteger(expectedIndex) && expectedIndex >= 0 && (!answer || !answerReady)) {
+        tasks.push(currentAnswerRef(expectedIndex).get({ source: "server" }));
+      }
+      const [pSnap, aSnap] = await Promise.all(tasks);
+      if (generation !== activeSession) return;
+      let updated = false;
+      if (pSnap?.exists) {
+        player = pSnap.data({ serverTimestamps: "estimate" });
+        updated = true;
+      }
+      if (aSnap) {
+        answerReady = true;
+        if (aSnap.exists) answer = aSnap.data({ serverTimestamps: "estimate" }) || answer;
+        updated = true;
+      } else if (!answerReady) {
+        answerReady = true;
+        updated = true;
+      }
+      if (updated) render();
+      const retryNeeded = needFinalRank
+        ? !Number(player?.finalRank || 0)
+        : (player?.lastScoredIndex !== expectedIndex);
+      if (retryNeeded && room && ["reveal", "leaderboard", "finished"].includes(room.status)) {
+        scheduleResultSyncPull(expectedIndex, needFinalRank);
+      }
+    } catch {} finally {
+      resultSyncInFlight = false;
+    }
+  }, 550);
+}
+
 function render() {
   if (!room || !player) return;
   const label = player.seatNumber && player.displayName !== seatLabel(player.seatNumber) ?
@@ -2336,6 +2388,8 @@ function render() {
     $("finishTrophy").textContent = rank === 1 ? "👑" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "🎉";
     $("finishTitle").textContent = rank >= 1 && rank <= 3 ? "恭喜登上榮耀頒獎台！" : "精彩完成所有挑戰！";
     $("finalRankText").textContent = rank ? (medals[rank] || ("🎯 第 " + rank + " 名")) : "正在同步名次…";
+    if (!rank) scheduleResultSyncPull(-1, true);
+    else clearResultSyncPull();
     $("finalScoreText").textContent = "⭐ 總積分 " + player.totalScore + " 分";
     const totalQ = room.questions?.length || 0;
     const correctQ = Number(player.correctCount || 0);
@@ -2557,8 +2611,10 @@ function render() {
     setPlaySections({ waiting: true });
     $("submittedBanner").querySelector("h2").textContent = "正在同步本題結果…";
     $("submittedMessage").textContent = "請稍候。";
+    scheduleResultSyncPull(index, false);
     return;
   }
+  clearResultSyncPull();
   playStatus();
   setPlaySections({ result: true });
   const correct = answer?.choiceIndex === room.revealedAnswer;
@@ -3859,19 +3915,23 @@ async function submitChoice(choice) {
   let warning = "";
 
   const setAnswerDocFast = async (docRef, payload) => {
-    // 多人 Wi-Fi 瞬時擁塞保護：若首發封包超過 1.8 秒未獲回應，自動併發一次冪等重送，消除個別手機偶發卡住數秒的現象
-    let retryTimer = null;
+    // 單次乾淨寫入（絕不重複呼叫 set() 以免觸發 Firestore 禁止覆寫答案規則）；若 ACK 回傳超過 2.2 秒則以唯讀查詢確認是否已送達雲端
+    let checkTimer = null;
     try {
-      const firstWrite = docRef.set(payload);
+      const writePromise = docRef.set(payload);
       const raceRes = await Promise.race([
-        firstWrite.then(() => "ok"),
-        new Promise(resolve => { retryTimer = setTimeout(() => resolve("retry"), 1800); })
+        writePromise.then(() => "ack"),
+        new Promise(resolve => { checkTimer = setTimeout(() => resolve("verify"), 2200); })
       ]);
-      if (raceRes === "retry") {
-        await Promise.any([firstWrite, docRef.set(payload)]);
+      if (raceRes === "verify") {
+        const checkAlreadySaved = docRef.get({ source: "server" }).then(snap => {
+          if (snap.exists) return "saved";
+          return writePromise;
+        }).catch(() => writePromise);
+        await Promise.race([writePromise, checkAlreadySaved]);
       }
     } finally {
-      clearTimeout(retryTimer);
+      clearTimeout(checkTimer);
     }
   };
 
@@ -3966,6 +4026,7 @@ function closePlayPage(reason = "遊戲已結束，搶答畫面已自動關閉�
   stopRemoteSpeech();
   clearTimeout(remoteFeedbackTimer);
   remoteFeedbackTimer = null;
+  clearResultSyncPull();
   stopSeats?.();
   stopRoom?.();
   stopPlayer?.();
@@ -4012,7 +4073,14 @@ async function init() {
     joinStatus("正在確認房間連線…");
   }
   try {
-    student = await initialAuthState() || (await auth.signInAnonymously()).user;
+    // 採用分頁獨立 SESSION 登入態：重新整理不會掉線，且同裝置開 4 個分頁測試會擁有 4 個獨立 UID 絕不互相覆蓋答案！
+    try {
+      await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    } catch {}
+    const existingUser = await initialAuthState();
+    student = (existingUser && existingUser.isAnonymous)
+      ? existingUser
+      : (await auth.signInAnonymously()).user;
     if (!student.isAnonymous) throw new Error("無法使用學生身分登入。");
   } catch (error) {
     student = null;
