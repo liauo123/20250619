@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#46178f">
 <title>學生搶答器</title>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://drive.google.com" crossorigin>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -357,8 +361,8 @@ const firebaseConfig = {
 const app = firebase.initializeApp(firebaseConfig, "classroom-student");
 const auth = app.auth();
 const db = app.firestore();
-// 使用長輪詢，避免會緩衝串流回應的網路設備讓 Firestore 誤判離線。
-db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
+// 啟用高速串流即時同步，遇特殊防火牆緩衝時自動偵測切換長輪詢。
+db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const joinViewElement = document.getElementById("joinView");
 const $ = id => document.getElementById(id) ||
@@ -484,21 +488,81 @@ function saveLocalDriveImgCache(driveId, dataUrl) {
   writeTo(localStorage);
 }
 
-function driveImageCandidates(driveId, widthPx = 1000) {
+const resolvedDriveUrlCache = new Map();
+const inFlightPreloads = new Set();
+const preloadedImgPool = [];
+
+function driveImageCandidates(driveId, widthPx = 800) {
   const clean = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
   if (!clean) return [];
+  const cacheKey = `${clean}:${widthPx}`;
   const safe = encodeURIComponent(clean);
   const list = [];
+  const fastUrl = resolvedDriveUrlCache.get(cacheKey);
+  if (fastUrl) list.push(fastUrl);
   const cached = readLocalDriveImgCache(clean);
-  if (cached) list.push(cached);
-  list.push(`https://lh3.googleusercontent.com/d/${safe}=w${widthPx}`);
-  list.push(`https://drive.google.com/thumbnail?id=${safe}&sz=w${widthPx}`);
-  list.push(`https://drive.google.com/uc?export=view&id=${safe}`);
-  list.push(`https://drive.usercontent.google.com/download?id=${safe}&export=view`);
+  if (cached && cached !== fastUrl) list.push(cached);
+  for (const u of [
+    `https://lh3.googleusercontent.com/d/${safe}=w${widthPx}`,
+    `https://drive.google.com/thumbnail?id=${safe}&sz=w${widthPx}`,
+    `https://drive.google.com/uc?export=view&id=${safe}`,
+    `https://drive.usercontent.google.com/download?id=${safe}&export=view`
+  ]) {
+    if (!list.includes(u)) list.push(u);
+  }
   return list;
 }
 
-function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, onFailAll = null) {
+function preloadSingleDriveImage(driveId, widthPx = 800) {
+  const clean = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
+  if (!clean) return;
+  const cacheKey = `${clean}:${widthPx}`;
+  if (resolvedDriveUrlCache.has(cacheKey) || inFlightPreloads.has(cacheKey)) return;
+  const candidates = driveImageCandidates(clean, widthPx);
+  if (!candidates.length) return;
+  inFlightPreloads.add(cacheKey);
+
+  let idx = 0;
+  const probe = new Image();
+  probe.referrerPolicy = "no-referrer";
+  probe.decoding = "async";
+  const next = () => {
+    if (idx >= candidates.length) {
+      inFlightPreloads.delete(cacheKey);
+      return;
+    }
+    probe.src = candidates[idx++];
+  };
+  probe.onload = () => {
+    if (probe.naturalWidth > 0) {
+      resolvedDriveUrlCache.set(cacheKey, probe.src);
+      preloadedImgPool.push(probe);
+      if (preloadedImgPool.length > 40) preloadedImgPool.shift();
+      inFlightPreloads.delete(cacheKey);
+    } else {
+      next();
+    }
+  };
+  probe.onerror = next;
+  next();
+}
+
+function preloadRoomQuestionsImages(questionsArr, startIdx = 0, count = 2, qWidth = 800, optWidth = 480) {
+  if (!Array.isArray(questionsArr) || !questionsArr.length) return;
+  const endIdx = Math.min(questionsArr.length, Math.max(0, startIdx) + count);
+  for (let i = Math.max(0, startIdx); i < endIdx; i++) {
+    const q = questionsArr[i];
+    if (!q) continue;
+    if (q.imageDriveId) preloadSingleDriveImage(q.imageDriveId, qWidth);
+    if (Array.isArray(q.optionImageDriveIds)) {
+      for (const oid of q.optionImageDriveIds) {
+        if (oid) preloadSingleDriveImage(oid, optWidth);
+      }
+    }
+  }
+}
+
+function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 800, onFailAll = null) {
   if (!imgEl) return false;
   const cleanId = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
   const b64 = typeof fallbackBase64 === "string" && fallbackBase64.startsWith("data:image/") ? fallbackBase64 : "";
@@ -513,6 +577,7 @@ function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, o
 
   const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : `b64:${b64.slice(0, 64)}`;
   imgEl.referrerPolicy = "no-referrer";
+  imgEl.decoding = "async";
   imgEl.classList.remove("hidden");
 
   if (imgEl.dataset.smartKey === targetKey && imgEl.getAttribute("src")) {
@@ -521,9 +586,10 @@ function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, o
   imgEl.dataset.smartKey = targetKey;
 
   const sources = cleanId ? driveImageCandidates(cleanId, widthPx) : [];
-  if (b64) sources.push(b64);
+  if (b64 && !sources.includes(b64)) sources.push(b64);
 
   let step = 0;
+  let currentCandidate = "";
   const tryNext = () => {
     if (imgEl.dataset.smartKey !== targetKey) return;
     if (step >= sources.length) {
@@ -532,6 +598,7 @@ function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, o
       return;
     }
     const nextUrl = sources[step++];
+    currentCandidate = nextUrl;
     if (imgEl.getAttribute("src") !== nextUrl) {
       imgEl.src = nextUrl;
     } else {
@@ -540,8 +607,11 @@ function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, o
   };
 
   imgEl.onload = () => {
-    if (imgEl.dataset.smartKey === targetKey && imgEl.naturalWidth === 0) {
+    if (imgEl.dataset.smartKey !== targetKey) return;
+    if (imgEl.naturalWidth === 0) {
       tryNext();
+    } else if (cleanId && currentCandidate) {
+      resolvedDriveUrlCache.set(`${cleanId}:${widthPx}`, currentCandidate);
     }
   };
   imgEl.onerror = () => tryNext();
@@ -1672,11 +1742,32 @@ $("readQuestionBtn").onclick = () => {
   }
 };
 
+let localPrepareKey = "";
+let localPrepareEndMs = 0;
+
+function ensureLocalPrepareDeadline(index) {
+  const key = (roomRef?.id || "") + ":" + index;
+  if (localPrepareKey === key && localPrepareEndMs > 0) return localPrepareEndMs;
+  localPrepareKey = key;
+  const nowMs = Date.now();
+  const startedAt = room?.questionStartedAt?.toMillis?.();
+  localPrepareEndMs = Number.isFinite(startedAt)
+    ? Math.max(nowMs + 2500, Math.min(nowMs + 3000, startedAt + 3000))
+    : (nowMs + 3000);
+  return localPrepareEndMs;
+}
+
 function updatePrepareCountdown() {
-  const startedAt = room?.questionStartedAt?.toMillis();
-  const remaining = Number.isFinite(startedAt) ? Math.ceil((startedAt + 3000 - Date.now()) / 1000) : 3;
-  $("threeSecNum").textContent = remaining > 0 ? String(Math.min(3, remaining)) : "…";
-  threeSecTimer ??= setInterval(updatePrepareCountdown, 200);
+  const nowMs = Date.now();
+  const remainMs = Math.max(0, localPrepareEndMs - nowMs);
+  if (remainMs <= 0 && room?.narrationDoneIndex === room?.currentIndex) {
+    clearThreeSecCountdown();
+    render();
+    return;
+  }
+  const remainingSec = Math.max(1, Math.min(3, Math.ceil(remainMs / 1000)));
+  $("threeSecNum").textContent = remainMs > 0 ? String(remainingSec) : "1";
+  threeSecTimer ??= setInterval(updatePrepareCountdown, 70);
 }
 
 function mediaId(value) {
@@ -1762,7 +1853,7 @@ function syncStudentVideo(vid, forceMode = "") {
 
 function showOptionImage(image, value) {
   const id = mediaId(value);
-  setSmartDriveImg(image, id, "", 900);
+  setSmartDriveImg(image, id, "", 480);
 }
 
 function showView(active) {
@@ -1919,6 +2010,8 @@ function resetSession(message, preservePin = false) {
   stopAnswer?.();
   stopRoom = stopPlayer = stopAnswer = null;
   hwQuestionKey = "";
+  localPrepareKey = "";
+  localPrepareEndMs = 0;
   localWrongSet = new Set();
   roomRef = playerRef = room = player = answer = null;
   answerIndex = sendingIndex = feedbackIndex = -1;
@@ -1945,12 +2038,13 @@ function connect(ref) {
   showView("lobbyView");
 
   stopRoom = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
-    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+    if (!room && snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) return;
     if (!snapshot.exists || snapshot.data().status === "closed") {
+      if (snapshot.metadata.fromCache) return;
       closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
       return;
     }
-    room = snapshot.data();
+    room = snapshot.data({ serverTimestamps: "estimate" });
     if (!room.selfPaced && ["question", "grading", "reveal", "leaderboard"].includes(room.status)) watchAnswer(room.currentIndex);
     render();
   }, error => {
@@ -1962,8 +2056,9 @@ function connect(ref) {
   });
 
   stopPlayer = playerRef.onSnapshot({ includeMetadataChanges: true }, snapshot => {
-    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+    if (!player && snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) return;
     if (!snapshot.exists) {
+      if (snapshot.metadata.fromCache) return;
       if (playerSeen) {
         if (room && room.status !== "lobby") closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
         else resetSession("你已離開房間，請向主持人確認。", true);
@@ -1971,7 +2066,7 @@ function connect(ref) {
       return;
     }
     playerSeen = true;
-    player = snapshot.data();
+    player = snapshot.data({ serverTimestamps: "estimate" });
     render();
   }, error => {
     if (playerSeen && room && room.status !== "lobby") {
@@ -2042,14 +2137,18 @@ function watchAnswer(index) {
   $("voiceAnswerStatus").textContent = currentVoiceHint();
   stopAnswer?.();
   answerIndex = index;
-  answerReady = false;
+  // 教室同步模式下答案文件 ID 固定為 uid_index，新題開啟時立即允許作答免等空查詢繞回
+  answerReady = !room?.selfPaced;
   answer = null;
   playStatus();
   stopAnswer = currentAnswerRef(index).onSnapshot({ includeMetadataChanges: true }, snapshot => {
-    if (answerIndex !== index || (room?.selfPaced && snapshot.metadata.fromCache)) return;
-    if (snapshot.metadata.hasPendingWrites) return;
-    answerReady = !snapshot.metadata.fromCache;
-    answer = snapshot.data() || null;
+    if (answerIndex !== index || (room?.selfPaced && snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites)) return;
+    answerReady = true;
+    if (snapshot.exists) {
+      answer = snapshot.data({ serverTimestamps: "estimate" }) || answer;
+    } else if (!snapshot.metadata.fromCache) {
+      answer = null;
+    }
     render();
   }, error => {
     playStatus("讀取作答狀態失敗：" + error.message, true);
@@ -2114,6 +2213,7 @@ function render() {
   $("myPlayerBadge").textContent = label;
   $("playName").textContent = label;
   if (room.status === "lobby") {
+    preloadRoomQuestionsImages(room.questions, 0, 2, 800, 480);
     showView("lobbyView");
     return;
   }
@@ -2186,11 +2286,20 @@ function render() {
   const qCleanText = qMode.cleanText;
   const qDriveId = mediaId(question?.imageDriveId);
   const hasQuestionImg = Boolean(qDriveId || question?.imageBase64);
+  if (room.status === "question" && !isRemote && room.narrationDoneIndex === -2) {
+    ensureLocalPrepareDeadline(index);
+  }
+  const stillInPrepareWindow = !isRemote &&
+    localPrepareKey === ((roomRef?.id || "") + ":" + index) &&
+    Date.now() < localPrepareEndMs;
+
   const sending = room.status === "question" && sendingIndex === index;
-  const narrationFinished = isRemote || room.narrationDoneIndex === index;
-  const countingDown = room.status === "question" && !isRemote && room.narrationDoneIndex === -2;
+  const countingDown = room.status === "question" && !isRemote &&
+    (room.narrationDoneIndex === -2 || (room.narrationDoneIndex === index && stillInPrepareWindow));
+  const narrationFinished = isRemote || (room.narrationDoneIndex === index && !countingDown);
   const waitingForNarration = room.status === "question" && !countingDown && !narrationFinished;
   const choicesOpen = room.status === "question" && !countingDown && !waitingForNarration && !sending && !answer;
+  setTimeout(() => preloadRoomQuestionsImages(room?.questions, index, 2, 800, 480), 40);
 
   // 遠端模式完整顯示題目圖文影音；教室內模式若該題附有題目圖片，於作答時同步自適應顯示題目圖片並確保下方物件完整呈現
   const showStudentQCard = isRemote || (choicesOpen && hasQuestionImg);
@@ -2205,7 +2314,7 @@ function render() {
     link.classList.add("hidden");
     if (qDriveId) link.href = `https://drive.google.com/file/d/${encodeURIComponent(qDriveId)}/view`;
     else link.removeAttribute("href");
-    setSmartDriveImg(picture, qDriveId, question?.imageBase64 || "", 1000, () => {
+    setSmartDriveImg(picture, qDriveId, question?.imageBase64 || "", 800, () => {
       if (qDriveId) link.classList.remove("hidden");
     });
     if (isRemote) {
@@ -3446,20 +3555,28 @@ async function submitChoice(choice) {
     const data = { uid: student.uid, qIndex: index, choiceIndex: targetChoice, submittedAt: stamp() };
     const activeRoom = roomRef;
     const activeMember = playerRef;
-    return db.runTransaction(async transaction => {
-      const [roomSnapshot, stored] = await Promise.all([transaction.get(activeRoom), transaction.get(ref)]);
-      if (stored.exists) return stored.data();
-      const latest = roomSnapshot.data();
-      if (latest?.status !== "question" ||
-          (latest.selfPaced ? latest.playMode !== "remote" || !latest.questions?.[index] :
-            latest.currentIndex !== index || (latest.playMode !== "remote" && latest.narrationDoneIndex !== index))) {
+    // 教室同步模式直接單跳寫入個人答案檔（免除全班同時搶答對 room 文件產生 Transaction 競爭重試延遲）
+    if (!room?.selfPaced) {
+      if (room?.status !== "question" || room.currentIndex !== index ||
+          (room.playMode !== "remote" && room.narrationDoneIndex !== index)) {
         throw Object.assign(new Error("本題尚未開放作答或已經結束。"), { code: "question-closed" });
       }
-      if (latest.selfPaced) {
-        const member = await transaction.get(activeMember);
-        if (!member.exists || (member.data().lastScoredIndex ?? -1) + 1 !== index) {
-          throw Object.assign(new Error("作答進度已更新，請稍候同步。"), { code: "progress-changed" });
-        }
+      await ref.set(data);
+      return data;
+    }
+    return db.runTransaction(async transaction => {
+      const [roomSnapshot, stored, member] = await Promise.all([
+        transaction.get(activeRoom),
+        transaction.get(ref),
+        transaction.get(activeMember)
+      ]);
+      if (stored.exists) return stored.data();
+      const latest = roomSnapshot.data();
+      if (latest?.status !== "question" || latest.playMode !== "remote" || !latest.questions?.[index]) {
+        throw Object.assign(new Error("本題尚未開放作答或已經結束。"), { code: "question-closed" });
+      }
+      if (!member.exists || (member.data().lastScoredIndex ?? -1) + 1 !== index) {
+        throw Object.assign(new Error("作答進度已更新，請稍候同步。"), { code: "progress-changed" });
       }
       transaction.set(ref, data);
       return data;
@@ -3578,14 +3695,19 @@ async function init() {
     joinStatus("無法連線。請確認網路與 Firebase 匿名登入設定，再重新整理頁面。 " + error.message, true);
     return;
   }
+  // 驗證完成後立即開放座號選擇與加入按鈕，不再阻塞等待伺服器回傳舊紀錄
+  watchSeats($("pinInput").value);
+  $("joinBtn").disabled = false;
+  joinStatus("連線就緒，請選座號或輸入暱稱。");
+
   try {
     if ($("pinInput").value === pin && /^\d{6}$/.test(pin)) {
       const ref = db.collection("rooms").doc(pin);
       const [active, member] = await Promise.all([
-        ref.get({ source: "server" }),
-        ref.collection("players").doc(student.uid).get({ source: "server" })
+        ref.get(),
+        ref.collection("players").doc(student.uid).get()
       ]);
-      if (active.exists && active.data().status !== "closed" && member.exists && member.data().onlineStatus !== "left") {
+      if (!roomRef && active.exists && active.data().status !== "closed" && member.exists && member.data().onlineStatus !== "left") {
         $("pinInput").value = "";
         $("nameInput").value = "";
         showView("lobbyView");
@@ -3593,12 +3715,7 @@ async function init() {
         return;
       }
     }
-    joinStatus("連線就緒，請選座號或輸入暱稱。");
-  } catch {
-    joinStatus("無法同步舊座位。請確認房號與網路，再按加入。", true);
-  }
-  watchSeats($("pinInput").value);
-  $("joinBtn").disabled = false;
+  } catch {}
 }
 
 init();

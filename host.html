@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>互動搶答平台｜主持人投影大螢幕</title>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://drive.google.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -304,8 +308,8 @@ const firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-// 使用長輪詢，避免會緩衝串流回應的網路設備讓 Firestore 誤判離線。
-db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
+// 啟用高速串流即時同步，遇特殊防火牆緩衝時自動偵測切換長輪詢。
+db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const $ = id => document.getElementById(id);
 
@@ -514,18 +518,78 @@ function saveLocalDriveImgCache(driveId, dataUrl) {
   writeTo(localStorage);
 }
 
+const resolvedDriveUrlCache = new Map();
+const inFlightPreloads = new Set();
+const preloadedImgPool = [];
+
 function driveImageCandidates(driveId, widthPx = 1000) {
   const clean = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
   if (!clean) return [];
+  const cacheKey = `${clean}:${widthPx}`;
   const safe = encodeURIComponent(clean);
   const list = [];
+  const fastUrl = resolvedDriveUrlCache.get(cacheKey);
+  if (fastUrl) list.push(fastUrl);
   const cached = readLocalDriveImgCache(clean);
-  if (cached) list.push(cached);
-  list.push(`https://lh3.googleusercontent.com/d/${safe}=w${widthPx}`);
-  list.push(`https://drive.google.com/thumbnail?id=${safe}&sz=w${widthPx}`);
-  list.push(`https://drive.google.com/uc?export=view&id=${safe}`);
-  list.push(`https://drive.usercontent.google.com/download?id=${safe}&export=view`);
+  if (cached && cached !== fastUrl) list.push(cached);
+  for (const u of [
+    `https://lh3.googleusercontent.com/d/${safe}=w${widthPx}`,
+    `https://drive.google.com/thumbnail?id=${safe}&sz=w${widthPx}`,
+    `https://drive.google.com/uc?export=view&id=${safe}`,
+    `https://drive.usercontent.google.com/download?id=${safe}&export=view`
+  ]) {
+    if (!list.includes(u)) list.push(u);
+  }
   return list;
+}
+
+function preloadSingleDriveImage(driveId, widthPx = 1000) {
+  const clean = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
+  if (!clean) return;
+  const cacheKey = `${clean}:${widthPx}`;
+  if (resolvedDriveUrlCache.has(cacheKey) || inFlightPreloads.has(cacheKey)) return;
+  const candidates = driveImageCandidates(clean, widthPx);
+  if (!candidates.length) return;
+  inFlightPreloads.add(cacheKey);
+
+  let idx = 0;
+  const probe = new Image();
+  probe.referrerPolicy = "no-referrer";
+  probe.decoding = "async";
+  const next = () => {
+    if (idx >= candidates.length) {
+      inFlightPreloads.delete(cacheKey);
+      return;
+    }
+    probe.src = candidates[idx++];
+  };
+  probe.onload = () => {
+    if (probe.naturalWidth > 0) {
+      resolvedDriveUrlCache.set(cacheKey, probe.src);
+      preloadedImgPool.push(probe);
+      if (preloadedImgPool.length > 48) preloadedImgPool.shift();
+      inFlightPreloads.delete(cacheKey);
+    } else {
+      next();
+    }
+  };
+  probe.onerror = next;
+  next();
+}
+
+function preloadRoomQuestionsImages(questionsArr, startIdx = 0, count = 2, qWidth = 1000, optWidth = 640) {
+  if (!Array.isArray(questionsArr) || !questionsArr.length) return;
+  const endIdx = Math.min(questionsArr.length, Math.max(0, startIdx) + count);
+  for (let i = Math.max(0, startIdx); i < endIdx; i++) {
+    const q = questionsArr[i];
+    if (!q) continue;
+    if (q.imageDriveId) preloadSingleDriveImage(q.imageDriveId, qWidth);
+    if (Array.isArray(q.optionImageDriveIds)) {
+      for (const oid of q.optionImageDriveIds) {
+        if (oid) preloadSingleDriveImage(oid, optWidth);
+      }
+    }
+  }
 }
 
 function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, onFailAll = null) {
@@ -543,6 +607,7 @@ function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, o
 
   const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : `b64:${b64.slice(0, 64)}`;
   imgEl.referrerPolicy = "no-referrer";
+  imgEl.decoding = "async";
   imgEl.classList.remove("hidden");
 
   if (imgEl.dataset.smartKey === targetKey && imgEl.getAttribute("src")) {
@@ -551,9 +616,10 @@ function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, o
   imgEl.dataset.smartKey = targetKey;
 
   const sources = cleanId ? driveImageCandidates(cleanId, widthPx) : [];
-  if (b64) sources.push(b64);
+  if (b64 && !sources.includes(b64)) sources.push(b64);
 
   let step = 0;
+  let currentCandidate = "";
   const tryNext = () => {
     if (imgEl.dataset.smartKey !== targetKey) return;
     if (step >= sources.length) {
@@ -562,6 +628,7 @@ function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, o
       return;
     }
     const nextUrl = sources[step++];
+    currentCandidate = nextUrl;
     if (imgEl.getAttribute("src") !== nextUrl) {
       imgEl.src = nextUrl;
     } else {
@@ -570,8 +637,11 @@ function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, o
   };
 
   imgEl.onload = () => {
-    if (imgEl.dataset.smartKey === targetKey && imgEl.naturalWidth === 0) {
+    if (imgEl.dataset.smartKey !== targetKey) return;
+    if (imgEl.naturalWidth === 0) {
       tryNext();
+    } else if (cleanId && currentCandidate) {
+      resolvedDriveUrlCache.set(`${cleanId}:${widthPx}`, currentCandidate);
     }
   };
   imgEl.onerror = () => tryNext();
@@ -685,15 +755,11 @@ function tone(frequency, duration) {
 
 async function updateClassroomPhase(index, expected, next, ref = roomRef) {
   if (!ref || ref !== roomRef || phaseWrite || room?.status !== "question" ||
-      room.currentIndex !== index || (room.playMode || "classroom") !== "classroom") return;
+      room.currentIndex !== index || (room.playMode || "classroom") !== "classroom" ||
+      (room.narrationDoneIndex ?? -1) !== expected) return;
   phaseWrite = true;
   try {
-    await db.runTransaction(async transaction => {
-      const current = (await transaction.get(ref)).data();
-      if (current?.status !== "question" || current.currentIndex !== index ||
-          (current.narrationDoneIndex ?? -1) !== expected) return;
-      transaction.update(ref, { narrationDoneIndex: next, questionStartedAt: stamp() });
-    });
+    await ref.update({ narrationDoneIndex: next, questionStartedAt: stamp() });
   } catch (error) {
     notice("無法同步作答時間。請檢查連線後重新整理主持頁。 " + firestoreMessage(error));
     if (next === -2 && roomRef === ref) spokenQuestionKey = "";
@@ -833,7 +899,7 @@ function speakClassroomQuestion(index, text) {
     const waitVoiceTimer = setTimeout(launch, 280);
     synth.addEventListener("voiceschanged", launch, { once: true });
   } else {
-    setTimeout(() => speakNext(0), 60);
+    speakNext(0);
   }
 }
 
@@ -983,8 +1049,8 @@ function attachRoom(ref, keys) {
   }
 
   stopPlayers = ref.collection("players").onSnapshot({ includeMetadataChanges: true }, snapshot => {
-    playersReady = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
-    players = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+    if (!snapshot.metadata.fromCache) playersReady = true;
+    players = snapshot.docs.map(doc => ({ ...doc.data({ serverTimestamps: "estimate" }), id: doc.id }));
     if (room?.status === "lobby") renderLobby();
     if (room?.playMode === "remote" && ["question", "grading", "reveal"].includes(room.status)) renderRemoteProgress();
     if (room?.status === "question") {
@@ -994,19 +1060,43 @@ function attachRoom(ref, keys) {
     if (room?.status === "reveal") renderRevealStudentResults();
   }, error => notice("讀取玩家失敗：" + error.message));
 
+  // 全房單一常駐作答監聽器：免除每題重新訂閱與結算排行榜重複向雲端全表查詢的延遲
+  stopAnswers = ref.collection("answers").onSnapshot({ includeMetadataChanges: true }, snapshot => {
+    if (roomRef !== ref) return;
+    if (!snapshot.metadata.fromCache) answersReady = true;
+    remoteAnswers = snapshot.docs.map(doc => doc.data({ serverTimestamps: "estimate" }));
+    if (!room) return;
+    answers = remoteAnswers.filter(a => a.qIndex === room.currentIndex);
+    if (room.playMode === "remote" && ["question", "grading", "reveal"].includes(room.status)) {
+      updateAnsweredCount();
+      renderRemoteProgress();
+      maybeReveal();
+      return;
+    }
+    if (room.status === "question") {
+      updateAnsweredCount();
+      maybeReveal();
+    } else if (room.status === "reveal") {
+      renderOptionCounts();
+      renderRevealStudentResults();
+    }
+  }, error => notice("讀取作答失敗：" + error.message));
+
   stopRoom = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
-    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+    if (!room && snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) return;
     if (!snapshot.exists) {
       closeHostPage();
       return;
     }
-    room = snapshot.data();
+    room = snapshot.data({ serverTimestamps: "estimate" });
+    answers = remoteAnswers.filter(a => a.qIndex === room.currentIndex);
     renderRoom();
   }, error => notice("讀取房間失敗：" + error.message));
 }
 
 function renderLobby() {
   ensureRoomIepContextLoaded();
+  preloadRoomQuestionsImages(room.questions, 0, 2, 1000, 640);
   const voiceLabel = summarizeQuestionsModeLabel(room, room.quizId);
   const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
   $("lobbyQuizTitle").textContent = cleanRoomTitle(room.title) + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
@@ -1023,13 +1113,11 @@ function renderLobby() {
     kick.textContent = "✕";
     kick.setAttribute("aria-label", "移除 " + player.displayName);
     kick.onclick = () => run(async () => {
-      await db.runTransaction(async transaction => {
-        const playerRef = roomRef.collection("players").doc(player.id);
-        const [latest, member] = await Promise.all([transaction.get(roomRef), transaction.get(playerRef)]);
-        if (latest.data()?.status !== "lobby" || !member.exists) return;
-        if (member.data().seatNumber) transaction.delete(roomRef.collection("seats").doc(String(member.data().seatNumber)));
-        transaction.delete(playerRef);
-      });
+      if (room?.status !== "lobby") return;
+      const batch = db.batch();
+      if (player.seatNumber) batch.delete(roomRef.collection("seats").doc(String(player.seatNumber)));
+      batch.delete(roomRef.collection("players").doc(player.id));
+      await batch.commit();
     });
     row.append(label, kick);
     return row;
@@ -1042,38 +1130,11 @@ function playerLabel(player) {
 }
 
 function watchQuestion(index) {
-  if (watchedIndex === index) return;
-  stopAnswers?.();
   watchedIndex = index;
-  answers = [];
-  answersReady = false;
-  stopAnswers = roomRef.collection("answers").where("qIndex", "==", index)
-    .onSnapshot({ includeMetadataChanges: true }, snapshot => {
-      if (watchedIndex !== index) return;
-      answersReady = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
-      answers = snapshot.docs.map(doc => doc.data());
-      if (room.status === "question") {
-        updateAnsweredCount();
-        maybeReveal();
-      }
-      if (room.status === "reveal") {
-        renderOptionCounts();
-        renderRevealStudentResults();
-      }
-    }, error => notice("讀取作答失敗：" + error.message));
+  answers = remoteAnswers.filter(answer => answer.qIndex === index);
 }
 
 function watchRemoteProgress() {
-  if (!stopAnswers) {
-    const ref = roomRef;
-    stopAnswers = ref.collection("answers").onSnapshot({ includeMetadataChanges: true }, snapshot => {
-      if (roomRef !== ref || room?.playMode !== "remote") return;
-      answersReady = !snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites;
-      remoteAnswers = snapshot.docs.map(doc => doc.data());
-      refreshRemoteProgress();
-      maybeReveal();
-    }, error => notice("讀取作答失敗：" + error.message));
-  }
   refreshRemoteProgress();
 }
 
@@ -1127,14 +1188,10 @@ function maybeReveal() {
 
 function startQuestion(index) {
   return run(async () => {
-    await db.runTransaction(async transaction => {
-      const current = (await transaction.get(roomRef)).data();
-      const expected = index === 0 ? "lobby" : "leaderboard";
-      if (current?.status !== expected || (index > 0 && index !== current.currentIndex + 1)) return;
-      const question = current.questions[index];
-      if (!question) throw new Error("找不到下一題。");
-      transaction.update(roomRef, openQuestionFields(index));
-    });
+    const expected = index === 0 ? "lobby" : "leaderboard";
+    if (room?.status !== expected || (index > 0 && index !== room.currentIndex + 1)) return;
+    if (!room.questions?.[index]) throw new Error("找不到下一題。");
+    await roomRef.update(openQuestionFields(index));
   });
 }
 
@@ -1212,7 +1269,7 @@ function renderQuestion() {
       picture.alt = "選項圖片";
       card.insertBefore(picture, $("optText_" + index));
     }
-    setSmartDriveImg(picture, id, "", 800);
+    setSmartDriveImg(picture, id, "", 640);
     const correct = isReveal && index === room.revealedAnswer;
     card.classList.toggle("correctGlow", correct);
     card.classList.toggle("dimmed", isReveal && !correct);
@@ -1224,6 +1281,7 @@ function renderQuestion() {
   }
   watchQuestion(room.currentIndex);
   updateAnsweredCount();
+  setTimeout(() => preloadRoomQuestionsImages(room?.questions, (room?.currentIndex ?? 0) + 1, 2, 1000, 640), 60);
   if (isClassroom && room.status === "question" && (room.narrationDoneIndex ?? -1) === -1) {
     speakClassroomQuestion(room.currentIndex, qMode.cleanText);
   }
@@ -1318,37 +1376,51 @@ function showOpenQuestion() {
       : "不限時作答，請在手機上點擊對應選項。";
 }
 
+let activePrepareTick = null;
 function startPrepareCountdown() {
+  activePrepareTick = null;
   if (room.playMode === "remote" || room.narrationDoneIndex === room.currentIndex) {
     showOpenQuestion();
     return;
   }
   const index = room.currentIndex;
+  let prepareEndMs = 0;
   let attemptedOpenAt = 0;
   const tick = () => {
-    if (room?.status !== "question" || room.currentIndex !== index) return;
-    if (room.narrationDoneIndex === index) {
+    if (room?.status !== "question" || room.currentIndex !== index) {
+      activePrepareTick = null;
+      return;
+    }
+    const nowMs = Date.now();
+    if (room.narrationDoneIndex === index && (!prepareEndMs || nowMs >= prepareEndMs)) {
       clearInterval(countdown);
+      activePrepareTick = null;
       showOpenQuestion();
       return;
     }
-    const startedAt = room.questionStartedAt?.toMillis();
+    const startedAt = room.questionStartedAt?.toMillis?.();
     const timer = $("timerCircle");
     const prompt = $("livePromptText");
-    if (room.narrationDoneIndex !== -2 || !Number.isFinite(startedAt)) {
+    if (room.narrationDoneIndex === -1 || (!prepareEndMs && !Number.isFinite(startedAt))) {
       timer.textContent = "—";
       prompt.textContent = "正在念題目，請學生等候。";
       return;
     }
-    const remaining = Math.max(0, Math.min(3, Math.ceil((startedAt + PREPARE_MS - Date.now()) / 1000)));
-    timer.textContent = remaining || "—";
+    if (!prepareEndMs && Number.isFinite(startedAt)) {
+      prepareEndMs = startedAt + PREPARE_MS;
+    }
+    const remainMs = Math.max(0, prepareEndMs - nowMs);
+    const remainingSec = Math.max(0, Math.min(3, Math.ceil(remainMs / 1000)));
+    timer.textContent = remainingSec || "1";
     prompt.textContent = "請準備作答";
-    if (!remaining && !busy && Date.now() >= attemptedOpenAt) {
-      attemptedOpenAt = Date.now() + 3000;
+    // 保留完整 3 秒視覺倒數，並於最後 130ms 提前送出開放信號以抵銷網路傳輸延遲！
+    if (remainMs <= 130 && room.narrationDoneIndex === -2 && !busy && nowMs >= attemptedOpenAt) {
+      attemptedOpenAt = nowMs + 1500;
       updateClassroomPhase(index, -2, index);
     }
   };
-  countdown = setInterval(tick, 200);
+  activePrepareTick = tick;
+  countdown = setInterval(tick, 70);
   tick();
 }
 
@@ -1455,65 +1527,143 @@ async function finalizeRemoteRoom(ref, expectedStatus) {
   });
 }
 
+function computeRanksFromMemory(playersList, allAnswersList, qCountOverride = null) {
+  const qCount = qCountOverride ?? evaluatedQuestionCount();
+  const ansByUid = new Map();
+  for (const d of allAnswersList) {
+    if (!d || !Number.isInteger(d.qIndex) || d.qIndex < 0 || d.qIndex >= qCount) continue;
+    if (!ansByUid.has(d.uid)) ansByUid.set(d.uid, new Map());
+    ansByUid.get(d.uid).set(d.qIndex, d.choiceIndex);
+  }
+  const members = playersList.map(p => {
+    const pMap = ansByUid.get(p.id) || new Map();
+    const wrongIndices = [];
+    const unansweredIndices = [];
+    for (let qi = 0; qi < qCount; qi++) {
+      const choice = pMap.get(qi);
+      if (choice === undefined || choice === null) {
+        unansweredIndices.push(qi);
+        wrongIndices.push(qi);
+      } else if (Array.isArray(correctIndexes) && choice !== correctIndexes[qi]) {
+        wrongIndices.push(qi);
+      }
+    }
+    return { ...p, id: p.id, wrongIndices, unansweredIndices, choicesMap: pMap, evaluatedCount: qCount };
+  });
+  return rankPlayers(members);
+}
+
 function closeQuestion(finishAll = false, destination = "reveal") {
   if (room?.selfPaced) return finishRemoteRoom();
   return run(async () => {
     const index = room.currentIndex;
-    const frozen = await db.runTransaction(async transaction => {
-      const current = (await transaction.get(roomRef)).data();
-      const canGrade = finishAll ? canFinishAll(current?.status) : ["question", "grading"].includes(current?.status) || (destination !== "reveal" && current?.status === "reveal");
-      if (!canGrade || current.currentIndex !== index) return null;
-      if (current.status !== "grading") transaction.update(roomRef, { status: "grading" });
-      return current;
-    });
-    if (!frozen) return;
+    const canGrade = finishAll
+      ? canFinishAll(room?.status)
+      : (["question", "grading"].includes(room?.status) || (destination !== "reveal" && room?.status === "reveal"));
+    if (!canGrade) return;
 
-    const [answerSnapshot, playerSnapshot] = await Promise.all([
-      roomRef.collection("answers").where("qIndex", "==", index).get({ source: "server" }),
-      roomRef.collection("players").get({ source: "server" })
-    ]);
-    const answerByUid = new Map(answerSnapshot.docs.map(doc => [doc.data().uid, doc.data()]));
+    const remote = room.playMode === "remote";
+    const last = index + 1 === room.questions.length;
+    const finished = finishAll || (remote && last) || (!remote && last && destination !== "reveal");
     const correct = correctIndexes[index];
-    const startedAt = frozen.questionStartedAt?.toMillis?.();
 
-    for (let start = 0; start < playerSnapshot.docs.length; start += 10) {
-      const group = playerSnapshot.docs.slice(start, start + 10);
-      await db.runTransaction(async transaction => {
-        const current = (await transaction.get(roomRef)).data();
-        if (current?.status !== "grading" || current.currentIndex !== index) return;
-        const members = await Promise.all(group.map(doc => transaction.get(doc.ref)));
-        for (const member of members) {
-          if (!member.exists) continue;
-          const player = member.data();
-          if (player.lastScoredIndex >= index) continue;
-          const answer = answerByUid.get(member.id);
-          const passed = answer?.choiceIndex === correct;
-          const points = standardPoints(answer, correct, startedAt);
-          transaction.update(member.ref, {
-            totalScore: Number(player.totalScore || 0) + points,
-            streak: passed ? Number(player.streak || 0) + 1 : 0,
-            correctCount: Number(player.correctCount || 0) + Number(passed),
-            lastPoints: points,
-            lastScoredIndex: index
-          });
-        }
-      });
+    // 快速路徑：本題已揭曉且全員已計分時，切排行榜或下一題免重複計分、免重新查表
+    if (room.status === "reveal" && players.every(p => (p.lastScoredIndex ?? -1) >= index)) {
+      if ((remote || destination === "next") && !finished) {
+        await roomRef.update(openQuestionFields(index + 1));
+        return;
+      }
+      if (finished) {
+        await saveFinalRanks({ status: "finished", revealedAnswer: correct });
+        return;
+      }
+      await roomRef.update({ status: destination === "leaderboard" ? "leaderboard" : "reveal", revealedAnswer: correct });
+      return;
     }
 
-    const remote = frozen.playMode === "remote";
-    const last = index + 1 === frozen.questions.length;
-    const finished = finishAll || (remote && last) || (!remote && last && destination !== "reveal");
-    if (finished) await saveFinalRanks();
-    await db.runTransaction(async transaction => {
-      const current = (await transaction.get(roomRef)).data();
-      if (current?.status !== "grading" || current.currentIndex !== index) return;
-      if ((remote || destination === "next") && !finished) {
-        transaction.update(roomRef, openQuestionFields(index + 1));
-      } else {
-        const status = finished ? "finished" : destination === "leaderboard" ? "leaderboard" : "reveal";
-        transaction.update(roomRef, { status, revealedAnswer: correct });
-      }
+    let livePlayers = players;
+    let liveAllAnswers = remoteAnswers;
+    if (!playersReady || !answersReady) {
+      const [answerSnap, playerSnap] = await Promise.all([
+        roomRef.collection("answers").get(),
+        roomRef.collection("players").get()
+      ]);
+      liveAllAnswers = answerSnap.docs.map(d => d.data({ serverTimestamps: "estimate" }));
+      livePlayers = playerSnap.docs.map(d => ({ ...d.data({ serverTimestamps: "estimate" }), id: d.id }));
+    }
+
+    const answerByUid = new Map();
+    for (const a of liveAllAnswers) {
+      if (a?.qIndex === index && a.uid) answerByUid.set(a.uid, a);
+    }
+    const startedAt = room.questionStartedAt?.toMillis?.();
+
+    const updatedPlayersForRank = livePlayers.map(player => {
+      if ((player.lastScoredIndex ?? -1) >= index) return { ...player };
+      const ans = answerByUid.get(player.id);
+      const passed = ans?.choiceIndex === correct;
+      const points = standardPoints(ans, correct, startedAt);
+      return {
+        ...player,
+        totalScore: Number(player.totalScore || 0) + points,
+        streak: passed ? Number(player.streak || 0) + 1 : 0,
+        correctCount: Number(player.correctCount || 0) + Number(passed),
+        lastPoints: points,
+        lastScoredIndex: index,
+        _needsScoreWrite: true
+      };
     });
+
+    const roomUpdatePayload = ((remote || destination === "next") && !finished)
+      ? openQuestionFields(index + 1)
+      : {
+          status: finished ? "finished" : destination === "leaderboard" ? "leaderboard" : "reveal",
+          revealedAnswer: correct
+        };
+
+    if (finished) {
+      const qCountEval = remote ? room.questions.length : Math.min(room.questions.length, index + 1);
+      const ranked = computeRanksFromMemory(updatedPlayersForRank, liveAllAnswers, qCountEval);
+      const commitFinalBatch = async includeWrongs => {
+        const batch = db.batch();
+        for (const p of ranked) {
+          const payload = {
+            ...(p._needsScoreWrite ? {
+              totalScore: p.totalScore,
+              streak: p.streak,
+              correctCount: p.correctCount,
+              lastPoints: p.lastPoints,
+              lastScoredIndex: p.lastScoredIndex
+            } : {}),
+            finalRank: p.rank,
+            ...(includeWrongs ? { wrongIndices: p.wrongIndices } : {})
+          };
+          batch.update(roomRef.collection("players").doc(p.id), payload);
+        }
+        batch.update(roomRef, roomUpdatePayload);
+        await batch.commit();
+      };
+      try {
+        await commitFinalBatch(true);
+      } catch {
+        await commitFinalBatch(false);
+      }
+      return;
+    }
+
+    const batch = db.batch();
+    for (const p of updatedPlayersForRank) {
+      if (!p._needsScoreWrite) continue;
+      batch.update(roomRef.collection("players").doc(p.id), {
+        totalScore: p.totalScore,
+        streak: p.streak,
+        correctCount: p.correctCount,
+        lastPoints: p.lastPoints,
+        lastScoredIndex: p.lastScoredIndex
+      });
+    }
+    batch.update(roomRef, roomUpdatePayload);
+    await batch.commit();
   });
 }
 
@@ -1533,61 +1683,48 @@ function evaluatedQuestionCount() {
   return Math.min(room.questions.length, Math.max(0, Number(room.currentIndex ?? 0) + 1));
 }
 
-async function readRanksWithAssessment() {
-  const [playerSnap, answerSnap] = await Promise.all([
-    roomRef.collection("players").get({ source: "server" }),
-    roomRef.collection("answers").get({ source: "server" })
-  ]);
-  const qCount = evaluatedQuestionCount();
-  const ansByUid = new Map();
-  for (const doc of answerSnap.docs) {
-    const d = doc.data();
-    if (!Number.isInteger(d.qIndex) || d.qIndex < 0 || d.qIndex >= qCount) continue;
-    if (!ansByUid.has(d.uid)) ansByUid.set(d.uid, new Map());
-    ansByUid.get(d.uid).set(d.qIndex, d.choiceIndex);
+async function readRanksWithAssessment(forceServer = false) {
+  if (!forceServer && playersReady && answersReady) {
+    return computeRanksFromMemory(players, remoteAnswers);
   }
-  const members = playerSnap.docs.map(doc => {
-    const data = doc.data();
-    const pMap = ansByUid.get(doc.id) || new Map();
-    const wrongIndices = [];
-    const unansweredIndices = [];
-    for (let qi = 0; qi < qCount; qi++) {
-      const choice = pMap.get(qi);
-      if (choice === undefined || choice === null) {
-        unansweredIndices.push(qi);
-        wrongIndices.push(qi);
-      } else if (Array.isArray(correctIndexes) && choice !== correctIndexes[qi]) {
-        wrongIndices.push(qi);
-      }
-    }
-    return { ...data, id: doc.id, wrongIndices, unansweredIndices, choicesMap: pMap, evaluatedCount: qCount };
-  });
-  return rankPlayers(members);
+  const [playerSnap, answerSnap] = await Promise.all([
+    roomRef.collection("players").get(forceServer ? { source: "server" } : undefined),
+    roomRef.collection("answers").get(forceServer ? { source: "server" } : undefined)
+  ]);
+  const pList = playerSnap.docs.map(doc => ({ ...doc.data({ serverTimestamps: "estimate" }), id: doc.id }));
+  const aList = answerSnap.docs.map(doc => doc.data({ serverTimestamps: "estimate" }));
+  return computeRanksFromMemory(pList, aList);
 }
 
 async function readRanks() {
-  return readRanksWithAssessment();
+  return readRanksWithAssessment(false);
 }
 
-async function saveFinalRanks() {
-  const ranked = await readRanksWithAssessment();
-  for (let offset = 0; offset < ranked.length; offset += 15) {
-    const slice = ranked.slice(offset, offset + 15);
+async function saveFinalRanks(extraRoomUpdate = null) {
+  const ranked = await readRanksWithAssessment(false);
+  const commitSlice = async (slice, includeWrongs, attachRoomUpd) => {
+    const batch = db.batch();
+    for (const player of slice) {
+      batch.update(roomRef.collection("players").doc(player.id), {
+        finalRank: player.rank,
+        ...(includeWrongs ? { wrongIndices: player.wrongIndices } : {})
+      });
+    }
+    if (attachRoomUpd && extraRoomUpdate) batch.update(roomRef, extraRoomUpdate);
+    await batch.commit();
+  };
+
+  if (!ranked.length && extraRoomUpdate) {
+    await roomRef.update(extraRoomUpdate);
+    return;
+  }
+  for (let offset = 0; offset < ranked.length; offset += 200) {
+    const slice = ranked.slice(offset, offset + 200);
+    const isLastSlice = offset + 200 >= ranked.length;
     try {
-      const batch = db.batch();
-      for (const player of slice) {
-        batch.update(roomRef.collection("players").doc(player.id), {
-          finalRank: player.rank,
-          wrongIndices: player.wrongIndices
-        });
-      }
-      await batch.commit();
+      await commitSlice(slice, true, isLastSlice);
     } catch {
-      const fallbackBatch = db.batch();
-      for (const player of slice) {
-        fallbackBatch.update(roomRef.collection("players").doc(player.id), { finalRank: player.rank });
-      }
-      await fallbackBatch.commit();
+      await commitSlice(slice, false, isLastSlice);
     }
   }
 }
@@ -1595,14 +1732,13 @@ async function saveFinalRanks() {
 function advanceFromReveal() {
   return run(async () => {
     const index = room.currentIndex;
+    if (room?.status !== "reveal") return;
     const last = index + 1 === room.questions.length;
-    if (last) await saveFinalRanks();
-    await db.runTransaction(async transaction => {
-      const current = (await transaction.get(roomRef)).data();
-      if (current?.status === "reveal" && current.currentIndex === index) {
-        transaction.update(roomRef, { status: last ? "finished" : "leaderboard" });
-      }
-    });
+    if (last) {
+      await saveFinalRanks({ status: "finished" });
+    } else {
+      await roomRef.update({ status: "leaderboard" });
+    }
   });
 }
 
@@ -1747,6 +1883,9 @@ function renderRoom() {
       $("setupStatus").textContent = "房間已關閉。若尚有資料，可按右上角繼續清除。";
       showView("setupView");
     }
+    setControls();
+  } else if (room.status === "question") {
+    activePrepareTick?.();
     setControls();
   }
 }
