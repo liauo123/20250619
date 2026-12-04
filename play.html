@@ -148,8 +148,10 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
 @keyframes voiceWave{from{transform:scaleY(.22)}to{transform:scaleY(1.12)}}
 @keyframes micPulseRing{0%{box-shadow:0 0 0 0 rgba(147,51,234,.5)}70%{box-shadow:0 0 0 12px rgba(147,51,234,0)}100%{box-shadow:0 0 0 0 rgba(147,51,234,0)}}
 @media(prefers-reduced-motion:reduce){#voiceListeningAnimation,#voiceListeningAnimation i{animation:none}}
-#startVoiceBtn{background:var(--purple);color:white;padding:10px 18px;min-height:46px;font-size:16px;box-shadow:0 4px 12px rgba(70,23,143,.25)}
-#voiceAnswerStatus{font-size:14px;margin:7px 0 0;font-weight:900;color:var(--purple)}
+#startVoiceBtn{background:var(--purple);color:white;padding:12px 22px;min-height:52px;font-size:18px;border-radius:999px;box-shadow:0 5px 14px rgba(70,23,143,.28)}
+#startVoiceBtn.listeningActive{background:#dc2626;box-shadow:0 5px 14px rgba(220,38,38,.3)}
+#startVoiceBtn.needsManualTap{background:var(--green);font-size:19px;padding:14px 26px;animation:pulse 1.2s infinite;box-shadow:0 0 0 5px rgba(38,137,12,.22)}
+#voiceAnswerStatus{font-size:15px;margin:8px 0 0;font-weight:900;color:var(--purple);line-height:1.45}
 #studentQuestion a{font-size:12px;display:inline-block}
 .inGame .padGrid{flex:1;min-height:0;height:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(8px,1.8vmin,16px);padding:3px}
 .inGame .padBtn{min-width:0;min-height:0;padding:clamp(8px,1.6vmin,16px);gap:clamp(4px,1dvh,10px);box-shadow:0 5px 0 rgba(0,0,0,.24);overflow:hidden}
@@ -692,13 +694,21 @@ const ALL_TRAD_SET = (() => {
 })();
 
 const SIMP_TO_TRAD_MAP = (() => {
-  const pairs = "国國学學动動电電鸟鳥鱼魚马馬风風云雲气氣叶葉茎莖虫蟲变變环環节節阳陽阴陰对對错錯选選項項号號台臺体體个個们們来來时時里裡东東西西车車长長门門开開关關见見贝貝页頁飞飛食食首首香香马馬骨骨高高鱼魚鸟鳥鹿鹿麦麥麻麻黄黃黍黍黑黑鼠鼠鼻鼻齐齊齿齒龙龍龟龜万萬与與专專业業丛叢丝絲丢丟两兩严嚴丧喪丰豐临臨为為丽麗举舉么麼义義乌烏乐樂乔喬习習乡鄉书書买買乱亂争爭于於亏虧亚亞产產亩畝亲親亿億仅僅从從仑侖仓倉仪儀们們价價众眾优優伙夥会會伞傘伟偉传傳伤傷伦倫伪僞伫佇体體余餘佛佛作作你你佣傭佥僉侠俠侣侶侥僥侦偵侧側侨僑侩儈侪儕侬儂俣俁俦儔俨儼俩倆俪儷俭儉债債倾傾偬偪偻僂偾僨偿償傥儻傧儐储儲傩儺儿兒兑兌兖兗党黨兰蘭兹茲养養兽獸冁囅内內冈岡册冊再再冒冒冕冕冗冗写寫军軍农農冠冠冢塚冤冤冥冥冬冬冯馮冰冰冲衝决決况況冻凍净淨凄淒凉涼凌凌减減凑湊凛凜几幾凤鳳凫鳧凭憑凯凱击擊凼氹凿鑿刍芻划劃刘劉则則刚剛创創删刪判判刨刨利利别別刭剄刮刮到到制製刷刷券券刹剎刺刺刻刻刽劊剂劑剀剴削削剌剌前前剐剮剑劍剔剔剖剖刚剛剥剝剧劇劝勸办辦功功加加务務劢勱劣劣动動助助努努劫劫劬劬劭劭励勵劲勁劳勞势勢勋勳勐猛勚勩匀勻匦匭匮匱区區医醫华華协協单單卖賣卢盧卤滷卧臥卫衛却卻卷捲厂廠厅廳历歷厉厲压壓厌厭厍厙厕廁厢廂厣厴厦廈厨廚厩廄县縣参參又又叉叉及及友友双雙反反发發叔叔取取受受叙敘叛叛叟叟叠疊口口古古句句另另叨叨叩叩只隻叫叫召召叭叭叮叮可可台臺叱叱史史右右叵叵叶葉号號司司叹嘆叻叻叼叼叽嘰吁籲吃吃各各合合吉吉吊吊同名名后後吏吏吐吐向向吒吒吓嚇吕呂吗嗎君君吝吝吞吞吟吟吠吠吡吡吣唚否否吧吧吨噸吩吩含含听聽吭吭吮吮启啟吱吱吲吲吴吳吵吵吸吸吹吹吻吻吼吼吾吾呀呀吕呂呃呃呆呆呈呈告告呋呋呎呎呐吶呒嘸呓囈呔呔呕嘔呖嚦呗唄员員呙咼呛嗆呜嗚呢呢呤呤呦呦周周呱呱呲呲味味呵呵呶呶呷呷呸呸呻呻呼呼命命咀咀咂咂咄咄咆咆咋咋和和咎咎咏詠咐咐咒咒咔咔咕咕咖咖咙嚨咚咚咛嚀咝噝咣咣咤吒咦咦咧咧咨諮咩咩咪咪咫咫咬咬咭咭咯咯咱咱咳咳咴咴咸鹹咻咻咽嚥咿咿哀哀品品哂哂哄哄哆哆哇哇哈哈哉哉哌哌响響哎哎哏哏哐哐哑啞哓嘵哔嗶哕噦哗嘩哙噲哚哚哜嚌哝噥哞哞哟喲哥哥哦哦哧哧哨哨哩哩哪哪哭哭哮哮哲哲哳唲哺哺哼哼哽哽哿哿唁唁唆唆唇唇唉唉唏唏唐唐唑唑唔唔唛嘜唠嘮唢嗩唣唣唤喚唧唧唪唪唬唬售售唯唯唱唱唳唳唷唷唼唼唾唾唿唿啁啁啃啃啄啄商商啉啉啊啊啐啐啕啕啖啖啜啜啡啡啤啤啥啥啦啦啧嘖啪啪啬嗇啭囀啮嚙啰囉啱啱啵啵啶啶啸嘯啻啻啼啼啾啾喀喀喁喁喂喂喃喃善善喇喇喈喈喉喉喊喊喋喋喏喏喑喑喔喔喘喘喙喙喜喜喝喝喟喟喧喧喱喱喳喳喵喵喷噴喹喹喻喻喽嘍喾嚳嗄嗄嗅嗅嗉嗉嗌嗌嗍嗍嗑嗑嗒嗒嗓嗓嗔嗔嗖嗖呜嗚嗜嗜嗝嗝嗟嗟嗡嗡嗣嗣嗤嗤嗥嗥嗦嗦嗨嗨嗪嗪嗫囁呵呵嗯嗯嗲嗲嗳噯嗵嗵哔嗶嗷嗷嗽嗽嗾嗾嘀嘀嘁嘁嘈嘈嘉嘉嘌嘌嘎嘎嘏嘏嘘噓嘛嘛嘞嘞嘟嘟嘣嘣嘤嚶嘧嘧哗嘩嘬嘬嘭嘭嘱囑嘲嘲嘴嘴嘶嘶嘹嘹嘻嘻嘿嘿噌噌噍噍噎噎噔噔噗噗噘噘噙噙噜嚕噢噢噤噤器器噩噩噪噪噫噫噬噬噱噱噶噶噻噻噼噼嚅嚅嚆嚆嚎嚎嚏嚏尝嘗嚓嚓嚣囂嚯嚯嚷嚷嚼嚼囊囊囔囔囚囚四四回回因因团團囤囤园園困困囱囪围圍囵圇囷囷囹囹固固国國图圖囿囿圃圃圄圄圆圓圈圈圉圉圊圊土土圣聖在在圩圩圪圪圬圬圭圭圮圮圯圯地地圳圳圹壙场場圻圻圾圾址址坂坂均均坊坊坌坌坍坍坎坎坏壞坐坐坑坑块塊坚堅坛壇坜壢坝壩坞塢坟墳坠墜坡坡坤坤坦坦坨坨坩坩坪坪坫坫坭坭坯坯坳坳坷坷坻坻坼坼垂垂垃垃垄壟垆壚型型垌垌垒壘垓垓垛垛垠垠垡垡垢垢垣垣垤垤垦墾垧坰垩堊垫墊垭埡垮垮垲塏垴堖垸垸埂埂埃埃埋埋城城埏埏埒埒埔埔埕埕埘塒埙塤埚堝埝埝域域埠埠埤埤埭埭埯埯埴埴执執埸埸培培基基埽埽堀堀堂堂坚堅堆堆堇堇垩堊堑塹堕墮堙堙堝堝堠堠堡堡堤堤堪堪堰堰报報场場堵堵堺堺堼堼块塊塌塌塑塑塔塔涂塗塘塘冢塚塞塞坞塢填填埙塤尘塵堑塹塾塾墀墀墁墁境境墅墅墉墉垫墊墑墒墓墓墙牆墚墚增增墟墟墨墨墩墩堕墮坟墳壁壁壅壅坛壇壑壑压壓壕壕垒壘圹壙庐廬坏壞垄壟坜壢壤壤士士壬壬壮壯声聲壳殼壶壺壹壹处處备備复復夏夏夕夕外外夙夙多多夜夜够夠大大的天太夫夭央夯失头頭夷夸誇夹夾夺奪夼夼奁奩奂奐奄奄奇奇奈奈奉奉奋奮奎奎奏奏契契奔奔奕奕奖獎套套奘奘奚奚奠奠奢奢奥奧女女奴奴奶奶奸姦她她好好如如妃妃妄妄妆妝妇婦妈媽妊妊妍妍妒妒妓妓妖妖妗妗妙妙妆妝妞妞妣妣妤妤妥妥妨妨妩嫵妪嫗妫媯妮妮妯妯妲妲妹妹妹妻妻妾妾姆姆姊姊始始姐姐姑姑姒姒姓姓委委姗姍姘姘姚姚姜姜姝姝姣姣姥姥姨姨姬姬姹姹姻姻姿姿威威娃娃娄婁娅婭娆嬈娇嬌娈孌娉娉娌娌娑娑娓娓娘娘娜娜娟娟娠娠娣娣娥娥娩娩娱娛娲媧娴嫻娶娶娼娼婀婀婆婆婉婉婊婊婕婕婚婚婢婢妇女婦女婪婪娅婭婴嬰婵嬋婶嬸婷婷婺婺婿婿媒媒媚媚媛媛媧媧媲媲媳媳媵媵媸媸媾媾嫁嫁嫂嫂嫉嫉嫌嫌袅裊妪嫗嫖嫖嫡嫡嫣嫣嫦嫦嫩嫩嫫嫫嫱嬙嬉嬉嬖嬖嬗嬗嬲嬲嬷嬤嫔嬪嬬嬬嬭嬭嬰嬰嬲嬲嬴嬴嬷嬤婶嬸子子孑孑孓孓孔孔孕孕孖孖字字存存孙孫孚孚孛孛孜孜孝孝孟孟孢孢季季孤孤孥孥学學孩孩孪孿孙孫孰孰孱孱孳孳孵孵孺孺孽孽宁寧它它宄宄宅宅宇宇守守安安宋宋完完宏宏宓宓宕宕宗宗官官宙宙定定宛宛宜宜宝宝实實宠寵审審客客宣宣室室宥宥宦宦宪憲宫宮宰宰害害宴宴宵宵家家宸宸容容宽寬宾賓宿宿寂寂寄寄寅寅密密寇寇富富寐寐寒寒寓寓寝寢寞寞察察寡寡寤寤寥寥寨寨寮寮寰寰寸寸对對寺寺寻尋导導寿壽封封射射将將专專尉尉尊尊小少尔爾尕尕尖尖尘塵尚尚尜尜尝嘗尤尤尥尥尧堯尬尬就就尴尷尸尸尹尹尺尺尻尻尼尼尽盡尾尾尿尿局局屁屁层層居居屈屈屉屜届屆屋屋屎屎屏屏屐屐屑屑展展屙屙属屬屠屠屡屢屣屣履履屦屨屯屯山山屹屹屺屺屿嶼岁歲岂豈岈岈岌岌岍岍岐岐岑岑岔岔岖嶇岗崗岘峴岙嶴岚嵐岛島岜岜岢岢岣岣岩岩岫岫岬岬岭嶺岱岱岳岳岵岵岷岷岸岸岿巋峁峁峄嶧峋峋峒峒峙峙峡峽峤嶠峥崢峦巒峨峨峪峪峭峭峰峰峻峻崂嶗崃崍崆崆崇崇崎崎崔崔崖崖岗崗崛崛崞崞峥崢崤崤埤埤淹淹";
+  const pairs = "万萬与與专專业業丛叢东東丝絲丢丟两兩严嚴丧喪个個丰豐临臨为為丽麗举舉么麼义義乌烏乐樂乔喬习習乡鄉书書买買乱亂争爭于於亏虧云雲亚亞产產亩畝亲親亿億仅僅从從仑侖仓倉仪儀们們价價众眾优優伙夥会會伞傘伟偉传傳伤傷伦倫伪偽伫佇体體余餘佣傭佥僉侠俠侣侶侥僥侦偵侧側侨僑侩儈侪儕侬儂俦儔俨儼俩倆俪儷俭儉债債倾傾偻僂偿償傥儻储儲儿兒兑兌兖兗党黨兰蘭兹茲养養兽獸内內冈岡册冊写寫军軍农農冢塚冯馮冲衝决決况況冻凍净淨凄淒凉涼减減凑湊凛凜几幾凤鳳凭憑凯凱击擊凿鑿刍芻划劃刘劉则則刚剛创創删刪别別刭剄制製刹剎刽劊剂劑剀剴剐剮剑劍剥剝剧劇劝勸办辦务務动動励勵劲勁劳勞势勢勋勳匀勻匮匱区區医醫华華协協单單卖賣卢盧卤滷卧臥卫衛却卻卷捲厂廠厅廳历歷厉厲压壓厌厭厕廁厢廂厦廈厨廚厩廄县縣参參双雙发發变變叙敘叠疊只隻台臺叶葉号號叹嘆叽嘰吁籲后後吓嚇吕呂吗嗎吨噸听聽启啟吴吳呐吶呕嘔员員呛嗆呜嗚咏詠咙嚨咛嚀咝噝咤吒咨諮响響哑啞哗嘩哟喲唤喚啧嘖啬嗇啭囀啮嚙啰囉啸嘯喷噴喽嘍喾嚳嗫囁嗳噯哔嗶嘘噓嘤嚶嘱囑噜嚕嚣囂团團园園困睏囱囪围圍囵圇国國图圖圆圓圣聖圹壙场場坏壞块塊坚堅坛壇坜壢坝壩坞塢坟墳坠墜垄壟垆壚垒壘垦墾垩堊垫墊垭埡垲塏垴堖埘塒埙塤埚堝堑塹堕墮墙牆壮壯声聲壳殼壶壺处處备備复復够夠头頭夸誇夹夾夺奪奁奩奂奐奋奮奖獎奥奧妆妝妇婦妈媽妩嫵妪嫗妫媯姗姍娄婁娅婭娆嬈娇嬌娈孌娱娛娲媧娴嫻婳嫿婴嬰婵嬋婶嬸媪媼嫒嬡嫔嬪嬷嬤孙孫学學孪孿宁寧宝寶实實宠寵审審宪憲宫宮宽寬宾賓寝寢对對寻尋导導寿壽将將尔爾尘塵尝嘗尧堯尴尷尽盡层層屉屜届屆属屬屡屢屿嶼岁歲岂豈岖嶇岗崗岘峴岚嵐岛島岭嶺岿巋峄嶧峡峽峤嶠峥崢峦巒崂嶗崃崍崭嶄嵘嶸嵚嶔巅巔巩鞏币幣帅帥师師帏幃帐帳帘簾帜幟带帶帧幀帮幫帱幬幂冪广廣庆慶庐廬库庫应應庙廟庞龐废廢开開异異弃棄弑弒张張弥彌弯彎弹彈强強归歸当當录錄彦彥彻徹径徑徕徠御禦忆憶忏懺忧憂忾愾怀懷态態怂慫怃憮怅悵怆愴怜憐总總怼懟怿懌恋戀恳懇恶惡恸慟恹懨恺愷恻惻恼惱恽惲悦悅悫慤悬懸悭慳悯憫惊驚惧懼惨慘惩懲惫憊惬愜惭慚惮憚惯慣愤憤愦憒愿願慑懾懑懣懒懶戏戲戗戧战戰戬戩户戶扎紮扑撲扦插执執扩擴扪捫扫掃扬揚扰擾折摺抚撫抛拋抟摶抠摳抡掄抢搶护護报報担擔拟擬拢攏拣揀拥擁拦攔拧擰拨撥择擇挂掛挚摯挛攣挝撾挞撻挟挾挠撓挡擋挢矯挣掙挤擠挥揮挦撏捞撈损損捡撿换換捣搗据據掳擄掴摑掷擲掸撣掺摻掼摜揽攬揿撳搀攙搁擱搂摟搅攪携攜摄攝摅攄摆擺摇搖摈擯摊攤撄攖撑撐撵攆撷擷撸擼撺攛擞擻攒攢敌敵敛斂数數斋齋斓斕斗鬥斩斬断斷无無旧舊时時旷曠旸暘昙曇昼晝昽曨显顯晋晉晒曬晓曉晔曄晕暈晖暉暂暫暧曖术術朴樸机機杀殺杂雜权權杆桿杠槓条條来來杨楊杩榪杰傑松鬆极極构構枞樅枢樞枣棗枥櫪枧梘枨棖枪槍枫楓枭梟柜櫃柠檸柽檉栀梔栅柵标標栈棧栉櫛栊櫳栋棟栌櫨栎櫟栏欄树樹栖棲样樣栾欒桠椏桡橈桢楨档檔桤榿桥橋桦樺桧檜桨槳桩樁梦夢梼檮梾棶检檢棂欞椁槨椟櫝椠槧椤欏椭橢楼樓榄欖榇櫬榈櫚榉櫸槛檻槟檳槠櫧横橫樯檣樱櫻橥櫫橱櫥橹櫓橼櫞檩檁欢歡欤歟欧歐歼殲殁歿殇殤残殘殒殞殓殮殚殫殡殯殴毆毁毀毂轂毕畢毙斃毡氈毵毿氇氌气氣氢氫氩氬氲氳汇匯汉漢污汙汤湯汹洶沈瀋沟溝没沒沣灃沤漚沥瀝沦淪沧滄沩溈沪滬沲澥泄洩泞濘泪淚泶澩泷瀧泸瀘泺濼泻瀉泼潑泽澤泾涇洁潔浈湞浊濁测測浍澮济濟浏瀏浑渾浒滸浓濃浔潯涛濤涝澇涞淶涟漣涠潿涡渦涣渙涤滌润潤涧澗涨漲涩澀渊淵渌淥渍漬渎瀆渐漸渑澠渔漁渖瀋渗滲温溫游遊湾灣湿濕溃潰溅濺溆漵灭滅灯燈灵靈灶竈灾災灿燦炀煬炉爐炖燉炜煒炝熗点點炼煉炽熾烁爍烂爛烃烴烛燭烟煙烦煩烧燒烨燁烩燴烫燙烬燼热熱焕煥焖燜焘燾爱愛爷爺牍牘牵牽牺犧犊犢状狀犷獷犹猶狈狽狞獰独獨狭狹狮獅狯獪狰猙狱獄狲猻猎獵猕獼猪豬猫貓猬蝟献獻獭獺玑璣玛瑪玮瑋环環现現玱瑲玺璽珐琺珑瓏珰璫珲琿琎璡琏璉琐瑣琼瓊瑶瑤瑷璦璎瓔瓒瓚瓮甕电電画畫畅暢畴疇疖癤疗療疟瘧疠癘疡瘍疬癧疮瘡疯瘋疱皰疴痾痈癰痉痙痒癢痨癆痪瘓痫癇痴癡瘅癉瘆瘮瘗瘞瘘瘻瘪癟瘫癱瘾癮瘿癭癞癩癣癬癫癲皑皚皱皺皲皸盏盞盐鹽监監盖蓋盗盜盘盤眍瞘眦眥睁睜睐睞睑瞼瞒瞞瞩矚矫矯矶磯矾礬矿礦砀碭码碼砖磚砗硨砚硯砜碸砺礪砻礱砾礫础礎硕碩硖硤硗磽确確硷鹼碍礙碛磧碜磣礼禮祎禕祢禰祯禎祷禱祸禍禀稟禄祿禅禪离離秃禿秆稈种種积積称稱秽穢税稅稣穌稳穩穑穡穷窮窃竊窍竅窑窯窜竄窝窩窥窺窦竇竖豎竞競笃篤笋筍笔筆笕筧笺箋笼籠笾籩筑築筚篳筛篩筝箏筹籌签簽简簡箓籙箦簀箧篋箨籜箩籮箪簞箫簫篑簣篓簍篮籃篱籬簖斷籁籟籴糴类類籼秈粜糶粝糲粤粵粪糞粮糧糁糝糇餱紧緊絷縶纠糾纡紆红紅纣紂纤纖纥紇约約级級纨紈纩纊纪紀纫紉纬緯纭紜纯純纰紕纱紗纲綱纳納纵縱纶綸纷紛纸紙纹紋纺紡纽紐纾紓线線绀紺绁紲绂紱练練组組绅紳细細织織终終绉縐绊絆绋紼绌絀绍紹绎繹经經绐紿绑綁绒絨结結绔絝绕繞绘繪给給绚絢绛絳络絡绝絕绞絞统統绠綆绡綃绢絹绣繡绥綏绦絛继繼绨綈绩績绪緒绫綾续續绮綺绯緋绰綽绱緔绲緄绳繩维維绵綿绶綬绷繃绸綢绺綹绻綣综綜绽綻绾綰绿綠缀綴缁緇缂緙缃緗缄緘缅緬缆纜缇緹缈緲缉緝缊縕缋繢缌緦缍錘缎緞缏緶缑緱缒縋缓緩缔締缕縷编編缗緡缘緣缙縉缚縛缛縟缜縝缝縫缟縞缠纏缡縭缢縊缣縑缤繽缥縹缦縵缧縲缨纓缩縮缪繆缫繅缬纈缭繚缮繕缯繒缰韁缱繾缲繰缳繯缴繳缵纘罂罌网網罗羅罚罰罢罷罴羆羁羈羟羥羡羨翘翹翚翬耸聳耻恥聂聶聋聾职職聍聹联聯聩聵聪聰肃肅肠腸肤膚肮骯肾腎肿腫胀脹胁脅胆膽胜勝胧朧胨腖胪臚胫脛胶膠脉脈脍膾脏臟脐臍脑腦脓膿脔臠脚腳脱脫脶腡脸臉腊臘腻膩腼靦腽膃腾騰膑臏舆輿舍捨舰艦舱艙舻艫艰艱艳豔艺藝节節芈羋芗薌芜蕪芦蘆苁蓯苇葦苈藶苋莧苌萇苍蒼苎苧苏蘇苹蘋茎莖茏蘢茑蔦茔塋茕煢茧繭荆荊荐薦荚莢荛蕘荜蓽荞蕎荟薈荠薺荡蕩荣榮荤葷荥滎荦犖荧熒荨蕁荩藎荪蓀荫蔭荬蕒荭葒药藥莅蒞莱萊莲蓮莳蒔莴萵莶薟获獲莸蕕莹瑩莺鶯莼蒓萝蘿萤螢营營萦縈萧蕭萨薩葱蔥蒇蕆蒋蔣蒌蔞蓝藍蓟薊蓠蘺蓣蕷蓥鎣蓦驀蔷薔蔹蘞蔺藺蔼藹蕲蘄蕴蘊薮藪藓蘚虏虜虑慮虚虛虫蟲虬虯虮蟣虽雖虾蝦虿蠆蚀蝕蚁蟻蚂螞蚕蠶蚝蠔蛏蟶蛊蠱蛎蠣蛮蠻蛰蟄蛱蛺蛲蟯蛳螄蛴蠐蜕蛻蜗蝸蜡蠟蝇蠅蝈蟈蝉蟬蝎蠍蝼螻蝾蠑螀螿螨蟎蟏蠨衅釁衔銜补補衬襯衮袞袄襖袅裊袜襪袭襲装裝裆襠裢褳裣襝裤褲裥襇褛褸褴襤见見观觀规規觅覓视視觇覘览覽觉覺觊覬觋覡觌覿觎覦觏覯觐覲觑覷觞觴触觸觯觶计計订訂讣訃认認讥譏讦訐讧訌讨討让讓讪訕讫訖训訓议議讯訊记記讲講讳諱讴謳讵詎讶訝讷訥许許讹訛论論讼訟讽諷设設访訪诀訣证證诂詁诃訶评評诅詛识識诈詐诉訴诊診诋詆诌謅词詞诎絀诏詔译譯诒詒诓誆诔誄试試诖詿诗詩诘詰诙詼诚誠诛誅诜詵话話诞誕诟詬诠詮诡詭询詢诣詣诤諍该該详詳诧詫诨諢诩詡诫誡诬誣语語诮誚误誤诰誥诱誘诲誨诳誑说說诵誦诶誒请請诸諸诹諏诺諾读讀诼諑诽誹课課诿諉谀諛谁誰谂諗调調谄諂谅諒谆諄谇誶谈談谊誼谋謀谌諶谍諜谎謊谏諫谐諧谑謔谒謁谓謂谔諤谕諭谖諼谗讒谘諮谙諳谚諺谛諦谜謎谝諞谟謨谠讜谡謖谢謝谣謠谤謗谥諡谦謙谧謐谨謹谩謾谪謫谫譾谬謬谭譚谮譖谯譙谰讕谱譜谲譎谳讞谴譴谵譫谶讖贝貝贞貞负負贡貢财財责責贤賢败敗账賬货貨质質贩販贪貪贫貧贬貶购購贮貯贯貫贰貳贱賤贲賁贳貰贴貼贵貴贶貺贷貸贸貿费費贺賀贻貽贼賊贽贄贾賈贿賄赀貲赁賃赂賂赃贓资資赅賅赆赗赇賕赈賑赉賚赊賒赋賦赌賭赍齎赎贖赏賞赐賜赓賡赔賠赕睒赖賴赘贅赙賻赚賺赛賽赜賾赝贗赞贊赠贈赡贍赢贏赣贛赵趙赶趕趋趨趱趲趸躉跃躍跄蹌跞躒践踐跷蹺跸蹕跹躚跻躋踊踴踌躊踪蹤踬躓踯躑蹑躡蹒蹣蹰躇蹿躥躏躪躯軀车車轧軋轨軌轩軒轫軔转轉轭軛轮輪软軟轰轟轱軲轲軻轳轤轴軸轵軹轶軼轷軤轸軫轹轢轺輅轻輕轼軾载載轾輊轿轎辁輇辂輅较較辄輒辅輔辆輛辇輦辈輩辉輝辊輥辋輞辍輟辎輜辏輳辐輻辑輯输輸辔轡辕轅辖轄辗輾辘轆辙轍辚轔辞辭辩辯辫辮边邊辽遼达達迁遷过過迈邁运運还還这這进進远遠违違连連迟遲迩邇迹跡适適选選逊遜递遞逦邐逻邏遗遺遥遙邓鄧邝鄺邬鄔邮郵邹鄒邺鄴邻鄰郁鬱郑鄭郓鄆郦酈郧鄖郸鄲酝醞酱醬酽釅酿釀释釋里裡鉴鑒銮鑾錾鏨钆釓钇釔针針钉釘钊釗钋釙钌釕钍釷钎釺钏釧钐釤钒釩钓釣钔鍆钕釹钗釵钙鈣钚鈈钛鈦钜鉅钝鈍钞鈔钟鐘钠鈉钡鋇钢鋼钣鈑钤鈐钥鑰钦欽钧鈞钨鎢钩鉤钪鈧钫鈁钬鈥钭鈄钮鈕钯鈀钰鈺钱錢钲鉦钳鉗钴鈷钵缽钶鈳钷鉕钹鈸钺鉞钻鑽钼鉬钽鉭钾鉀钿鈿铀鈾铁鐵铂鉑铃鈴铄鑠铅鉛铆鉚铈鈰铉鉉铊鉈铋鉍铌鈮铍鈹铎鐸铐銬铑銠铒鉺铕銪铖鋮铗鋏铙鐃铛鐺铜銅铝鋁铟銦铠鎧铡鍘铢銖铣銑铤鋌铥銩铧鏵铨銓铩鎩铪鉿铫銚铬鉻铭銘铮錚铯銫铰鉸铱銥铲鏟铳銃铴鐋铵銨银銀铷銣铸鑄铹鐒铺鋪铼錸铽鋱链鏈铿鏗销銷锁鎖锂鋰锃鋥锄鋤锅鍋锆鋯锇鋨锈鏽锉銼锊鋝锋鋒锌鋅锐銳锑銻锒鋃锓鋟锔鋦锕錒锖錆锗鍺锘鍩错錯锚錨锛錛锜錡锝鍀锞錁锟錕锡錫锢錮锣鑼锤錘锥錐锦錦锨鍁锩錈锪鍃锱錙键鍵锯鋸锰錳锲鍥锴鍇锵鏘锶鍶锷鍔锸鍤锹鍬锺鍾锻鍛锼鋔锾鍰镀鍍镁鎂镂鏤镃鎡镆鏌镇鎮镉鎘镊鑷镌鐫镍鎳镏鎦镐鎬镑鎊镒鎰镓鎵镔鑌镕鎔镖鏢镗鏜镙鏍镚鏰镛鏞镜鏡镝鏑镞鏃镟鏇镡鐔镣鐐镤鏷镥鑥镦鐓镧鑭镨鐠镩躥镪鏹镫鐙镬鑊镭鐳镮鐶镯鐲镰鐮镱鐿镲鑔镳鑣镶鑲长長门門闩閂闪閃闫閆闭閉问問闯闖闰閏闱闈闲閒闳閎间間闵閔闶閌闷悶闸閘闹鬧闺閨闻聞闼闥闽閩闾閭阀閥阁閣阂閡阃閫阄鬮阅閱阆閬阉閹阎閻阏閼阐闡阑闌阒闃阔闊阕闋阖闔阗闐阙闕阚闞队隊阳陽阴陰阵陣阶階际際陆陸陇隴陈陳陉陘陕陝陨隕险險随隨隐隱隶隸隽雋难難雏雛雠讎雳靂雾霧霁霽霉黴霭靄靓靚静靜靥靨鞑韃鞒鞽鞯韉韦韋韧韌韩韓韪韙韫韞韬韜韵韻页頁顶頂顷頃顸頇项項顺順须須顼頊顽頑顾顧顿頓颀頎颁頒颂頌颃頏预預颅顱领領颇頗颈頸颉頡颊頰颌頜颍潁颏頦颐頤频頻颓頹颔頷颖穎颗顆题題颚顎颛顓颜顏额額颞顳颟顢颠顛颡顙颢顥颤顫颦顰颧顴风風飏颺飐颭飘飄飙飆飕颼飞飛飨饗餍饜饥飢饧餳饨飩饩餼饪飪饫飫饬飭饭飯饮飲饯餞饰飾饱飽饲飼饴飴饵餌饶饒饷餉饺餃饼餅饽餑饿餓馁餒馆館馈饋馋饞馍饃馏餾馐饈馑饉馒饅馓饊馔饌马馬驭馭驮馱驯馴驰馳驱驅驳駁驴驢驵駔驶駛驷駟驸駙驹駒驺騶驻駐驼駝驽駑驾駕驿驛骀駘骁驍骂罵骄驕骅驊骆駱骇駭骈駢骊驪骋騁验驗骏駿骐騏骑騎骒騍骓騅骖驂骗騙骘騭骚騷骛騖骜驁骝騮骞騫骟騸骠驃骡騾骢驄骣驏骤驟骥驥骧驤髋髖髌髕鬓鬢魇魘魉魎鱼魚鱿魷鲁魯鲂魴鲅鮁鲆鮃鲇鮎鲈鱸鲋鮒鲍鮑鲎鱟鲑鮭鲒鮚鲔鮪鲕鮞鲚鱭鲛鮫鲜鮮鲞鯗鲟鱘鲠鯁鲡鱺鲢鰱鲣鰹鲤鯉鲥鰣鲦鰷鲧鯀鲨鯊鲩鯇鲫鯽鲭鯖鲮鯪鲰鯫鲱鯡鲲鯤鲳鯧鲴鯝鲵鯢鲶鯰鲷鯛鲸鯨鲺虱鲻鯔鲼鱝鲽鰈鳄鱷鳅鰍鳆鰒鳇鰉鳊鯿鳌鰲鳍鰭鳎鰨鳏鰥鳐鰩鳓鰳鳔鰾鳕鱈鳖鱉鳗鰻鳘鰵鳙鱅鳝鱔鳟鱒鳞鱗鳜鱖鳢鱧鸟鳥鸠鳩鸡雞鸢鳶鸣鳴鸥鷗鸦鴉鸨鴇鸩鴆鸪鴣鸫鶇鸬鸕鸭鴨鸮鴞鸯鴦鸰鴒鸱鴟鸲鴝鸳鴛鸵鴕鸶鷥鸷鷙鸸鴯鸹鴰鸺鵂鸽鴿鸾鸞鸿鴻鹀鵐鹂鸝鹃鵑鹄鵠鹅鵝鹆鵒鹇鷳鹈鵜鹉鵡鹊鵲鹋鶓鹌鵪鹏鵬鹎鵯鹗鶚鹘鶻鹜鶩鹞鷂鹣鶼鹤鶴鹦鸚鹧鷓鹨鷚鹩鷯鹪鷦鹫鷲鹬鷸鹭鷺鹰鷹鹳鸛咸鹹鹾鹺碱鹼麦麥麸麩麹麴黄黃黉黌黩黷黾黽鼋鼉齐齊齑齏齿齒龀齔龃齟龄齡龅齙龆齠龇齜龈齦龉齬龊齪龋齲龌齷龙龍龚龔龛龕龟龜";
   const map = new Map();
   for (let i = 0; i + 1 < pairs.length; i += 2) {
-    if (pairs[i] !== pairs[i + 1]) map.set(pairs[i], pairs[i + 1]);
+    map.set(pairs[i], pairs[i + 1]);
   }
   return map;
 })();
+
+function toTraditionalText(str) {
+  let out = "";
+  for (const ch of String(str ?? "")) {
+    out += SIMP_TO_TRAD_MAP.get(ch) || ch;
+  }
+  return out;
+}
 
 /* 開源 HanziLookupJS 動態載入器（支援 orig + mmah 雙字庫與自動快取，離線時自動降級） */
 const HANZI_LOOKUP_JS_URL = "https://cdn.jsdelivr.net/gh/gugray/HanziLookupJS@master/dist/hanzilookup.min.js";
@@ -1663,6 +1673,7 @@ function speakRemoteQuestion(index, text, replay = false) {
   const speech = window.speechSynthesis;
   const button = $("readQuestionBtn");
   if (!chunks?.length || !speech || typeof SpeechSynthesisUtterance === "undefined") {
+    remoteNarrationCompletedKey = key;
     button.textContent = "無法使用題目朗讀";
     return;
   }
@@ -1693,6 +1704,7 @@ function speakRemoteQuestion(index, text, replay = false) {
       stopRemoteSpeech();
       remoteNarrationFailedKey = key;
       button.textContent = "🔊 點此朗讀題目";
+      maybeStartVoiceAnswer();
     };
     utterance.onstart = clearStartTimer;
     utterance.onboundary = clearStartTimer;
@@ -1755,6 +1767,12 @@ function ensureLocalPrepareDeadline(index) {
     ? Math.max(nowMs + 2500, Math.min(nowMs + 3000, startedAt + 3000))
     : (nowMs + 3000);
   return localPrepareEndMs;
+}
+
+function isStillInPrepareCountdown(index) {
+  if (!room || room.playMode === "remote") return false;
+  if (room.narrationDoneIndex === -2) return true;
+  return localPrepareKey === ((roomRef?.id || "") + ":" + index) && Date.now() < localPrepareEndMs;
 }
 
 function updatePrepareCountdown() {
@@ -2002,6 +2020,10 @@ function resetSession(message, preservePin = false) {
   spokenRemoteKey = "";
   remoteNarrationCompletedKey = remoteNarrationFailedKey = "";
   voiceAutoIndex = -1;
+  voiceContextKey = "";
+  voiceCustomStatus = "";
+  voiceRelistenCount = 0;
+  stopVoiceRecognition(true);
   clearTimeout(remoteFeedbackTimer);
   remoteFeedbackTimer = null;
   remoteIndex = null;
@@ -2289,13 +2311,9 @@ function render() {
   if (room.status === "question" && !isRemote && room.narrationDoneIndex === -2) {
     ensureLocalPrepareDeadline(index);
   }
-  const stillInPrepareWindow = !isRemote &&
-    localPrepareKey === ((roomRef?.id || "") + ":" + index) &&
-    Date.now() < localPrepareEndMs;
 
   const sending = room.status === "question" && sendingIndex === index;
-  const countingDown = room.status === "question" && !isRemote &&
-    (room.narrationDoneIndex === -2 || (room.narrationDoneIndex === index && stillInPrepareWindow));
+  const countingDown = room.status === "question" && isStillInPrepareCountdown(index);
   const narrationFinished = isRemote || (room.narrationDoneIndex === index && !countingDown);
   const waitingForNarration = room.status === "question" && !countingDown && !narrationFinished;
   const choicesOpen = room.status === "question" && !countingDown && !waitingForNarration && !sending && !answer;
@@ -2421,9 +2439,15 @@ function render() {
       const supported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
       $("startVoiceBtn").disabled = !supported || !answerReady;
       if (!supported) {
-        $("voiceAnswerStatus").textContent = "此瀏覽器不支援語音辨識，請改用支援語音的瀏覽器（如 Chrome / Safari）。";
+        const isInApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent || "");
+        $("voiceAnswerStatus").textContent = isInApp
+          ? "⚠️ LINE／社群內建瀏覽器不支援語音辨識，請點右上角選單「以預設瀏覽器（Chrome／Safari）開啟」！"
+          : "⚠️ 此瀏覽器不支援語音辨識，請改用 Chrome、Edge 或 Safari 瀏覽器開啟。";
       } else {
-        if (!voiceRecognition) $("voiceAnswerStatus").textContent = currentVoiceHint();
+        syncVoiceQuestionContext(index);
+        if (!voiceRecognition && !voiceCustomStatus) {
+          $("voiceAnswerStatus").textContent = currentVoiceHint();
+        }
         maybeStartVoiceAnswer();
       }
     }
@@ -3007,8 +3031,8 @@ function digitsToChineseText(str) {
 }
 
 function normalizeSpokenChoice(text) {
-  return String(text ?? "")
-    .normalize("NFKC")
+  return toTraditionalText(String(text ?? "").normalize("NFKC"))
+    .replace(/臺/g, "台")
     .toLowerCase()
     .replace(/[\p{P}\p{Z}\s]/gu, "");
 }
@@ -3328,15 +3352,45 @@ function recognizeChoice(alternatives, question) {
 }
 
 let voiceRestartTimer = null;
-function stopVoiceRecognition() {
+let voiceContextKey = "";
+let voiceCustomStatus = "";
+let voiceRelistenCount = 0;
+
+function syncVoiceQuestionContext(index) {
+  const key = (roomRef?.id || "") + ":" + index;
+  if (voiceContextKey !== key) {
+    voiceContextKey = key;
+    voiceCustomStatus = "";
+    voiceRelistenCount = 0;
+    $("startVoiceBtn").classList.remove("needsManualTap", "listeningActive");
+  }
+}
+
+function setVoiceUiStatus(msg, persistForQuestion = false) {
+  const el = $("voiceAnswerStatus");
+  if (el) el.textContent = msg;
+  if (persistForQuestion) voiceCustomStatus = msg;
+}
+
+function stopVoiceRecognition(forceAbort = false) {
   clearTimeout(voiceRestartTimer);
   voiceRestartTimer = null;
   $("voiceListeningAnimation").classList.add("hidden");
+  $("startVoiceBtn").classList.remove("listeningActive");
   if (!voiceRecognition) return;
   const session = voiceRecognition;
   voiceRecognition = null;
   $("startVoiceBtn").textContent = "🎙 開始說答案";
-  try { session.abort(); } catch {}
+  try {
+    session.onstart = null;
+    session.onresult = null;
+    session.onerror = null;
+    session.onend = null;
+    if (forceAbort) session.abort();
+    else session.stop();
+  } catch {
+    try { session.abort(); } catch {}
+  }
 }
 
 function activeQuestionIndex() {
@@ -3349,43 +3403,68 @@ function voiceAnswerAvailable(index) {
   return qMode.voiceAnswer && room?.status === "question" &&
     Number.isInteger(index) && index === activeQuestionIndex() && index === answerIndex &&
     answerReady && !answer && sendingIndex !== index &&
+    !isStillInPrepareCountdown(index) &&
     (room.playMode === "remote" || room.narrationDoneIndex === index);
 }
 
 function maybeStartVoiceAnswer() {
   const index = activeQuestionIndex();
   if (voiceRecognition || remoteUtterance || voiceAutoIndex === index || !voiceAnswerAvailable(index)) return;
-  if (room.playMode === "remote" && remoteNarrationCompletedKey !== remoteQuestionKey(index)) return;
-  startVoiceAnswer();
+  if (room.playMode === "remote") {
+    const rKey = remoteQuestionKey(index);
+    if (remoteNarrationCompletedKey !== rKey && remoteNarrationFailedKey !== rKey && window.speechSynthesis) return;
+  }
+  startVoiceAnswer(false);
 }
 
 $("startVoiceBtn").onclick = () => {
   if (voiceRecognition) {
-    stopVoiceRecognition();
-    $("voiceAnswerStatus").textContent = currentVoiceHint();
+    voiceRelistenCount = 99;
+    stopVoiceRecognition(false);
+    setVoiceUiStatus("已暫停收音，點擊「🎙 開始說答案」可繼續回答。", true);
   } else {
     unlockAudio();
-    startVoiceAnswer();
+    voiceRelistenCount = 0;
+    $("startVoiceBtn").classList.remove("needsManualTap");
+    startVoiceAnswer(true);
   }
 };
 
-function startVoiceAnswer() {
+function startVoiceAnswer(fromUserTap = false) {
   const SpeechInput = window.SpeechRecognition || window.webkitSpeechRecognition;
   const index = activeQuestionIndex();
   if (!SpeechInput || !voiceAnswerAvailable(index)) return;
+
+  if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    setVoiceUiStatus("⚠️ 語音辨識需要 HTTPS 安全連線，請使用 https:// 網址開啟此頁面。", true);
+    return;
+  }
+
+  syncVoiceQuestionContext(index);
   voiceAutoIndex = index;
   stopRemoteSpeech();
+  stopVoiceRecognition(false);
   clearTimeout(voiceRestartTimer);
-  const status = $("voiceAnswerStatus");
-  let session;
+
+  const fuzzyMode = isFuzzyVoiceActive();
+  let keepRelistening = true;
   let lastHintedMessage = "";
   let interimCommitTimer = null;
+  let pendingInterimChoice = -1;
+  let lastHeardRaw = "";
+  let submitted = false;
+  let session;
 
   const submitRecognizedChoice = choice => {
+    if (submitted || choice < 0) return;
+    submitted = true;
+    keepRelistening = false;
+    pendingInterimChoice = -1;
     clearTimeout(interimCommitTimer);
-    stopVoiceRecognition();
+    stopVoiceRecognition(false);
+    $("startVoiceBtn").classList.remove("needsManualTap", "listeningActive");
     const matchedLabel = String(room.questions?.[index]?.options?.[choice] || "所選答案").trim();
-    status.textContent = `✅ 已辨識答案「${matchedLabel}」，正在送出…`;
+    setVoiceUiStatus(`✅ 已辨識答案「${matchedLabel}」，正在送出…`, true);
     voiceSubmitting = true;
     try {
       return submitChoice(choice);
@@ -3394,115 +3473,162 @@ function startVoiceAnswer() {
     }
   };
 
-  const fuzzyMode = isFuzzyVoiceActive();
-  let keepRelistening = fuzzyMode;
+  const promptManualTap = msg => {
+    keepRelistening = false;
+    stopVoiceRecognition(false);
+    const btn = $("startVoiceBtn");
+    btn.textContent = "🎙 點此開始說答案";
+    btn.classList.add("needsManualTap");
+    setVoiceUiStatus(msg, true);
+  };
 
   try {
     session = new SpeechInput();
     session.lang = "zh-TW";
-    // 特教模糊容錯模式開啟連續收音與前 8 組候選詞；一般標準模式採單輪精準收音與前 3 組高信心候選詞
-    session.continuous = fuzzyMode;
+    // 跨平台穩定策略：iOS Safari 與 Android Chrome 皆使用單輪收音搭配 onend 自動無縫續聽，避免 WebKit continuous 卡死
+    session.continuous = false;
     session.interimResults = true;
-    session.maxAlternatives = fuzzyMode ? 8 : 3;
+    session.maxAlternatives = fuzzyMode ? 8 : 5;
     voiceRecognition = session;
 
+    $("startVoiceBtn").classList.remove("needsManualTap");
+    $("startVoiceBtn").classList.add("listeningActive");
+    $("startVoiceBtn").textContent = "⏹ 停止收音";
+    setVoiceUiStatus(
+      lastHintedMessage || (fuzzyMode
+        ? "🎙 麥克風收音中，請直接說出「答案文字內容」（特教模糊容錯已開啟）…"
+        : "🎙 麥克風收音中，請直接說出「答案文字內容」…"),
+      true
+    );
+
     session.onstart = () => {
-      if (voiceRecognition === session) $("voiceListeningAnimation").classList.remove("hidden");
+      if (voiceRecognition === session) {
+        $("voiceListeningAnimation").classList.remove("hidden");
+        $("startVoiceBtn").classList.add("listeningActive");
+      }
     };
-    $("startVoiceBtn").textContent = "停止辨識";
-    status.textContent = fuzzyMode
-      ? "🎙 正在聽，請說出「答案文字內容」（特教模糊容錯開啟中）…"
-      : "🎙 正在聽，請直接說出「答案文字內容」…";
 
     session.onresult = event => {
-      if (voiceRecognition !== session || !voiceAnswerAvailable(index)) return;
+      if (voiceRecognition !== session || submitted || !voiceAnswerAvailable(index)) return;
       clearTimeout(interimCommitTimer);
 
       const latestResult = event.results[event.results.length - 1];
-      const transcripts = Array.from({ length: latestResult.length }, (_, i) => latestResult[i].transcript);
+      const transcripts = [];
+      for (let i = 0; i < latestResult.length; i++) {
+        const t = String(latestResult[i]?.transcript || "").trim();
+        if (t) transcripts.push(t);
+      }
 
-      // 特教模式下同步組合本次連續收音的累積片段（處理分段慢速發音）
-      if (fuzzyMode && event.results.length > 1) {
+      if (event.results.length > 1) {
         let combined = "";
-        for (let r = Math.max(0, event.results.length - 3); r < event.results.length; r++) {
-          combined += event.results[r][0]?.transcript || "";
+        for (let r = 0; r < event.results.length; r++) {
+          combined += event.results[r]?.[0]?.transcript || "";
         }
-        if (combined.trim()) transcripts.push(combined.trim());
+        if (combined.trim()) transcripts.unshift(combined.trim());
       }
 
       const primaryText = (transcripts[0] || "").trim();
+      if (primaryText) lastHeardRaw = primaryText;
       const evalRes = evaluateSpokenAlternatives(transcripts, room.questions[index], fuzzyMode);
 
       if (latestResult.isFinal) {
         if (evalRes.choice >= 0) {
           return submitRecognizedChoice(evalRes.choice);
         }
+        if (pendingInterimChoice >= 0) {
+          return submitRecognizedChoice(pendingInterimChoice);
+        }
         if (evalRes.sawNumberOnly) {
           keepRelistening = true;
-          lastHintedMessage = `聽到「${primaryText}」，請直接說出「答案的文字內容」，不要只說選項編號喔！`;
-          status.textContent = lastHintedMessage;
+          lastHintedMessage = `⚠️ 聽到「${toTraditionalText(primaryText)}」，請說出「答案文字內容」，不要只說選項編號喔！`;
+          setVoiceUiStatus(lastHintedMessage, true);
         } else if (primaryText) {
-          lastHintedMessage = fuzzyMode
-            ? `聽到「${primaryText}」，還在為你收音中，請再說一次答案文字…`
-            : `聽到「${primaryText}」，未對應到答案文字，請點「🎙 開始說答案」再說一次。`;
-          status.textContent = lastHintedMessage;
+          keepRelistening = true;
+          lastHintedMessage = `👂 聽到「${toTraditionalText(primaryText)}」未對應到答案，請繼續直接說出答案文字…`;
+          setVoiceUiStatus(lastHintedMessage, true);
         }
         return;
       }
 
-      // Interim 串流階段：即時顯示目前聽到的字詞
       if (primaryText) {
-        status.textContent = `👂 聽到：「${primaryText}」…`;
+        setVoiceUiStatus(`👂 聽到：「${toTraditionalText(primaryText)}」…`, true);
       }
-      if (evalRes.choice >= 0 && evalRes.score >= 90) {
-        const pendingChoice = evalRes.choice;
+      const fastCommitThreshold = fuzzyMode ? 72 : 86;
+      if (evalRes.choice >= 0 && evalRes.score >= fastCommitThreshold) {
+        pendingInterimChoice = evalRes.choice;
         interimCommitTimer = setTimeout(() => {
-          if (voiceRecognition === session && voiceAnswerAvailable(index)) {
-            submitRecognizedChoice(pendingChoice);
+          if (voiceRecognition === session && !submitted && voiceAnswerAvailable(index)) {
+            submitRecognizedChoice(pendingInterimChoice);
           }
-        }, 650);
+        }, 420);
       }
     };
 
     session.onerror = event => {
-      if (voiceRecognition !== session) return;
+      if (voiceRecognition !== session || submitted) return;
       clearTimeout(interimCommitTimer);
       const errCode = event?.error || "";
+
+      if (pendingInterimChoice >= 0 && voiceAnswerAvailable(index)) {
+        submitRecognizedChoice(pendingInterimChoice);
+        return;
+      }
+
       if (errCode === "not-allowed" || errCode === "service-not-allowed") {
-        stopVoiceRecognition();
-        status.textContent = "請點「🎙 開始說答案」並允許麥克風權限。";
+        promptManualTap(
+          fromUserTap
+            ? "⚠️ 麥克風權限被拒絕！請點網址列左側「鎖頭／設定」允許麥克風權限後，再點上方按鈕。"
+            : "👆 瀏覽器需要你點一下上方綠色「🎙 點此開始說答案」按鈕以啟動麥克風！"
+        );
         return;
       }
-      if (errCode === "no-speech" && fuzzyMode && voiceAnswerAvailable(index)) {
-        stopVoiceRecognition();
-        status.textContent = lastHintedMessage || "尚未聽到聲音，麥克風持續準備中，請直接說出答案文字…";
+      if (errCode === "audio-capture") {
+        promptManualTap("⚠️ 偵測不到麥克風或正被其他程式占用，請確認麥克風後點上方按鈕重試。");
+        return;
+      }
+      if ((errCode === "no-speech" || errCode === "aborted") && voiceAnswerAvailable(index) && voiceRelistenCount < 8) {
+        voiceRelistenCount++;
+        stopVoiceRecognition(false);
+        setVoiceUiStatus(lastHintedMessage || "🎙 尚未聽到聲音，麥克風持續待命中，請直接說出答案文字…", true);
         voiceRestartTimer = setTimeout(() => {
-          if (!voiceRecognition && voiceAnswerAvailable(index)) startVoiceAnswer();
-        }, 260);
+          if (!voiceRecognition && voiceAnswerAvailable(index)) startVoiceAnswer(false);
+        }, 220);
         return;
       }
-      stopVoiceRecognition();
-      status.textContent = lastHintedMessage || "沒有聽到清楚的答案，請點「🎙 開始說答案」再說一次。";
+      promptManualTap(lastHintedMessage || "👆 請點上方「🎙 點此開始說答案」再說一次答案文字。");
     };
 
     session.onend = () => {
       clearTimeout(interimCommitTimer);
-      if (voiceRecognition !== session) return;
-      stopVoiceRecognition();
-      if (keepRelistening && voiceAnswerAvailable(index)) {
-        status.textContent = lastHintedMessage || "請繼續說出「答案文字內容」…";
+      if (voiceRecognition !== session || submitted) return;
+
+      if (pendingInterimChoice >= 0 && voiceAnswerAvailable(index)) {
+        submitRecognizedChoice(pendingInterimChoice);
+        return;
+      }
+      if (lastHeardRaw && voiceAnswerAvailable(index)) {
+        const finalCheck = evaluateSpokenAlternatives([lastHeardRaw], room.questions[index], fuzzyMode);
+        if (finalCheck.choice >= 0) {
+          submitRecognizedChoice(finalCheck.choice);
+          return;
+        }
+      }
+
+      stopVoiceRecognition(false);
+      if (keepRelistening && voiceAnswerAvailable(index) && voiceRelistenCount < 8) {
+        voiceRelistenCount++;
+        setVoiceUiStatus(lastHintedMessage || "🎙 麥克風持續收音中，請直接說出「答案文字內容」…", true);
         voiceRestartTimer = setTimeout(() => {
-          if (!voiceRecognition && voiceAnswerAvailable(index)) startVoiceAnswer();
-        }, 280);
-      } else if (!lastHintedMessage && voiceAnswerAvailable(index)) {
-        status.textContent = "沒有聽到答案，請點「🎙 開始說答案」再說一次。";
+          if (!voiceRecognition && voiceAnswerAvailable(index)) startVoiceAnswer(false);
+        }, 240);
+      } else if (voiceAnswerAvailable(index)) {
+        promptManualTap(lastHintedMessage || "👆 尚未聽到對應答案，請點上方「🎙 點此開始說答案」再說一次。");
       }
     };
 
     session.start();
   } catch {
-    stopVoiceRecognition();
-    status.textContent = "無法自動啟動辨識，請點「🎙 開始說答案」。";
+    promptManualTap("👆 請點一下上方綠色「🎙 點此開始說答案」按鈕啟動麥克風收音！");
   }
 }
 
@@ -3638,7 +3764,7 @@ function closePlayPage(reason = "遊戲已結束，搶答畫面已自動關閉�
   playPageClosing = true;
   generation++;
   clearThreeSecCountdown();
-  stopVoiceRecognition();
+  stopVoiceRecognition(true);
   stopRemoteSpeech();
   clearTimeout(remoteFeedbackTimer);
   remoteFeedbackTimer = null;
