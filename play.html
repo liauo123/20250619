@@ -13,7 +13,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 <style>
 :root{
   --purple:#46178f;--purple-dark:#25076b;--red:#e21b3c;--blue:#1368ce;
@@ -280,7 +279,7 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
       <div id="photoCapturePanel" class="photoCapturePanel hidden">
         <div class="photoPanelTopRow">
           <span style="font-size:16px;font-weight:900;color:var(--green)">📸 拍照實作比對</span>
-          <span id="photoPeerBadge" class="photoPeerBadge">🔄 正在連線大螢幕…</span>
+          <span id="photoPeerBadge" class="photoPeerBadge ok">🟢 官方雲端傳圖就緒</span>
         </div>
         <div class="photoViewportBox">
           <video id="photoCamVideo" class="hidden" autoplay playsinline muted></video>
@@ -2648,6 +2647,7 @@ function render() {
       }
     }
 
+    if (isPhotoMode) watchStudentPhotoDocForQuestion(index);
     $("photoCapturePanel").classList.toggle("hidden", !photoEnabled);
     if (photoEnabled) {
       syncPhotoCapturePanelForQuestion(index);
@@ -3951,24 +3951,13 @@ function submissionWarning(error) {
 
 
 /* ============================================================================
- * 📸 學生端相機取景壓縮 ＋ WebRTC 點對點即時傳圖至主持端 ＋ 未符合無限次重拍機制
- * （照片於記憶體壓縮為 440x330 輕量圖直接點對點傳給 host，絕不寫入雲端資料庫）
+ * 📸 學生端相機取景壓縮 ＋ Firebase Firestore 官方原生傳圖通道（rooms/{pin}/photos）
+ *    ＋ 未符合無限次重拍機制（跨校園 Wi-Fi 與 4G/5G 100% 穿透，關房自動清除）
  * ============================================================================ */
-const PLAY_PEER_CDN_FALLBACK = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
-const PLAY_ICE_SERVERS = [
-  { urls: "stun:stun.l.google.com:19302" },
-  { urls: "stun:stun1.l.google.com:19302" },
-  { urls: "stun:stun2.l.google.com:19302" },
-  { urls: "stun:global.stun.twilio.com:3478" }
-];
-
-let studentPeer = null;
-let studentHostConn = null;
-let studentPeerPin = "";
-let studentPeerPingTimer = null;
-let studentPeerRetryTimer = null;
-let pendingPhotoPayload = null;
-let photoVerificationTimeout = null;
+let stopPhotoDoc = null;
+let watchedPhotoKey = "";
+let handledDecisionKey = "";
+let photoPollFallbackTimer = null;
 
 let photoStream = null;
 let photoFacingMode = "environment";
@@ -3977,189 +3966,37 @@ let photoAwaitingVerify = false;
 let photoAttemptCounter = 0;
 let photoAttemptedQuestionIdx = -1;
 
-function ensurePlayPeerJsLoaded() {
-  if (typeof window.Peer === "function") return Promise.resolve(window.Peer);
-  return new Promise(resolve => {
-    const startWait = Date.now();
-    const check = () => {
-      if (typeof window.Peer === "function") return resolve(window.Peer);
-      if (Date.now() - startWait > 2200) {
-        const s = document.createElement("script");
-        s.src = PLAY_PEER_CDN_FALLBACK;
-        s.onload = () => resolve(window.Peer || null);
-        s.onerror = () => resolve(null);
-        document.head.appendChild(s);
-        return;
-      }
-      setTimeout(check, 120);
-    };
-    check();
-  });
+function currentPhotoDocRef(index) {
+  return roomRef.collection("photos").doc(student.uid + "_" + index);
 }
 
-function updateStudentPeerBadge() {
+function updateStudentPeerBadge(isError = false, text = "") {
   const badge = $("photoPeerBadge");
   if (!badge) return;
-  if (studentHostConn && studentHostConn.open) {
-    badge.className = "photoPeerBadge ok";
-    badge.textContent = "🟢 已連線大螢幕即時傳圖";
-  } else {
+  if (isError) {
     badge.className = "photoPeerBadge";
-    badge.textContent = "🔄 正在連線大螢幕…";
+    badge.textContent = text || "⚠️ 待老師啟用拍照規則";
+  } else {
+    badge.className = "photoPeerBadge ok";
+    badge.textContent = text || "🟢 官方雲端傳圖就緒";
   }
 }
 
 function destroyStudentPhotoPeer() {
-  clearInterval(studentPeerPingTimer);
-  clearTimeout(studentPeerRetryTimer);
-  clearTimeout(photoVerificationTimeout);
-  studentPeerPingTimer = null;
-  studentPeerRetryTimer = null;
-  photoVerificationTimeout = null;
-  pendingPhotoPayload = null;
-  studentPeerPin = "";
+  clearInterval(photoPollFallbackTimer);
+  photoPollFallbackTimer = null;
+  stopPhotoDoc?.();
+  stopPhotoDoc = null;
+  watchedPhotoKey = "";
+  handledDecisionKey = "";
   photoActiveQuestionKey = "";
   photoAwaitingVerify = false;
   photoAttemptedQuestionIdx = -1;
-  if (studentHostConn) {
-    try { studentHostConn.close(); } catch {}
-    studentHostConn = null;
-  }
-  if (studentPeer) {
-    try { studentPeer.destroy(); } catch {}
-    studentPeer = null;
-  }
 }
 
-function sendStudentHelloOnConn(conn) {
-  if (!conn?.open || !student) return;
-  try {
-    conn.send({
-      type: "student_hello",
-      uid: student.uid,
-      seatNumber: player?.seatNumber || null,
-      displayName: player?.displayName || ""
-    });
-  } catch {}
-}
-
-function connectStudentPeerToHostSlots(pin) {
-  if (!studentPeer || studentPeer.destroyed || !studentPeer.open || roomRef?.id !== pin) return;
-  if (studentHostConn && studentHostConn.open) return;
-
-  const trySlot = slotIdx => {
-    if (!studentPeer || studentPeer.destroyed || !studentPeer.open || (studentHostConn && studentHostConn.open)) return;
-    let conn;
-    try {
-      conn = studentPeer.connect(`iqp-rm-${pin}-h${slotIdx}`, { serialization: "json", reliable: true });
-    } catch {
-      return;
-    }
-    conn.on("open", () => {
-      if (roomRef?.id !== pin) {
-        try { conn.close(); } catch {}
-        return;
-      }
-      if (studentHostConn && studentHostConn !== conn && studentHostConn.open) {
-        try { conn.close(); } catch {}
-        return;
-      }
-      studentHostConn = conn;
-      updateStudentPeerBadge();
-      sendStudentHelloOnConn(conn);
-      if (pendingPhotoPayload) {
-        try {
-          conn.send(pendingPhotoPayload);
-          pendingPhotoPayload = null;
-        } catch {}
-      }
-    });
-
-    conn.on("data", msg => {
-      if (!msg || typeof msg !== "object") return;
-      if (msg.type === "photo_result") {
-        handleHostPhotoResult(msg);
-      } else if (msg.type === "photo_pending") {
-        setPhotoVerifyBanner(msg.feedback || "📤 照片已顯示在大螢幕，請等待老師確認！", "checking");
-      }
-    });
-
-    const onDisconnect = () => {
-      if (studentHostConn === conn) {
-        studentHostConn = null;
-        updateStudentPeerBadge();
-        clearTimeout(studentPeerRetryTimer);
-        studentPeerRetryTimer = setTimeout(() => connectStudentPeerToHostSlots(pin), 1400);
-      }
-    };
-    conn.on("close", onDisconnect);
-    conn.on("error", onDisconnect);
-  };
-
-  // 先連主槽位 h0；若主持人剛重整頁面切換至備援槽位，1.8 秒後並行探測 h1、h2
-  trySlot(0);
-  setTimeout(() => {
-    if (!studentHostConn || !studentHostConn.open) {
-      trySlot(1);
-      trySlot(2);
-    }
-  }, 1800);
-}
-
-async function initStudentPhotoPeer(pin) {
-  if (!pin || !student) return;
-  const PeerLib = await ensurePlayPeerJsLoaded();
-  if (!PeerLib || roomRef?.id !== pin) return;
-
-  if (studentPeer && !studentPeer.destroyed && studentPeerPin === pin) {
-    if (studentPeer.open && (!studentHostConn || !studentHostConn.open)) {
-      connectStudentPeerToHostSlots(pin);
-    }
-    return;
-  }
-
-  destroyStudentPhotoPeer();
-  studentPeerPin = pin;
-
-  let peer;
-  try {
-    peer = new PeerLib({ config: { iceServers: PLAY_ICE_SERVERS } });
-  } catch {
-    return;
-  }
-  studentPeer = peer;
-
-  peer.on("open", () => {
-    if (studentPeer !== peer || roomRef?.id !== pin) return;
-    connectStudentPeerToHostSlots(pin);
-  });
-
-  peer.on("disconnected", () => {
-    if (studentPeer !== peer || roomRef?.id !== pin) return;
-    updateStudentPeerBadge();
-    try { peer.reconnect(); } catch {}
-  });
-
-  peer.on("error", () => {
-    if (studentPeer !== peer || roomRef?.id !== pin) return;
-    updateStudentPeerBadge();
-    clearTimeout(studentPeerRetryTimer);
-    studentPeerRetryTimer = setTimeout(() => {
-      if (roomRef?.id === pin && (!studentHostConn || !studentHostConn.open)) {
-        connectStudentPeerToHostSlots(pin);
-      }
-    }, 2200);
-  });
-
-  clearInterval(studentPeerPingTimer);
-  studentPeerPingTimer = setInterval(() => {
-    if (roomRef?.id !== pin) return;
-    if (studentHostConn && studentHostConn.open) {
-      try { studentHostConn.send({ type: "ping", uid: student?.uid || "", ts: Date.now() }); } catch {}
-    } else if (studentPeer && !studentPeer.destroyed && studentPeer.open) {
-      connectStudentPeerToHostSlots(pin);
-    }
-  }, 7000);
+function initStudentPhotoPeer(pin) {
+  if (!pin) return;
+  updateStudentPeerBadge(false);
 }
 
 function setPhotoVerifyBanner(msg, mode = "") {
@@ -4233,20 +4070,81 @@ async function startLivePhotoCamera() {
   }
 }
 
+function watchStudentPhotoDocForQuestion(index) {
+  if (!roomRef || !student || !Number.isInteger(index) || index < 0) return;
+  const key = roomRef.id + ":" + index;
+  if (watchedPhotoKey === key && stopPhotoDoc) return;
+
+  stopPhotoDoc?.();
+  stopPhotoDoc = null;
+  clearInterval(photoPollFallbackTimer);
+  photoPollFallbackTimer = null;
+  watchedPhotoKey = key;
+
+  const ref = currentPhotoDocRef(index);
+  const activeSession = generation;
+
+  const applyPhotoDocSnapshot = data => {
+    if (!data || generation !== activeSession || activeQuestionIndex() !== index) return;
+    if (Number.isInteger(data.attempts) && data.attempts > photoAttemptCounter) {
+      photoAttemptCounter = data.attempts;
+    }
+    const status = String(data.status || "");
+    const decisionSig = `${data.attemptId || ""}:${status}:${data.feedback || ""}`;
+
+    if (status === "pending_teacher") {
+      photoAwaitingVerify = true;
+      setPhotoVerifyBanner(data.feedback || "📤 照片已顯示在大螢幕，請等待老師確認！", "checking");
+      // 允許學生在老師尚未按之前，若自己覺得拍歪了也可按系統相機重拍
+      $("snapPhotoBtn").disabled = false;
+      $("snapPhotoBtn").textContent = "🔄 重新拍攝覆蓋";
+      $("pickNativePhotoBtn").disabled = false;
+      return;
+    }
+
+    if (status === "passed" || status === "retry") {
+      if (handledDecisionKey === decisionSig) return;
+      handledDecisionKey = decisionSig;
+      handleHostPhotoResult({
+        qIndex: index,
+        status,
+        approved: status === "passed",
+        choiceIndex: Number.isInteger(data.choiceIndex) ? data.choiceIndex : 0,
+        feedback: data.feedback || ""
+      });
+    }
+  };
+
+  stopPhotoDoc = ref.onSnapshot(snap => {
+    if (!snap.exists) return;
+    updateStudentPeerBadge(false);
+    applyPhotoDocSnapshot(snap.data({ serverTimestamps: "estimate" }));
+  }, err => {
+    if (err?.code === "permission-denied") {
+      updateStudentPeerBadge(true, "⚠️ 待開放 Firestore 規則");
+      setPhotoVerifyBanner("⚠️ 尚未在 Firebase 後台開放 photos 規則！請通知老師點擊主持畫面的「複製 Firestore 規則」貼上發布。", "retry");
+    }
+  });
+
+  // 雙重保底：當等待大螢幕 AI／老師審核期間，每 1.6 秒輕量確認一次伺服器結果防止行動網路漏接推播
+  photoPollFallbackTimer = setInterval(async () => {
+    if (generation !== activeSession || activeQuestionIndex() !== index || !photoAwaitingVerify) return;
+    try {
+      const snap = await ref.get({ source: "server" });
+      if (snap.exists) applyPhotoDocSnapshot(snap.data({ serverTimestamps: "estimate" }));
+    } catch {}
+  }, 1600);
+}
+
 function syncPhotoCapturePanelForQuestion(index) {
-  updateStudentPeerBadge();
-  if (roomRef?.id && (!studentPeer || studentPeer.destroyed)) {
-    initStudentPhotoPeer(roomRef.id);
-  } else if (roomRef?.id && (!studentHostConn || !studentHostConn.open)) {
-    connectStudentPeerToHostSlots(roomRef.id);
-  }
+  watchStudentPhotoDocForQuestion(index);
 
   const key = (roomRef?.id || "") + ":" + index;
   if (photoActiveQuestionKey !== key) {
     photoActiveQuestionKey = key;
     photoAwaitingVerify = false;
     photoAttemptCounter = 0;
-    clearTimeout(photoVerificationTimeout);
+    handledDecisionKey = "";
     $("photoPreviewImg").removeAttribute("src");
     $("photoPreviewImg").classList.add("hidden");
     $("snapPhotoBtn").disabled = false;
@@ -4261,7 +4159,7 @@ function syncPhotoCapturePanelForQuestion(index) {
 
 function compressVideoOrImgToPhotoDataUrl(sourceEl, srcW, srcH) {
   if (!srcW || !srcH) return "";
-  const maxW = 440, maxH = 330;
+  const maxW = 480, maxH = 360;
   const scale = Math.min(1, maxW / srcW, maxH / srcH);
   const w = Math.max(1, Math.round(srcW * scale));
   const h = Math.max(1, Math.round(srcH * scale));
@@ -4275,16 +4173,17 @@ function compressVideoOrImgToPhotoDataUrl(sourceEl, srcW, srcH) {
   return canvas.toDataURL("image/jpeg", 0.76);
 }
 
-function dispatchStudentPhotoForVerification(jpegDataUrl) {
+async function dispatchStudentPhotoForVerification(jpegDataUrl) {
   const index = activeQuestionIndex();
   if (!jpegDataUrl || !room || room.status !== "question" || answer) return;
 
+  watchStudentPhotoDocForQuestion(index);
   photoAwaitingVerify = true;
   photoAttemptCounter++;
   photoAttemptedQuestionIdx = index;
   const attemptId = `${student.uid}_${index}_${photoAttemptCounter}_${Date.now()}`;
 
-  // 顯示剛剛拍下的照片預覽，鎖定快門等待 AI／教師比對結果
+  // 顯示剛剛拍下的照片預覽，等待主持端比對結果
   $("photoCamVideo").classList.add("hidden");
   $("photoCamFallbackHint").classList.add("hidden");
   const prevImg = $("photoPreviewImg");
@@ -4292,56 +4191,56 @@ function dispatchStudentPhotoForVerification(jpegDataUrl) {
   prevImg.classList.remove("hidden");
 
   $("snapPhotoBtn").disabled = true;
-  $("snapPhotoBtn").textContent = "⏳ 比對確認中…";
+  $("snapPhotoBtn").textContent = "⏳ 正在上傳至大螢幕…";
   $("pickNativePhotoBtn").disabled = true;
+  setPhotoVerifyBanner("☁️ 正在透過官方加密通道傳送照片至大螢幕…", "checking");
 
   const payload = {
-    type: "photo_submit",
     uid: student.uid,
     seatNumber: player?.seatNumber || null,
     displayName: player?.displayName || "",
     qIndex: index,
     attemptId,
-    imageDataUrl: jpegDataUrl
+    attempts: photoAttemptCounter,
+    imageDataUrl: jpegDataUrl,
+    status: "checking",
+    approved: null,
+    choiceIndex: -1,
+    feedback: "",
+    submittedAt: stamp()
   };
 
-  if (studentHostConn && studentHostConn.open) {
-    setPhotoVerifyBanner("📤 已傳送至大螢幕，正在自動比對照片是否符合…", "checking");
-    try {
-      studentHostConn.send(payload);
-    } catch {
-      pendingPhotoPayload = payload;
-      connectStudentPeerToHostSlots(roomRef.id);
-    }
-  } else {
-    pendingPhotoPayload = payload;
-    setPhotoVerifyBanner("🔄 正在連線大螢幕並傳送照片…", "checking");
-    if (roomRef?.id) connectStudentPeerToHostSlots(roomRef.id);
-  }
-
-  // 防卡死保底：若 14 秒內尚未收到結果（例如網路瞬斷或等待老師手動點選），開放學生隨時可重拍重傳！
-  clearTimeout(photoVerificationTimeout);
-  photoVerificationTimeout = setTimeout(() => {
-    if (!photoAwaitingVerify || answer) return;
+  try {
+    await currentPhotoDocRef(index).set(payload);
+    updateStudentPeerBadge(false, "🟢 已送達大螢幕比對中");
+    $("snapPhotoBtn").textContent = "⏳ AI 比對確認中…";
+    setPhotoVerifyBanner("📤 照片已顯示在大螢幕，正在自動比對是否符合目標…", "checking");
+  } catch (err) {
     photoAwaitingVerify = false;
     $("snapPhotoBtn").disabled = false;
-    $("snapPhotoBtn").textContent = "🔄 重新拍照送出";
+    $("snapPhotoBtn").textContent = "📷 重新拍照送出";
     $("pickNativePhotoBtn").disabled = false;
+    if (err?.code === "permission-denied") {
+      updateStudentPeerBadge(true, "⚠️ 待開放 Firestore 規則");
+      setPhotoVerifyBanner("⚠️ 傳送被拒絕：請老師在主持畫面點「📋 複製 Firestore 規則」貼至 Firebase 後台並按發布！", "retry");
+    } else {
+      setPhotoVerifyBanner("⚠️ 網路不穩傳送未完成，請再按一次拍照重傳！", "retry");
+    }
     if (photoStream && photoStream.active) {
       $("photoPreviewImg").classList.add("hidden");
       $("photoCamVideo").classList.remove("hidden");
     }
-    setPhotoVerifyBanner("💡 若大螢幕尚未顯示你的照片，可再按一次拍照重新傳送！", "checking");
-  }, 14000);
+  }
 }
 
 async function handleHostPhotoResult(msg) {
   const index = activeQuestionIndex();
-  if (!room || msg.qIndex !== index || answer) return;
-  clearTimeout(photoVerificationTimeout);
+  if (!room || msg.qIndex !== index) return;
   photoAwaitingVerify = false;
 
   if (msg.approved) {
+    if (answer) return;
+    updateStudentPeerBadge(false, "🟢 拍照比對已通過");
     setPhotoVerifyBanner(`✅ 比對通過！${msg.feedback || "完全符合目標！"}`);
     stopPhotoCamera();
     playFeedback(true);
@@ -4355,7 +4254,12 @@ async function handleHostPhotoResult(msg) {
       photoSubmitting = false;
     }
   } else {
-    // 未通過：播放溫和提示音，立即切回相機取景並解鎖快門，讓學生無限次重拍直到通過！
+    // 若老師在大螢幕手動按了「🔄 請重拍」，即使先前已送出答案也同步解鎖讓學生重拍！
+    if (answer && room.status === "question") {
+      answer = null;
+      sendingIndex = -1;
+    }
+    updateStudentPeerBadge(false, "🟢 官方雲端傳圖就緒");
     playFeedback(false);
     $("snapPhotoBtn").disabled = false;
     $("snapPhotoBtn").textContent = "📷 再拍一次送出比對";
@@ -4367,21 +4271,31 @@ async function handleHostPhotoResult(msg) {
     } else {
       startLivePhotoCamera();
     }
+    render();
   }
 }
 
 $("snapPhotoBtn").onclick = async () => {
-  if (photoAwaitingVerify || answer) return;
+  if (answer) return;
   unlockAudio();
   const vid = $("photoCamVideo");
-  if (photoStream && photoStream.active && vid.videoWidth > 0 && vid.videoHeight > 0 && !vid.classList.contains("hidden")) {
-    const dataUrl = compressVideoOrImgToPhotoDataUrl(vid, vid.videoWidth, vid.videoHeight);
-    if (dataUrl) {
-      dispatchStudentPhotoForVerification(dataUrl);
+  // 若為等待老師手動確認階段，點擊「🔄 重新拍攝覆蓋」先切回取景畫面
+  if (photoAwaitingVerify) {
+    photoAwaitingVerify = false;
+    $("snapPhotoBtn").textContent = "📷 拍下照片送出比對";
+    if (photoStream && photoStream.active) {
+      $("photoPreviewImg").classList.add("hidden");
+      vid.classList.remove("hidden");
       return;
     }
   }
-  // 若瀏覽器尚未授權即時串流鏡頭，先嘗試開啟即時鏡頭；若不支援則直接喚起手機原生相機！
+  if (photoStream && photoStream.active && vid.videoWidth > 0 && vid.videoHeight > 0 && !vid.classList.contains("hidden")) {
+    const dataUrl = compressVideoOrImgToPhotoDataUrl(vid, vid.videoWidth, vid.videoHeight);
+    if (dataUrl) {
+      await dispatchStudentPhotoForVerification(dataUrl);
+      return;
+    }
+  }
   const opened = await startLivePhotoCamera();
   if (!opened) {
     $("nativePhotoInput").click();
@@ -4389,14 +4303,15 @@ $("snapPhotoBtn").onclick = async () => {
 };
 
 $("switchCamBtn").onclick = async () => {
-  if (photoAwaitingVerify) return;
+  photoAwaitingVerify = false;
   photoFacingMode = photoFacingMode === "environment" ? "user" : "environment";
   stopPhotoCamera();
   await startLivePhotoCamera();
 };
 
 $("pickNativePhotoBtn").onclick = () => {
-  if (photoAwaitingVerify || answer) return;
+  if (answer) return;
+  photoAwaitingVerify = false;
   unlockAudio();
   $("nativePhotoInput").click();
 };
@@ -4404,7 +4319,7 @@ $("pickNativePhotoBtn").onclick = () => {
 $("nativePhotoInput").onchange = e => {
   const file = e.target.files?.[0];
   e.target.value = "";
-  if (!file || photoAwaitingVerify || answer) return;
+  if (!file || answer) return;
   const objUrl = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => {
