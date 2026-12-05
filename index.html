@@ -228,24 +228,20 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <div id="driveStatus" class="status" role="status">題目圖片、選項圖片與影片皆儲存在指定的 Google Drive 資料夾；僅教材開放知道連結的人讀取，請勿上傳學生個資。</div>
     </section>
 
-    <!-- 頂部二：Gemini AI 教材智慧分析 → 自動建立起點評量與單一／多個學期目標題庫 -->
+    <!-- 頂部二：Gemini AI 教材智慧分析 → 自動建立起點評量與學期目標雲端題庫 -->
     <section class="aiGenBox" id="aiGenBox" aria-label="AI 教材自動出題與起點評量產生器">
       <div class="aiGenHead">
         <div class="aiGenTitle">
-          <span>✨ Gemini AI 教材智慧分析｜自動建立「起點評量」與「B～F 規準學期目標」雲端題庫</span>
-          <span class="aiBadgeAuto">3向度均衡目標＋議題・精簡標題＋完整IEP句</span>
+          <span>✨ Gemini AI 教材智慧分析｜自動建立「起點評量」與「學期目標」雲端題庫</span>
         </div>
         <a class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px">🔑 取得免費 Gemini API Key</a>
-      </div>
-      <div style="font-size:13px;color:var(--muted);font-weight:700;line-height:1.5">
-        上傳教材後，AI 依《填寫目標標準》五大向度（<b>B適切性、C長短程一致、D認知／技能／情意＋議題均衡、E有效性、F清晰性：單一可觀察動詞＋明確評量標準＋支持程度</b>）自動編寫：題庫列表顯示<b>精簡標題</b>，IEP 欄位與匯出 Word 報表自動填入<b>完整標準陳述句</b>。
       </div>
 
       <div class="aiKeyRow">
         <input id="geminiApiKeyInput" type="password" autocomplete="off" placeholder="貼上你的 Gemini API Key（僅儲存於此瀏覽器本機，不公開上傳）">
         <button id="toggleGeminiKeyBtn" class="btnLight" type="button" style="flex:none">👁️ 顯示</button>
         <select id="geminiModelSelect" aria-label="選擇 Gemini 模型">
-          <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash（推薦・遇忙碌自動切換備援）</option>
+          <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash (gemini-3.8-flash)</option>
           <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（高速低延遲・不易塞車）</option>
           <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite（穩定輕量備援）</option>
         </select>
@@ -261,47 +257,27 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
       <textarea id="aiMaterialText" rows="3" style="margin-top:8px" placeholder="選填：可直接貼上教材課文、單元教學目標或補充說明（若上方已上傳教材檔案，此欄可留白）"></textarea>
 
+      <div id="aiIepProfileBar" class="aiRubricRow" role="group" aria-label="班級組別與科目名稱連結設定" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+        <div class="aiRubricField">
+          <label for="aiClassGroupInput">🏫 班級／組別（區隔同座號累計報表）</label>
+          <input id="aiClassGroupInput" type="text" list="classGroupHistoryList" placeholder="例如：資源A組、三年甲班（選填）">
+        </div>
+        <div class="aiRubricField">
+          <label for="aiSubjectInput">📚 科目名稱（自動連結同班同科評量庫與 Word）</label>
+          <input id="aiSubjectInput" type="text" list="subjectHistoryList" placeholder="例如：國語文、生活管理、社會技巧（留白由 AI 自動辨識）">
+        </div>
+        <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px">
+          <span id="aiLinkLedgerStatus" style="font-size:12px;font-weight:800;color:var(--purple)">🔗 輸入班級／組別與科目名稱後，AI 產生的起點與學期目標題庫將自動連結至該班科 IEP Word 評量表。</span>
+          <button id="aiApplyLinkToEditorBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #c4b5fd">🔗 立即套用班組與科目至下方編輯器</button>
+        </div>
+      </div>
+
       <div class="aiOptionsRow" role="group" aria-label="AI 生成項目設定">
         <span style="font-size:13px;font-weight:900;color:var(--ink)">勾選生成項目：</span>
         <label class="modeCheckLabel"><input id="aiEnableBaseline" type="checkbox" checked> 起點評量</label>
         <label class="modeCheckLabel"><input id="aiEnableGoal" type="checkbox" checked> 學期目標</label>
         <span style="color:#cbd5e1">｜</span>
         <label class="modeCheckLabel" title="Word 原圖免裁切原位對齊、PDF 兩階段刻度抓圖；無講義圖時僅在通過 Gemini 視覺審圖驗證相符時才放入實物照片，絕不亂放怪圖"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️📷 講義原圖精準配圖＋AI 審圖把關實物照</label>
-      </div>
-
-      <div id="aiIepProfileBar" class="aiRubricRow" role="group" aria-label="IEP 目標編寫規準參數">
-        <div class="aiRubricField">
-          <label for="aiClassGroupInput">🏫 班級／組別（區隔同座號累計報表）</label>
-          <input id="aiClassGroupInput" type="text" placeholder="例如：資源A組、三年甲班（選填）">
-        </div>
-        <div class="aiRubricField">
-          <label for="aiStudentStageSelect">👤 學生生理年齡／學段（B2~B6 適切性）</label>
-          <select id="aiStudentStageSelect">
-            <option value="auto" selected>自動依教材推估適齡生活情境</option>
-            <option value="國小低年級（6～8歲）">國小低年級（6～8歲）</option>
-            <option value="國小中年級（8～10歲）">國小中年級（8～10歲）</option>
-            <option value="國小高年級（10～12歲）">國小高年級（10～12歲）</option>
-            <option value="國中階段（12～15歲）">國中階段（12～15歲）</option>
-            <option value="高中職階段（15～18歲）">高中職階段（15～18歲）</option>
-          </select>
-        </div>
-        <div class="aiRubricField">
-          <label for="aiSupportPrefSelect">🤝 目標預設支持程度（F5 清晰性）</label>
-          <select id="aiSupportPrefSelect">
-            <option value="auto" selected>自動依題型與能力註明支持程度</option>
-            <option value="partial">△ 部份協助（視覺圖卡／口頭提示）</option>
-            <option value="independent">✓ 獨立完成（無提示獨立作答）</option>
-            <option value="high">◎ 高度協助（教師示範／步驟引導）</option>
-          </select>
-        </div>
-        <div class="aiRubricField">
-          <label for="aiStdPrefSelect">🎯 預設通過評量標準（F3／E 有效性）</label>
-          <select id="aiStdPrefSelect">
-            <option value="４" selected>４：正確率達 80% 以上（推薦）</option>
-            <option value="５">５：正確率達 90% 以上</option>
-            <option value="３">３：正確率達 70% 以上</option>
-          </select>
-        </div>
       </div>
 
       <div class="aiCtrlBar">
@@ -319,10 +295,6 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <option value="3">拆分為 3 個學期目標（自訂向度）</option>
             <option value="4">拆分為 4 個學期目標（認知／技能／情意／生活延伸）</option>
           </select>
-        </div>
-        <div id="aiGoalCountWrap" class="aiNumField">
-          <label for="aiGoalCount">每個學期目標題數</label>
-          <input id="aiGoalCount" type="number" min="2" max="15" value="5">
         </div>
         <button id="aiGenerateBtn" class="btnPrimary" type="button" style="flex:1;min-width:230px;padding:12px 18px;font-size:15px">🪄 AI 分析教材並建立勾選的雲端題庫</button>
       </div>
@@ -2931,7 +2903,6 @@ function updateAiOptionControlsUI() {
   const wantGoal = $("aiEnableGoal").checked;
   $("aiBaselineCountWrap").classList.toggle("hidden", !wantBase);
   $("aiGoalSetModeWrap").classList.toggle("hidden", !wantGoal);
-  $("aiGoalCountWrap").classList.toggle("hidden", !wantGoal);
   $("aiIepProfileBar").classList.toggle("hidden", !wantBase && !wantGoal);
 
   if (wantBase && wantGoal) {
@@ -5442,6 +5413,62 @@ ${combinedText ? "\n以下為教材文字與原位圖片對照說明：\n" + com
   throw lastError || new Error("無法連線至 Gemini 模型，請稍後再試。");
 }
 
+
+function refreshAiLinkLedgerHint() {
+  const statusEl = $("aiLinkLedgerStatus");
+  if (!statusEl) return;
+  const cg = normalizeLedgerToken($("aiClassGroupInput")?.value || "");
+  const sb = normalizeLedgerToken($("aiSubjectInput")?.value || "");
+  if (!cg && !sb) {
+    statusEl.textContent = "🔗 輸入班級／組別與科目名稱後，AI 產生的起點與學期目標題庫將自動連結至該班科 IEP Word 評量表。";
+    return;
+  }
+  const ledger = currentUser ? loadIepLedger(currentUser.uid) : { groups: {} };
+  const gKey = makeLedgerGroupKey(cg, sb || "未命名科目");
+  const grp = ledger.groups?.[gKey];
+  const label = `${cg ? `🏫 ${cg}` : "🏫 預設班組"}${sb ? ` ｜ 📚 ${sb}` : ""}`;
+  if (grp) {
+    const st = summarizeLedgerGroupStats(grp);
+    statusEl.textContent = `✅ 已連結既有評量庫【${label}】（目前累計 ${st.studentCount} 位學生、${Math.max(st.testedGoalCount, st.totalCatalogGoals)} 項目標），AI 新建題庫將自動併入此份 Word！`;
+  } else {
+    statusEl.textContent = `🔗 已設定連結【${label}】，AI 分析建立題庫後將自動建立並連結至此班科評量表！`;
+  }
+}
+
+$("aiClassGroupInput").addEventListener("input", () => {
+  const val = $("aiClassGroupInput").value;
+  if ($("iepClassGroupInput") && $("iepClassGroupInput").value !== val) {
+    $("iepClassGroupInput").value = val;
+    refreshEditorLinkedStudentPanel();
+    scheduleDraftSave();
+  }
+  refreshAiLinkLedgerHint();
+});
+
+$("aiSubjectInput").addEventListener("input", () => {
+  const val = $("aiSubjectInput").value;
+  if ($("iepSubjectInput") && $("iepSubjectInput").value !== val) {
+    $("iepSubjectInput").value = val;
+    refreshEditorLinkedStudentPanel();
+    scheduleDraftSave();
+  }
+  refreshAiLinkLedgerHint();
+});
+
+$("aiApplyLinkToEditorBtn").onclick = () => {
+  const cg = $("aiClassGroupInput").value.trim();
+  const sb = $("aiSubjectInput").value.trim();
+  if (!cg && !sb) {
+    return setStatus("aiStatus", "請先輸入「🏫 班級／組別」或「📚 科目名稱」，再套用連結。", "err");
+  }
+  if (cg) $("iepClassGroupInput").value = cg;
+  if (sb) $("iepSubjectInput").value = sb;
+  refreshEditorLinkedStudentPanel();
+  refreshAiLinkLedgerHint();
+  scheduleDraftSave();
+  setStatus("aiStatus", `🔗 已將【${cg ? `班級：${cg}` : ""}${cg && sb ? " ｜ " : ""}${sb ? `科目：${sb}` : ""}】連結至下方題庫編輯器與 Word 評量庫！`, "ok");
+};
+
 $("aiGenerateBtn").onclick = async () => {
   if (!currentUser || aiGenerating || $("saveQuizBtn").disabled) return;
   const wantBaseline = $("aiEnableBaseline").checked;
@@ -5472,10 +5499,9 @@ $("aiGenerateBtn").onclick = async () => {
   const canAttachImages = wantAttachImagesPref && isDriveReady();
 
   const baseCount = Math.min(10, Math.max(2, Number($("aiBaselineCount").value) || 4));
-  const goalCount = Math.min(15, Math.max(2, Number($("aiGoalCount").value) || 5));
+  const goalCount = 5; // 維持原先內定：每個學期目標預設生成 5 題
   const goalSetMode = $("aiGoalSetCountSelect").value || "auto";
   $("aiBaselineCount").value = String(baseCount);
-  $("aiGoalCount").value = String(goalCount);
 
   const user = currentUser;
   const versionSnapshot = editorVersion;
@@ -5509,9 +5535,10 @@ $("aiGenerateBtn").onclick = async () => {
     setAiStatus(`🤖 正在連線 Gemini 分析教材${imgPoolHint}並設計勾選的雲端題庫（約需 10～25 秒）…`);
 
     const aiClassGroup = $("aiClassGroupInput").value.trim();
-    const studentStagePref = $("aiStudentStageSelect").value || "auto";
-    const supportPref = $("aiSupportPrefSelect").value || "auto";
-    const stdPref = normalizeFullWidthGrade($("aiStdPrefSelect").value || "４");
+    const aiManualSubject = $("aiSubjectInput").value.trim();
+    const studentStagePref = "auto"; // 維持原先內定：自動依教材推估適齡生活情境
+    const supportPref = "auto";      // 維持原先內定：自動依題型與能力註明支持程度
+    const stdPref = "４";            // 維持原先內定：４（正確率達 80% 以上）
 
     const result = await callGeminiGenerateQuizzes(
       apiKey,
@@ -5534,7 +5561,10 @@ $("aiGenerateBtn").onclick = async () => {
     );
     if (currentUser !== user) return;
 
-    const subjectName = String(result?.subjectName || "").trim() || "特教評量";
+    const subjectName = aiManualSubject || String(result?.subjectName || "").trim() || "特教評量";
+    if (!aiManualSubject && $("aiSubjectInput")) {
+      $("aiSubjectInput").value = subjectName;
+    }
     const annualGoal = String(result?.annualGoal || "").trim();
     const baseRaw = result?.baselineAssessment || {};
     const baselineItems = Array.isArray(baseRaw.checkItems) && baseRaw.checkItems.length
@@ -5793,7 +5823,12 @@ $("aiGenerateBtn").onclick = async () => {
     if (currentUser !== user) return;
 
     const autoLoadId = firstGoalId || createdBaselineId;
-    if (autoLoadId) await loadQuizToEditor(autoLoadId);
+    if (autoLoadId) {
+      await loadQuizToEditor(autoLoadId);
+      if (aiClassGroup && !$("iepClassGroupInput").value.trim()) $("iepClassGroupInput").value = aiClassGroup;
+      if (subjectName && !$("iepSubjectInput").value.trim()) $("iepSubjectInput").value = subjectName;
+      syncEditorGoalIntoLedgerGroup(false, false);
+    }
 
     const resultBox = $("aiResultBox");
     resultBox.innerHTML = `
@@ -7683,6 +7718,13 @@ function refreshEditorLinkedStudentPanel() {
   if (!sumTextEl || !stuSel || !chipsBox || !exportBtn) return;
 
   refreshClassAndSubjectDatalists();
+  if ($("aiClassGroupInput") && !$("aiClassGroupInput").matches(":focus") && $("iepClassGroupInput")?.value) {
+    $("aiClassGroupInput").value = $("iepClassGroupInput").value;
+  }
+  if ($("aiSubjectInput") && !$("aiSubjectInput").matches(":focus") && $("iepSubjectInput")?.value) {
+    $("aiSubjectInput").value = $("iepSubjectInput").value;
+  }
+  if (typeof refreshAiLinkLedgerHint === "function") refreshAiLinkLedgerHint();
 
   const ledger = currentUser ? loadIepLedger(currentUser.uid) : { groups: {} };
   const allGroups = Object.values(ledger.groups || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
