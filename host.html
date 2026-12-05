@@ -781,6 +781,64 @@ function cleanRoomTitle(rawTitle) {
   return String(rawTitle || "").replace(/\u200B/g, "").trim();
 }
 
+
+const IEP_SPEC_DELIM = "\u200D\u2063";
+
+function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload) {
+  const cleanSpec = String(rawFolderSpec || "").split(IEP_SPEC_DELIM)[0].trim();
+  if (!payload) return cleanSpec;
+  const compact = {
+    cg: String(payload.classGroup || "").trim(),
+    sb: String(payload.subjectName || "").trim(),
+    st: payload.iepStage === "baseline" ? "baseline" : "goal",
+    sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : "auto",
+    ag: String(payload.annualGoal || "").trim(),
+    sg: String(payload.semesterGoal || "").trim(),
+    dm: String(payload.iepDomain || "").trim(),
+    is: String(payload.iepIssue || "").trim(),
+    sp: String(payload.iepSupportLevel || "auto").trim(),
+    sd: String(payload.iepStandardGrade || "４").trim(),
+    sl: Number.isInteger(Number(payload.iepGoalSlotIndex)) ? Number(payload.iepGoalSlotIndex) : -1,
+    bi: Array.isArray(payload.baselineItems) ? payload.baselineItems.slice(0, 12) : []
+  };
+  try {
+    const json = JSON.stringify(compact);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    return cleanSpec + IEP_SPEC_DELIM + b64;
+  } catch {
+    return cleanSpec;
+  }
+}
+
+function unpackQuizDocWithEmbeddedIepMeta(rawDoc, localMeta = null) {
+  const d = { ...(localMeta || {}), ...(rawDoc || {}) };
+  const rawSpec = String(d.driveFolderSpec || "");
+  if (rawSpec.includes(IEP_SPEC_DELIM)) {
+    const [cleanSpec, b64] = rawSpec.split(IEP_SPEC_DELIM);
+    d.driveFolderSpec = cleanSpec;
+    if (b64) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(b64))));
+        if (parsed && typeof parsed === "object") {
+          if (!d.classGroup && parsed.cg) d.classGroup = parsed.cg;
+          if (!d.subjectName && parsed.sb) d.subjectName = parsed.sb;
+          if (!rawDoc?.iepStage && parsed.st) d.iepStage = parsed.st;
+          if (!d.iepSemesterKey && parsed.sm) d.iepSemesterKey = parsed.sm;
+          if (!d.annualGoal && parsed.ag) d.annualGoal = parsed.ag;
+          if (!d.semesterGoal && parsed.sg) d.semesterGoal = parsed.sg;
+          if (!d.iepDomain && parsed.dm) d.iepDomain = parsed.dm;
+          if (!d.iepIssue && parsed.is) d.iepIssue = parsed.is;
+          if ((!d.iepSupportLevel || d.iepSupportLevel === "auto") && parsed.sp) d.iepSupportLevel = parsed.sp;
+          if (!rawDoc?.iepStandardGrade && parsed.sd) d.iepStandardGrade = parsed.sd;
+          if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iepGoalSlotIndex = parsed.sl;
+          if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
+        }
+      } catch {}
+    }
+  }
+  return d;
+}
+
 function loadLocalQuizIepMeta(quizId) {
   if (!quizId) return null;
   try {
@@ -2670,10 +2728,9 @@ function resolveSupportCellInfo(supportLevelRaw, goalText = "", fuzzySupport = f
 
 function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo) {
   const s = String(rawGoalText || "").trim();
-  if (s && s !== cleanTitle && /獨立完成|部份協助|部分協助|高度協助|提示/.test(s) && /[%％]|答對/.test(s)) {
-    return s;
-  }
-  const base = s || cleanTitle || "完成單元重點目標";
+  // 若老師已明確填寫「學習／學期目標」文字，100% 原文保留顯示於 Word 評量表，絕不擅自覆蓋改寫！
+  if (s) return s;
+  const base = cleanTitle || "完成單元重點目標";
   if (/獨立完成|部份協助|部分協助|高度協助/.test(base) && /[%％]|答對/.test(base)) return base;
   const supPhrase = supportInfo.supportText === "◎"
     ? "在教師示範引導（高度協助）下"
@@ -2981,9 +3038,10 @@ function recordSessionIntoIepLedger(uid, payload) {
   grp.semesters.sem1 = grp.semesters.sem1 || { goals: [] };
   grp.semesters.sem2 = grp.semesters.sem2 || { goals: [] };
 
-  const semKey = payload.isFirstSem ? "sem1" : "sem2";
+  const semKey = (payload.targetSemKey === "sem1" || payload.targetSemKey === "sem2") ? payload.targetSemKey : (payload.isFirstSem ? "sem1" : "sem2");
+  const hasExplicitGoalOnBaseline = payload.iepStage === "baseline" && Boolean(String(payload.fullGoalText || "").trim());
   const assignedSlotIdx = findOrAssignSemesterGoalSlot(grp.semesters[semKey], {
-    isBaseline: payload.iepStage === "baseline",
+    isBaseline: payload.iepStage === "baseline" && !hasExplicitGoalOnBaseline,
     quizId: payload.quizId || "",
     goalText: payload.fullGoalText || "",
     cleanTitle: payload.cleanTitle || "",
@@ -3502,7 +3560,7 @@ async function ensureRoomIepContextLoaded() {
     try {
       const qSnap = await db.collection("quizzes").doc(room.quizId).get();
       if (qSnap.exists && roomRef?.id === iepContextLoadedPin) {
-        meta = { ...meta, ...(qSnap.data() || {}) };
+        meta = unpackQuizDocWithEmbeddedIepMeta(qSnap.data(), meta);
         cachedRoomQuizMeta = meta;
         if (!override) {
           if (!activeSessionClassGroup && meta.classGroup) {
@@ -3611,6 +3669,7 @@ async function syncCurrentRoomToIepLedger(ranksInput = null) {
     baselineItems,
     iepStage,
     isFirstSem,
+    targetSemKey: (quizMeta.iepSemesterKey === "sem1" || quizMeta.iepSemesterKey === "sem2") ? quizMeta.iepSemesterKey : "",
     fullDateStr,
     shortDateStr,
     fullGoalText,

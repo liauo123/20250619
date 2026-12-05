@@ -113,6 +113,10 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .wordStepperBox input[type="number"]{width:48px;margin:0;padding:4px 4px;text-align:center;font-size:13px;font-weight:900;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
 .wordStepBtn{padding:4px 8px;font-size:12px;font-weight:900;border-radius:7px;background:#ede9fe;color:var(--purple);border:1px solid #c4b5fd;cursor:pointer;line-height:1.1}
 .wordStepBtn:hover{background:#ddd6fe}
+.linkedGoalsListBox{background:#faf5ff;border:1px dashed #c4b5fd;border-radius:9px;padding:7px 10px;font-size:12px;display:grid;gap:4px}
+.linkedGoalRowItem{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:7px;padding:4px 8px;line-height:1.4}
+.linkedGoalRowItem.activeSlot{border-color:#8b5cf6;background:#f5f3ff}
+.linkedGoalDelBtn{padding:2px 6px;font-size:11px;border-radius:5px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;cursor:pointer;flex-shrink:0}
 .aiRubricField label{display:block;font-size:12px;font-weight:800;color:var(--purple);margin-bottom:3px}
 .aiRubricField select,.aiRubricField input{padding:8px 10px;font-size:13px}
 .goalFullStmtBox{background:#faf5ff;border:1px solid #ddd6fe;border-radius:9px;padding:8px 10px;margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--ink)}
@@ -364,18 +368,25 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <datalist id="subjectHistoryList"></datalist>
         </div>
 
-        <!-- 🎯 新增：編輯雲端題庫直接設定「學期目標」（單一主目標對應 ＋ 既有目標快選） -->
+        <!-- 🎯 編輯雲端題庫直接設定「學習目標／學期目標」（支援選擇上／下學期、新增多列目標與即時預覽 Word 目標列） -->
         <div class="editorGoalTopBox">
           <div class="editorGoalTopHead">
-            <label for="iepSemesterGoalInput" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">🎯 學期目標（對應本題庫並連結學生 IEP Word 評量表）</label>
+            <label for="iepSemesterGoalInput" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">🎯 學習目標／學期目標（直接顯示於匯出之 IEP Word 評量表）</label>
             <div class="editorGoalTopTools">
-              <select id="editorExistingGoalPickSelect" class="hidden" title="快速套用同班科已建立的學期目標，或新增下一列目標"></select>
-              <button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px">🪄 依 B～F 規準補齊目標句</button>
-              <button id="syncEditorGoalToLedgerBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px;border:1px solid #86efac;background:#f0fdf4;color:#166534" title="立即將此學期目標文字寫入／更新至本班科累計評量庫">🔄 寫入評量庫目標列</button>
+              <select id="iepSemesterSelect" title="選擇此學習目標顯示於 Word 評量表的上學期或下學期區塊">
+                <option value="auto" selected>📅 學期：自動依學生紀錄／當月</option>
+                <option value="sem1">📅 填入：上學期目標欄</option>
+                <option value="sem2">📅 填入：下學期目標欄</option>
+              </select>
+              <select id="editorExistingGoalPickSelect" class="hidden" title="快速切換或編輯本班科已建立的學習目標"></select>
+              <button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px">🪄 依規準補齊</button>
+              <button id="syncEditorGoalToLedgerBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px;border:1px solid #86efac;background:#f0fdf4;color:#166534" title="將輸入框的學習目標寫入／更新至本班科 Word 目標列">✅ 儲存此列目標</button>
+              <button id="appendNewGoalRowBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px;border:1px solid #c4b5fd;background:#f5f3ff;color:var(--purple)" title="將目前輸入文字新增為 Word 表格的下一列新學習目標">➕ 新增為下一列目標</button>
             </div>
           </div>
-          <textarea id="iepSemesterGoalInput" rows="2" style="margin:0" placeholder="輸入本題庫對應的學期目標（例：在視覺圖卡提示（部份協助）下，能於生活安全情境中指認常見地震防災用品與用途，正確率達 80% 以上。）"></textarea>
+          <textarea id="iepSemesterGoalInput" rows="2" style="margin:0" placeholder="輸入學習目標／學期目標（輸入後儲存題庫或點「✅ 儲存此列目標／➕ 新增為下一列目標」，匯出 Word 即 100% 原文顯示於學期目標欄！）"></textarea>
           <div id="iepGoalRubricCheck" class="rubricCheckHint"></div>
+          <div id="editorLinkedGoalsPreview" class="linkedGoalsListBox hidden"></div>
         </div>
 
         <div id="editorIepStudentLinkBox" class="editorLinkedExportBar">
@@ -751,8 +762,66 @@ const DRIVE_CLIENT_ID = "750702770422-atda3a1ek818k4iig37n7nkgf6sr8ca3.apps.goog
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 let driveToken = "", driveExpires = 0, driveFolder = "", driveFolderCacheKey = "";
 function validDriveId(v) { return typeof v === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(v) ? v : ""; }
+
+const IEP_SPEC_DELIM = "\u200D\u2063";
+
+function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload) {
+  const cleanSpec = String(rawFolderSpec || "").split(IEP_SPEC_DELIM)[0].trim();
+  if (!payload) return cleanSpec;
+  const compact = {
+    cg: String(payload.classGroup || "").trim(),
+    sb: String(payload.subjectName || "").trim(),
+    st: payload.iepStage === "baseline" ? "baseline" : "goal",
+    sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : "auto",
+    ag: String(payload.annualGoal || "").trim(),
+    sg: String(payload.semesterGoal || "").trim(),
+    dm: String(payload.iepDomain || "").trim(),
+    is: String(payload.iepIssue || "").trim(),
+    sp: String(payload.iepSupportLevel || "auto").trim(),
+    sd: String(payload.iepStandardGrade || "４").trim(),
+    sl: Number.isInteger(Number(payload.iepGoalSlotIndex)) ? Number(payload.iepGoalSlotIndex) : -1,
+    bi: Array.isArray(payload.baselineItems) ? payload.baselineItems.slice(0, 12) : []
+  };
+  try {
+    const json = JSON.stringify(compact);
+    const b64 = btoa(unescape(encodeURIComponent(json)));
+    return cleanSpec + IEP_SPEC_DELIM + b64;
+  } catch {
+    return cleanSpec;
+  }
+}
+
+function unpackQuizDocWithEmbeddedIepMeta(rawDoc, localMeta = null) {
+  const d = { ...(localMeta || {}), ...(rawDoc || {}) };
+  const rawSpec = String(d.driveFolderSpec || "");
+  if (rawSpec.includes(IEP_SPEC_DELIM)) {
+    const [cleanSpec, b64] = rawSpec.split(IEP_SPEC_DELIM);
+    d.driveFolderSpec = cleanSpec;
+    if (b64) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(b64))));
+        if (parsed && typeof parsed === "object") {
+          if (!d.classGroup && parsed.cg) d.classGroup = parsed.cg;
+          if (!d.subjectName && parsed.sb) d.subjectName = parsed.sb;
+          if (!rawDoc?.iepStage && parsed.st) d.iepStage = parsed.st;
+          if (!d.iepSemesterKey && parsed.sm) d.iepSemesterKey = parsed.sm;
+          if (!d.annualGoal && parsed.ag) d.annualGoal = parsed.ag;
+          if (!d.semesterGoal && parsed.sg) d.semesterGoal = parsed.sg;
+          if (!d.iepDomain && parsed.dm) d.iepDomain = parsed.dm;
+          if (!d.iepIssue && parsed.is) d.iepIssue = parsed.is;
+          if ((!d.iepSupportLevel || d.iepSupportLevel === "auto") && parsed.sp) d.iepSupportLevel = parsed.sp;
+          if (!rawDoc?.iepStandardGrade && parsed.sd) d.iepStandardGrade = parsed.sd;
+          if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iepGoalSlotIndex = parsed.sl;
+          if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
+        }
+      } catch {}
+    }
+  }
+  return d;
+}
+
 function parseDriveFolderSpec(raw) {
-  const text = String(raw ?? "").trim();
+  const text = String(raw ?? "").split(IEP_SPEC_DELIM)[0].trim();
   if (!text) return { mode: "default", value: "" };
   const folderMatch = text.match(/\/folders\/([A-Za-z0-9_-]{10,150})/);
   if (folderMatch) return { mode: "id", value: folderMatch[1] };
@@ -1191,6 +1260,7 @@ function saveLocalQuizIepMeta(quizId, metaObj) {
   try {
     const record = {
       iepStage: metaObj.iepStage || "goal",
+      iepSemesterKey: ["auto", "sem1", "sem2"].includes(metaObj.iepSemesterKey) ? metaObj.iepSemesterKey : "auto",
       classGroup: String(metaObj.classGroup ?? "").trim(),
       subjectName: metaObj.subjectName || "",
       annualGoal: metaObj.annualGoal || "",
@@ -1262,7 +1332,7 @@ function loadLocalQuizIepMeta(quizId) {
 async function saveQuizDocSafe(existingId, fullPayload, isCreate = false) {
   const cleanTitle = cleanQuizTitleText(fullPayload.title);
   const encodedTitle = (fullPayload.voiceAnswer && fullPayload.fuzzyVoice) ? (cleanTitle + "\u200B") : cleanTitle;
-  const primaryPayload = { ...fullPayload, title: encodedTitle };
+  const primaryPayload = { ...fullPayload, title: encodedTitle, driveFolderSpec: packIepMetaIntoDriveFolderSpec(fullPayload.driveFolderSpec || "", fullPayload) };
 
   // 若 Firestore 安全規則對 quizzes 設有欄位白名單限制，自動降級為標準相容欄位並將 IEP 擴充資訊存於本機
   const buildCompatPayload = () => {
@@ -1274,7 +1344,7 @@ async function saveQuizDocSafe(existingId, fullPayload, isCreate = false) {
       voiceAnswer: Boolean(fullPayload.voiceAnswer),
       voiceOnly: Boolean(fullPayload.voiceOnly),
       handwritingInput: Boolean(fullPayload.handwritingInput),
-      driveFolderSpec: fullPayload.driveFolderSpec || "",
+      driveFolderSpec: packIepMetaIntoDriveFolderSpec(fullPayload.driveFolderSpec || "", fullPayload),
       hideOptionText: false,
       questionCount: fullPayload.questionCount,
       questions: fullPayload.questions,
@@ -1533,6 +1603,7 @@ function saveDraft() {
       driveFolderSpec: $("driveFolderInput").value,
       title: $("quizTitle").value,
       iepStage: $("iepStageSelect").value,
+      iepSemesterKey: $("iepSemesterSelect").value,
       classGroup: $("iepClassGroupInput").value,
       subjectName: $("iepSubjectInput").value,
       iepDomain: $("iepDomainSelect").value,
@@ -1601,9 +1672,10 @@ function restoreDraft() {
     setFuzzyVoice(draftVoice && Boolean(data.fuzzyVoice));
     setHandwritingInput(draftHw);
     setPhotoCapture(!draftVoice && !draftHw && Boolean(data.photoCapture));
-    $("driveFolderInput").value = data.driveFolderSpec || "";
+    $("driveFolderInput").value = String(data.driveFolderSpec || "").split(IEP_SPEC_DELIM)[0];
     $("quizTitle").value = data.title || "";
     $("iepStageSelect").value = data.iepStage === "baseline" ? "baseline" : "goal";
+    $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(data.iepSemesterKey) ? data.iepSemesterKey : "auto";
     $("iepClassGroupInput").value = data.classGroup || "";
     $("iepSubjectInput").value = data.subjectName || "";
     $("iepDomainSelect").value = data.iepDomain || "";
@@ -2187,6 +2259,7 @@ $("newQuizBtn").onclick = () => {
   $("editorHeading").textContent = "編輯雲端題庫";
   $("quizTitle").value = "";
   $("iepStageSelect").value = "goal";
+  $("iepSemesterSelect").value = "auto";
   $("iepClassGroupInput").value = "";
   $("iepSubjectInput").value = "";
   $("iepDomainSelect").value = "";
@@ -2207,7 +2280,7 @@ $("newQuizBtn").onclick = () => {
 
 $("quizTitle").addEventListener("input", () => { refreshEditorLinkedStudentPanel(); scheduleDraftSave(); });
 for (const metaId of [
-  "iepClassGroupInput", "iepStageSelect", "iepSubjectInput", "iepDomainSelect", "iepIssueInput",
+  "iepClassGroupInput", "iepStageSelect", "iepSemesterSelect", "iepSubjectInput", "iepDomainSelect", "iepIssueInput",
   "iepSupportSelect", "iepStandardSelect", "iepGoalSlotSelect",
   "iepAnnualGoalInput", "iepSemesterGoalInput", "iepBaselineItemsInput"
 ]) {
@@ -2327,6 +2400,7 @@ $("saveQuizBtn").onclick = async () => {
     photoCapture,
     driveFolderSpec: $("driveFolderInput").value.trim(),
     iepStage: $("iepStageSelect").value === "baseline" ? "baseline" : "goal",
+    iepSemesterKey: $("iepSemesterSelect").value || "auto",
     classGroup: $("iepClassGroupInput").value.trim(),
     subjectName: $("iepSubjectInput").value.trim(),
     iepDomain: $("iepDomainSelect").value,
@@ -2367,15 +2441,19 @@ $("saveQuizBtn").onclick = async () => {
     if (quizId) {
       await saveQuizDocSafe(quizId, payload, false);
       if (currentUser !== user || editorVersion !== version) return;
-      syncEditorGoalIntoLedgerGroup(true);
-      setStatus("editorStatus", `題庫「${cleanQuizTitleText(title)}」已更新成功（學期目標已同步連結）！`, "ok");
+      if (payload.semesterGoal || payload.annualGoal || payload.baselineItems.length) {
+        syncEditorGoalIntoLedgerGroup(false);
+      }
+      setStatus("editorStatus", `題庫「${cleanQuizTitleText(title)}」已更新成功（學習目標已同步寫入評量庫）！`, "ok");
     } else {
       const createdId = await saveQuizDocSafe("", payload, true);
       if (currentUser !== user || editorVersion !== version) return;
       editingQuizId = createdId;
-      syncEditorGoalIntoLedgerGroup(true);
+      if (payload.semesterGoal || payload.annualGoal || payload.baselineItems.length) {
+        syncEditorGoalIntoLedgerGroup(false);
+      }
       $("editorHeading").textContent = "編輯雲端題庫";
-      setStatus("editorStatus", `新題庫「${cleanQuizTitleText(title)}」建立成功！現在可以點擊右側「開始主持」。`, "ok");
+      setStatus("editorStatus", `新題庫「${cleanQuizTitleText(title)}」建立成功（學習目標已同步寫入評量庫）！現在可以點擊右側「開始主持」。`, "ok");
     }
     scheduleDraftSave();
   } catch (e) {
@@ -2408,24 +2486,37 @@ function listenMyQuizzes() {
       window._knownQuizSubjects = new Set();
       window._knownQuizGoalCatalog = [];
       docs.forEach(doc => {
-        const md = { ...(loadLocalQuizIepMeta(doc.id) || {}), ...(doc.data() || {}) };
+        const md = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+        const dispT = cleanQuizTitleText(md.title) || "";
+        const effSubj = String(md.subjectName || stripQuizStagePrefix(dispT) || "").trim();
         if (md.classGroup) window._knownQuizClassGroups.add(String(md.classGroup).trim());
         if (md.subjectName) window._knownQuizSubjects.add(String(md.subjectName).trim());
-        if (md.semesterGoal) {
+        if (md.semesterGoal || md.annualGoal || (Array.isArray(md.baselineItems) && md.baselineItems.length)) {
+          const pmList = (Array.isArray(md.questions) ? md.questions : []).map(q => parseQuestionModeFromObj(q, md));
+          const mSet = new Set(pmList.map(p => p.photoCapture ? "D" : p.handwritingInput ? "A" : p.voiceAnswer ? "B" : "C"));
+          const mCode = ["A", "B", "C", "D"].filter(c => mSet.has(c)).join("、") || "C";
           window._knownQuizGoalCatalog.push({
             quizId: doc.id,
             classGroup: String(md.classGroup || "").trim(),
-            subjectName: String(md.subjectName || "").trim(),
-            semesterGoal: String(md.semesterGoal).trim(),
+            subjectName: effSubj,
+            explicitSubject: String(md.subjectName || "").trim(),
+            annualGoal: String(md.annualGoal || "").trim(),
+            semesterGoal: String(md.semesterGoal || "").trim(),
+            iepSemesterKey: md.iepSemesterKey || "auto",
+            iepStage: md.iepStage || "goal",
+            methodCode: mCode,
+            stdCode: md.iepStandardGrade || "４",
+            supportLevel: md.iepSupportLevel || "auto",
+            fuzzySupport: Boolean(md.fuzzyVoice),
+            baselineItems: Array.isArray(md.baselineItems) ? md.baselineItems : [],
             slotIndex: Number.isInteger(Number(md.iepGoalSlotIndex)) ? Number(md.iepGoalSlotIndex) : -1
           });
         }
       });
+      syncCloudQuizGoalsIntoExistingLedgerGroups();
       refreshEditorLinkedStudentPanel();
       $("quizList").innerHTML = cachedNotice + docs.map(doc => {
-        const rawData = doc.data();
-        const localMeta = loadLocalQuizIepMeta(doc.id) || {};
-        const d = { ...localMeta, ...rawData };
+        const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
         const dispTitle = cleanQuizTitleText(d.title) || "未命名題庫";
         const count = Array.isArray(d.questions) ? d.questions.length : 0;
         const modeText = formatModeSummary(d, doc.id);
@@ -2448,7 +2539,7 @@ function listenMyQuizzes() {
         const issueBadge = !isBase && issueVal
           ? `<span class="stageTag issueTag">${esc(issueVal)}</span>`
           : "";
-        const fullGoalStmt = !isBase ? String(d.semesterGoal || "").trim() : "";
+        const fullGoalStmt = String(d.semesterGoal || "").trim();
         const goalPreviewHtml = fullGoalStmt && fullGoalStmt !== dispTitle
           ? `<div class="quizGoalPreview" title="匯出 IEP Word 報表時自動填入此完整學期目標句">📋 <b>IEP 目標：</b>${esc(fullGoalStmt)}</div>`
           : "";
@@ -2483,8 +2574,7 @@ async function loadQuizToEditor(id) {
   try {
     const snap = await db.collection("quizzes").doc(id).get();
     if (!snap.exists || editorVersion !== version) return;
-    const localMeta = loadLocalQuizIepMeta(snap.id) || {};
-    const d = { ...localMeta, ...snap.data() };
+    const d = unpackQuizDocWithEmbeddedIepMeta(snap.data(), loadLocalQuizIepMeta(snap.id));
     const hasFuzzyMarker = Boolean(d.fuzzyVoice || String(d.title || "").includes("\u200B"));
     const dispTitle = cleanQuizTitleText(d.title);
     editingQuizId = snap.id;
@@ -2500,6 +2590,7 @@ async function loadQuizToEditor(id) {
     $("editorHeading").textContent = "編輯雲端題庫";
     $("quizTitle").value = dispTitle;
     $("iepStageSelect").value = (d.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle)) ? "baseline" : "goal";
+    $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(d.iepSemesterKey) ? d.iepSemesterKey : "auto";
     $("iepClassGroupInput").value = d.classGroup || "";
     $("iepSubjectInput").value = d.subjectName || "";
     $("iepDomainSelect").value = d.iepDomain || "";
@@ -2542,8 +2633,7 @@ async function duplicateQuiz(id) {
   try {
     const snap = await db.collection("quizzes").doc(id).get();
     if (!snap.exists) return;
-    const localMeta = loadLocalQuizIepMeta(id) || {};
-    const d = { ...localMeta, ...snap.data() };
+    const d = unpackQuizDocWithEmbeddedIepMeta(snap.data(), loadLocalQuizIepMeta(id));
     if (d.questions?.some(q => q.imageBase64)) throw new Error("請先編輯並儲存舊題庫，將圖片移至 Google Drive 後再複製。");
     const copyPayload = {
       ...d,
@@ -2596,6 +2686,7 @@ auth.onAuthStateChanged(user => {
       $("driveFolderInput").value = "";
       $("quizTitle").value = "";
       $("iepStageSelect").value = "goal";
+      $("iepSemesterSelect").value = "auto";
       $("iepClassGroupInput").value = "";
       $("iepSubjectInput").value = "";
       $("iepDomainSelect").value = "";
@@ -5936,10 +6027,9 @@ function resolveSupportCellInfo(supportLevelRaw, goalText = "", fuzzySupport = f
 
 function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo) {
   const s = String(rawGoalText || "").trim();
-  if (s && s !== cleanTitle && /獨立完成|部份協助|部分協助|高度協助|提示/.test(s) && /[%％]|答對/.test(s)) {
-    return s;
-  }
-  const base = s || cleanTitle || "完成單元重點目標";
+  // 若老師已明確填寫「學習／學期目標」文字，100% 原文保留顯示於 Word 評量表，絕不擅自覆蓋改寫！
+  if (s) return s;
+  const base = cleanTitle || "完成單元重點目標";
   if (/獨立完成|部份協助|部分協助|高度協助/.test(base) && /[%％]|答對/.test(base)) return base;
   const supPhrase = supportInfo.supportText === "◎"
     ? "在教師示範引導（高度協助）下"
@@ -6247,9 +6337,10 @@ function recordSessionIntoIepLedger(uid, payload) {
   grp.semesters.sem1 = grp.semesters.sem1 || { goals: [] };
   grp.semesters.sem2 = grp.semesters.sem2 || { goals: [] };
 
-  const semKey = payload.isFirstSem ? "sem1" : "sem2";
+  const semKey = (payload.targetSemKey === "sem1" || payload.targetSemKey === "sem2") ? payload.targetSemKey : (payload.isFirstSem ? "sem1" : "sem2");
+  const hasExplicitGoalOnBaseline = payload.iepStage === "baseline" && Boolean(String(payload.fullGoalText || "").trim());
   const assignedSlotIdx = findOrAssignSemesterGoalSlot(grp.semesters[semKey], {
-    isBaseline: payload.iepStage === "baseline",
+    isBaseline: payload.iepStage === "baseline" && !hasExplicitGoalOnBaseline,
     quizId: payload.quizId || "",
     goalText: payload.fullGoalText || "",
     cleanTitle: payload.cleanTitle || "",
@@ -6747,8 +6838,104 @@ $("editorMinFormColsInput").onchange = () => {
   $("editorMinFormColsInput").value = String(getEditorMinFormCols());
 };
 
-// 將編輯器目前的「學期目標／學年目標／起點項目」雙向寫入本班科累計評量庫
-function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false) {
+// 智慧判斷目標應歸入「上學期 (sem1)」或「下學期 (sem2)」：
+// 1) 若老師在下拉選單明確選了 sem1 / sem2，優先依老師選擇；
+// 2) 若為 auto，且該班科評量庫僅其中一學期有學生施測紀錄（例如先前在下學期測過），優先對齊該學期避免錯開；否則依當前月份（8~1月上學期、2~7月下學期）
+function resolveTargetSemesterKeyForGroup(grp, explicitChoice = "") {
+  const sel = explicitChoice || $("iepSemesterSelect")?.value || "auto";
+  if (sel === "sem1" || sel === "sem2") return sel;
+  if (grp?.students) {
+    let hasSem1Att = false, hasSem2Att = false;
+    for (const s of Object.values(grp.students)) {
+      for (const rk of Object.keys(s?.goalResults || {})) {
+        if (rk.startsWith("sem1:") && s.goalResults[rk]?.attempts?.length) hasSem1Att = true;
+        if (rk.startsWith("sem2:") && s.goalResults[rk]?.attempts?.length) hasSem2Att = true;
+      }
+    }
+    if (hasSem2Att && !hasSem1Att) return "sem2";
+    if (hasSem1Att && !hasSem2Att) return "sem1";
+  }
+  const month = new Date().getMonth() + 1;
+  return (month >= 8 || month === 1) ? "sem1" : "sem2";
+}
+
+// 將同班同科目已儲存在雲端題庫的學習目標自動補齊合併至指定評量組（確保右側匯出與個人匯出永遠包含所有已建立目標！）
+function enrichLedgerGroupWithCatalogGoals(rawGrp) {
+  if (!rawGrp) return rawGrp;
+  const cloned = JSON.parse(JSON.stringify(rawGrp));
+  cloned.semesters = cloned.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
+  cloned.semesters.sem1 = cloned.semesters.sem1 || { goals: [] };
+  cloned.semesters.sem2 = cloned.semesters.sem2 || { goals: [] };
+
+  const targetCg = normalizeLedgerToken(cloned.classGroup);
+  const targetSb = normalizeLedgerToken(cloned.subjectName);
+
+  for (const qg of (window._knownQuizGoalCatalog || [])) {
+    const qCg = normalizeLedgerToken(qg.classGroup);
+    const qSb = normalizeLedgerToken(qg.explicitSubject || qg.subjectName);
+    if (qCg !== targetCg || qSb !== targetSb) continue;
+
+    if (!cloned.annualGoal && qg.annualGoal) cloned.annualGoal = qg.annualGoal;
+    if (Array.isArray(qg.baselineItems) && qg.baselineItems.length) {
+      const ex = new Set(cloned.baselineItems || []);
+      cloned.baselineItems = cloned.baselineItems || [];
+      for (const b of qg.baselineItems) {
+        if (b && !ex.has(b)) { ex.add(b); cloned.baselineItems.push(b); }
+      }
+    }
+    if (qg.semesterGoal) {
+      const semK = resolveTargetSemesterKeyForGroup(cloned, qg.iepSemesterKey);
+      findOrAssignSemesterGoalSlot(cloned.semesters[semK], {
+        isBaseline: false,
+        quizId: qg.quizId || "",
+        goalText: qg.semesterGoal,
+        cleanTitle: "",
+        preferredSlot: qg.slotIndex,
+        methodCode: qg.methodCode || "C",
+        stdCode: qg.stdCode || "４",
+        supportLevel: qg.supportLevel || "auto",
+        fuzzySupport: Boolean(qg.fuzzySupport),
+        batchGoalPlans: []
+      });
+    }
+  }
+  return cloned;
+}
+
+// 當載入雲端題庫列表時，自動把已有明確科目＋學習目標的題庫同步進對應的本機評量庫，防止目標漏登
+function syncCloudQuizGoalsIntoExistingLedgerGroups() {
+  if (!currentUser || !Array.isArray(window._knownQuizGoalCatalog) || !window._knownQuizGoalCatalog.length) return;
+  const ledger = loadIepLedger(currentUser.uid);
+  let changed = false;
+  for (const qg of window._knownQuizGoalCatalog) {
+    if (!qg.semesterGoal || !qg.explicitSubject) continue;
+    const gKey = makeLedgerGroupKey(qg.classGroup, qg.explicitSubject);
+    const grp = ledger.groups?.[gKey];
+    if (!grp) continue;
+    const semK = resolveTargetSemesterKeyForGroup(grp, qg.iepSemesterKey);
+    grp.semesters = grp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
+    grp.semesters[semK] = grp.semesters[semK] || { goals: [] };
+    const beforeJson = JSON.stringify(grp.semesters[semK].goals);
+    findOrAssignSemesterGoalSlot(grp.semesters[semK], {
+      isBaseline: false,
+      quizId: qg.quizId || "",
+      goalText: qg.semesterGoal,
+      cleanTitle: "",
+      preferredSlot: qg.slotIndex,
+      methodCode: qg.methodCode || "C",
+      stdCode: qg.stdCode || "４",
+      supportLevel: qg.supportLevel || "auto",
+      fuzzySupport: Boolean(qg.fuzzySupport),
+      batchGoalPlans: []
+    });
+    if (JSON.stringify(grp.semesters[semK].goals) !== beforeJson) changed = true;
+    if (!grp.annualGoal && qg.annualGoal) { grp.annualGoal = qg.annualGoal; changed = true; }
+  }
+  if (changed) saveIepLedger(currentUser.uid, ledger);
+}
+
+// 將編輯器目前的「學習目標／學年目標／起點項目」寫入本班科累計評量庫（forceAppendNewRow = true 時強制新增為下一列新目標！）
+function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false, forceAppendNewRow = false) {
   if (!currentUser) return null;
   const ledger = loadIepLedger(currentUser.uid);
   const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
@@ -6767,7 +6954,6 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false) {
   const curGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
   const annualGoal = $("iepAnnualGoalInput")?.value?.trim() || "";
   const baseItems = ($("iepBaselineItemsInput")?.value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  const curStage = $("iepStageSelect")?.value === "baseline" ? "baseline" : "goal";
 
   if (!grp) {
     grp = {
@@ -6795,17 +6981,36 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false) {
   }
 
   let assignedSlot = -1;
-  if (curStage === "goal" && curGoalText) {
-    const month = new Date().getMonth() + 1;
-    const semKey = (month >= 8 || month === 1) ? "sem1" : "sem2";
+  let usedSemKey = resolveTargetSemesterKeyForGroup(grp);
+
+  // 只要老師在「🎯 學習目標／學期目標」有輸入文字（不論上方評量定位選什麼），一律確實寫入目標列！
+  if (curGoalText) {
     grp.semesters = grp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
-    grp.semesters[semKey] = grp.semesters[semKey] || { goals: [] };
-    const slotPref = Number($("iepGoalSlotSelect")?.value ?? -1);
+    grp.semesters[usedSemKey] = grp.semesters[usedSemKey] || { goals: [] };
+    const goalsArr = grp.semesters[usedSemKey].goals;
+    const slotPref = forceAppendNewRow ? -1 : Number($("iepGoalSlotSelect")?.value ?? -1);
     const curMethod = $("photoCapture")?.checked ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
 
-    // 若指定了明確列次（>=0）且該列已存在目標，允許直接覆寫更新該列目標文字！
-    if (Number.isInteger(slotPref) && slotPref >= 0 && grp.semesters[semKey].goals[slotPref]) {
-      const existingG = grp.semesters[semKey].goals[slotPref];
+    if (forceAppendNewRow) {
+      // 強制新增為下一列新目標（不因共用同一個 editingQuizId 而覆蓋舊列）
+      let nextEmpty = 0;
+      while (goalsArr[nextEmpty]) nextEmpty++;
+      goalsArr[nextEmpty] = {
+        goalUid: `manual_${Date.now()}_${nextEmpty}`,
+        quizIds: [],
+        goalText: curGoalText,
+        cleanShortTitle: "",
+        domain: $("iepDomainSelect")?.value || "",
+        relatedIssue: $("iepIssueInput")?.value?.trim() || "",
+        methodCode: curMethod,
+        stdCode: $("iepStandardSelect")?.value || "４",
+        supportLevel: $("iepSupportSelect")?.value || "auto",
+        fuzzySupport: Boolean($("fuzzyVoice")?.checked),
+        isPlaceholder: false
+      };
+      assignedSlot = nextEmpty;
+    } else if (Number.isInteger(slotPref) && slotPref >= 0 && goalsArr[slotPref]) {
+      const existingG = goalsArr[slotPref];
       existingG.goalText = curGoalText;
       if (editingQuizId) {
         existingG.quizIds = Array.isArray(existingG.quizIds) ? existingG.quizIds : [];
@@ -6817,7 +7022,7 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false) {
       existingG.methodCode = mergeMethodCodesStr(existingG.methodCode, curMethod);
       assignedSlot = slotPref;
     } else {
-      assignedSlot = findOrAssignSemesterGoalSlot(grp.semesters[semKey], {
+      assignedSlot = findOrAssignSemesterGoalSlot(grp.semesters[usedSemKey], {
         isBaseline: false,
         quizId: editingQuizId || "",
         goalText: curGoalText,
@@ -6837,25 +7042,42 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false) {
   grp.updatedAt = Date.now();
   saveIepLedger(currentUser.uid, ledger);
   renderIepLedgerPanel();
-  return { grp, assignedSlot };
+  return { grp, assignedSlot, usedSemKey };
 }
 
 $("syncEditorGoalToLedgerBtn").onclick = () => {
   if (!currentUser) return;
   const curGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
-  const curStage = $("iepStageSelect")?.value === "baseline" ? "baseline" : "goal";
-  if (curStage === "goal" && !curGoalText) {
-    return setStatus("editorStatus", "請先在上方「🎯 學期目標」輸入目標內容（或點「依 B～F 規準補齊目標句」），再寫入評量庫。", "err");
+  if (!curGoalText) {
+    return setStatus("editorStatus", "請先在上方「🎯 學習目標／學期目標」輸入內容（或點「依規準補齊」），再儲存目標列。", "err");
   }
-  const res = syncEditorGoalIntoLedgerGroup(false);
+  const res = syncEditorGoalIntoLedgerGroup(false, false);
   if (res) {
     if (res.assignedSlot >= 0) setGoalSlotSelectSafe(res.assignedSlot);
+    const semLbl = res.usedSemKey === "sem2" ? "下學期" : "上學期";
     const cg = res.grp.classGroup ? `【${res.grp.classGroup}】` : "";
     setStatus(
       "editorStatus",
-      res.assignedSlot >= 0
-        ? `✅ 已將學期目標寫入 ${cg}${res.grp.subjectName} 第 ${res.assignedSlot + 1} 列目標！點擊下方學生即可匯出最新個人 Word。`
-        : `✅ 已同步更新 ${cg}${res.grp.subjectName} 評量表資訊！`,
+      `✅ 已儲存至 ${cg}${res.grp.subjectName}「${semLbl}・第 ${res.assignedSlot + 1} 列學習目標」！現在輸出 Word 即可看到此目標。`,
+      "ok"
+    );
+  }
+};
+
+$("appendNewGoalRowBtn").onclick = () => {
+  if (!currentUser) return;
+  const curGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
+  if (!curGoalText) {
+    return setStatus("editorStatus", "請先輸入要新增的「🎯 學習目標／學期目標」文字，再點「➕ 新增為下一列目標」。", "err");
+  }
+  const res = syncEditorGoalIntoLedgerGroup(false, true);
+  if (res && res.assignedSlot >= 0) {
+    setGoalSlotSelectSafe(res.assignedSlot);
+    const semLbl = res.usedSemKey === "sem2" ? "下學期" : "上學期";
+    const cg = res.grp.classGroup ? `【${res.grp.classGroup}】` : "";
+    setStatus(
+      "editorStatus",
+      `➕ 已新增為 ${cg}${res.grp.subjectName}「${semLbl}・第 ${res.assignedSlot + 1} 列學習目標」！`,
       "ok"
     );
   }
@@ -6877,8 +7099,6 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
     }
   }
 
-  const month = new Date().getMonth() + 1;
-  const isFirstSem = month >= 8 || month === 1;
   const curStage = $("iepStageSelect")?.value === "baseline" ? "baseline" : "goal";
   const typedGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
   const curStd = $("iepStandardSelect")?.value || "４";
@@ -6888,11 +7108,11 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
   const annualGoalTyped = $("iepAnnualGoalInput")?.value?.trim() || "";
 
   if (matchedGrp) {
+    const baseEnriched = enrichLedgerGroupWithCatalogGoals(matchedGrp);
     if (!overlayCurrentEditorGoal) {
-      return { group: matchedGrp, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot: -1 };
+      return { group: baseEnriched, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot: -1, activeSemKey: resolveTargetSemesterKeyForGroup(baseEnriched) };
     }
-    // 深拷貝並即時套用編輯器目前輸入的「🎯 學期目標」，確保隨時點擊個別學生匯出 Word 都包含最新目標！
-    const cloned = JSON.parse(JSON.stringify(matchedGrp));
+    const cloned = baseEnriched;
     if (annualGoalTyped) cloned.annualGoal = annualGoalTyped;
     if (baseItems.length) {
       const ex = new Set(cloned.baselineItems || []);
@@ -6901,9 +7121,10 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
         if (!ex.has(b)) { ex.add(b); cloned.baselineItems.push(b); }
       }
     }
+    const semKey = resolveTargetSemesterKeyForGroup(cloned);
     let activeGoalSlot = -1;
-    if (curStage === "goal" && typedGoalText) {
-      const semKey = isFirstSem ? "sem1" : "sem2";
+    // 只要輸入框有填寫學習目標（不論是否為起點模式），即時套用進匯出預覽結構！
+    if (typedGoalText) {
       cloned.semesters = cloned.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
       cloned.semesters[semKey] = cloned.semesters[semKey] || { goals: [] };
       const slotPref = Number($("iepGoalSlotSelect")?.value ?? -1);
@@ -6929,43 +7150,46 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
         });
       }
     }
-    return { group: cloned, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot };
+    return { group: cloned, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot, activeSemKey: semKey };
   }
 
-  const curGoalText = typedGoalText || fallbackTitleSubj || "";
-  const previewGoals = [];
+  // 尚無施測紀錄時，仍自動合併同班同科目已建立的雲端題庫目標 ＋ 目前輸入的學習目標
+  const tempBase = enrichLedgerGroupWithCatalogGoals({
+    groupKey: exactKey,
+    classGroup,
+    subjectName,
+    teacherName: String(currentUser?.displayName || (currentUser?.email ? currentUser.email.split("@")[0] : "")).trim(),
+    annualGoal: annualGoalTyped,
+    baselineItems: baseItems,
+    semesters: { sem1: { goals: [] }, sem2: { goals: [] } },
+    students: {}
+  });
+
+  const semKey = resolveTargetSemesterKeyForGroup(tempBase);
+  const curGoalText = typedGoalText || (curStage === "goal" ? fallbackTitleSubj : "");
   let activeGoalSlot = -1;
-  if (curStage === "goal" && curGoalText) {
+  if (curGoalText) {
     const slotVal = Number($("iepGoalSlotSelect")?.value ?? -1);
-    const targetIdx = (Number.isInteger(slotVal) && slotVal >= 0) ? slotVal : 0;
-    activeGoalSlot = targetIdx;
-    previewGoals[targetIdx] = {
+    activeGoalSlot = findOrAssignSemesterGoalSlot(tempBase.semesters[semKey], {
+      isBaseline: false,
+      quizId: editingQuizId || "",
       goalText: curGoalText,
-      cleanShortTitle: fallbackTitleSubj,
+      cleanTitle: fallbackTitleSubj,
+      preferredSlot: slotVal,
       methodCode: curMethod,
       stdCode: curStd,
       supportLevel: curSup,
-      fuzzySupport: Boolean($("fuzzyVoice")?.checked)
-    };
+      fuzzySupport: Boolean($("fuzzyVoice")?.checked),
+      batchGoalPlans: []
+    });
   }
 
   return {
     matched: false,
     exactKey,
     activeGoalSlot,
-    group: {
-      groupKey: exactKey,
-      classGroup,
-      subjectName,
-      teacherName: String(currentUser?.displayName || (currentUser?.email ? currentUser.email.split("@")[0] : "")).trim(),
-      annualGoal: annualGoalTyped,
-      baselineItems: baseItems,
-      semesters: {
-        sem1: { goals: isFirstSem ? previewGoals : [] },
-        sem2: { goals: !isFirstSem ? previewGoals : [] }
-      },
-      students: {}
-    }
+    activeSemKey: semKey,
+    group: tempBase
   };
 }
 
@@ -7079,7 +7303,8 @@ function refreshEditorLinkedStudentPanel() {
   const rawLookup = buildEditorTempOrMatchedLedgerGroup(false);
   refreshExistingGoalQuickPicker(rawLookup.matched ? rawLookup.group : null);
 
-  const { group: grp, matched, activeGoalSlot } = buildEditorTempOrMatchedLedgerGroup(true);
+  const { group: grp, matched, activeGoalSlot, activeSemKey } = buildEditorTempOrMatchedLedgerGroup(true);
+  renderEditorLinkedGoalsPreviewList(grp, activeSemKey, activeGoalSlot, matched);
   const prevStuVal = stuSel.value;
 
   const stuOrdered = Object.values(grp?.students || {}).sort((a, b) =>
@@ -7134,6 +7359,75 @@ function refreshEditorLinkedStudentPanel() {
     chipsBox.innerHTML = "";
   }
 }
+
+
+function renderEditorLinkedGoalsPreviewList(grp, activeSemKey, activeGoalSlot, isPersistedGroup) {
+  const box = $("editorLinkedGoalsPreview");
+  if (!box) return;
+  const rows = [];
+  for (const [semK, semName] of [["sem1", "上學期"], ["sem2", "下學期"]]) {
+    const gArr = grp?.semesters?.[semK]?.goals || [];
+    gArr.forEach((g, idx) => {
+      if (!g?.goalText) return;
+      const isCur = semK === activeSemKey && idx === activeGoalSlot;
+      rows.push({ semK, semName, idx, goalText: g.goalText, isCur });
+    });
+  }
+  if (!rows.length) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  box.classList.remove("hidden");
+  box.innerHTML = `<div style="font-weight:900;color:var(--purple)">📋 將寫入此班科 Word 評量表的學習目標列（共 ${rows.length} 列，點選可載入修改）：</div>` +
+    rows.map(r => `
+      <div class="linkedGoalRowItem ${r.isCur ? "activeSlot" : ""}">
+        <span data-pick-sem="${r.semK}" data-pick-slot="${r.idx}" style="cursor:pointer;flex:1;min-width:0" title="點擊載入此列學習目標進行修改">
+          <b style="color:var(--purple)">[${r.semName}・第 ${r.idx + 1} 列]</b> ${esc(r.goalText)}
+        </span>
+        ${isPersistedGroup ? `<button type="button" class="linkedGoalDelBtn" data-del-sem="${r.semK}" data-del-slot="${r.idx}" title="從評量庫移除此列目標">✕</button>` : ""}
+      </div>
+    `).join("");
+}
+
+$("editorLinkedGoalsPreview").addEventListener("click", e => {
+  const delBtn = e.target.closest("button[data-del-slot]");
+  if (delBtn && currentUser) {
+    const semK = delBtn.dataset.delSem;
+    const slotIdx = Number(delBtn.dataset.delSlot);
+    const ledger = loadIepLedger(currentUser.uid);
+    const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+    const rawSubj = normalizeLedgerToken($("iepSubjectInput")?.value || "");
+    const fallbackTitleSubj = stripQuizStagePrefix($("quizTitle")?.value || "");
+    const gKey = makeLedgerGroupKey(classGroup, rawSubj || fallbackTitleSubj || "未命名科目");
+    const grp = ledger.groups?.[gKey];
+    if (grp?.semesters?.[semK]?.goals?.[slotIdx]) {
+      if (!confirm(`確定從 Word 評量庫移除「第 ${slotIdx + 1} 列」的學習目標文字？`)) return;
+      grp.semesters[semK].goals[slotIdx] = null;
+      while (grp.semesters[semK].goals.length && !grp.semesters[semK].goals[grp.semesters[semK].goals.length - 1]) {
+        grp.semesters[semK].goals.pop();
+      }
+      saveIepLedger(currentUser.uid, ledger);
+      renderIepLedgerPanel();
+    }
+    return;
+  }
+  const pickSpan = e.target.closest("span[data-pick-slot]");
+  if (pickSpan) {
+    const semK = pickSpan.dataset.pickSem;
+    const slotIdx = Number(pickSpan.dataset.pickSlot);
+    const { group: grp } = buildEditorTempOrMatchedLedgerGroup(true);
+    const gObj = grp?.semesters?.[semK]?.goals?.[slotIdx];
+    if (gObj?.goalText) {
+      $("iepSemesterSelect").value = semK;
+      setGoalSlotSelectSafe(slotIdx);
+      $("iepSemesterGoalInput").value = gObj.goalText;
+      renderIepGoalRubricHint();
+      refreshEditorLinkedStudentPanel();
+      scheduleDraftSave();
+    }
+  }
+});
 
 $("editorQuickSwitchGroupSelect").addEventListener("change", e => {
   const gKey = e.target.value;
@@ -7252,10 +7546,16 @@ $("iepLedgerList").addEventListener("click", e => {
   const minGoalSlots = getEditorMinGoalRows();
   const minFormativeCols = getEditorMinFormCols();
 
+  const edCg = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+  const edSb = normalizeLedgerToken($("iepSubjectInput")?.value || stripQuizStagePrefix($("quizTitle")?.value || ""));
+  const exportGrp = (makeLedgerGroupKey(edCg, edSb || grp.subjectName) === gKey && $("iepSemesterGoalInput")?.value?.trim())
+    ? buildEditorTempOrMatchedLedgerGroup(true).group
+    : enrichLedgerGroupWithCatalogGoals(grp);
+
   if (act === "export") {
-    exportLedgerGroupToWordDocx(grp, fallbackTName, "", { minGoalSlots, minFormativeCols });
+    exportLedgerGroupToWordDocx(exportGrp, fallbackTName, "", { minGoalSlots, minFormativeCols });
   } else if (act === "export-student") {
-    exportLedgerGroupToWordDocx(grp, fallbackTName, "", {
+    exportLedgerGroupToWordDocx(exportGrp, fallbackTName, "", {
       studentKey: btn.dataset.skey || "__ALL__",
       minGoalSlots,
       minFormativeCols
