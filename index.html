@@ -114,6 +114,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .qModeBar{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;padding:4px 10px;border-radius:9px}
 .qModeLabel{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--purple);cursor:pointer;user-select:none}
 .qModeLabel input[type="checkbox"]{width:15px;height:15px;margin:0;accent-color:var(--purple);cursor:pointer}
+.photoModeBanner{background:linear-gradient(90deg,#ecfdf5,#f0f9ff);border:1.5px solid #6ee7b7;color:#065f46;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:12.5px;font-weight:800;line-height:1.5}
 .qTools{display:flex;gap:6px;flex-wrap:wrap}
 .qTools button{padding:6px 10px;font-size:12px}
 .imgDrop{border:2px dashed #cbd5e1;border-radius:12px;padding:12px;text-align:center;background:#fff;cursor:pointer;margin:8px 0;transition:.15s}
@@ -320,6 +321,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
             <label class="modeCheckLabel"><input id="fuzzyVoice" type="checkbox" aria-describedby="voiceAnswerHint"> 特教模糊語音容錯</label>
             <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
+            <label class="modeCheckLabel"><input id="photoCapture" type="checkbox" aria-describedby="photoCaptureHint"> 📸 拍照實作</label>
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -330,6 +332,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
       <p id="voiceAnswerHint" class="status hidden">啟用「語音辨識」後，學生端不顯示答案選項按鈕，須直接說出「答案文字內容」才算正確（已內建特教構音與模糊語音容錯辨識，僅說選項編號不予計分）。</p>
       <p id="handwritingHint" class="status hidden">啟用「手寫輸入」後，學生端不顯示答案選項按鈕，改以畫面手寫板寫字、點選上方挑選字並按「確認送出」回答。</p>
+      <p id="photoCaptureHint" class="status hidden">啟用「📸 拍照實作」後，請在題目圖片區放入「基準照片」（並可於正解欄補充目標物品名稱）；學生端將開啟相機拍照，透過 WebRTC 點對點即時傳至主持大螢幕顯示並自動視覺比對，未符合可重複重拍直到通過（學生照片僅暫存於當場記憶體，絕不存雲端）。</p>
       <label for="quizTitle" style="font-size:13px;font-weight:800;color:var(--muted)">題庫精簡標題（顯示於右側題庫列表與主持大螢幕，保持簡潔易讀）</label>
       <input id="quizTitle" placeholder="例如：[學期目標1・認知] 指認地震防災用品與用途">
 
@@ -524,10 +527,12 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   const isVoice = Boolean(flags.voiceAnswer || flags.fuzzyVoice);
   const isFuzzy = Boolean(isVoice && flags.fuzzyVoice);
   const isHw = Boolean(!isVoice && flags.handwritingInput);
+  const isPhoto = Boolean(!isVoice && !isHw && flags.photoCapture);
   let code = "\u200B"; // choice (四色點選)
   if (isFuzzy) code = "\u200B\u200B\u200B";
   else if (isVoice) code = "\u200B\u200B";
   else if (isHw) code = "\u200C";
+  else if (isPhoto) code = "\u200C\u200C";
   return base + "\u200D\u200C" + code + "\u200D";
 }
 
@@ -539,30 +544,35 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   if (match) {
     const code = match[1];
     if (code === "\u200B\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, mode: "voice_fuzzy", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, photoCapture: false, mode: "voice_fuzzy", explicit: true };
     }
     if (code === "\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, mode: "voice", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, photoCapture: false, mode: "voice", explicit: true };
     }
     if (code === "\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, mode: "handwriting", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, photoCapture: false, mode: "handwriting", explicit: true };
     }
-    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, mode: "choice", explicit: true };
+    if (code === "\u200C\u200C") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: true, mode: "photo", explicit: true };
+    }
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: false, mode: "choice", explicit: true };
   }
 
-  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean")) {
+  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.photoCapture === "boolean")) {
     const v = Boolean(q.voiceAnswer || q.fuzzyVoice);
     const fz = Boolean(v && q.fuzzyVoice);
     const hw = Boolean(!v && q.handwritingInput);
-    const mode = fz ? "voice_fuzzy" : v ? "voice" : hw ? "handwriting" : "choice";
-    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, mode, explicit: true };
+    const ph = Boolean(!v && !hw && q.photoCapture);
+    const mode = fz ? "voice_fuzzy" : v ? "voice" : hw ? "handwriting" : ph ? "photo" : "choice";
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, photoCapture: ph, mode, explicit: true };
   }
 
   const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
   const fbVoice = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.voiceAnswer === true || fallbackRoomOrQuiz.voiceOnly === true || fbFuzzy));
   const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && fallbackRoomOrQuiz.handwritingInput === true);
-  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHw ? "handwriting" : "choice";
-  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, mode: fbMode, explicit: false };
+  const fbPh = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && fallbackRoomOrQuiz.photoCapture === true);
+  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHw ? "handwriting" : fbPh ? "photo" : "choice";
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, photoCapture: fbPh, mode: fbMode, explicit: false };
 }
 
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
@@ -912,12 +922,18 @@ function updateHandwritingHint() {
   $("handwritingHint").classList.toggle("hidden", !$("handwritingInput").checked);
 }
 
+function updatePhotoHint() {
+  $("photoCaptureHint").classList.toggle("hidden", !$("photoCapture").checked);
+}
+
 function setVoiceAnswer(value) {
   const checked = value === true;
   $("voiceAnswer").checked = checked;
   if (checked) {
     $("handwritingInput").checked = false;
+    $("photoCapture").checked = false;
     updateHandwritingHint();
+    updatePhotoHint();
   } else {
     $("fuzzyVoice").checked = false;
   }
@@ -930,7 +946,9 @@ function setFuzzyVoice(value) {
   if (checked) {
     $("voiceAnswer").checked = true;
     $("handwritingInput").checked = false;
+    $("photoCapture").checked = false;
     updateHandwritingHint();
+    updatePhotoHint();
   }
   updateVoiceHint();
 }
@@ -941,9 +959,24 @@ function setHandwritingInput(value) {
   if (checked) {
     $("voiceAnswer").checked = false;
     $("fuzzyVoice").checked = false;
+    $("photoCapture").checked = false;
     updateVoiceHint();
+    updatePhotoHint();
   }
   updateHandwritingHint();
+}
+
+function setPhotoCapture(value) {
+  const checked = value === true;
+  $("photoCapture").checked = checked;
+  if (checked) {
+    $("voiceAnswer").checked = false;
+    $("fuzzyVoice").checked = false;
+    $("handwritingInput").checked = false;
+    updateVoiceHint();
+    updateHandwritingHint();
+  }
+  updatePhotoHint();
 }
 
 function cleanQuizTitleText(raw) {
@@ -951,7 +984,7 @@ function cleanQuizTitleText(raw) {
 }
 
 const NON_OBSERVABLE_VERBS_RE = /認識|理解|了解|瞭解|體會|知道|明白|熟悉|培養|養成|建立|增進|提升|加強|啟發|領略/g;
-const OBSERVABLE_VERBS_RE = /指認|說出|寫出|選出|圈出|分類|配對|操作|完成|表達|列舉|朗讀|計算|分辨|回答|遵循|執行|演練|依序|點選|命名|說名|書寫|判斷/;
+const OBSERVABLE_VERBS_RE = /指認|說出|寫出|選出|圈出|分類|配對|操作|拍攝|拍下|拿取|找出|完成|表達|列舉|朗讀|計算|分辨|回答|遵循|執行|演練|依序|點選|命名|說名|書寫|判斷/;
 
 function normalizeFullWidthGrade(val) {
   const map = { "5": "５", "4": "４", "3": "３", "2": "２", "1": "１", "５": "５", "４": "４", "３": "３", "２": "２", "１": "１" };
@@ -1028,13 +1061,15 @@ function enforceRubricOnSemesterGoal({
   answerMode = "choice",
   questionCount = 5
 }) {
-  const defaultVerb = answerMode === "handwriting"
-    ? "寫出"
-    : (answerMode === "voice" || answerMode === "voice_fuzzy")
-      ? "說出"
-      : domain === "情意"
-        ? "選出適當的"
-        : "指認";
+  const defaultVerb = answerMode === "photo"
+    ? "操作並拍攝"
+    : answerMode === "handwriting"
+      ? "寫出"
+      : (answerMode === "voice" || answerMode === "voice_fuzzy")
+        ? "說出"
+        : domain === "情意"
+          ? "選出適當的"
+          : "指認";
 
   let core = String(rawGoal || shortTitle || "").trim()
     .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "")
@@ -1102,6 +1137,7 @@ function saveLocalQuizIepMeta(quizId, metaObj) {
       batchGoalPlans: Array.isArray(metaObj.batchGoalPlans) ? metaObj.batchGoalPlans : [],
       baselineItems: Array.isArray(metaObj.baselineItems) ? metaObj.baselineItems : [],
       fuzzyVoice: Boolean(metaObj.fuzzyVoice),
+      photoCapture: Boolean(metaObj.photoCapture),
       linkedBaselineQuizId: metaObj.linkedBaselineQuizId || "",
       aiModeReason: metaObj.aiModeReason || ""
     };
@@ -1222,7 +1258,8 @@ function formatModeSummary(d, docId = "") {
     const only = modes.size === 1 ? [...modes][0] : (
       (merged.fuzzyVoice === true || String(merged.title || "").includes("\u200B")) ? "voice_fuzzy" :
       (merged.voiceAnswer === true || merged.voiceOnly === true) ? "voice" :
-      merged.handwritingInput === true ? "handwriting" : "choice"
+      merged.handwritingInput === true ? "handwriting" :
+      merged.photoCapture === true ? "photo" : "choice"
     );
     inputLabel = only === "voice_fuzzy"
       ? "・語音辨識(特教模糊容錯)"
@@ -1230,13 +1267,16 @@ function formatModeSummary(d, docId = "") {
         ? "・語音辨識"
         : only === "handwriting"
           ? "・手寫輸入"
-          : "";
+          : only === "photo"
+            ? "・拍照實作"
+            : "";
   } else {
     const names = [];
     if (modes.has("choice")) names.push("指認");
     if (modes.has("voice_fuzzy")) names.push("模糊語音");
     else if (modes.has("voice")) names.push("語音");
     if (modes.has("handwriting")) names.push("手寫");
+    if (modes.has("photo")) names.push("拍照");
     inputLabel = `・單題混合(${names.join("/")})`;
   }
   return (normalizePlayMode(merged.playMode) === "remote" ? "遠端使用" : "教室內使用") + inputLabel;
@@ -1246,10 +1286,12 @@ function applyTopModeToAllQuestions() {
   const v = $("voiceAnswer").checked || $("fuzzyVoice").checked;
   const fz = v && $("fuzzyVoice").checked;
   const hw = !v && $("handwritingInput").checked;
+  const ph = !v && !hw && $("photoCapture").checked;
   questions.forEach(q => {
     q.voiceAnswer = v;
     q.fuzzyVoice = fz;
     q.handwritingInput = hw;
+    q.photoCapture = ph;
   });
   renderQuestions();
 }
@@ -1268,6 +1310,12 @@ $("fuzzyVoice").addEventListener("change", () => {
 
 $("handwritingInput").addEventListener("change", () => {
   setHandwritingInput($("handwritingInput").checked);
+  applyTopModeToAllQuestions();
+  scheduleDraftSave();
+});
+
+$("photoCapture").addEventListener("change", () => {
+  setPhotoCapture($("photoCapture").checked);
   applyTopModeToAllQuestions();
   scheduleDraftSave();
 });
@@ -1294,6 +1342,7 @@ function createEmptyQuestion() {
   const v = $("voiceAnswer")?.checked || $("fuzzyVoice")?.checked || false;
   const fz = Boolean(v && $("fuzzyVoice")?.checked);
   const hw = Boolean(!v && $("handwritingInput")?.checked);
+  const ph = Boolean(!v && !hw && $("photoCapture")?.checked);
   return {
     text: "",
     imageBase64: "",
@@ -1304,7 +1353,8 @@ function createEmptyQuestion() {
     correctIndex: Math.floor(Math.random() * 4),
     voiceAnswer: v,
     fuzzyVoice: fz,
-    handwritingInput: hw
+    handwritingInput: hw,
+    photoCapture: ph
   };
 }
 
@@ -1413,6 +1463,7 @@ function saveDraft() {
       voiceAnswer: $("voiceAnswer").checked,
       fuzzyVoice: $("fuzzyVoice").checked,
       handwritingInput: $("handwritingInput").checked,
+      photoCapture: $("photoCapture").checked,
       driveFolderSpec: $("driveFolderInput").value,
       title: $("quizTitle").value,
       iepStage: $("iepStageSelect").value,
@@ -1452,7 +1503,8 @@ function normalizeQuestion(q, fallbackQuiz = null) {
   const fallback = fallbackQuiz || {
     voiceAnswer: $("voiceAnswer")?.checked,
     fuzzyVoice: $("fuzzyVoice")?.checked,
-    handwritingInput: $("handwritingInput")?.checked
+    handwritingInput: $("handwritingInput")?.checked,
+    photoCapture: $("photoCapture")?.checked
   };
   const parsedMode = parseQuestionModeFromObj(q, fallback);
   return {
@@ -1465,7 +1517,8 @@ function normalizeQuestion(q, fallbackQuiz = null) {
     correctIndex: Number.isInteger(correct) && correct >= 0 && correct <= 3 ? correct : 0,
     voiceAnswer: parsedMode.voiceAnswer,
     fuzzyVoice: parsedMode.fuzzyVoice,
-    handwritingInput: parsedMode.handwritingInput
+    handwritingInput: parsedMode.handwritingInput,
+    photoCapture: parsedMode.photoCapture
   };
 }
 function restoreDraft() {
@@ -1477,9 +1530,11 @@ function restoreDraft() {
     editingQuizId = data.editingQuizId || "";
     applyPlayModeUI(data.playMode);
     const draftVoice = Boolean(data.voiceAnswer || data.voiceOnly || data.fuzzyVoice);
+    const draftHw = !draftVoice && Boolean(data.handwritingInput);
     setVoiceAnswer(draftVoice);
     setFuzzyVoice(draftVoice && Boolean(data.fuzzyVoice));
-    setHandwritingInput(!draftVoice && Boolean(data.handwritingInput));
+    setHandwritingInput(draftHw);
+    setPhotoCapture(!draftVoice && !draftHw && Boolean(data.photoCapture));
     $("driveFolderInput").value = data.driveFolderSpec || "";
     $("quizTitle").value = data.title || "";
     $("iepStageSelect").value = data.iepStage === "baseline" ? "baseline" : "goal";
@@ -1516,6 +1571,7 @@ function renderQuestions() {
             <label class="qModeLabel"><input type="checkbox" class="qModeVoice" data-idx="${idx}" ${q.voiceAnswer ? "checked" : ""}> 語音辨識</label>
             <label class="qModeLabel"><input type="checkbox" class="qModeFuzzy" data-idx="${idx}" ${q.fuzzyVoice ? "checked" : ""}> 模糊語音容錯</label>
             <label class="qModeLabel"><input type="checkbox" class="qModeHw" data-idx="${idx}" ${(!q.voiceAnswer && q.handwritingInput) ? "checked" : ""}> 手寫輸入</label>
+            <label class="qModeLabel"><input type="checkbox" class="qModePhoto" data-idx="${idx}" ${(!q.voiceAnswer && !q.handwritingInput && q.photoCapture) ? "checked" : ""}> 📸 拍照實作</label>
           </div>
         </div>
         <div class="qTools">
@@ -1525,7 +1581,8 @@ function renderQuestions() {
         </div>
       </div>
 
-      <input type="text" class="qTextInput" data-idx="${idx}" value="${esc(q.text)}" placeholder="輸入題目問題（點此可按 Ctrl+V 貼上題目圖片）">
+      <input type="text" class="qTextInput" data-idx="${idx}" value="${esc(q.text)}" placeholder="${q.photoCapture ? "輸入拍照任務指令（例：請找出圖片中的物品並拍下來）" : "輸入題目問題（點此可按 Ctrl+V 貼上題目圖片）"}">
+      ${q.photoCapture ? `<div class="photoModeBanner">📸 <b>拍照實作模式已啟用：</b>請在下方圖片區放入「<b>基準照片</b>」（學生手機將顯示此照片作為比對目標，主持端會自動以基準照＋勾選「正解」的目標說明比對學生實拍照；未符合時學生可重複重拍直到通過）。</div>` : ""}
 
       <div class="imgDrop unifiedMediaDrop" tabindex="0" data-idx="${idx}">
         <input type="file" accept="image/*,video/mp4,.mp4" class="qMediaInput hidden" data-idx="${idx}">
@@ -1561,7 +1618,7 @@ function renderQuestions() {
         ${[0, 1, 2, 3].map(optIdx => `
           <div class="optBox opt${optIdx}" tabindex="0" data-idx="${idx}" data-opt="${optIdx}">
             <span class="optDragHandle" title="按住滑鼠拖曳移動選項位置" aria-label="拖曳移動選項">⠿</span>
-            <input type="text" class="qOptInput" data-idx="${idx}" data-opt="${optIdx}" value="${esc(q.options[optIdx] || "")}" placeholder="輸入選項內容（可貼上圖片）">
+            <input type="text" class="qOptInput" data-idx="${idx}" data-opt="${optIdx}" value="${esc(q.options[optIdx] || "")}" placeholder="${(q.photoCapture && Number(q.correctIndex) === optIdx) ? "輸入拍照比對目標物說明（若上方已放基準照片，此欄可選填）" : "輸入選項內容（可貼上圖片）"}">
             <label class="optRadio" title="設為正確答案">
               <input type="radio" name="correct_${idx}" class="qCorrectRadio" data-idx="${idx}" data-opt="${optIdx}" ${Number(q.correctIndex) === optIdx ? "checked" : ""}>
               正解
@@ -1883,6 +1940,7 @@ function bindQuestionEvents() {
       q.voiceAnswer = e.target.checked;
       if (q.voiceAnswer) {
         q.handwritingInput = false;
+        q.photoCapture = false;
       } else {
         q.fuzzyVoice = false;
       }
@@ -1899,6 +1957,7 @@ function bindQuestionEvents() {
       if (q.fuzzyVoice) {
         q.voiceAnswer = true;
         q.handwritingInput = false;
+        q.photoCapture = false;
       }
       renderQuestions();
       scheduleDraftSave();
@@ -1913,6 +1972,22 @@ function bindQuestionEvents() {
       if (q.handwritingInput) {
         q.voiceAnswer = false;
         q.fuzzyVoice = false;
+        q.photoCapture = false;
+      }
+      renderQuestions();
+      scheduleDraftSave();
+    });
+  });
+  document.querySelectorAll(".qModePhoto").forEach(el => {
+    el.addEventListener("change", e => {
+      const i = Number(e.target.dataset.idx);
+      const q = questions[i];
+      if (!q) return;
+      q.photoCapture = e.target.checked;
+      if (q.photoCapture) {
+        q.voiceAnswer = false;
+        q.fuzzyVoice = false;
+        q.handwritingInput = false;
       }
       renderQuestions();
       scheduleDraftSave();
@@ -2035,6 +2110,7 @@ $("newQuizBtn").onclick = () => {
   setVoiceAnswer(false);
   setFuzzyVoice(false);
   setHandwritingInput(false);
+  setPhotoCapture(false);
   $("editorHeading").textContent = "編輯雲端題庫";
   $("quizTitle").value = "";
   $("iepStageSelect").value = "goal";
@@ -2078,7 +2154,9 @@ $("autoBuildIepGoalBtn").onclick = () => {
       ? "voice"
       : $("handwritingInput").checked
         ? "handwriting"
-        : "choice";
+        : $("photoCapture").checked
+          ? "photo"
+          : "choice";
   const supSel = $("iepSupportSelect").value;
   const effectiveSupport = supSel === "auto"
     ? (curMode === "voice_fuzzy" ? "partial" : "partial")
@@ -2114,14 +2192,24 @@ $("saveQuizBtn").onclick = async () => {
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
     if (!q.text.trim()) return setStatus("editorStatus", `第 ${i + 1} 題尚未輸入題目文字。`, "err");
+    const cIdx = Number(q.correctIndex || 0);
+    const hasRefImg = Boolean(q.imageBase64 || validDriveId(q.imageDriveId));
+    if (q.photoCapture) {
+      if (!hasRefImg && !String(q.options[cIdx] || "").trim()) {
+        return setStatus("editorStatus", `第 ${i + 1} 題為「📸 拍照實作」，請放入一張題目基準照片，或在勾選「正解」的選項輸入要拍攝的目標說明。`, "err");
+      }
+      if (!String(q.options[cIdx] || "").trim()) {
+        q.options[cIdx] = "符合題目基準照片之目標物";
+      }
+    }
     const hasOpt = j => Boolean(String(q.options[j] || "").trim() || validDriveId(q.optionImageDriveIds?.[j]));
     if (![0, 1, 2, 3].some(hasOpt)) {
       return setStatus("editorStatus", `第 ${i + 1} 題至少需要一個有文字或圖片的選項。`, "err");
     }
-    if (!hasOpt(Number(q.correctIndex || 0))) {
+    if (!hasOpt(cIdx)) {
       return setStatus("editorStatus", `第 ${i + 1} 題的正解選項必須有文字或圖片。`, "err");
     }
-    if ((q.voiceAnswer || q.fuzzyVoice) && !String(q.options[Number(q.correctIndex || 0)] || "").trim()) {
+    if ((q.voiceAnswer || q.fuzzyVoice) && !String(q.options[cIdx] || "").trim()) {
       return setStatus("editorStatus", `第 ${i + 1} 題已啟用「語音辨識」，正解選項必須填寫答案文字，學生才能說出答案文字作答。`, "err");
     }
   }
@@ -2145,9 +2233,11 @@ $("saveQuizBtn").onclick = async () => {
   const allVoice = questions.every(q => q.voiceAnswer || q.fuzzyVoice);
   const allFuzzy = allVoice && questions.every(q => q.fuzzyVoice);
   const allHw = !allVoice && questions.every(q => !q.voiceAnswer && q.handwritingInput);
+  const allPhoto = !allVoice && !allHw && questions.every(q => !q.voiceAnswer && !q.handwritingInput && q.photoCapture);
   const voiceAnswer = allVoice;
   const fuzzyVoice = allFuzzy;
   const handwritingInput = allHw;
+  const photoCapture = allPhoto;
   const payload = {
     teacherId: currentUser.uid,
     teacherEmail: currentUser.email || "",
@@ -2157,6 +2247,7 @@ $("saveQuizBtn").onclick = async () => {
     voiceOnly: voiceAnswer,
     fuzzyVoice,
     handwritingInput,
+    photoCapture,
     driveFolderSpec: $("driveFolderInput").value.trim(),
     iepStage: $("iepStageSelect").value === "baseline" ? "baseline" : "goal",
     classGroup: $("iepClassGroupInput").value.trim(),
@@ -2302,9 +2393,11 @@ async function loadQuizToEditor(id) {
     editingQuizId = snap.id;
     applyPlayModeUI(d.playMode);
     const loadedVoice = Boolean(d.voiceAnswer || d.voiceOnly || hasFuzzyMarker);
+    const loadedHw = !loadedVoice && Boolean(d.handwritingInput);
     setVoiceAnswer(loadedVoice);
     setFuzzyVoice(loadedVoice && hasFuzzyMarker);
-    setHandwritingInput(!loadedVoice && Boolean(d.handwritingInput));
+    setHandwritingInput(loadedHw);
+    setPhotoCapture(!loadedVoice && !loadedHw && Boolean(d.photoCapture));
     $("driveFolderInput").value = d.driveFolderSpec || "";
     driveFolder = ""; driveFolderCacheKey = "";
     $("editorHeading").textContent = "編輯雲端題庫";
@@ -2389,6 +2482,7 @@ auth.onAuthStateChanged(user => {
       setVoiceAnswer(false);
       setFuzzyVoice(false);
       setHandwritingInput(false);
+      setPhotoCapture(false);
       editingLinkedBaselineId = "";
       editingAiReason = "";
       editingBatchGoalPlans = [];
@@ -4568,13 +4662,15 @@ function buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, 
 function modeFlagsFromAiEnum(mode) {
   switch (mode) {
     case "voice_fuzzy":
-      return { voiceAnswer: true, voiceOnly: true, fuzzyVoice: true, handwritingInput: false, label: "語音辨識（特教模糊容錯｜B.口語問答＋△支持）" };
+      return { voiceAnswer: true, voiceOnly: true, fuzzyVoice: true, handwritingInput: false, photoCapture: false, label: "語音辨識（特教模糊容錯｜B.口語問答＋△支持）" };
     case "voice":
-      return { voiceAnswer: true, voiceOnly: true, fuzzyVoice: false, handwritingInput: false, label: "標準語音辨識（B.口語問答）" };
+      return { voiceAnswer: true, voiceOnly: true, fuzzyVoice: false, handwritingInput: false, photoCapture: false, label: "標準語音辨識（B.口語問答）" };
     case "handwriting":
-      return { voiceAnswer: false, voiceOnly: false, fuzzyVoice: false, handwritingInput: true, label: "手寫輸入（A.書寫紙筆）" };
+      return { voiceAnswer: false, voiceOnly: false, fuzzyVoice: false, handwritingInput: true, photoCapture: false, label: "手寫輸入（A.書寫紙筆）" };
+    case "photo":
+      return { voiceAnswer: false, voiceOnly: false, fuzzyVoice: false, handwritingInput: false, photoCapture: true, label: "拍照實作比對（D.實作操作）" };
     default:
-      return { voiceAnswer: false, voiceOnly: false, fuzzyVoice: false, handwritingInput: false, label: "四色選項點選（C.指認）" };
+      return { voiceAnswer: false, voiceOnly: false, fuzzyVoice: false, handwritingInput: false, photoCapture: false, label: "四色選項點選（C.指認）" };
   }
 }
 
@@ -5215,7 +5311,7 @@ $("aiGenerateBtn").onclick = async () => {
           questionCount: gQuestions.length
         });
 
-        const methodCode = gModeFlags.handwritingInput ? "A" : gModeFlags.voiceAnswer ? "B" : "C";
+        const methodCode = gModeFlags.photoCapture ? "D" : gModeFlags.handwritingInput ? "A" : gModeFlags.voiceAnswer ? "B" : "C";
 
         preparedGoals.push({
           gi,
