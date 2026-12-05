@@ -105,6 +105,14 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .stuQuickExportRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .stuQuickChipBtn{padding:4px 10px;font-size:12px;border-radius:999px;background:#f0fdf4;color:#166534;border:1px solid #86efac;font-weight:900;cursor:pointer}
 .stuQuickChipBtn:hover{background:#dcfce7}
+.editorGoalTopBox{grid-column:1/-1;background:#fff;border:1.5px solid #c4b5fd;border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.editorGoalTopHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.editorGoalTopTools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.editorGoalTopTools select{width:auto;max-width:255px;margin:0;padding:5px 8px;font-size:12px;font-weight:800;border-radius:8px}
+.wordStepperBox{display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:3px 7px;font-size:12.5px;font-weight:900;color:var(--ink)}
+.wordStepperBox input[type="number"]{width:48px;margin:0;padding:4px 4px;text-align:center;font-size:13px;font-weight:900;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.wordStepBtn{padding:4px 8px;font-size:12px;font-weight:900;border-radius:7px;background:#ede9fe;color:var(--purple);border:1px solid #c4b5fd;cursor:pointer;line-height:1.1}
+.wordStepBtn:hover{background:#ddd6fe}
 .aiRubricField label{display:block;font-size:12px;font-weight:800;color:var(--purple);margin-bottom:3px}
 .aiRubricField select,.aiRubricField input{padding:8px 10px;font-size:13px}
 .goalFullStmtBox{background:#faf5ff;border:1px solid #ddd6fe;border-radius:9px;padding:8px 10px;margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--ink)}
@@ -344,7 +352,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <span>啟用「📸 拍照實作」後，請在題目圖片區放入「<b>基準照片</b>」；學生拍下的照片將透過 <b>Firebase Firestore 官方原生加密通道</b>（<code>rooms/{pin}/photos</code>）即時同步至主持大螢幕顯示與 AI 比對，未符合可無限重拍直到通過，結束清除房間時自動從資料庫徹底刪除！（首次使用請先在 Firebase 後台貼上新版規則）</span>
         <button id="copyFirestoreRulesBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:12px;white-space:nowrap;border:1.5px solid #c4b5fd">📋 複製 Firestore 規則</button>
       </div>
-      <div class="editorClassSubjGrid" role="group" aria-label="題庫班級組別、科目與個別學生評量連結">
+      <div class="editorClassSubjGrid" role="group" aria-label="題庫班級組別、科目、學期目標與個別學生評量連結">
         <div>
           <label for="iepClassGroupInput" style="font-size:13px;font-weight:900;color:var(--purple)">🏫 輸入班級／組別（區隔不同班級同座號學生）</label>
           <input id="iepClassGroupInput" type="text" list="classGroupHistoryList" placeholder="例如：資源A組、三年甲班（可點選既有班組）">
@@ -356,28 +364,44 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <datalist id="subjectHistoryList"></datalist>
         </div>
 
+        <!-- 🎯 新增：編輯雲端題庫直接設定「學期目標」（單一主目標對應 ＋ 既有目標快選） -->
+        <div class="editorGoalTopBox">
+          <div class="editorGoalTopHead">
+            <label for="iepSemesterGoalInput" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">🎯 學期目標（對應本題庫並連結學生 IEP Word 評量表）</label>
+            <div class="editorGoalTopTools">
+              <select id="editorExistingGoalPickSelect" class="hidden" title="快速套用同班科已建立的學期目標，或新增下一列目標"></select>
+              <button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px">🪄 依 B～F 規準補齊目標句</button>
+              <button id="syncEditorGoalToLedgerBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px;border:1px solid #86efac;background:#f0fdf4;color:#166534" title="立即將此學期目標文字寫入／更新至本班科累計評量庫">🔄 寫入評量庫目標列</button>
+            </div>
+          </div>
+          <textarea id="iepSemesterGoalInput" rows="2" style="margin:0" placeholder="輸入本題庫對應的學期目標（例：在視覺圖卡提示（部份協助）下，能於生活安全情境中指認常見地震防災用品與用途，正確率達 80% 以上。）"></textarea>
+          <div id="iepGoalRubricCheck" class="rubricCheckHint"></div>
+        </div>
+
         <div id="editorIepStudentLinkBox" class="editorLinkedExportBar">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span id="editorLinkedSummaryText" style="font-size:12.5px;font-weight:900;color:var(--purple)">🔗 連結個別學生評量與匯出 Word（超過 4 列目標自動增列、同目標超過 3 次施測自動橫向擴欄）</span>
-            <select id="editorQuickSwitchGroupSelect" class="hidden" style="max-width:240px;padding:4px 8px;font-size:12px;font-weight:800" title="快速切換並帶入已累計的班級／科目"></select>
+            <span id="editorLinkedSummaryText" style="font-size:12.5px;font-weight:900;color:var(--purple)">🔗 連結個別學生評量與匯出 Word（格式不夠可按「＋」自由增加列數／欄數，資料超過亦自動擴充）</span>
+            <select id="editorQuickSwitchGroupSelect" class="hidden" style="max-width:250px;padding:4px 8px;font-size:12px;font-weight:800" title="快速切換並帶入已累計的班級／科目"></select>
           </div>
           <div class="editorLinkedControls">
-            <select id="editorTargetStudentSelect" aria-label="選擇要輸出 Word 的個別學生或全班">
+            <select id="editorTargetStudentSelect" aria-label="選擇要輸出 Word 的個別學生或全班" style="min-width:195px">
               <option value="__ALL__">📑 全班／全組學生合併輸出（或空白範本）</option>
             </select>
-            <select id="editorMinGoalRowsSelect" style="flex:0.75;min-width:148px" title="Word 表格每學期至少顯示幾列目標（實際目標超過時仍會自動無限增列）">
-              <option value="4" selected>目標列數：自動（至少4列）</option>
-              <option value="5">目標列數：擴充至少 5 列</option>
-              <option value="6">目標列數：擴充至少 6 列</option>
-              <option value="8">目標列數：擴充至少 8 列</option>
-              <option value="10">目標列數：擴充至少 10 列</option>
-            </select>
-            <select id="editorMinFormColsSelect" style="flex:0.75;min-width:155px" title="Word 表格形成性評量欄數（同一目標施測超過 3 次時亦會自動橫向擴欄）">
-              <option value="2" selected>形成性欄數：自動橫向擴欄</option>
-              <option value="3">形成性欄數：至少 3 欄＋總結</option>
-              <option value="4">形成性欄數：至少 4 欄＋總結</option>
-              <option value="5">形成性欄數：至少 5 欄＋總結</option>
-            </select>
+
+            <div class="wordStepperBox" title="每學期目標列數（不夠可按 ＋ 自由增加空白列；實際目標超過時也會自動增列）">
+              <span>目標列數</span>
+              <button id="editorDecGoalRowsBtn" type="button" class="wordStepBtn" aria-label="減少目標列數">−</button>
+              <input id="editorMinGoalRowsInput" type="number" min="4" max="30" value="4" aria-label="每學期目標列數">
+              <button id="editorIncGoalRowsBtn" type="button" class="wordStepBtn" aria-label="增加一列目標">＋加列</button>
+            </div>
+
+            <div class="wordStepperBox" title="形成性評量欄數（不夠可按 ＋ 自由橫向增加欄位；同目標重測超過時也會自動橫向擴欄）">
+              <span>形成性欄</span>
+              <button id="editorDecFormColsBtn" type="button" class="wordStepBtn" aria-label="減少形成性評量欄數">−</button>
+              <input id="editorMinFormColsInput" type="number" min="2" max="8" value="2" aria-label="形成性評量欄數">
+              <button id="editorIncFormColsBtn" type="button" class="wordStepBtn" aria-label="橫向增加一欄形成性評量">＋加欄</button>
+            </div>
+
             <button id="editorExportLinkedWordBtn" class="btnGreen" type="button" style="padding:8px 14px;font-size:13px;white-space:nowrap">📄 輸出所選 IEP Word (.docx)</button>
           </div>
           <div id="editorQuickStudentChips" class="stuQuickExportRow hidden"></div>
@@ -388,12 +412,12 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <input id="quizTitle" placeholder="例如：[學期目標1・認知] 指認地震防災用品與用途">
 
       <details id="iepMetaDetails" class="iepMetaDetails">
-        <summary>📋 IEP 評量表與完整學期目標標準句（依 B～F 評鑑規準編寫，匯出 Word 報表時填入完整標準句）</summary>
+        <summary>⚙️ 進階 IEP 評量屬性設定（評量定位、向度、議題、支持程度、評量標準、指定列次與起點檢核項）</summary>
         <div class="iepMetaGrid">
           <div style="grid-column:1/-1">
             <label for="iepStageSelect" style="font-size:12px;font-weight:800;color:var(--muted)">題庫評量定位</label>
             <select id="iepStageSelect">
-              <option value="goal">學期目標評量（同目標重測自動依序填入：形成性1 → 形成性2 → 總結評量）</option>
+              <option value="goal">學期目標評量（同目標重測自動依序填入：形成性1 → 形成性2 → … → 總結評量）</option>
               <option value="baseline">起點行為評量（前測結果自動保留於上方起點行為評量欄）</option>
             </select>
           </div>
@@ -449,14 +473,6 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <div style="grid-column:1/-1">
             <label for="iepAnnualGoalInput" style="font-size:12px;font-weight:800;color:var(--muted)">學年教育目標（C 一致性：統整各向度短程目標之長程目標）</label>
             <input id="iepAnnualGoalInput" type="text" placeholder="例如：能在生活與學習情境中辨識常見安全用品、執行實用應變步驟並表現合作守規態度">
-          </div>
-          <div style="grid-column:1/-1">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-              <label for="iepSemesterGoalInput" style="font-size:12px;font-weight:800;color:var(--purple)">完整 IEP 學期目標標準陳述句（匯出 Word 報表時填入此完整句｜需含：支持程度＋生活情境＋單一可觀察動詞＋具體重點＋評量標準）</label>
-              <button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:4px 10px;font-size:12px">🪄 依 B～F 規準補齊目標句</button>
-            </div>
-            <textarea id="iepSemesterGoalInput" rows="2" placeholder="例如：在視覺圖卡提示（部份協助）下，能於生活安全情境中指認常見地震防災用品與用途，正確率達 80% 以上。"></textarea>
-            <div id="iepGoalRubricCheck" class="rubricCheckHint"></div>
           </div>
           <div style="grid-column:1/-1">
             <label for="iepBaselineItemsInput" style="font-size:12px;font-weight:800;color:var(--muted)">起點行為評量檢核項目（含 B5 舊有經驗保留確認，每行一項）</label>
@@ -2197,12 +2213,12 @@ for (const metaId of [
 ]) {
   $(metaId).addEventListener("input", () => {
     renderIepGoalRubricHint();
-    if (metaId === "iepClassGroupInput" || metaId === "iepSubjectInput") refreshEditorLinkedStudentPanel();
+    refreshEditorLinkedStudentPanel();
     scheduleDraftSave();
   });
   $(metaId).addEventListener("change", () => {
     renderIepGoalRubricHint();
-    if (metaId === "iepClassGroupInput" || metaId === "iepSubjectInput") refreshEditorLinkedStudentPanel();
+    refreshEditorLinkedStudentPanel();
     scheduleDraftSave();
   });
 }
@@ -2236,6 +2252,7 @@ $("autoBuildIepGoalBtn").onclick = () => {
     $("iepSupportSelect").value = effectiveSupport;
   }
   renderIepGoalRubricHint();
+  refreshEditorLinkedStudentPanel();
   scheduleDraftSave();
   setStatus("editorStatus", "✨ 已依據《填寫目標標準》F1～F5 補齊支持程度、單一可觀察動詞與明確評量標準！", "ok");
 };
@@ -2350,11 +2367,13 @@ $("saveQuizBtn").onclick = async () => {
     if (quizId) {
       await saveQuizDocSafe(quizId, payload, false);
       if (currentUser !== user || editorVersion !== version) return;
-      setStatus("editorStatus", `題庫「${cleanQuizTitleText(title)}」已更新成功！`, "ok");
+      syncEditorGoalIntoLedgerGroup(true);
+      setStatus("editorStatus", `題庫「${cleanQuizTitleText(title)}」已更新成功（學期目標已同步連結）！`, "ok");
     } else {
       const createdId = await saveQuizDocSafe("", payload, true);
       if (currentUser !== user || editorVersion !== version) return;
       editingQuizId = createdId;
+      syncEditorGoalIntoLedgerGroup(true);
       $("editorHeading").textContent = "編輯雲端題庫";
       setStatus("editorStatus", `新題庫「${cleanQuizTitleText(title)}」建立成功！現在可以點擊右側「開始主持」。`, "ok");
     }
@@ -2387,12 +2406,22 @@ function listenMyQuizzes() {
         ? '<div class="status">目前顯示暫存題庫，待 Firestore 連線後可開房。</div>' : "";
       window._knownQuizClassGroups = new Set();
       window._knownQuizSubjects = new Set();
+      window._knownQuizGoalCatalog = [];
       docs.forEach(doc => {
         const md = { ...(loadLocalQuizIepMeta(doc.id) || {}), ...(doc.data() || {}) };
         if (md.classGroup) window._knownQuizClassGroups.add(String(md.classGroup).trim());
         if (md.subjectName) window._knownQuizSubjects.add(String(md.subjectName).trim());
+        if (md.semesterGoal) {
+          window._knownQuizGoalCatalog.push({
+            quizId: doc.id,
+            classGroup: String(md.classGroup || "").trim(),
+            subjectName: String(md.subjectName || "").trim(),
+            semesterGoal: String(md.semesterGoal).trim(),
+            slotIndex: Number.isInteger(Number(md.iepGoalSlotIndex)) ? Number(md.iepGoalSlotIndex) : -1
+          });
+        }
       });
-      refreshClassAndSubjectDatalists();
+      refreshEditorLinkedStudentPanel();
       $("quizList").innerHTML = cachedNotice + docs.map(doc => {
         const rawData = doc.data();
         const localMeta = loadLocalQuizIepMeta(doc.id) || {};
@@ -6674,7 +6703,165 @@ function refreshClassAndSubjectDatalists() {
   sbList.innerHTML = [...sbSet].filter(Boolean).sort((a, b) => a.localeCompare(b, "zh-Hant")).map(v => `<option value="${esc(v)}"></option>`).join("");
 }
 
-function buildEditorTempOrMatchedLedgerGroup() {
+function getEditorMinGoalRows() {
+  const raw = Math.floor(Number($("editorMinGoalRowsInput")?.value) || 4);
+  return Math.max(4, Math.min(30, raw));
+}
+
+function getEditorMinFormCols() {
+  const raw = Math.floor(Number($("editorMinFormColsInput")?.value) || 2);
+  return Math.max(2, Math.min(8, raw));
+}
+
+function setGoalSlotSelectSafe(slotVal) {
+  const sel = $("iepGoalSlotSelect");
+  if (!sel) return;
+  const cleanSlot = Number.isInteger(Number(slotVal)) ? Math.max(-1, Math.min(30, Number(slotVal))) : -1;
+  if (cleanSlot >= 0 && ![...sel.options].some(o => Number(o.value) === cleanSlot)) {
+    const opt = document.createElement("option");
+    opt.value = String(cleanSlot);
+    opt.textContent = `第 ${cleanSlot + 1} 列目標（自動擴充列）`;
+    sel.append(opt);
+  }
+  sel.value = String(cleanSlot);
+}
+
+// 綁定「目標列數」與「形成性欄數」自由增減按鈕（不夠時老師可自己按 ＋ 增加）
+$("editorDecGoalRowsBtn").onclick = () => {
+  $("editorMinGoalRowsInput").value = String(Math.max(4, getEditorMinGoalRows() - 1));
+};
+$("editorIncGoalRowsBtn").onclick = () => {
+  $("editorMinGoalRowsInput").value = String(Math.min(30, getEditorMinGoalRows() + 1));
+};
+$("editorMinGoalRowsInput").onchange = () => {
+  $("editorMinGoalRowsInput").value = String(getEditorMinGoalRows());
+};
+
+$("editorDecFormColsBtn").onclick = () => {
+  $("editorMinFormColsInput").value = String(Math.max(2, getEditorMinFormCols() - 1));
+};
+$("editorIncFormColsBtn").onclick = () => {
+  $("editorMinFormColsInput").value = String(Math.min(8, getEditorMinFormCols() + 1));
+};
+$("editorMinFormColsInput").onchange = () => {
+  $("editorMinFormColsInput").value = String(getEditorMinFormCols());
+};
+
+// 將編輯器目前的「學期目標／學年目標／起點項目」雙向寫入本班科累計評量庫
+function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false) {
+  if (!currentUser) return null;
+  const ledger = loadIepLedger(currentUser.uid);
+  const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+  const rawSubj = normalizeLedgerToken($("iepSubjectInput")?.value || "");
+  const fallbackTitleSubj = stripQuizStagePrefix($("quizTitle")?.value || "");
+  const subjectName = rawSubj || fallbackTitleSubj || "未命名科目";
+  const exactKey = makeLedgerGroupKey(classGroup, subjectName);
+
+  let grp = ledger.groups?.[exactKey] || null;
+  if (!grp && !rawSubj && classGroup) {
+    const sameClass = Object.values(ledger.groups || {}).filter(g => normalizeLedgerToken(g.classGroup) === classGroup);
+    if (sameClass.length === 1) grp = sameClass[0];
+  }
+  if (!grp && onlyIfGroupExists) return null;
+
+  const curGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
+  const annualGoal = $("iepAnnualGoalInput")?.value?.trim() || "";
+  const baseItems = ($("iepBaselineItemsInput")?.value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const curStage = $("iepStageSelect")?.value === "baseline" ? "baseline" : "goal";
+
+  if (!grp) {
+    grp = {
+      groupKey: exactKey,
+      classGroup,
+      subjectName,
+      teacherName: String(currentUser.displayName || (currentUser.email ? currentUser.email.split("@")[0] : "")).trim(),
+      annualGoal,
+      baselineItems: [],
+      updatedAt: Date.now(),
+      recordedPins: [],
+      semesters: { sem1: { goals: [] }, sem2: { goals: [] } },
+      students: {}
+    };
+    ledger.groups[exactKey] = grp;
+  }
+
+  if (annualGoal) grp.annualGoal = annualGoal;
+  if (baseItems.length) {
+    const ex = new Set(grp.baselineItems || []);
+    grp.baselineItems = grp.baselineItems || [];
+    for (const b of baseItems) {
+      if (!ex.has(b)) { ex.add(b); grp.baselineItems.push(b); }
+    }
+  }
+
+  let assignedSlot = -1;
+  if (curStage === "goal" && curGoalText) {
+    const month = new Date().getMonth() + 1;
+    const semKey = (month >= 8 || month === 1) ? "sem1" : "sem2";
+    grp.semesters = grp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
+    grp.semesters[semKey] = grp.semesters[semKey] || { goals: [] };
+    const slotPref = Number($("iepGoalSlotSelect")?.value ?? -1);
+    const curMethod = $("photoCapture")?.checked ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
+
+    // 若指定了明確列次（>=0）且該列已存在目標，允許直接覆寫更新該列目標文字！
+    if (Number.isInteger(slotPref) && slotPref >= 0 && grp.semesters[semKey].goals[slotPref]) {
+      const existingG = grp.semesters[semKey].goals[slotPref];
+      existingG.goalText = curGoalText;
+      if (editingQuizId) {
+        existingG.quizIds = Array.isArray(existingG.quizIds) ? existingG.quizIds : [];
+        if (!existingG.quizIds.includes(editingQuizId)) existingG.quizIds.push(editingQuizId);
+      }
+      existingG.stdCode = $("iepStandardSelect")?.value || existingG.stdCode || "４";
+      const supVal = $("iepSupportSelect")?.value || "auto";
+      if (supVal !== "auto") existingG.supportLevel = supVal;
+      existingG.methodCode = mergeMethodCodesStr(existingG.methodCode, curMethod);
+      assignedSlot = slotPref;
+    } else {
+      assignedSlot = findOrAssignSemesterGoalSlot(grp.semesters[semKey], {
+        isBaseline: false,
+        quizId: editingQuizId || "",
+        goalText: curGoalText,
+        cleanTitle: fallbackTitleSubj,
+        domain: $("iepDomainSelect")?.value || "",
+        relatedIssue: $("iepIssueInput")?.value?.trim() || "",
+        preferredSlot: slotPref,
+        methodCode: curMethod,
+        stdCode: $("iepStandardSelect")?.value || "４",
+        supportLevel: $("iepSupportSelect")?.value || "auto",
+        fuzzySupport: Boolean($("fuzzyVoice")?.checked),
+        batchGoalPlans: []
+      });
+    }
+  }
+
+  grp.updatedAt = Date.now();
+  saveIepLedger(currentUser.uid, ledger);
+  renderIepLedgerPanel();
+  return { grp, assignedSlot };
+}
+
+$("syncEditorGoalToLedgerBtn").onclick = () => {
+  if (!currentUser) return;
+  const curGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
+  const curStage = $("iepStageSelect")?.value === "baseline" ? "baseline" : "goal";
+  if (curStage === "goal" && !curGoalText) {
+    return setStatus("editorStatus", "請先在上方「🎯 學期目標」輸入目標內容（或點「依 B～F 規準補齊目標句」），再寫入評量庫。", "err");
+  }
+  const res = syncEditorGoalIntoLedgerGroup(false);
+  if (res) {
+    if (res.assignedSlot >= 0) setGoalSlotSelectSafe(res.assignedSlot);
+    const cg = res.grp.classGroup ? `【${res.grp.classGroup}】` : "";
+    setStatus(
+      "editorStatus",
+      res.assignedSlot >= 0
+        ? `✅ 已將學期目標寫入 ${cg}${res.grp.subjectName} 第 ${res.assignedSlot + 1} 列目標！點擊下方學生即可匯出最新個人 Word。`
+        : `✅ 已同步更新 ${cg}${res.grp.subjectName} 評量表資訊！`,
+      "ok"
+    );
+  }
+};
+
+function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
   const ledger = currentUser ? loadIepLedger(currentUser.uid) : { groups: {} };
   const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
   const rawSubj = normalizeLedgerToken($("iepSubjectInput")?.value || "");
@@ -6682,29 +6869,76 @@ function buildEditorTempOrMatchedLedgerGroup() {
   const subjectName = rawSubj || fallbackTitleSubj || "未命名科目";
   const exactKey = makeLedgerGroupKey(classGroup, subjectName);
 
-  if (ledger.groups?.[exactKey]) {
-    return { group: ledger.groups[exactKey], matched: true, exactKey };
-  }
-  if (!rawSubj && classGroup) {
+  let matchedGrp = ledger.groups?.[exactKey] || null;
+  if (!matchedGrp && !rawSubj && classGroup) {
     const sameClassGroups = Object.values(ledger.groups || {}).filter(g => normalizeLedgerToken(g.classGroup) === classGroup);
     if (sameClassGroups.length === 1) {
-      return { group: sameClassGroups[0], matched: true, exactKey: sameClassGroups[0].groupKey };
+      matchedGrp = sameClassGroups[0];
     }
   }
 
   const month = new Date().getMonth() + 1;
   const isFirstSem = month >= 8 || month === 1;
   const curStage = $("iepStageSelect")?.value === "baseline" ? "baseline" : "goal";
-  const curGoalText = $("iepSemesterGoalInput")?.value?.trim() || fallbackTitleSubj || "";
+  const typedGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
   const curStd = $("iepStandardSelect")?.value || "４";
   const curSup = $("iepSupportSelect")?.value || "auto";
   const curMethod = $("photoCapture")?.checked ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
   const baseItems = ($("iepBaselineItemsInput")?.value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const annualGoalTyped = $("iepAnnualGoalInput")?.value?.trim() || "";
 
+  if (matchedGrp) {
+    if (!overlayCurrentEditorGoal) {
+      return { group: matchedGrp, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot: -1 };
+    }
+    // 深拷貝並即時套用編輯器目前輸入的「🎯 學期目標」，確保隨時點擊個別學生匯出 Word 都包含最新目標！
+    const cloned = JSON.parse(JSON.stringify(matchedGrp));
+    if (annualGoalTyped) cloned.annualGoal = annualGoalTyped;
+    if (baseItems.length) {
+      const ex = new Set(cloned.baselineItems || []);
+      cloned.baselineItems = cloned.baselineItems || [];
+      for (const b of baseItems) {
+        if (!ex.has(b)) { ex.add(b); cloned.baselineItems.push(b); }
+      }
+    }
+    let activeGoalSlot = -1;
+    if (curStage === "goal" && typedGoalText) {
+      const semKey = isFirstSem ? "sem1" : "sem2";
+      cloned.semesters = cloned.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
+      cloned.semesters[semKey] = cloned.semesters[semKey] || { goals: [] };
+      const slotPref = Number($("iepGoalSlotSelect")?.value ?? -1);
+      if (Number.isInteger(slotPref) && slotPref >= 0 && cloned.semesters[semKey].goals[slotPref]) {
+        cloned.semesters[semKey].goals[slotPref].goalText = typedGoalText;
+        cloned.semesters[semKey].goals[slotPref].stdCode = curStd;
+        if (curSup !== "auto") cloned.semesters[semKey].goals[slotPref].supportLevel = curSup;
+        activeGoalSlot = slotPref;
+      } else {
+        activeGoalSlot = findOrAssignSemesterGoalSlot(cloned.semesters[semKey], {
+          isBaseline: false,
+          quizId: editingQuizId || "",
+          goalText: typedGoalText,
+          cleanTitle: fallbackTitleSubj,
+          domain: $("iepDomainSelect")?.value || "",
+          relatedIssue: $("iepIssueInput")?.value?.trim() || "",
+          preferredSlot: slotPref,
+          methodCode: curMethod,
+          stdCode: curStd,
+          supportLevel: curSup,
+          fuzzySupport: Boolean($("fuzzyVoice")?.checked),
+          batchGoalPlans: []
+        });
+      }
+    }
+    return { group: cloned, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot };
+  }
+
+  const curGoalText = typedGoalText || fallbackTitleSubj || "";
   const previewGoals = [];
+  let activeGoalSlot = -1;
   if (curStage === "goal" && curGoalText) {
     const slotVal = Number($("iepGoalSlotSelect")?.value ?? -1);
     const targetIdx = (Number.isInteger(slotVal) && slotVal >= 0) ? slotVal : 0;
+    activeGoalSlot = targetIdx;
     previewGoals[targetIdx] = {
       goalText: curGoalText,
       cleanShortTitle: fallbackTitleSubj,
@@ -6718,12 +6952,13 @@ function buildEditorTempOrMatchedLedgerGroup() {
   return {
     matched: false,
     exactKey,
+    activeGoalSlot,
     group: {
       groupKey: exactKey,
       classGroup,
       subjectName,
       teacherName: String(currentUser?.displayName || (currentUser?.email ? currentUser.email.split("@")[0] : "")).trim(),
-      annualGoal: $("iepAnnualGoalInput")?.value?.trim() || "",
+      annualGoal: annualGoalTyped,
       baselineItems: baseItems,
       semesters: {
         sem1: { goals: isFirstSem ? previewGoals : [] },
@@ -6733,6 +6968,84 @@ function buildEditorTempOrMatchedLedgerGroup() {
     }
   };
 }
+
+function refreshExistingGoalQuickPicker(rawMatchedGrp) {
+  const goalPickSel = $("editorExistingGoalPickSelect");
+  if (!goalPickSel) return;
+
+  const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+  const subjectName = normalizeLedgerToken($("iepSubjectInput")?.value || "");
+  const items = [];
+  const seenKeys = new Set();
+
+  if (rawMatchedGrp?.semesters) {
+    for (const [semK, semLbl] of [["sem1", "上學期"], ["sem2", "下學期"]]) {
+      const gArr = rawMatchedGrp.semesters[semK]?.goals || [];
+      gArr.forEach((g, idx) => {
+        if (!g?.goalText) return;
+        const cmp = normalizeGoalCompareKey(g.goalText);
+        if (seenKeys.has(cmp)) return;
+        seenKeys.add(cmp);
+        const shortTxt = g.goalText.length > 26 ? g.goalText.slice(0, 26) + "…" : g.goalText;
+        items.push({
+          val: `ledger:${semK}:${idx}`,
+          slot: idx,
+          fullText: g.goalText,
+          label: `📌 [${semLbl}第${idx + 1}列] ${shortTxt}`
+        });
+      });
+    }
+  }
+
+  for (const qg of (window._knownQuizGoalCatalog || [])) {
+    if (classGroup && qg.classGroup && normalizeLedgerToken(qg.classGroup) !== classGroup) continue;
+    if (subjectName && qg.subjectName && normalizeLedgerToken(qg.subjectName) !== subjectName) continue;
+    const cmp = normalizeGoalCompareKey(qg.semesterGoal);
+    if (!cmp || seenKeys.has(cmp)) continue;
+    seenKeys.add(cmp);
+    const shortTxt = qg.semesterGoal.length > 26 ? qg.semesterGoal.slice(0, 26) + "…" : qg.semesterGoal;
+    items.push({
+      val: `quiz:${items.length}`,
+      slot: qg.slotIndex,
+      fullText: qg.semesterGoal,
+      label: `📚 [題庫目標] ${shortTxt}`
+    });
+  }
+
+  window._editorGoalQuickOptions = items;
+  if (items.length > 0) {
+    goalPickSel.classList.remove("hidden");
+    goalPickSel.innerHTML = `<option value="">⚡ 套用既有學期目標（共 ${items.length} 條）…</option>` +
+      items.map((it, i) => `<option value="${i}">${esc(it.label)}</option>`).join("") +
+      `<option value="__NEW__">➕ 清空並建立下一列新學期目標</option>`;
+  } else {
+    goalPickSel.classList.add("hidden");
+  }
+}
+
+$("editorExistingGoalPickSelect").addEventListener("change", e => {
+  const v = e.target.value;
+  e.target.value = "";
+  if (v === "") return;
+  if (v === "__NEW__") {
+    $("iepSemesterGoalInput").value = "";
+    setGoalSlotSelectSafe(-1);
+    renderIepGoalRubricHint();
+    refreshEditorLinkedStudentPanel();
+    scheduleDraftSave();
+    $("iepSemesterGoalInput").focus();
+    return;
+  }
+  const picked = (window._editorGoalQuickOptions || [])[Number(v)];
+  if (!picked) return;
+  $("iepSemesterGoalInput").value = picked.fullText;
+  if (Number.isInteger(picked.slot) && picked.slot >= 0) {
+    setGoalSlotSelectSafe(picked.slot);
+  }
+  renderIepGoalRubricHint();
+  refreshEditorLinkedStudentPanel();
+  scheduleDraftSave();
+});
 
 function refreshEditorLinkedStudentPanel() {
   const sumTextEl = $("editorLinkedSummaryText");
@@ -6763,7 +7076,10 @@ function refreshEditorLinkedStudentPanel() {
     }
   }
 
-  const { group: grp, matched } = buildEditorTempOrMatchedLedgerGroup();
+  const rawLookup = buildEditorTempOrMatchedLedgerGroup(false);
+  refreshExistingGoalQuickPicker(rawLookup.matched ? rawLookup.group : null);
+
+  const { group: grp, matched, activeGoalSlot } = buildEditorTempOrMatchedLedgerGroup(true);
   const prevStuVal = stuSel.value;
 
   const stuOrdered = Object.values(grp?.students || {}).sort((a, b) =>
@@ -6771,21 +7087,30 @@ function refreshEditorLinkedStudentPanel() {
     String(a.studentKey || "").localeCompare(String(b.studentKey || ""), "zh-Hant", { numeric: true })
   );
 
+  const slotHint = activeGoalSlot >= 0 ? `・本題庫對應「第 ${activeGoalSlot + 1} 列目標」` : "";
+
   if (matched && stuOrdered.length > 0) {
     const st = summarizeLedgerGroupStats(grp);
     const cgTag = grp.classGroup ? `🏫 ${grp.classGroup} ｜ ` : "";
     const autoExpandNote = [];
     if (Math.max(st.sem1Count, st.sem2Count) > 4) autoExpandNote.push(`已自動增列至 ${Math.max(st.sem1Count, st.sem2Count)} 列目標`);
     if (st.maxAttemptsInGroup > 3) autoExpandNote.push(`已自動橫向擴充為 ${Math.min(8, st.maxAttemptsInGroup - 1)} 欄形成性評量`);
-    const expandStr = autoExpandNote.length ? `（✨ ${autoExpandNote.join("、")}）` : "（超過4列目標自動增列、超過3次施測自動橫向擴欄）";
+    const expandStr = autoExpandNote.length ? `（✨ ${autoExpandNote.join("、")}）` : "";
 
-    sumTextEl.textContent = `🔗 已連結【${cgTag}📚 ${grp.subjectName}】：共 ${st.studentCount} 位學生、累計 ${st.testedGoalCount} 項目標${st.hasBaselineResult ? "（含起點）" : ""} ${expandStr}`;
+    sumTextEl.textContent = `🔗 已連結【${cgTag}📚 ${grp.subjectName}】：共 ${st.studentCount} 位學生、累計 ${Math.max(st.testedGoalCount, st.totalCatalogGoals)} 項目標${st.hasBaselineResult ? "（含起點）" : ""}${slotHint} ${expandStr}`;
 
     stuSel.innerHTML = `<option value="__ALL__">📑 全班／全組學生合併輸出（共 ${stuOrdered.length} 人）</option>` +
       stuOrdered.map(s => {
-        const gCnt = Object.values(s.goalResults || {}).filter(r => r?.attempts?.length > 0).length;
-        const bTag = s.baseline ? "起點＋" : "";
-        return `<option value="${esc(s.studentKey)}">👤 單獨輸出：${esc(formatLedgerStudentLabel(s))}（${bTag}${gCnt} 項目標）</option>`;
+        const gBadges = [];
+        if (s.baseline) gBadges.push(`起點:${s.baseline.gradeStr}`);
+        for (const [semK, pfx] of [["sem1", ""], ["sem2", "下"]]) {
+          const gArr = grp?.semesters?.[semK]?.goals || [];
+          gArr.forEach((_, gi) => {
+            const atts = s.goalResults?.[`${semK}:${gi}`]?.attempts || [];
+            if (atts.length) gBadges.push(`${pfx}目${gi + 1}:${atts[atts.length - 1].gradeStr}`);
+          });
+        }
+        return `<option value="${esc(s.studentKey)}">👤 單獨輸出：${esc(formatLedgerStudentLabel(s))}（${esc(gBadges.join("・") || "尚無紀錄")}）</option>`;
       }).join("");
 
     if ([...stuSel.options].some(o => o.value === prevStuVal)) {
@@ -6793,14 +7118,18 @@ function refreshEditorLinkedStudentPanel() {
     }
 
     chipsBox.classList.remove("hidden");
-    chipsBox.innerHTML = `<span style="font-size:11.5px;font-weight:900;color:var(--muted)">⚡ 點擊座號直接下載個人 Word：</span>` +
-      stuOrdered.map(s =>
-        `<button type="button" class="stuQuickChipBtn" data-quick-stu-key="${esc(s.studentKey)}">📄 ${esc(formatLedgerStudentLabel(s))}</button>`
-      ).join("");
+    chipsBox.innerHTML = `<span style="font-size:11.5px;font-weight:900;color:var(--muted)">⚡ 點擊學生直接輸出個人 Word：</span>` +
+      stuOrdered.map(s => {
+        const month = new Date().getMonth() + 1;
+        const curSemK = (month >= 8 || month === 1) ? "sem1" : "sem2";
+        const curGoalAtts = activeGoalSlot >= 0 ? (s.goalResults?.[`${curSemK}:${activeGoalSlot}`]?.attempts || []) : [];
+        const curTag = curGoalAtts.length ? `｜本目標:${curGoalAtts[curGoalAtts.length - 1].gradeStr}` : "";
+        return `<button type="button" class="stuQuickChipBtn" data-quick-stu-key="${esc(s.studentKey)}">📄 ${esc(formatLedgerStudentLabel(s))}${esc(curTag)}</button>`;
+      }).join("");
   } else {
     const cgDisp = grp.classGroup ? `🏫 ${grp.classGroup} ｜ ` : "";
-    sumTextEl.textContent = `💡 目前【${cgDisp}📚 ${grp.subjectName}】尚無已施測學生紀錄（主持完測驗將自動連結於此；亦可先輸出預填目標之空白 Word 表）`;
-    stuSel.innerHTML = `<option value="__ALL__">📄 輸出空白 IEP Word 評量表範本（含目前目標設定）</option>`;
+    sumTextEl.textContent = `💡 目前【${cgDisp}📚 ${grp.subjectName}】尚無已施測學生紀錄${slotHint}（主持完測驗將自動連結於此；亦可按「＋加列／＋加欄」先輸出預填目標之空白 Word 表）`;
+    stuSel.innerHTML = `<option value="__ALL__">📄 輸出空白 IEP Word 評量表範本（含目前學期目標設定）</option>`;
     chipsBox.classList.add("hidden");
     chipsBox.innerHTML = "";
   }
@@ -6821,10 +7150,10 @@ $("editorQuickSwitchGroupSelect").addEventListener("change", e => {
 
 function triggerEditorWordExport(overrideStudentKey = "") {
   if (!currentUser) return;
-  const { group: grp } = buildEditorTempOrMatchedLedgerGroup();
+  const { group: grp } = buildEditorTempOrMatchedLedgerGroup(true);
   const studentKey = overrideStudentKey || $("editorTargetStudentSelect").value || "__ALL__";
-  const minGoalSlots = Math.max(4, Number($("editorMinGoalRowsSelect").value) || 4);
-  const minFormativeCols = Math.max(2, Number($("editorMinFormColsSelect").value) || 2);
+  const minGoalSlots = getEditorMinGoalRows();
+  const minFormativeCols = getEditorMinFormCols();
   const fallbackTName = String(currentUser.displayName || (currentUser.email ? currentUser.email.split("@")[0] : "")).trim();
   exportLedgerGroupToWordDocx(grp, fallbackTName, "", {
     studentKey,
@@ -6920,8 +7249,8 @@ $("iepLedgerList").addEventListener("click", e => {
   if (!grp) return;
 
   const fallbackTName = String(currentUser.displayName || (currentUser.email ? currentUser.email.split("@")[0] : "")).trim();
-  const minGoalSlots = Math.max(4, Number($("editorMinGoalRowsSelect")?.value) || 4);
-  const minFormativeCols = Math.max(2, Number($("editorMinFormColsSelect")?.value) || 2);
+  const minGoalSlots = getEditorMinGoalRows();
+  const minFormativeCols = getEditorMinFormCols();
 
   if (act === "export") {
     exportLedgerGroupToWordDocx(grp, fallbackTName, "", { minGoalSlots, minFormativeCols });
