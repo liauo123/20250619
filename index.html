@@ -53,9 +53,15 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .driveConfigHead{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;color:var(--purple);margin-bottom:4px}
 .driveConfigRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .driveConfigRow input{flex:1;min-width:220px}
-.aiGenBox{background:linear-gradient(135deg,#eef2ff 0%,#faf5ff 55%,#f0fdf4 100%);border:2px solid #a78bfa;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(70,23,143,.08);grid-column:1/-1;margin-bottom:2px}
-.aiGenHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.aiGenTitle{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple)}
+.aiGenBox{background:linear-gradient(135deg,#eef2ff 0%,#faf5ff 55%,#f0fdf4 100%);border:2px solid #a78bfa;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(70,23,143,.08);grid-column:1/-1;margin-bottom:2px;transition:padding .16s ease}
+.aiGenBox.collapsed{padding:11px 18px}
+.aiGenBox.collapsed #aiGenBody{display:none}
+.aiGenHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;cursor:pointer;user-select:none}
+.aiGenBox.collapsed .aiGenHead{margin-bottom:0}
+.aiGenTitle{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);flex-wrap:wrap}
+.aiCollapsedBadge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.92);color:var(--purple-dark);border:1px solid #c4b5fd}
+.aiGenBox:not(.collapsed) .aiCollapsedBadge{display:none}
+.aiToggleZoomBtn{background:var(--purple);color:#fff;padding:6px 13px;font-size:12.5px;border-radius:999px;box-shadow:0 3px 8px rgba(70,23,143,.22)}
 .aiBadgeAuto{background:var(--purple);color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
 .aiKeyRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .aiKeyRow input[type="password"],.aiKeyRow input[type="text"]{flex:1.4;min-width:210px}
@@ -228,15 +234,20 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <div id="driveStatus" class="status" role="status">題目圖片、選項圖片與影片皆儲存在指定的 Google Drive 資料夾；僅教材開放知道連結的人讀取，請勿上傳學生個資。</div>
     </section>
 
-    <!-- 頂部二：Gemini AI 教材智慧分析 → 自動建立起點評量與學期目標雲端題庫 -->
-    <section class="aiGenBox" id="aiGenBox" aria-label="AI 教材自動出題與起點評量產生器">
-      <div class="aiGenHead">
+    <!-- 頂部二：Gemini AI 教材智慧分析（內定縮小為單行工具列，點選放大展開） -->
+    <section class="aiGenBox collapsed" id="aiGenBox" aria-label="AI 教材自動出題與起點評量產生器">
+      <div class="aiGenHead" id="aiGenHeadBar" title="點擊展開或縮小 Gemini AI 教材智慧分析面板">
         <div class="aiGenTitle">
           <span>✨ Gemini AI 教材智慧分析｜自動建立「起點評量」與「學期目標」雲端題庫</span>
+          <span id="aiCollapsedSummaryBadge" class="aiCollapsedBadge">內定縮小・點選放大展開</span>
         </div>
-        <a class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px">🔑 取得免費 Gemini API Key</a>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <a id="aiGetKeyLink" class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px">🔑 取得免費 Gemini API Key</a>
+          <button id="toggleAiGenZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="false">🔽 點選放大</button>
+        </div>
       </div>
 
+      <div id="aiGenBody">
       <div class="aiKeyRow">
         <input id="geminiApiKeyInput" type="password" autocomplete="off" placeholder="貼上你的 Gemini API Key（僅儲存於此瀏覽器本機，不公開上傳）">
         <button id="toggleGeminiKeyBtn" class="btnLight" type="button" style="flex:none">👁️ 顯示</button>
@@ -301,6 +312,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
       <div id="aiStatus" class="status hidden" role="status"></div>
       <div id="aiResultBox" class="hidden"></div>
+      </div>
     </section>
 
     <!-- 左側：題庫編輯器 -->
@@ -2931,7 +2943,49 @@ $("aiEnableGoal").addEventListener("change", updateAiOptionControlsUI);
     if (savedClassGrp) $("aiClassGroupInput").value = savedClassGrp;
   } catch {}
   updateAiOptionControlsUI();
+  updateAiCollapsedBadge();
 })();
+
+function updateAiCollapsedBadge() {
+  const badge = $("aiCollapsedSummaryBadge");
+  if (!badge) return;
+  const hasKey = Boolean($("geminiApiKeyInput")?.value?.trim());
+  const cg = $("aiClassGroupInput")?.value?.trim() || "";
+  const sb = $("aiSubjectInput")?.value?.trim() || "";
+  const parts = [];
+  if (hasKey) parts.push("🔑 已就緒金鑰");
+  if (cg) parts.push(`🏫 ${cg}`);
+  if (sb) parts.push(`📚 ${sb}`);
+  if (aiGenerating) parts.push("⏳ AI 分析中…");
+  badge.textContent = parts.length ? `${parts.join(" ｜ ")}（點選放大）` : "內定縮小・點選放大展開";
+}
+
+function setAiGenExpanded(expanded) {
+  const box = $("aiGenBox");
+  const btn = $("toggleAiGenZoomBtn");
+  if (!box || !btn) return;
+  const isOpen = Boolean(expanded);
+  box.classList.toggle("collapsed", !isOpen);
+  btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  btn.textContent = isOpen ? "🔼 縮小收合" : "🔽 點選放大";
+  updateAiCollapsedBadge();
+}
+
+$("toggleAiGenZoomBtn").onclick = e => {
+  e.stopPropagation();
+  const currentlyCollapsed = $("aiGenBox").classList.contains("collapsed");
+  setAiGenExpanded(currentlyCollapsed);
+};
+
+$("aiGetKeyLink").addEventListener("click", e => {
+  e.stopPropagation();
+});
+
+$("aiGenHeadBar").addEventListener("click", e => {
+  if (e.target.closest("a, button")) return;
+  const currentlyCollapsed = $("aiGenBox").classList.contains("collapsed");
+  setAiGenExpanded(currentlyCollapsed);
+});
 
 $("aiClassGroupInput").addEventListener("input", () => {
   try { localStorage.setItem("kahootLastClassGroupV1", $("aiClassGroupInput").value.trim()); } catch {}
@@ -2939,6 +2993,7 @@ $("aiClassGroupInput").addEventListener("input", () => {
 
 $("geminiApiKeyInput").addEventListener("input", () => {
   try { localStorage.setItem(GEMINI_KEY_STORAGE, $("geminiApiKeyInput").value.trim()); } catch {}
+  updateAiCollapsedBadge();
 });
 $("geminiModelSelect").addEventListener("change", () => {
   try { localStorage.setItem(GEMINI_MODEL_STORAGE, $("geminiModelSelect").value); } catch {}
@@ -5443,6 +5498,7 @@ $("aiClassGroupInput").addEventListener("input", () => {
     scheduleDraftSave();
   }
   refreshAiLinkLedgerHint();
+  updateAiCollapsedBadge();
 });
 
 $("aiSubjectInput").addEventListener("input", () => {
@@ -5453,6 +5509,7 @@ $("aiSubjectInput").addEventListener("input", () => {
     scheduleDraftSave();
   }
   refreshAiLinkLedgerHint();
+  updateAiCollapsedBadge();
 });
 
 $("aiApplyLinkToEditorBtn").onclick = () => {
@@ -5471,6 +5528,7 @@ $("aiApplyLinkToEditorBtn").onclick = () => {
 
 $("aiGenerateBtn").onclick = async () => {
   if (!currentUser || aiGenerating || $("saveQuizBtn").disabled) return;
+  setAiGenExpanded(true);
   const wantBaseline = $("aiEnableBaseline").checked;
   const wantGoal = $("aiEnableGoal").checked;
   if (!wantBaseline && !wantGoal) {
@@ -7725,6 +7783,7 @@ function refreshEditorLinkedStudentPanel() {
     $("aiSubjectInput").value = $("iepSubjectInput").value;
   }
   if (typeof refreshAiLinkLedgerHint === "function") refreshAiLinkLedgerHint();
+  if (typeof updateAiCollapsedBadge === "function") updateAiCollapsedBadge();
 
   const ledger = currentUser ? loadIepLedger(currentUser.uid) : { groups: {} };
   const allGroups = Object.values(ledger.groups || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
