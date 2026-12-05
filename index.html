@@ -81,10 +81,6 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .aiCreatedCard{background:#fff;border:1.5px solid #c4b5fd;border-radius:13px;padding:13px 15px;box-shadow:0 4px 12px rgba(15,23,42,.05)}
 .aiCreatedCard.baselineCard{border-color:#6ee7b7;background:#f0fdf4}
 .aiMetaSummary{background:#fff;border:1px solid #ddd6fe;border-radius:12px;padding:11px 14px;margin-top:10px;font-size:13px;line-height:1.55}
-.iepMetaDetails{margin:10px 0 4px;background:#faf5ff;border:1px solid #ddd6fe;border-radius:11px;padding:8px 12px}
-.iepMetaDetails summary{cursor:pointer;font-size:13px;font-weight:900;color:var(--purple);user-select:none}
-.iepMetaGrid{display:grid;gap:8px;margin-top:10px}
-@media(min-width:640px){.iepMetaGrid{grid-template-columns:1fr 1fr}}
 .stageTag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900;margin-right:5px;vertical-align:middle}
 .stageTag.baseline{background:#dcfce7;color:#166534;border:1px solid #86efac}
 .stageTag.goal{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}
@@ -111,10 +107,12 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .stuQuickExportRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .stuQuickChipBtn{padding:4px 10px;font-size:12px;border-radius:999px;background:#f0fdf4;color:#166534;border:1px solid #86efac;font-weight:900;cursor:pointer}
 .stuQuickChipBtn:hover{background:#dcfce7}
-.editorGoalTopBox{grid-column:1/-1;background:#fff;border:1.5px solid #c4b5fd;border-radius:10px;padding:10px 12px;display:grid;gap:6px}
-.editorGoalTopHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.editorGoalTopTools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.editorGoalTopTools select{width:auto;max-width:255px;margin:0;padding:5px 8px;font-size:12px;font-weight:800;border-radius:8px}
+.editorGoalTopBox{grid-column:1/-1;background:#fff;border:1.5px solid #c4b5fd;border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.editorAnnualGoalRow{display:grid;gap:4px;padding-bottom:6px;border-bottom:1px dashed #e2e8f0}
+.editorGoalTopHead{display:grid;gap:6px}
+.editorGoalTopTools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.editorGoalTopTools select{width:auto;max-width:265px;margin:0;padding:6px 10px;font-size:12.5px;font-weight:800;border-radius:9px}
+.editorGoalActionRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .wordStepperBox{display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:3px 7px;font-size:12.5px;font-weight:900;color:var(--ink)}
 .wordStepperBox input[type="number"]{width:48px;margin:0;padding:4px 4px;text-align:center;font-size:13px;font-weight:900;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
 .wordStepBtn{padding:4px 8px;font-size:12px;font-weight:900;border-radius:7px;background:#ede9fe;color:var(--purple);border:1px solid #c4b5fd;cursor:pointer;line-height:1.1}
@@ -124,7 +122,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .linkedGoalRowItem.activeSlot{border-color:#8b5cf6;background:#f5f3ff}
 .linkedGoalDelBtn{padding:2px 6px;font-size:11px;border-radius:5px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;cursor:pointer;flex-shrink:0}
 .qGoalSlotSelect{width:auto;max-width:215px;margin:0;padding:3px 8px;font-size:12px;font-weight:900;border-radius:999px;border:1.5px solid #86efac;background:#f0fdf4;color:#166534;cursor:pointer}
-.aiRubricField label{display:block;font-size:12px;font-weight:800;color:var(--purple);margin-bottom:3px}
+.aiRubricField label{display:block;font-size:12px;font-weight:800;color:var(--purple);margin-bottom:3px;white-space:nowrap}
 .aiRubricField select,.aiRubricField input{padding:8px 10px;font-size:13px}
 .goalFullStmtBox{background:#faf5ff;border:1px solid #ddd6fe;border-radius:9px;padding:8px 10px;margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--ink)}
 .quizGoalPreview{font-size:12px;color:#4c1d95;background:#faf5ff;border-left:3px solid #8b5cf6;padding:5px 8px;border-radius:0 7px 7px 0;margin:4px 0 8px;line-height:1.45}
@@ -268,18 +266,26 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
       <textarea id="aiMaterialText" rows="3" style="margin-top:8px" placeholder="選填：可直接貼上教材課文、單元教學目標或補充說明（若上方已上傳教材檔案，此欄可留白）"></textarea>
 
-      <div id="aiIepProfileBar" class="aiRubricRow" role="group" aria-label="班級組別與科目名稱連結設定" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+      <div id="aiIepProfileBar" class="aiRubricRow" role="group" aria-label="班級組別、科目名稱與學期連結設定" style="grid-template-columns:minmax(185px,1fr) minmax(265px,1.45fr) minmax(175px,0.85fr)">
         <div class="aiRubricField">
           <label for="aiClassGroupInput">🏫 班級／組別（區隔同座號累計報表）</label>
-          <input id="aiClassGroupInput" type="text" list="classGroupHistoryList" placeholder="例如：資源A組、三年甲班（選填）">
+          <input id="aiClassGroupInput" type="text" list="classGroupHistoryList" placeholder="例如：資源A組、三年甲班">
         </div>
         <div class="aiRubricField">
           <label for="aiSubjectInput">📚 科目名稱（自動連結同班同科評量庫與 Word）</label>
-          <input id="aiSubjectInput" type="text" list="subjectHistoryList" placeholder="例如：國語文、生活管理、社會技巧（留白由 AI 自動辨識）">
+          <input id="aiSubjectInput" type="text" list="subjectHistoryList" placeholder="例如：國語文、生活管理（留白由 AI 辨識）">
+        </div>
+        <div class="aiRubricField">
+          <label for="aiSemesterSelect">📅 學期（上學期／下學期）</label>
+          <select id="aiSemesterSelect" title="選擇 AI 建立的學習目標要連結至 Word 的上學期或下學期欄">
+            <option value="auto" selected>自動依學生紀錄／當月</option>
+            <option value="sem1">上學期</option>
+            <option value="sem2">下學期</option>
+          </select>
         </div>
         <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px">
-          <span id="aiLinkLedgerStatus" style="font-size:12px;font-weight:800;color:var(--purple)">🔗 輸入班級／組別與科目名稱後，AI 產生的起點與學期目標題庫將自動連結至該班科 IEP Word 評量表。</span>
-          <button id="aiApplyLinkToEditorBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #c4b5fd">🔗 立即套用班組與科目至下方編輯器</button>
+          <span id="aiLinkLedgerStatus" style="font-size:12px;font-weight:800;color:var(--purple)">🔗 輸入班級／組別、科目名稱與學期後，AI 產生的題庫將自動連結至該班科 IEP Word 評量表。</span>
+          <button id="aiApplyLinkToEditorBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #c4b5fd">🔗 立即套用班組、科目與學期至下方編輯器</button>
         </div>
       </div>
 
@@ -353,8 +359,13 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <datalist id="subjectHistoryList"></datalist>
         </div>
 
-        <!-- 🎯 編輯雲端題庫直接設定「學習目標／學期目標」（支援選擇上／下學期、新增多列目標與即時預覽 Word 目標列） -->
+        <!-- 🎯 編輯雲端題庫：學年教育目標 ＋ 學習目標／學期目標（對齊附圖版面並雙向連結評量表與 Word） -->
         <div class="editorGoalTopBox">
+          <div class="editorAnnualGoalRow">
+            <label for="iepAnnualGoalInput" style="font-size:13px;font-weight:900;color:var(--muted);margin:0">學年教育目標</label>
+            <input id="iepAnnualGoalInput" type="text" style="margin:0" placeholder="例如：能建立健康生活型態並執行慢性病與常見傳染病之預防保健知能與行動">
+          </div>
+
           <div class="editorGoalTopHead">
             <label for="iepSemesterGoalInput" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">🎯 學習目標／學期目標（直接顯示於匯出之 IEP Word 評量表）</label>
             <div class="editorGoalTopTools">
@@ -364,11 +375,14 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
                 <option value="sem2">📅 填入：下學期目標欄</option>
               </select>
               <select id="editorExistingGoalPickSelect" class="hidden" title="快速切換或編輯本班科已建立的學習目標"></select>
-              <button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px">🪄 依規準補齊</button>
-              <button id="syncEditorGoalToLedgerBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px;border:1px solid #86efac;background:#f0fdf4;color:#166534" title="將輸入框的學習目標寫入／更新至本班科 Word 目標列">✅ 儲存此列目標</button>
-              <button id="appendNewGoalRowBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px;border:1px solid #c4b5fd;background:#f5f3ff;color:var(--purple)" title="將目前輸入文字新增為 Word 表格的下一列新學習目標">➕ 新增為下一列目標</button>
+              <button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12.5px">🪄 依規準補齊</button>
+            </div>
+            <div class="editorGoalActionRow">
+              <button id="syncEditorGoalToLedgerBtn" class="btnLight" type="button" style="padding:5px 12px;font-size:12.5px;border:1.5px solid #86efac;background:#f0fdf4;color:#166534" title="將輸入框的學習目標寫入／更新至本班科 Word 目標列">✅ 儲存此列目標</button>
+              <button id="appendNewGoalRowBtn" class="btnLight" type="button" style="padding:5px 12px;font-size:12.5px;border:1.5px solid #c4b5fd;background:#f5f3ff;color:var(--purple)" title="將目前輸入文字新增為 Word 表格的下一列新學習目標">➕ 新增為下一列目標</button>
             </div>
           </div>
+
           <textarea id="iepSemesterGoalInput" rows="2" style="margin:0" placeholder="輸入學習目標／學期目標（輸入後儲存題庫或點「✅ 儲存此列目標／➕ 新增為下一列目標」，匯出 Word 即 100% 原文顯示於學期目標欄！）"></textarea>
           <div id="iepGoalRubricCheck" class="rubricCheckHint"></div>
           <div id="editorLinkedGoalsPreview" class="linkedGoalsListBox hidden"></div>
@@ -406,76 +420,6 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
       <label for="quizTitle" style="font-size:13px;font-weight:800;color:var(--muted)">題庫精簡標題（顯示於右側題庫列表與主持大螢幕，保持簡潔易讀）</label>
       <input id="quizTitle" placeholder="例如：[學期目標1・認知] 指認地震防災用品與用途">
-
-      <details id="iepMetaDetails" class="iepMetaDetails">
-        <summary>⚙️ 進階 IEP 評量屬性設定（評量定位、向度、議題、支持程度、評量標準、指定列次與起點檢核項）</summary>
-        <div class="iepMetaGrid">
-          <div style="grid-column:1/-1">
-            <label for="iepStageSelect" style="font-size:12px;font-weight:800;color:var(--muted)">題庫評量定位</label>
-            <select id="iepStageSelect">
-              <option value="goal">學期目標評量（同目標重測自動依序填入：形成性1 → 形成性2 → … → 總結評量）</option>
-              <option value="baseline">起點行為評量（前測結果自動保留於上方起點行為評量欄）</option>
-            </select>
-          </div>
-          <div>
-            <label for="iepDomainSelect" style="font-size:12px;font-weight:800;color:var(--muted)">目標向度（D 均衡性：認知／技能／情意）</label>
-            <select id="iepDomainSelect">
-              <option value="">未指定向度</option>
-              <option value="認知">認知向度</option>
-              <option value="技能">技能向度</option>
-              <option value="情意">情意向度（態度／社會互動）</option>
-            </select>
-          </div>
-          <div>
-            <label for="iepIssueInput" style="font-size:12px;font-weight:800;color:var(--muted)">融入相關議題（D 均衡性 5 分加分項）</label>
-            <input id="iepIssueInput" type="text" placeholder="例如：防災教育、安全教育、環境教育、品德教育">
-          </div>
-          <div>
-            <label for="iepSupportSelect" style="font-size:12px;font-weight:800;color:var(--muted)">評量支持程度（F5 明確註明支持程度）</label>
-            <select id="iepSupportSelect">
-              <option value="auto">自動依目標句／題庫模式判定</option>
-              <option value="partial">△ 部份協助（視覺／口頭提示）</option>
-              <option value="independent">✓ 獨立完成（無提示）</option>
-              <option value="high">◎ 高度協助（示範／步驟引導）</option>
-            </select>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <div>
-              <label for="iepStandardSelect" style="font-size:12px;font-weight:800;color:var(--muted)">評量標準（F3／E）</label>
-              <select id="iepStandardSelect">
-                <option value="５">５（90%~100%）</option>
-                <option value="４" selected>４（80%~90%）</option>
-                <option value="３">３（70%~80%）</option>
-                <option value="２">２（60%~70%）</option>
-              </select>
-            </div>
-            <div>
-              <label for="iepGoalSlotSelect" style="font-size:12px;font-weight:800;color:var(--muted)">IEP 表目標列次（超過4列自動增列）</label>
-              <select id="iepGoalSlotSelect">
-                <option value="-1" selected>自動依序排入下一空列</option>
-                <option value="0">第 1 列目標</option>
-                <option value="1">第 2 列目標</option>
-                <option value="2">第 3 列目標</option>
-                <option value="3">第 4 列目標</option>
-                <option value="4">第 5 列目標（自動擴充列）</option>
-                <option value="5">第 6 列目標（自動擴充列）</option>
-                <option value="6">第 7 列目標（自動擴充列）</option>
-                <option value="7">第 8 列目標（自動擴充列）</option>
-                <option value="8">第 9 列目標（自動擴充列）</option>
-                <option value="9">第 10 列目標（自動擴充列）</option>
-              </select>
-            </div>
-          </div>
-          <div style="grid-column:1/-1">
-            <label for="iepAnnualGoalInput" style="font-size:12px;font-weight:800;color:var(--muted)">學年教育目標（C 一致性：統整各向度短程目標之長程目標）</label>
-            <input id="iepAnnualGoalInput" type="text" placeholder="例如：能在生活與學習情境中辨識常見安全用品、執行實用應變步驟並表現合作守規態度">
-          </div>
-          <div style="grid-column:1/-1">
-            <label for="iepBaselineItemsInput" style="font-size:12px;font-weight:800;color:var(--muted)">起點行為評量檢核項目（含 B5 舊有經驗保留確認，每行一項）</label>
-            <textarea id="iepBaselineItemsInput" rows="2" placeholder="例如：&#10;具備舊有經驗：能配對基本日常用品圖卡&#10;能聽懂簡單單步驟口頭指令"></textarea>
-          </div>
-        </div>
-      </details>
 
       <div id="questionsContainer"></div>
 
@@ -754,6 +698,10 @@ let editingQuizId = "";
 let editingLinkedBaselineId = "";
 let editingAiReason = "";
 let editingBatchGoalPlans = [];
+// 已移除進階屬性面板，改採內定規則：題庫評量定位內定為起點行為評量（前測自動保留於上方起點評量欄）、目標列次內定自動依序排入下一空列
+let editingIepStage = "baseline";
+let editingIepGoalSlotIndex = -1;
+let editingBaselineItems = [];
 let playMode = "classroom";
 let questions = [];
 let quizzesUnsub = null;
@@ -1204,10 +1152,10 @@ function evaluateIepGoalRubric(goalText) {
 function renderIepGoalRubricHint() {
   const box = $("iepGoalRubricCheck");
   if (!box) return;
-  const stage = $("iepStageSelect")?.value || "goal";
+  const stage = editingIepStage || "baseline";
   const raw = $("iepSemesterGoalInput")?.value || "";
   if (stage === "baseline" && !raw.trim()) {
-    box.innerHTML = `<span class="rubricPill pass">起點行為評量題庫（匯出時結果填入起點評量欄）</span>`;
+    box.innerHTML = `<span class="rubricPill pass">起點行為評量題庫（前測結果自動保留於上方起點行為評量欄；若填寫學期目標亦同步記入目標列）</span>`;
     return;
   }
   const res = evaluateIepGoalRubric(raw);
@@ -1514,7 +1462,7 @@ function createEmptyQuestion(explicitGoalSlot = null) {
   const fz = Boolean(v && $("fuzzyVoice")?.checked);
   const hw = Boolean(!v && $("handwritingInput")?.checked);
   const ph = Boolean(!v && !hw && $("photoCapture")?.checked);
-  const topSlot = Number($("iepGoalSlotSelect")?.value ?? -1);
+  const topSlot = Number(editingIepGoalSlotIndex ?? -1);
   const defaultGoalSlot = explicitGoalSlot !== null
     ? explicitGoalSlot
     : (Number.isInteger(topSlot) && topSlot >= 0 ? topSlot : -1);
@@ -1642,18 +1590,18 @@ function saveDraft() {
       photoCapture: $("photoCapture").checked,
       driveFolderSpec: $("driveFolderInput").value,
       title: $("quizTitle").value,
-      iepStage: $("iepStageSelect").value,
+      iepStage: editingIepStage || "baseline",
       iepSemesterKey: $("iepSemesterSelect").value,
       classGroup: $("iepClassGroupInput").value,
       subjectName: $("iepSubjectInput").value,
-      iepDomain: $("iepDomainSelect").value,
-      iepIssue: $("iepIssueInput").value,
-      iepSupportLevel: $("iepSupportSelect").value,
-      iepStandardGrade: $("iepStandardSelect").value,
-      iepGoalSlotIndex: Number($("iepGoalSlotSelect").value ?? -1),
+      iepDomain: "",
+      iepIssue: "",
+      iepSupportLevel: "auto",
+      iepStandardGrade: "４",
+      iepGoalSlotIndex: Number(editingIepGoalSlotIndex ?? -1),
       annualGoal: $("iepAnnualGoalInput").value,
       semesterGoal: $("iepSemesterGoalInput").value,
-      baselineItemsText: $("iepBaselineItemsInput").value,
+      baselineItemsText: Array.isArray(editingBaselineItems) ? editingBaselineItems.join("\n") : "",
       editingLinkedBaselineId,
       editingAiReason,
       editingBatchGoalPlans,
@@ -1715,25 +1663,14 @@ function restoreDraft() {
     setPhotoCapture(!draftVoice && !draftHw && Boolean(data.photoCapture));
     $("driveFolderInput").value = String(data.driveFolderSpec || "").split(IEP_SPEC_DELIM)[0];
     $("quizTitle").value = data.title || "";
-    $("iepStageSelect").value = data.iepStage === "baseline" ? "baseline" : "goal";
+    editingIepStage = data.iepStage === "goal" ? "goal" : "baseline";
     $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(data.iepSemesterKey) ? data.iepSemesterKey : "auto";
     $("iepClassGroupInput").value = data.classGroup || "";
     $("iepSubjectInput").value = data.subjectName || "";
-    $("iepDomainSelect").value = data.iepDomain || "";
-    $("iepIssueInput").value = data.iepIssue || "";
-    $("iepSupportSelect").value = data.iepSupportLevel || "auto";
-    $("iepStandardSelect").value = normalizeFullWidthGrade(data.iepStandardGrade || "４");
-    const restoredSlot = Number.isInteger(Number(data.iepGoalSlotIndex)) ? Math.max(-1, Math.min(30, Number(data.iepGoalSlotIndex))) : -1;
-    if (![...$("iepGoalSlotSelect").options].some(o => Number(o.value) === restoredSlot) && restoredSlot >= 0) {
-      const opt = document.createElement("option");
-      opt.value = String(restoredSlot);
-      opt.textContent = `第 ${restoredSlot + 1} 列目標（自動擴充列）`;
-      $("iepGoalSlotSelect").append(opt);
-    }
-    $("iepGoalSlotSelect").value = String(restoredSlot);
+    editingIepGoalSlotIndex = Number.isInteger(Number(data.iepGoalSlotIndex)) ? Math.max(-1, Math.min(30, Number(data.iepGoalSlotIndex))) : -1;
     $("iepAnnualGoalInput").value = data.annualGoal || "";
     $("iepSemesterGoalInput").value = data.semesterGoal || "";
-    $("iepBaselineItemsInput").value = data.baselineItemsText || "";
+    editingBaselineItems = String(data.baselineItemsText || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     editingLinkedBaselineId = data.editingLinkedBaselineId || "";
     editingAiReason = data.editingAiReason || "";
     editingBatchGoalPlans = Array.isArray(data.editingBatchGoalPlans) ? data.editingBatchGoalPlans : [];
@@ -2338,19 +2275,15 @@ $("newQuizBtn").onclick = () => {
   setPhotoCapture(false);
   $("editorHeading").textContent = "編輯雲端題庫";
   $("quizTitle").value = "";
-  $("iepStageSelect").value = "goal";
+  editingIepStage = "baseline";
+  editingIepGoalSlotIndex = -1;
+  editingBaselineItems = [];
   $("iepSemesterSelect").value = "auto";
   $("iepClassGroupInput").value = "";
   $("iepSubjectInput").value = "";
-  $("iepDomainSelect").value = "";
-  $("iepIssueInput").value = "";
-  $("iepSupportSelect").value = "auto";
-  $("iepStandardSelect").value = "４";
-  $("iepGoalSlotSelect").value = "-1";
-  refreshEditorLinkedStudentPanel();
   $("iepAnnualGoalInput").value = "";
   $("iepSemesterGoalInput").value = "";
-  $("iepBaselineItemsInput").value = "";
+  refreshEditorLinkedStudentPanel();
   renderIepGoalRubricHint();
   questions = [createEmptyQuestion()];
   renderQuestions();
@@ -2360,16 +2293,17 @@ $("newQuizBtn").onclick = () => {
 
 $("quizTitle").addEventListener("input", () => { refreshEditorLinkedStudentPanel(); scheduleDraftSave(); });
 for (const metaId of [
-  "iepClassGroupInput", "iepStageSelect", "iepSemesterSelect", "iepSubjectInput", "iepDomainSelect", "iepIssueInput",
-  "iepSupportSelect", "iepStandardSelect", "iepGoalSlotSelect",
-  "iepAnnualGoalInput", "iepSemesterGoalInput", "iepBaselineItemsInput"
+  "iepClassGroupInput", "iepSemesterSelect", "iepSubjectInput",
+  "iepAnnualGoalInput", "iepSemesterGoalInput"
 ]) {
   $(metaId).addEventListener("input", () => {
+    if (metaId === "iepAnnualGoalInput") syncAnnualGoalToMatchedLedgerGroup();
     renderIepGoalRubricHint();
     refreshEditorLinkedStudentPanel();
     scheduleDraftSave();
   });
   $(metaId).addEventListener("change", () => {
+    if (metaId === "iepAnnualGoalInput") syncAnnualGoalToMatchedLedgerGroup();
     renderIepGoalRubricHint();
     refreshEditorLinkedStudentPanel();
     scheduleDraftSave();
@@ -2386,24 +2320,17 @@ $("autoBuildIepGoalBtn").onclick = () => {
         : $("photoCapture").checked
           ? "photo"
           : "choice";
-  const supSel = $("iepSupportSelect").value;
-  const effectiveSupport = supSel === "auto"
-    ? (curMode === "voice_fuzzy" ? "partial" : "partial")
-    : supSel;
   const upgraded = enforceRubricOnSemesterGoal({
     rawGoal: $("iepSemesterGoalInput").value.trim(),
     shortTitle: $("quizTitle").value.trim(),
-    domain: $("iepDomainSelect").value || "認知",
-    relatedIssue: $("iepIssueInput").value.trim(),
-    supportLevel: effectiveSupport,
-    standardGrade: $("iepStandardSelect").value || "４",
+    domain: "認知",
+    relatedIssue: "",
+    supportLevel: "partial",
+    standardGrade: "４",
     answerMode: curMode,
     questionCount: questions.length || 5
   });
   $("iepSemesterGoalInput").value = upgraded;
-  if ($("iepSupportSelect").value === "auto") {
-    $("iepSupportSelect").value = effectiveSupport;
-  }
   renderIepGoalRubricHint();
   refreshEditorLinkedStudentPanel();
   scheduleDraftSave();
@@ -2478,9 +2405,9 @@ async function performSaveEditorQuiz(openHostWindow = null) {
 
   // 先將目前輸入框的學習目標寫入／更新至評量庫，並彙整本班科所有目標列隨題庫同步上雲端（供 host 多目標計分使用！）
   let syncedBeforeSave = null;
-  if ($("iepSemesterGoalInput").value.trim() || $("iepAnnualGoalInput").value.trim() || $("iepBaselineItemsInput").value.trim()) {
+  if ($("iepSemesterGoalInput").value.trim() || $("iepAnnualGoalInput").value.trim() || (Array.isArray(editingBaselineItems) && editingBaselineItems.length)) {
     syncedBeforeSave = syncEditorGoalIntoLedgerGroup(false, false);
-    if (syncedBeforeSave && syncedBeforeSave.assignedSlot >= 0 && Number($("iepGoalSlotSelect").value ?? -1) < 0) {
+    if (syncedBeforeSave && syncedBeforeSave.assignedSlot >= 0 && Number(editingIepGoalSlotIndex ?? -1) < 0) {
       setGoalSlotSelectSafe(syncedBeforeSave.assignedSlot);
     }
   }
@@ -2520,18 +2447,18 @@ async function performSaveEditorQuiz(openHostWindow = null) {
     handwritingInput,
     photoCapture,
     driveFolderSpec: $("driveFolderInput").value.trim(),
-    iepStage: $("iepStageSelect").value === "baseline" ? "baseline" : "goal",
+    iepStage: editingIepStage || "baseline",
     iepSemesterKey: $("iepSemesterSelect").value || "auto",
     classGroup: $("iepClassGroupInput").value.trim(),
     subjectName: $("iepSubjectInput").value.trim(),
-    iepDomain: $("iepDomainSelect").value,
-    iepIssue: $("iepIssueInput").value.trim(),
-    iepSupportLevel: $("iepSupportSelect").value || "auto",
-    iepStandardGrade: normalizeFullWidthGrade($("iepStandardSelect").value || "４"),
-    iepGoalSlotIndex: Number($("iepGoalSlotSelect").value ?? -1),
+    iepDomain: "",
+    iepIssue: "",
+    iepSupportLevel: "auto",
+    iepStandardGrade: "４",
+    iepGoalSlotIndex: Number(editingIepGoalSlotIndex ?? -1),
     annualGoal: $("iepAnnualGoalInput").value.trim(),
     semesterGoal: $("iepSemesterGoalInput").value.trim(),
-    baselineItems: $("iepBaselineItemsInput").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+    baselineItems: Array.isArray(editingBaselineItems) ? editingBaselineItems : [],
     ...(Array.isArray(effectiveBatchPlans) && effectiveBatchPlans.length ? { batchGoalPlans: effectiveBatchPlans } : {}),
     ...(editingLinkedBaselineId ? { linkedBaselineQuizId: editingLinkedBaselineId } : {}),
     ...(editingAiReason ? { aiModeReason: editingAiReason } : {}),
@@ -2738,34 +2665,20 @@ async function loadQuizToEditor(id) {
     driveFolder = ""; driveFolderCacheKey = "";
     $("editorHeading").textContent = "編輯雲端題庫";
     $("quizTitle").value = dispTitle;
-    $("iepStageSelect").value = (d.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle)) ? "baseline" : "goal";
+    editingIepStage = (d.iepStage === "goal" && !/^\[起點評量\]/.test(dispTitle)) ? "goal" : "baseline";
     $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(d.iepSemesterKey) ? d.iepSemesterKey : "auto";
     $("iepClassGroupInput").value = d.classGroup || "";
     $("iepSubjectInput").value = d.subjectName || "";
-    $("iepDomainSelect").value = d.iepDomain || "";
-    $("iepIssueInput").value = d.iepIssue || "";
-    $("iepSupportSelect").value = d.iepSupportLevel || "auto";
-    $("iepStandardSelect").value = normalizeFullWidthGrade(d.iepStandardGrade || "４");
-    const loadedSlot = (d.iepGoalSlotIndex !== undefined && Number.isInteger(Number(d.iepGoalSlotIndex)))
+    editingIepGoalSlotIndex = (d.iepGoalSlotIndex !== undefined && Number.isInteger(Number(d.iepGoalSlotIndex)))
       ? Math.max(-1, Math.min(30, Number(d.iepGoalSlotIndex)))
       : -1;
-    if (![...$("iepGoalSlotSelect").options].some(o => Number(o.value) === loadedSlot) && loadedSlot >= 0) {
-      const opt = document.createElement("option");
-      opt.value = String(loadedSlot);
-      opt.textContent = `第 ${loadedSlot + 1} 列目標（自動擴充列）`;
-      $("iepGoalSlotSelect").append(opt);
-    }
-    $("iepGoalSlotSelect").value = String(loadedSlot);
     $("iepAnnualGoalInput").value = d.annualGoal || "";
     $("iepSemesterGoalInput").value = d.semesterGoal || "";
-    $("iepBaselineItemsInput").value = Array.isArray(d.baselineItems) ? d.baselineItems.join("\n") : "";
+    editingBaselineItems = Array.isArray(d.baselineItems) ? d.baselineItems.map(s => String(s || "").trim()).filter(Boolean) : [];
     editingLinkedBaselineId = d.linkedBaselineQuizId || "";
     editingAiReason = d.aiModeReason || "";
     editingBatchGoalPlans = Array.isArray(d.batchGoalPlans) ? d.batchGoalPlans : [];
     renderIepGoalRubricHint();
-    if (d.classGroup || d.subjectName || d.annualGoal || d.semesterGoal || (Array.isArray(d.baselineItems) && d.baselineItems.length)) {
-      $("iepMetaDetails").open = true;
-    }
     questions = Array.isArray(d.questions) ? d.questions.map(q => normalizeQuestion(q, d)) : [];
     if (!questions.length) questions = [createEmptyQuestion()];
     renderQuestions();
@@ -2834,18 +2747,14 @@ auth.onAuthStateChanged(user => {
       editingBatchGoalPlans = [];
       $("driveFolderInput").value = "";
       $("quizTitle").value = "";
-      $("iepStageSelect").value = "goal";
+      editingIepStage = "baseline";
+      editingIepGoalSlotIndex = -1;
+      editingBaselineItems = [];
       $("iepSemesterSelect").value = "auto";
       $("iepClassGroupInput").value = "";
       $("iepSubjectInput").value = "";
-      $("iepDomainSelect").value = "";
-      $("iepIssueInput").value = "";
-      $("iepSupportSelect").value = "auto";
-      $("iepStandardSelect").value = "４";
-      $("iepGoalSlotSelect").value = "-1";
       $("iepAnnualGoalInput").value = "";
       $("iepSemesterGoalInput").value = "";
-      $("iepBaselineItemsInput").value = "";
       renderIepGoalRubricHint();
       $("editorHeading").textContent = "編輯雲端題庫";
       questions = [createEmptyQuestion()];
@@ -2952,10 +2861,13 @@ function updateAiCollapsedBadge() {
   const hasKey = Boolean($("geminiApiKeyInput")?.value?.trim());
   const cg = $("aiClassGroupInput")?.value?.trim() || "";
   const sb = $("aiSubjectInput")?.value?.trim() || "";
+  const sm = $("aiSemesterSelect")?.value || "auto";
   const parts = [];
   if (hasKey) parts.push("🔑 已就緒金鑰");
   if (cg) parts.push(`🏫 ${cg}`);
   if (sb) parts.push(`📚 ${sb}`);
+  if (sm === "sem1") parts.push("📅 上學期");
+  else if (sm === "sem2") parts.push("📅 下學期");
   if (aiGenerating) parts.push("⏳ AI 分析中…");
   badge.textContent = parts.length ? `${parts.join(" ｜ ")}（點選放大）` : "內定縮小・點選放大展開";
 }
@@ -5512,18 +5424,34 @@ $("aiSubjectInput").addEventListener("input", () => {
   updateAiCollapsedBadge();
 });
 
+$("aiSemesterSelect").addEventListener("change", () => {
+  const val = $("aiSemesterSelect").value || "auto";
+  if ($("iepSemesterSelect") && $("iepSemesterSelect").value !== val) {
+    $("iepSemesterSelect").value = val;
+    refreshEditorLinkedStudentPanel();
+    scheduleDraftSave();
+  }
+  refreshAiLinkLedgerHint();
+  updateAiCollapsedBadge();
+});
+
 $("aiApplyLinkToEditorBtn").onclick = () => {
   const cg = $("aiClassGroupInput").value.trim();
   const sb = $("aiSubjectInput").value.trim();
-  if (!cg && !sb) {
-    return setStatus("aiStatus", "請先輸入「🏫 班級／組別」或「📚 科目名稱」，再套用連結。", "err");
+  const sm = $("aiSemesterSelect").value || "auto";
+  if (!cg && !sb && sm === "auto") {
+    return setStatus("aiStatus", "請先輸入「🏫 班級／組別」、「📚 科目名稱」或選擇「📅 上學期／下學期」，再套用連結。", "err");
   }
   if (cg) $("iepClassGroupInput").value = cg;
   if (sb) $("iepSubjectInput").value = sb;
+  if ($("iepSemesterSelect")) $("iepSemesterSelect").value = sm;
   refreshEditorLinkedStudentPanel();
   refreshAiLinkLedgerHint();
+  updateAiCollapsedBadge();
   scheduleDraftSave();
-  setStatus("aiStatus", `🔗 已將【${cg ? `班級：${cg}` : ""}${cg && sb ? " ｜ " : ""}${sb ? `科目：${sb}` : ""}】連結至下方題庫編輯器與 Word 評量庫！`, "ok");
+  const smLabel = sm === "sem1" ? "上學期" : sm === "sem2" ? "下學期" : "";
+  const msgParts = [cg ? `班級：${cg}` : "", sb ? `科目：${sb}` : "", smLabel ? `學期：${smLabel}` : ""].filter(Boolean);
+  setStatus("aiStatus", `🔗 已將【${msgParts.join(" ｜ ")}】連結至下方題庫編輯器與 Word 評量庫！`, "ok");
 };
 
 $("aiGenerateBtn").onclick = async () => {
@@ -5675,6 +5603,7 @@ $("aiGenerateBtn").onclick = async () => {
         handwritingInput: baseModeFlags.handwritingInput,
         driveFolderSpec: folderSpec,
         iepStage: "baseline",
+        iepSemesterKey: $("aiSemesterSelect")?.value || "auto",
         classGroup: aiClassGroup,
         subjectName,
         annualGoal,
@@ -5809,6 +5738,7 @@ $("aiGenerateBtn").onclick = async () => {
           handwritingInput: pg.gModeFlags.handwritingInput,
           driveFolderSpec: folderSpec,
           iepStage: "goal",
+          iepSemesterKey: $("aiSemesterSelect")?.value || "auto",
           classGroup: aiClassGroup,
           subjectName,
           iepDomain: pg.domain,
@@ -6756,7 +6686,8 @@ function recordSessionIntoIepLedger(uid, payload) {
 
   // Map<slotIdx, number[]> -> 每個目標列所包含的題號陣列
   const qIndicesBySlot = new Map();
-  if (payload.iepStage !== "baseline") {
+  const hasAnyGoalSlot = assignedSlotIdx >= 0 || evalQs.some(q => parseQuestionGoalSlotFromObj(q) >= 0);
+  if (hasAnyGoalSlot) {
     for (let qi = 0; qi < qCount; qi++) {
       const qSlot = parseQuestionGoalSlotFromObj(evalQs[qi]);
       const targetSlot = qSlot >= 0 ? qSlot : assignedSlotIdx;
@@ -6846,7 +6777,6 @@ function recordSessionIntoIepLedger(uid, payload) {
         gradeNum,
         wrongQuestions
       };
-      continue;
     }
 
     // 針對本場有施測的每一列學期目標，依該目標歸屬題目分別計算每位學生的答對題數、達成率與等級（５～１）並寫入對應列！
@@ -7293,16 +7223,25 @@ function getEditorMinFormCols() {
 }
 
 function setGoalSlotSelectSafe(slotVal) {
-  const sel = $("iepGoalSlotSelect");
-  if (!sel) return;
-  const cleanSlot = Number.isInteger(Number(slotVal)) ? Math.max(-1, Math.min(30, Number(slotVal))) : -1;
-  if (cleanSlot >= 0 && ![...sel.options].some(o => Number(o.value) === cleanSlot)) {
-    const opt = document.createElement("option");
-    opt.value = String(cleanSlot);
-    opt.textContent = `第 ${cleanSlot + 1} 列目標（自動擴充列）`;
-    sel.append(opt);
+  editingIepGoalSlotIndex = Number.isInteger(Number(slotVal)) ? Math.max(-1, Math.min(30, Number(slotVal))) : -1;
+}
+
+// 即時將「學年教育目標」輸入同步回本班科評量庫（確保 Word 表「學年教育目標」欄即時連動更新）
+function syncAnnualGoalToMatchedLedgerGroup() {
+  if (!currentUser) return;
+  const annualText = $("iepAnnualGoalInput")?.value?.trim() || "";
+  if (!annualText) return;
+  const ledger = loadIepLedger(currentUser.uid);
+  const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+  const rawSubj = normalizeLedgerToken($("iepSubjectInput")?.value || "");
+  const fallbackTitleSubj = stripQuizStagePrefix($("quizTitle")?.value || "");
+  const exactKey = makeLedgerGroupKey(classGroup, rawSubj || fallbackTitleSubj || "未命名科目");
+  const grp = ledger.groups?.[exactKey];
+  if (grp && grp.annualGoal !== annualText) {
+    grp.annualGoal = annualText;
+    grp.updatedAt = Date.now();
+    saveIepLedger(currentUser.uid, ledger);
   }
-  sel.value = String(cleanSlot);
 }
 
 // 綁定「目標列數」與「形成性欄數」自由增減按鈕（不夠時老師可自己按 ＋ 增加）
@@ -7441,7 +7380,7 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false, forceAppendNew
 
   const curGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
   const annualGoal = $("iepAnnualGoalInput")?.value?.trim() || "";
-  const baseItems = ($("iepBaselineItemsInput")?.value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const baseItems = Array.isArray(editingBaselineItems) ? editingBaselineItems : [];
 
   if (!grp) {
     grp = {
@@ -7471,16 +7410,15 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false, forceAppendNew
   let assignedSlot = -1;
   let usedSemKey = resolveTargetSemesterKeyForGroup(grp);
 
-  // 只要老師在「🎯 學習目標／學期目標」有輸入文字（不論上方評量定位選什麼），一律確實寫入目標列！
+  // 只要老師在「🎯 學習目標／學期目標」有輸入文字，一律確實寫入對應學期目標列！
   if (curGoalText) {
     grp.semesters = grp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
     grp.semesters[usedSemKey] = grp.semesters[usedSemKey] || { goals: [] };
     const goalsArr = grp.semesters[usedSemKey].goals;
-    const slotPref = forceAppendNewRow ? -1 : Number($("iepGoalSlotSelect")?.value ?? -1);
+    const slotPref = forceAppendNewRow ? -1 : Number(editingIepGoalSlotIndex ?? -1);
     const curMethod = $("photoCapture")?.checked ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
 
     if (forceAppendNewRow) {
-      // 強制新增為下一列新目標（不因共用同一個 editingQuizId 而覆蓋舊列）
       let nextEmpty = 0;
       while (goalsArr[nextEmpty]) nextEmpty++;
       goalsArr[nextEmpty] = {
@@ -7488,11 +7426,11 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false, forceAppendNew
         quizIds: [],
         goalText: curGoalText,
         cleanShortTitle: "",
-        domain: $("iepDomainSelect")?.value || "",
-        relatedIssue: $("iepIssueInput")?.value?.trim() || "",
+        domain: "",
+        relatedIssue: "",
         methodCode: curMethod,
-        stdCode: $("iepStandardSelect")?.value || "４",
-        supportLevel: $("iepSupportSelect")?.value || "auto",
+        stdCode: "４",
+        supportLevel: "auto",
         fuzzySupport: Boolean($("fuzzyVoice")?.checked),
         isPlaceholder: false
       };
@@ -7504,9 +7442,7 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false, forceAppendNew
         existingG.quizIds = Array.isArray(existingG.quizIds) ? existingG.quizIds : [];
         if (!existingG.quizIds.includes(editingQuizId)) existingG.quizIds.push(editingQuizId);
       }
-      existingG.stdCode = $("iepStandardSelect")?.value || existingG.stdCode || "４";
-      const supVal = $("iepSupportSelect")?.value || "auto";
-      if (supVal !== "auto") existingG.supportLevel = supVal;
+      existingG.stdCode = existingG.stdCode || "４";
       existingG.methodCode = mergeMethodCodesStr(existingG.methodCode, curMethod);
       assignedSlot = slotPref;
     } else {
@@ -7515,12 +7451,12 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false, forceAppendNew
         quizId: editingQuizId || "",
         goalText: curGoalText,
         cleanTitle: fallbackTitleSubj,
-        domain: $("iepDomainSelect")?.value || "",
-        relatedIssue: $("iepIssueInput")?.value?.trim() || "",
+        domain: "",
+        relatedIssue: "",
         preferredSlot: slotPref,
         methodCode: curMethod,
-        stdCode: $("iepStandardSelect")?.value || "４",
-        supportLevel: $("iepSupportSelect")?.value || "auto",
+        stdCode: "４",
+        supportLevel: "auto",
         fuzzySupport: Boolean($("fuzzyVoice")?.checked),
         batchGoalPlans: []
       });
@@ -7595,12 +7531,12 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
     }
   }
 
-  const curStage = $("iepStageSelect")?.value === "baseline" ? "baseline" : "goal";
+  const curStage = editingIepStage || "baseline";
   const typedGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
-  const curStd = $("iepStandardSelect")?.value || "４";
-  const curSup = $("iepSupportSelect")?.value || "auto";
+  const curStd = "４";
+  const curSup = "auto";
   const curMethod = $("photoCapture")?.checked ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
-  const baseItems = ($("iepBaselineItemsInput")?.value || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const baseItems = Array.isArray(editingBaselineItems) ? editingBaselineItems : [];
   const annualGoalTyped = $("iepAnnualGoalInput")?.value?.trim() || "";
 
   if (matchedGrp) {
@@ -7619,15 +7555,12 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
     }
     const semKey = resolveTargetSemesterKeyForGroup(cloned);
     let activeGoalSlot = -1;
-    // 只要輸入框有填寫學習目標（不論是否為起點模式），即時套用進匯出預覽結構！
     if (typedGoalText) {
       cloned.semesters = cloned.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
       cloned.semesters[semKey] = cloned.semesters[semKey] || { goals: [] };
-      const slotPref = Number($("iepGoalSlotSelect")?.value ?? -1);
+      const slotPref = Number(editingIepGoalSlotIndex ?? -1);
       if (Number.isInteger(slotPref) && slotPref >= 0 && cloned.semesters[semKey].goals[slotPref]) {
         cloned.semesters[semKey].goals[slotPref].goalText = typedGoalText;
-        cloned.semesters[semKey].goals[slotPref].stdCode = curStd;
-        if (curSup !== "auto") cloned.semesters[semKey].goals[slotPref].supportLevel = curSup;
         activeGoalSlot = slotPref;
       } else {
         activeGoalSlot = findOrAssignSemesterGoalSlot(cloned.semesters[semKey], {
@@ -7635,8 +7568,8 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
           quizId: editingQuizId || "",
           goalText: typedGoalText,
           cleanTitle: fallbackTitleSubj,
-          domain: $("iepDomainSelect")?.value || "",
-          relatedIssue: $("iepIssueInput")?.value?.trim() || "",
+          domain: "",
+          relatedIssue: "",
           preferredSlot: slotPref,
           methodCode: curMethod,
           stdCode: curStd,
@@ -7649,7 +7582,6 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
     return { group: cloned, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot, activeSemKey: semKey };
   }
 
-  // 尚無施測紀錄時，仍自動合併同班同科目已建立的雲端題庫目標 ＋ 目前輸入的學習目標
   const tempBase = enrichLedgerGroupWithCatalogGoals({
     groupKey: exactKey,
     classGroup,
@@ -7665,7 +7597,7 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
   const curGoalText = typedGoalText || (curStage === "goal" ? fallbackTitleSubj : "");
   let activeGoalSlot = -1;
   if (curGoalText) {
-    const slotVal = Number($("iepGoalSlotSelect")?.value ?? -1);
+    const slotVal = Number(editingIepGoalSlotIndex ?? -1);
     activeGoalSlot = findOrAssignSemesterGoalSlot(tempBase.semesters[semKey], {
       isBaseline: false,
       quizId: editingQuizId || "",
@@ -7781,6 +7713,9 @@ function refreshEditorLinkedStudentPanel() {
   }
   if ($("aiSubjectInput") && !$("aiSubjectInput").matches(":focus") && $("iepSubjectInput")?.value) {
     $("aiSubjectInput").value = $("iepSubjectInput").value;
+  }
+  if ($("aiSemesterSelect") && $("iepSemesterSelect")) {
+    $("aiSemesterSelect").value = $("iepSemesterSelect").value || "auto";
   }
   if (typeof refreshAiLinkLedgerHint === "function") refreshAiLinkLedgerHint();
   if (typeof updateAiCollapsedBadge === "function") updateAiCollapsedBadge();
@@ -7964,6 +7899,9 @@ $("editorQuickSwitchGroupSelect").addEventListener("change", e => {
   if (!grp) return;
   $("iepClassGroupInput").value = grp.classGroup || "";
   $("iepSubjectInput").value = grp.subjectName || "";
+  if (grp.annualGoal && !$("iepAnnualGoalInput").value.trim()) {
+    $("iepAnnualGoalInput").value = grp.annualGoal;
+  }
   e.target.value = "";
   refreshEditorLinkedStudentPanel();
   scheduleDraftSave();

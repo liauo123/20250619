@@ -3248,7 +3248,8 @@ function recordSessionIntoIepLedger(uid, payload) {
 
   // Map<slotIdx, number[]> -> 每個目標列所包含的題號陣列
   const qIndicesBySlot = new Map();
-  if (payload.iepStage !== "baseline") {
+  const hasAnyGoalSlot = assignedSlotIdx >= 0 || evalQs.some(q => parseQuestionGoalSlotFromObj(q) >= 0);
+  if (hasAnyGoalSlot) {
     for (let qi = 0; qi < qCount; qi++) {
       const qSlot = parseQuestionGoalSlotFromObj(evalQs[qi]);
       const targetSlot = qSlot >= 0 ? qSlot : assignedSlotIdx;
@@ -3338,7 +3339,6 @@ function recordSessionIntoIepLedger(uid, payload) {
         gradeNum,
         wrongQuestions
       };
-      continue;
     }
 
     // 針對本場有施測的每一列學期目標，依該目標歸屬題目分別計算每位學生的答對題數、達成率與等級（５～１）並寫入對應列！
