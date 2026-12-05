@@ -117,6 +117,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .linkedGoalRowItem{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:7px;padding:4px 8px;line-height:1.4}
 .linkedGoalRowItem.activeSlot{border-color:#8b5cf6;background:#f5f3ff}
 .linkedGoalDelBtn{padding:2px 6px;font-size:11px;border-radius:5px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;cursor:pointer;flex-shrink:0}
+.qGoalSlotSelect{width:auto;max-width:215px;margin:0;padding:3px 8px;font-size:12px;font-weight:900;border-radius:999px;border:1.5px solid #86efac;background:#f0fdf4;color:#166534;cursor:pointer}
 .aiRubricField label{display:block;font-size:12px;font-weight:800;color:var(--purple);margin-bottom:3px}
 .aiRubricField select,.aiRubricField input{padding:8px 10px;font-size:13px}
 .goalFullStmtBox{background:#faf5ff;border:1px solid #ddd6fe;border-radius:9px;padding:8px 10px;margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--ink)}
@@ -497,7 +498,8 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <button id="addQuestionBtn" class="btnBlue" type="button" style="width:100%;padding:12px;margin-top:6px">＋ 新增一題選擇題</button>
 
       <div class="row" style="margin-top:16px">
-        <button id="saveQuizBtn" class="btnGreen" type="button" style="padding:13px;font-size:16px">💾 儲存題庫到雲端</button>
+        <button id="saveQuizBtn" class="btnBlue" type="button" style="padding:13px;font-size:15.5px">💾 儲存題庫到雲端</button>
+        <button id="saveAndHostBtn" class="btnGreen" type="button" style="padding:13px;font-size:15.5px">▶ 儲存並立即讓學生作答（記錄至 Word）</button>
       </div>
       <div id="editorStatus" class="status">編輯內容會自動暫存於本機瀏覽器，防止誤關分頁遺失。</div>
     </section>
@@ -594,9 +596,19 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&l
 
 /* --- 單題作答模式無痕編碼／解碼與 Google Drive 多重備援圖片載入器 --- */
 const QMODE_TAG_RE = /\u200D\u200C([\u200B\u200C]+)\u200D/g;
+const QGOAL_TAG_RE = /\u200D\u2062(\u200B+)\u200D/g;
 
 function stripQuestionModeTag(rawText) {
-  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(/\u200B/g, "").trim();
+  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(QGOAL_TAG_RE, "").replace(/\u200B/g, "").trim();
+}
+
+function parseQuestionGoalSlotFromObj(q) {
+  if (q && Number.isInteger(Number(q.goalSlot)) && Number(q.goalSlot) >= 0 && Number(q.goalSlot) <= 30) {
+    return Number(q.goalSlot);
+  }
+  const raw = String(q?.text ?? "");
+  const m = /\u200D\u2062(\u200B+)\u200D/.exec(raw);
+  return m ? Math.max(0, Math.min(30, m[1].length - 1)) : -1;
 }
 
 function encodeQuestionModeInText(cleanText, flags = {}) {
@@ -610,29 +622,34 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   else if (isVoice) code = "\u200B\u200B";
   else if (isHw) code = "\u200C";
   else if (isPhoto) code = "\u200C\u200C";
-  return base + "\u200D\u200C" + code + "\u200D";
+  const gSlot = Number.isInteger(Number(flags.goalSlot)) && Number(flags.goalSlot) >= 0 && Number(flags.goalSlot) <= 30
+    ? Number(flags.goalSlot)
+    : -1;
+  const goalTag = gSlot >= 0 ? ("\u200D\u2062" + "\u200B".repeat(gSlot + 1) + "\u200D") : "";
+  return base + "\u200D\u200C" + code + "\u200D" + goalTag;
 }
 
 function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   const raw = String(q?.text ?? "");
   const match = /\u200D\u200C([\u200B\u200C]+)\u200D/.exec(raw);
   const cleanText = stripQuestionModeTag(raw);
+  const goalSlot = parseQuestionGoalSlotFromObj(q);
 
   if (match) {
     const code = match[1];
     if (code === "\u200B\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, photoCapture: false, mode: "voice_fuzzy", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, photoCapture: false, goalSlot, mode: "voice_fuzzy", explicit: true };
     }
     if (code === "\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, photoCapture: false, mode: "voice", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, photoCapture: false, goalSlot, mode: "voice", explicit: true };
     }
     if (code === "\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, photoCapture: false, mode: "handwriting", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, photoCapture: false, goalSlot, mode: "handwriting", explicit: true };
     }
     if (code === "\u200C\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: true, mode: "photo", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: true, goalSlot, mode: "photo", explicit: true };
     }
-    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: false, mode: "choice", explicit: true };
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: false, goalSlot, mode: "choice", explicit: true };
   }
 
   if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.photoCapture === "boolean")) {
@@ -641,7 +658,7 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
     const hw = Boolean(!v && q.handwritingInput);
     const ph = Boolean(!v && !hw && q.photoCapture);
     const mode = fz ? "voice_fuzzy" : v ? "voice" : hw ? "handwriting" : ph ? "photo" : "choice";
-    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, photoCapture: ph, mode, explicit: true };
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, photoCapture: ph, goalSlot, mode, explicit: true };
   }
 
   const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
@@ -649,7 +666,7 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && fallbackRoomOrQuiz.handwritingInput === true);
   const fbPh = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && fallbackRoomOrQuiz.photoCapture === true);
   const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHw ? "handwriting" : fbPh ? "photo" : "choice";
-  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, photoCapture: fbPh, mode: fbMode, explicit: false };
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, photoCapture: fbPh, goalSlot, mode: fbMode, explicit: false };
 }
 
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
@@ -765,56 +782,90 @@ function validDriveId(v) { return typeof v === "string" && /^[A-Za-z0-9_-]{10,15
 
 const IEP_SPEC_DELIM = "\u200D\u2063";
 
-function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload) {
-  const cleanSpec = String(rawFolderSpec || "").split(IEP_SPEC_DELIM)[0].trim();
-  if (!payload) return cleanSpec;
+function extractCleanDriveFolderSpec(rawFolderSpec) {
+  return String(rawFolderSpec || "").split(IEP_SPEC_DELIM)[0].trim();
+}
+
+function readEmbeddedPayloadFromSpec(rawFolderSpec) {
+  const raw = String(rawFolderSpec || "");
+  if (!raw.includes(IEP_SPEC_DELIM)) return null;
+  const b64 = raw.split(IEP_SPEC_DELIM)[1] || "";
+  if (!b64) return null;
+  try {
+    const parsed = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    return (parsed && typeof parsed === "object") ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload, extraLedgerGroup = null) {
+  const cleanSpec = extractCleanDriveFolderSpec(rawFolderSpec);
+  if (!payload && !extraLedgerGroup) return cleanSpec;
+  const prevEmbedded = readEmbeddedPayloadFromSpec(rawFolderSpec) || {};
   const compact = {
-    cg: String(payload.classGroup || "").trim(),
-    sb: String(payload.subjectName || "").trim(),
-    st: payload.iepStage === "baseline" ? "baseline" : "goal",
-    sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : "auto",
-    ag: String(payload.annualGoal || "").trim(),
-    sg: String(payload.semesterGoal || "").trim(),
-    dm: String(payload.iepDomain || "").trim(),
-    is: String(payload.iepIssue || "").trim(),
-    sp: String(payload.iepSupportLevel || "auto").trim(),
-    sd: String(payload.iepStandardGrade || "４").trim(),
-    sl: Number.isInteger(Number(payload.iepGoalSlotIndex)) ? Number(payload.iepGoalSlotIndex) : -1,
-    bi: Array.isArray(payload.baselineItems) ? payload.baselineItems.slice(0, 12) : []
+    ...prevEmbedded,
+    ...(payload ? {
+      cg: String(payload.classGroup ?? prevEmbedded.cg ?? "").trim(),
+      sb: String(payload.subjectName ?? prevEmbedded.sb ?? "").trim(),
+      st: payload.iepStage === "baseline" ? "baseline" : "goal",
+      sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : (prevEmbedded.sm || "auto"),
+      ag: String(payload.annualGoal ?? prevEmbedded.ag ?? "").trim(),
+      sg: String(payload.semesterGoal ?? prevEmbedded.sg ?? "").trim(),
+      dm: String(payload.iepDomain ?? prevEmbedded.dm ?? "").trim(),
+      is: String(payload.iepIssue ?? prevEmbedded.is ?? "").trim(),
+      sp: String(payload.iepSupportLevel || prevEmbedded.sp || "auto").trim(),
+      sd: String(payload.iepStandardGrade || prevEmbedded.sd || "４").trim(),
+      sl: Number.isInteger(Number(payload.iepGoalSlotIndex)) ? Number(payload.iepGoalSlotIndex) : -1,
+      bi: Array.isArray(payload.baselineItems) ? payload.baselineItems.slice(0, 12) : (prevEmbedded.bi || []),
+      bg: Array.isArray(payload.batchGoalPlans)
+        ? payload.batchGoalPlans.slice(0, 20).map(b => ({
+            slotIndex: Number(b.slotIndex ?? 0),
+            semesterGoal: String(b.semesterGoal || "").trim(),
+            semKey: b.semKey || "",
+            methodCode: b.methodCode || "",
+            stdCode: b.stdCode || "４",
+            supportLevel: b.supportLevel || "auto",
+            quizId: b.quizId || ""
+          }))
+        : (prevEmbedded.bg || [])
+    } : {})
   };
+  if (extraLedgerGroup && typeof extraLedgerGroup === "object") {
+    compact.lg = extraLedgerGroup;
+  }
   try {
     const json = JSON.stringify(compact);
-    const b64 = btoa(unescape(encodeURIComponent(json)));
-    return cleanSpec + IEP_SPEC_DELIM + b64;
-  } catch {
-    return cleanSpec;
-  }
+    if (json.length < 320000) {
+      const b64 = btoa(unescape(encodeURIComponent(json)));
+      return cleanSpec + IEP_SPEC_DELIM + b64;
+    }
+  } catch {}
+  return cleanSpec;
 }
 
 function unpackQuizDocWithEmbeddedIepMeta(rawDoc, localMeta = null) {
   const d = { ...(localMeta || {}), ...(rawDoc || {}) };
-  const rawSpec = String(d.driveFolderSpec || "");
+  const rawSpec = String(rawDoc?.driveFolderSpec ?? d.driveFolderSpec ?? "");
+  d.rawDriveFolderSpecWithEmbed = rawSpec;
   if (rawSpec.includes(IEP_SPEC_DELIM)) {
-    const [cleanSpec, b64] = rawSpec.split(IEP_SPEC_DELIM);
-    d.driveFolderSpec = cleanSpec;
-    if (b64) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(escape(atob(b64))));
-        if (parsed && typeof parsed === "object") {
-          if (!d.classGroup && parsed.cg) d.classGroup = parsed.cg;
-          if (!d.subjectName && parsed.sb) d.subjectName = parsed.sb;
-          if (!rawDoc?.iepStage && parsed.st) d.iepStage = parsed.st;
-          if (!d.iepSemesterKey && parsed.sm) d.iepSemesterKey = parsed.sm;
-          if (!d.annualGoal && parsed.ag) d.annualGoal = parsed.ag;
-          if (!d.semesterGoal && parsed.sg) d.semesterGoal = parsed.sg;
-          if (!d.iepDomain && parsed.dm) d.iepDomain = parsed.dm;
-          if (!d.iepIssue && parsed.is) d.iepIssue = parsed.is;
-          if ((!d.iepSupportLevel || d.iepSupportLevel === "auto") && parsed.sp) d.iepSupportLevel = parsed.sp;
-          if (!rawDoc?.iepStandardGrade && parsed.sd) d.iepStandardGrade = parsed.sd;
-          if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iepGoalSlotIndex = parsed.sl;
-          if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
-        }
-      } catch {}
+    d.driveFolderSpec = extractCleanDriveFolderSpec(rawSpec);
+    const parsed = readEmbeddedPayloadFromSpec(rawSpec);
+    if (parsed) {
+      if (!d.classGroup && parsed.cg) d.classGroup = parsed.cg;
+      if (!d.subjectName && parsed.sb) d.subjectName = parsed.sb;
+      if (!rawDoc?.iepStage && parsed.st) d.iepStage = parsed.st;
+      if (!d.iepSemesterKey && parsed.sm) d.iepSemesterKey = parsed.sm;
+      if (!d.annualGoal && parsed.ag) d.annualGoal = parsed.ag;
+      if (!d.semesterGoal && parsed.sg) d.semesterGoal = parsed.sg;
+      if (!d.iepDomain && parsed.dm) d.iepDomain = parsed.dm;
+      if (!d.iepIssue && parsed.is) d.iepIssue = parsed.is;
+      if ((!d.iepSupportLevel || d.iepSupportLevel === "auto") && parsed.sp) d.iepSupportLevel = parsed.sp;
+      if (!rawDoc?.iepStandardGrade && parsed.sd) d.iepStandardGrade = parsed.sd;
+      if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iepGoalSlotIndex = parsed.sl;
+      if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
+      if ((!Array.isArray(d.batchGoalPlans) || !d.batchGoalPlans.length) && Array.isArray(parsed.bg)) d.batchGoalPlans = parsed.bg;
+      if (parsed.lg && typeof parsed.lg === "object") d.embeddedLedgerGroup = parsed.lg;
     }
   }
   return d;
@@ -1474,11 +1525,15 @@ function setStatus(id, msg, type = "") {
   el.className = "status" + (type ? " " + type : "");
 }
 
-function createEmptyQuestion() {
+function createEmptyQuestion(explicitGoalSlot = null) {
   const v = $("voiceAnswer")?.checked || $("fuzzyVoice")?.checked || false;
   const fz = Boolean(v && $("fuzzyVoice")?.checked);
   const hw = Boolean(!v && $("handwritingInput")?.checked);
   const ph = Boolean(!v && !hw && $("photoCapture")?.checked);
+  const topSlot = Number($("iepGoalSlotSelect")?.value ?? -1);
+  const defaultGoalSlot = explicitGoalSlot !== null
+    ? explicitGoalSlot
+    : (Number.isInteger(topSlot) && topSlot >= 0 ? topSlot : -1);
   return {
     text: "",
     imageBase64: "",
@@ -1490,7 +1545,8 @@ function createEmptyQuestion() {
     voiceAnswer: v,
     fuzzyVoice: fz,
     handwritingInput: hw,
-    photoCapture: ph
+    photoCapture: ph,
+    goalSlot: defaultGoalSlot
   };
 }
 
@@ -1655,7 +1711,8 @@ function normalizeQuestion(q, fallbackQuiz = null) {
     voiceAnswer: parsedMode.voiceAnswer,
     fuzzyVoice: parsedMode.fuzzyVoice,
     handwritingInput: parsedMode.handwritingInput,
-    photoCapture: parsedMode.photoCapture
+    photoCapture: parsedMode.photoCapture,
+    goalSlot: parsedMode.goalSlot
   };
 }
 function restoreDraft() {
@@ -1705,13 +1762,43 @@ function restoreDraft() {
   }
 }
 
+function getCurrentEditorGoalRowChoices() {
+  let goalLabels = new Map();
+  try {
+    if (typeof buildEditorTempOrMatchedLedgerGroup === "function") {
+      const { group: grp, activeSemKey } = buildEditorTempOrMatchedLedgerGroup(true);
+      const gArr = grp?.semesters?.[activeSemKey || "sem1"]?.goals || [];
+      gArr.forEach((g, sIdx) => {
+        if (g?.goalText) {
+          const shortTxt = g.goalText.length > 14 ? g.goalText.slice(0, 14) + "…" : g.goalText;
+          goalLabels.set(sIdx, `第 ${sIdx + 1} 列：${shortTxt}`);
+        }
+      });
+    }
+  } catch {}
+  const maxSlot = Math.max(3, ...goalLabels.keys(), ...questions.map(q => Number(q?.goalSlot ?? -1)));
+  const opts = [{ val: -1, text: "🎯 依上方主目標列計分" }];
+  for (let i = 0; i <= maxSlot; i++) {
+    opts.push({
+      val: i,
+      text: goalLabels.has(i) ? `🎯 ${goalLabels.get(i)}` : `🎯 指定計入：第 ${i + 1} 列目標`
+    });
+  }
+  return opts;
+}
+
 function renderQuestions() {
   const container = $("questionsContainer");
-  container.innerHTML = questions.map((q, idx) => `
+  const goalSlotChoices = getCurrentEditorGoalRowChoices();
+  container.innerHTML = questions.map((q, idx) => {
+    const qSlotVal = Number.isInteger(Number(q.goalSlot)) && Number(q.goalSlot) >= 0 ? Number(q.goalSlot) : -1;
+    const slotOptsHtml = goalSlotChoices.map(o => `<option value="${o.val}" ${o.val === qSlotVal ? "selected" : ""}>${esc(o.text)}</option>`).join("");
+    return `
     <div class="qCard" data-idx="${idx}">
       <div class="qHead">
         <div class="qHeadLeft">
           <span class="qNum">第 ${idx + 1} 題</span>
+          <select class="qGoalSlotSelect" data-idx="${idx}" title="選擇此題學生作答後要記錄到 Word 評量表的哪一列學期目標">${slotOptsHtml}</select>
           <div class="qModeBar" role="group" aria-label="第 ${idx + 1} 題作答模式">
             <label class="qModeLabel"><input type="checkbox" class="qModeVoice" data-idx="${idx}" ${q.voiceAnswer ? "checked" : ""}> 語音辨識</label>
             <label class="qModeLabel"><input type="checkbox" class="qModeFuzzy" data-idx="${idx}" ${q.fuzzyVoice ? "checked" : ""}> 模糊語音容錯</label>
@@ -1773,7 +1860,8 @@ function renderQuestions() {
         `).join("")}
       </div>
     </div>
-  `).join("");
+  `;
+  }).join("");
   bindQuestionEvents();
 }
 
@@ -2077,6 +2165,14 @@ function bindQuestionEvents() {
   document.querySelectorAll(".qOptPreviewImg").forEach(imgEl => {
     setSmartDriveImg(imgEl, imgEl.dataset.driveId, "", 500);
   });
+  document.querySelectorAll(".qGoalSlotSelect").forEach(el => {
+    el.addEventListener("change", e => {
+      const i = Number(e.target.dataset.idx);
+      if (!questions[i]) return;
+      questions[i].goalSlot = Number(e.target.value);
+      scheduleDraftSave();
+    });
+  });
   document.querySelectorAll(".qModeVoice").forEach(el => {
     el.addEventListener("change", e => {
       const i = Number(e.target.dataset.idx);
@@ -2330,23 +2426,31 @@ $("autoBuildIepGoalBtn").onclick = () => {
   setStatus("editorStatus", "✨ 已依據《填寫目標標準》F1～F5 補齊支持程度、單一可觀察動詞與明確評量標準！", "ok");
 };
 
-// 儲存題庫至 Firestore
-$("saveQuizBtn").onclick = async () => {
-  if (!currentUser || $("saveQuizBtn").disabled) return;
+// 儲存題庫至 Firestore（支援純儲存或儲存後立即開啟主持端讓學生作答並記錄至 Word）
+async function performSaveEditorQuiz(openHostWindow = null) {
+  if (!currentUser || $("saveQuizBtn").disabled) {
+    if (openHostWindow) { try { openHostWindow.close(); } catch {} }
+    return null;
+  }
+  const failValidation = msg => {
+    if (openHostWindow) { try { openHostWindow.close(); } catch {} }
+    setStatus("editorStatus", msg, "err");
+    return null;
+  };
   const user = currentUser;
   const version = editorVersion;
   const quizId = editingQuizId;
   const title = $("quizTitle").value.trim();
-  if (!title) return setStatus("editorStatus", "請輸入題庫名稱。", "err");
+  if (!title) return failValidation("請輸入題庫名稱。");
 
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
-    if (!q.text.trim()) return setStatus("editorStatus", `第 ${i + 1} 題尚未輸入題目文字。`, "err");
+    if (!q.text.trim()) return failValidation(`第 ${i + 1} 題尚未輸入題目文字。`);
     const cIdx = Number(q.correctIndex || 0);
     const hasRefImg = Boolean(q.imageBase64 || validDriveId(q.imageDriveId));
     if (q.photoCapture) {
       if (!hasRefImg && !String(q.options[cIdx] || "").trim()) {
-        return setStatus("editorStatus", `第 ${i + 1} 題為「📸 拍照實作」，請放入一張題目基準照片，或在勾選「正解」的選項輸入要拍攝的目標說明。`, "err");
+        return failValidation(`第 ${i + 1} 題為「📸 拍照實作」，請放入一張題目基準照片，或在勾選「正解」的選項輸入要拍攝的目標說明。`);
       }
       if (!String(q.options[cIdx] || "").trim()) {
         q.options[cIdx] = "符合題目基準照片之目標物";
@@ -2354,21 +2458,22 @@ $("saveQuizBtn").onclick = async () => {
     }
     const hasOpt = j => Boolean(String(q.options[j] || "").trim() || validDriveId(q.optionImageDriveIds?.[j]));
     if (![0, 1, 2, 3].some(hasOpt)) {
-      return setStatus("editorStatus", `第 ${i + 1} 題至少需要一個有文字或圖片的選項。`, "err");
+      return failValidation(`第 ${i + 1} 題至少需要一個有文字或圖片的選項。`);
     }
     if (!hasOpt(cIdx)) {
-      return setStatus("editorStatus", `第 ${i + 1} 題的正解選項必須有文字或圖片。`, "err");
+      return failValidation(`第 ${i + 1} 題的正解選項必須有文字或圖片。`);
     }
     if ((q.voiceAnswer || q.fuzzyVoice) && !String(q.options[cIdx] || "").trim()) {
-      return setStatus("editorStatus", `第 ${i + 1} 題已啟用「語音辨識」，正解選項必須填寫答案文字，學生才能說出答案文字作答。`, "err");
+      return failValidation(`第 ${i + 1} 題已啟用「語音辨識」，正解選項必須填寫答案文字，學生才能說出答案文字作答。`);
     }
   }
 
   const pending = questions.filter(q => q.imageBase64);
   if (pending.length) {
-    try { requireDrive(); } catch(e) { return setStatus("editorStatus", e.message, "err"); }
+    try { requireDrive(); } catch(e) { return failValidation(e.message); }
   }
   $("saveQuizBtn").disabled = true;
+  $("saveAndHostBtn").disabled = true;
   try {
     for (const q of pending) {
       const data = q.imageBase64;
@@ -2379,7 +2484,39 @@ $("saveQuizBtn").onclick = async () => {
     }
     if (pending.length) renderQuestions();
     if (questions.some(q => q.imageBase64)) throw new Error("有新圖片尚未上傳，請再次儲存。");
-  } catch(e) { setStatus("editorStatus", e.message, "err"); $("saveQuizBtn").disabled = false; return; }
+  } catch(e) {
+    if (openHostWindow) { try { openHostWindow.close(); } catch {} }
+    setStatus("editorStatus", e.message, "err");
+    $("saveQuizBtn").disabled = false;
+    $("saveAndHostBtn").disabled = false;
+    return null;
+  }
+
+  // 先將目前輸入框的學習目標寫入／更新至評量庫，並彙整本班科所有目標列隨題庫同步上雲端（供 host 多目標計分使用！）
+  let syncedBeforeSave = null;
+  if ($("iepSemesterGoalInput").value.trim() || $("iepAnnualGoalInput").value.trim() || $("iepBaselineItemsInput").value.trim()) {
+    syncedBeforeSave = syncEditorGoalIntoLedgerGroup(false, false);
+    if (syncedBeforeSave && syncedBeforeSave.assignedSlot >= 0 && Number($("iepGoalSlotSelect").value ?? -1) < 0) {
+      setGoalSlotSelectSafe(syncedBeforeSave.assignedSlot);
+    }
+  }
+  const previewMerged = buildEditorTempOrMatchedLedgerGroup(true);
+  const activeGoalsArr = previewMerged.group?.semesters?.[previewMerged.activeSemKey || "sem1"]?.goals || [];
+  const combinedGoalPlans = [];
+  activeGoalsArr.forEach((g, sIdx) => {
+    if (g?.goalText) {
+      combinedGoalPlans.push({
+        slotIndex: sIdx,
+        semesterGoal: g.goalText,
+        semKey: previewMerged.activeSemKey || "",
+        methodCode: g.methodCode || "C",
+        stdCode: g.stdCode || "４",
+        supportLevel: g.supportLevel || "auto",
+        quizId: (Array.isArray(g.quizIds) && g.quizIds[0]) || ""
+      });
+    }
+  });
+  const effectiveBatchPlans = combinedGoalPlans.length ? combinedGoalPlans : editingBatchGoalPlans;
   const allVoice = questions.every(q => q.voiceAnswer || q.fuzzyVoice);
   const allFuzzy = allVoice && questions.every(q => q.fuzzyVoice);
   const allHw = !allVoice && questions.every(q => !q.voiceAnswer && q.handwritingInput);
@@ -2411,7 +2548,7 @@ $("saveQuizBtn").onclick = async () => {
     annualGoal: $("iepAnnualGoalInput").value.trim(),
     semesterGoal: $("iepSemesterGoalInput").value.trim(),
     baselineItems: $("iepBaselineItemsInput").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
-    ...(Array.isArray(editingBatchGoalPlans) && editingBatchGoalPlans.length ? { batchGoalPlans: editingBatchGoalPlans } : {}),
+    ...(Array.isArray(effectiveBatchPlans) && effectiveBatchPlans.length ? { batchGoalPlans: effectiveBatchPlans } : {}),
     ...(editingLinkedBaselineId ? { linkedBaselineQuizId: editingLinkedBaselineId } : {}),
     ...(editingAiReason ? { aiModeReason: editingAiReason } : {}),
     hideOptionText: false,
@@ -2431,36 +2568,57 @@ $("saveQuizBtn").onclick = async () => {
   };
 
   if (new TextEncoder().encode(JSON.stringify(payload)).length > 950000) {
+    if (openHostWindow) { try { openHostWindow.close(); } catch {} }
     $("saveQuizBtn").disabled = false;
+    $("saveAndHostBtn").disabled = false;
     return setStatus("editorStatus", "題庫文字資料太大，請拆成兩份再儲存。", "err");
   }
   $("saveQuizBtn").disabled = true;
-  setStatus("editorStatus", "正在儲存題庫到 Firebase…");
+  $("saveAndHostBtn").disabled = true;
+  setStatus("editorStatus", "正在儲存題庫與學習目標設定至雲端…");
 
+  let finalSavedQuizId = "";
   try {
     if (quizId) {
-      await saveQuizDocSafe(quizId, payload, false);
-      if (currentUser !== user || editorVersion !== version) return;
-      if (payload.semesterGoal || payload.annualGoal || payload.baselineItems.length) {
-        syncEditorGoalIntoLedgerGroup(false);
-      }
-      setStatus("editorStatus", `題庫「${cleanQuizTitleText(title)}」已更新成功（學習目標已同步寫入評量庫）！`, "ok");
+      finalSavedQuizId = await saveQuizDocSafe(quizId, payload, false);
+      if (currentUser !== user || editorVersion !== version) return null;
+      syncEditorGoalIntoLedgerGroup(false, false);
+      setStatus("editorStatus", `✅ 題庫「${cleanQuizTitleText(title)}」與學期目標配題已更新成功！`, "ok");
     } else {
       const createdId = await saveQuizDocSafe("", payload, true);
-      if (currentUser !== user || editorVersion !== version) return;
+      if (currentUser !== user || editorVersion !== version) return null;
       editingQuizId = createdId;
-      if (payload.semesterGoal || payload.annualGoal || payload.baselineItems.length) {
-        syncEditorGoalIntoLedgerGroup(false);
-      }
+      finalSavedQuizId = createdId;
+      syncEditorGoalIntoLedgerGroup(false, false);
       $("editorHeading").textContent = "編輯雲端題庫";
-      setStatus("editorStatus", `新題庫「${cleanQuizTitleText(title)}」建立成功（學習目標已同步寫入評量庫）！現在可以點擊右側「開始主持」。`, "ok");
+      setStatus("editorStatus", `✅ 新題庫「${cleanQuizTitleText(title)}」與學期目標建立成功！`, "ok");
     }
+    renderQuestions();
     scheduleDraftSave();
+    if (openHostWindow && finalSavedQuizId) {
+      openHostWindow.location.href = `host.html?quiz=${encodeURIComponent(finalSavedQuizId)}`;
+    }
+    return finalSavedQuizId;
   } catch (e) {
+    if (openHostWindow) { try { openHostWindow.close(); } catch {} }
     if (currentUser === user && editorVersion === version) setStatus("editorStatus", "儲存失敗：\n" + (e.message || e), "err");
+    return null;
   } finally {
     $("saveQuizBtn").disabled = false;
+    $("saveAndHostBtn").disabled = false;
   }
+}
+
+$("saveQuizBtn").onclick = () => performSaveEditorQuiz(null);
+$("saveAndHostBtn").onclick = () => {
+  // 同步於使用者點擊當下開啟主持分頁（避免瀏覽器阻擋彈出視窗），儲存完成後立即導向新題庫房間！
+  const hostWin = window.open("about:blank", "_blank");
+  if (hostWin) {
+    try {
+      hostWin.document.write('<title>正在儲存題庫並開啟主持大螢幕…</title><body style="font-family:sans-serif;display:grid;place-items:center;min-height:90vh;background:#2f0e63;color:#fff"><h2>⏳ 正在儲存學期目標與題目，即將進入主持大螢幕…</h2></body>');
+    } catch {}
+  }
+  performSaveEditorQuiz(hostWin);
 };
 
 // 監聽教師自己的題庫列表
@@ -2485,8 +2643,14 @@ function listenMyQuizzes() {
       window._knownQuizClassGroups = new Set();
       window._knownQuizSubjects = new Set();
       window._knownQuizGoalCatalog = [];
+      let mergedFromCloudHost = false;
       docs.forEach(doc => {
         const md = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+        if (md.embeddedLedgerGroup && currentUser) {
+          if (mergeIncomingLedgerGroupIntoLocal(currentUser.uid, md.embeddedLedgerGroup)) {
+            mergedFromCloudHost = true;
+          }
+        }
         const dispT = cleanQuizTitleText(md.title) || "";
         const effSubj = String(md.subjectName || stripQuizStagePrefix(dispT) || "").trim();
         if (md.classGroup) window._knownQuizClassGroups.add(String(md.classGroup).trim());
@@ -2514,7 +2678,8 @@ function listenMyQuizzes() {
         }
       });
       syncCloudQuizGoalsIntoExistingLedgerGroups();
-      refreshEditorLinkedStudentPanel();
+      if (mergedFromCloudHost) renderIepLedgerPanel();
+      else refreshEditorLinkedStudentPanel();
       $("quizList").innerHTML = cachedNotice + docs.map(doc => {
         const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
         const dispTitle = cleanQuizTitleText(d.title) || "未命名題庫";
@@ -6196,13 +6361,7 @@ function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
       const sIdx = Number(bp?.slotIndex);
       const bpGoalText = String(bp?.semesterGoal || "").trim();
       if (!Number.isInteger(sIdx) || sIdx < 0 || sIdx > 30 || !bpGoalText) continue;
-      const alreadyExists = goals.some(g =>
-        g && (
-          (bp.quizId && Array.isArray(g.quizIds) && g.quizIds.includes(bp.quizId)) ||
-          (normalizeGoalCompareKey(g.goalText) && normalizeGoalCompareKey(g.goalText) === normalizeGoalCompareKey(bpGoalText))
-        )
-      );
-      if (!alreadyExists && !goals[sIdx]) {
+      if (!goals[sIdx]) {
         goals[sIdx] = {
           goalUid: bp.quizId || `plan_${sIdx}`,
           quizIds: bp.quizId ? [bp.quizId] : [],
@@ -6216,30 +6375,72 @@ function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
           fuzzySupport: false,
           isPlaceholder: true
         };
+      } else if (!goals[sIdx].goalText && bpGoalText) {
+        goals[sIdx].goalText = bpGoalText;
       }
     }
   }
 
   if (goalInfo.isBaseline) return -1;
 
+  const rawPref = Number(goalInfo.preferredSlot);
+  const hasExplicitSlot = Number.isInteger(rawPref) && rawPref >= 0 && rawPref <= 30;
   const targetCompare = normalizeGoalCompareKey(goalInfo.goalText);
   const shortCompare = normalizeGoalCompareKey(goalInfo.cleanTitle);
 
   let matchIdx = -1;
-  for (let i = 0; i < goals.length; i++) {
-    const g = goals[i];
-    if (!g) continue;
-    if (goalInfo.quizId && Array.isArray(g.quizIds) && g.quizIds.includes(goalInfo.quizId)) {
-      matchIdx = i;
-      break;
+
+  // 優先 1：若老師在題庫明確指定了目標列次（如「第 2 列目標」），直接對位該列（絕不因共用舊 quizId 而誤寫回第 1 列！）
+  if (hasExplicitSlot) {
+    if (!goals[rawPref]) {
+      goals[rawPref] = {
+        goalUid: goalInfo.quizId ? `${goalInfo.quizId}_s${rawPref}` : `goal_${Date.now()}_${rawPref}`,
+        quizIds: goalInfo.quizId ? [goalInfo.quizId] : [],
+        goalText: goalInfo.goalText || goalInfo.cleanTitle || `第 ${rawPref + 1} 列學期目標`,
+        cleanShortTitle: goalInfo.cleanTitle || "",
+        domain: goalInfo.domain || "",
+        relatedIssue: goalInfo.relatedIssue || "",
+        methodCode: goalInfo.methodCode || "C",
+        stdCode: goalInfo.stdCode || "４",
+        supportLevel: goalInfo.supportLevel || "auto",
+        fuzzySupport: Boolean(goalInfo.fuzzySupport),
+        isPlaceholder: false
+      };
+      return rawPref;
     }
-    if (targetCompare && normalizeGoalCompareKey(g.goalText) === targetCompare) {
-      matchIdx = i;
-      break;
+    const gAtPref = goals[rawPref];
+    if (!targetCompare || !gAtPref.goalText || normalizeGoalCompareKey(gAtPref.goalText) === targetCompare || gAtPref.isPlaceholder) {
+      matchIdx = rawPref;
+    } else {
+      // 指定列已有內容但老師更新了該列文字，直接對位該指定列並更新目標文字
+      matchIdx = rawPref;
     }
-    if (shortCompare && g.cleanShortTitle && normalizeGoalCompareKey(g.cleanShortTitle) === shortCompare) {
-      matchIdx = i;
-      break;
+  }
+
+  // 優先 2：依「學期目標文字內容」精確對位（相同目標重測自動歸入同列往右填形成性2／總結；不同目標文字則不會被舊 quizId 誤吸走！）
+  if (matchIdx < 0 && targetCompare) {
+    for (let i = 0; i < goals.length; i++) {
+      const g = goals[i];
+      if (g && normalizeGoalCompareKey(g.goalText) === targetCompare) {
+        matchIdx = i;
+        break;
+      }
+    }
+  }
+
+  // 優先 3：若未填寫目標文字，才依 quizId 或題庫短標題對位既有列
+  if (matchIdx < 0 && !targetCompare) {
+    for (let i = 0; i < goals.length; i++) {
+      const g = goals[i];
+      if (!g) continue;
+      if (goalInfo.quizId && Array.isArray(g.quizIds) && g.quizIds.includes(goalInfo.quizId)) {
+        matchIdx = i;
+        break;
+      }
+      if (shortCompare && g.cleanShortTitle && normalizeGoalCompareKey(g.cleanShortTitle) === shortCompare) {
+        matchIdx = i;
+        break;
+      }
     }
   }
 
@@ -6259,24 +6460,14 @@ function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
     return matchIdx;
   }
 
-  // 若 preferredSlot 為 -1（自動排入下一空列）或指定列已被占用，自動向下尋找第一個空列（超過 4 列自動無限擴充！）
-  const rawPref = Number(goalInfo.preferredSlot);
-  let assigned = -1;
-  if (Number.isInteger(rawPref) && rawPref >= 0 && !goals[rawPref]) {
-    assigned = rawPref;
-  } else {
-    for (let i = 0; i <= goals.length; i++) {
-      if (!goals[i]) {
-        assigned = i;
-        break;
-      }
-    }
-  }
+  // 自動向下尋找第一個空列（超過 4 列自動無限擴充！）
+  let assigned = 0;
+  while (goals[assigned]) assigned++;
 
   goals[assigned] = {
-    goalUid: goalInfo.quizId || `goal_${Date.now()}_${assigned}`,
+    goalUid: goalInfo.quizId ? `${goalInfo.quizId}_s${assigned}` : `goal_${Date.now()}_${assigned}`,
     quizIds: goalInfo.quizId ? [goalInfo.quizId] : [],
-    goalText: goalInfo.goalText,
+    goalText: goalInfo.goalText || goalInfo.cleanTitle || `第 ${assigned + 1} 列學期目標`,
     cleanShortTitle: goalInfo.cleanTitle || "",
     domain: goalInfo.domain || "",
     relatedIssue: goalInfo.relatedIssue || "",
@@ -6287,6 +6478,108 @@ function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
     isPlaceholder: false
   };
   return assigned;
+}
+
+// 跨頁／雲端回寫合併器：將雲端題庫內嵌的最新施測成績與目標無損合併回本機評量庫（解決 file:// 隔離與跨電腦同步！）
+function mergeIncomingLedgerGroupIntoLocal(uid, incomingGrp) {
+  if (!uid || !incomingGrp || typeof incomingGrp !== "object") return false;
+  const ledger = loadIepLedger(uid);
+  const classGroup = normalizeLedgerToken(incomingGrp.classGroup);
+  const subjectName = normalizeLedgerToken(incomingGrp.subjectName) || "未命名科目";
+  const gKey = makeLedgerGroupKey(classGroup, subjectName);
+
+  if (!ledger.groups[gKey]) {
+    ledger.groups[gKey] = JSON.parse(JSON.stringify({ ...incomingGrp, groupKey: gKey, classGroup, subjectName }));
+    saveIepLedger(uid, ledger);
+    return true;
+  }
+
+  const localGrp = ledger.groups[gKey];
+  let changed = false;
+
+  if (!localGrp.annualGoal && incomingGrp.annualGoal) {
+    localGrp.annualGoal = incomingGrp.annualGoal;
+    changed = true;
+  }
+  if (!localGrp.teacherName && incomingGrp.teacherName) {
+    localGrp.teacherName = incomingGrp.teacherName;
+    changed = true;
+  }
+  if (Array.isArray(incomingGrp.baselineItems)) {
+    localGrp.baselineItems = Array.isArray(localGrp.baselineItems) ? localGrp.baselineItems : [];
+    const ex = new Set(localGrp.baselineItems);
+    for (const b of incomingGrp.baselineItems) {
+      if (b && !ex.has(b)) { ex.add(b); localGrp.baselineItems.push(b); changed = true; }
+    }
+  }
+
+  localGrp.semesters = localGrp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
+  for (const semK of ["sem1", "sem2"]) {
+    const incGoals = incomingGrp.semesters?.[semK]?.goals || [];
+    localGrp.semesters[semK] = localGrp.semesters[semK] || { goals: [] };
+    const locGoals = localGrp.semesters[semK].goals;
+    incGoals.forEach((ig, idx) => {
+      if (!ig?.goalText) return;
+      if (!locGoals[idx]) {
+        locGoals[idx] = JSON.parse(JSON.stringify(ig));
+        changed = true;
+      } else if (locGoals[idx].isPlaceholder && !ig.isPlaceholder) {
+        locGoals[idx] = JSON.parse(JSON.stringify(ig));
+        changed = true;
+      }
+    });
+  }
+
+  localGrp.students = localGrp.students || {};
+  for (const [sKey, incStu] of Object.entries(incomingGrp.students || {})) {
+    if (!incStu) continue;
+    if (!localGrp.students[sKey]) {
+      localGrp.students[sKey] = JSON.parse(JSON.stringify(incStu));
+      changed = true;
+      continue;
+    }
+    const locStu = localGrp.students[sKey];
+    locStu.displayName = mergeStudentDisplayName(locStu.displayName, incStu.displayName, locStu.seatNumber || incStu.seatNumber);
+    if (!locStu.baseline && incStu.baseline) {
+      locStu.baseline = JSON.parse(JSON.stringify(incStu.baseline));
+      changed = true;
+    } else if (locStu.baseline && incStu.baseline && (incStu.baseline.fullDateStr || "") >= (locStu.baseline.fullDateStr || "") && incStu.baseline.roomPin !== locStu.baseline.roomPin) {
+      locStu.baseline = JSON.parse(JSON.stringify(incStu.baseline));
+      changed = true;
+    }
+    locStu.goalResults = locStu.goalResults || {};
+    for (const [rk, incRes] of Object.entries(incStu.goalResults || {})) {
+      const incAtts = Array.isArray(incRes?.attempts) ? incRes.attempts : [];
+      if (!incAtts.length) continue;
+      if (!locStu.goalResults[rk] || !Array.isArray(locStu.goalResults[rk].attempts)) {
+        locStu.goalResults[rk] = { attempts: JSON.parse(JSON.stringify(incAtts)) };
+        changed = true;
+      } else {
+        const locAtts = locStu.goalResults[rk].attempts;
+        for (const ia of incAtts) {
+          const exIdx = ia.roomPin ? locAtts.findIndex(a => a?.roomPin === ia.roomPin) : -1;
+          if (exIdx < 0) {
+            locAtts.push(JSON.parse(JSON.stringify(ia)));
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+
+  localGrp.recordedPins = Array.isArray(localGrp.recordedPins) ? localGrp.recordedPins : [];
+  for (const pin of (incomingGrp.recordedPins || [])) {
+    if (pin && !localGrp.recordedPins.includes(pin)) {
+      localGrp.recordedPins.push(pin);
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    localGrp.updatedAt = Math.max(localGrp.updatedAt || 0, incomingGrp.updatedAt || Date.now());
+    saveIepLedger(uid, ledger);
+  }
+  return changed;
 }
 
 function recordSessionIntoIepLedger(uid, payload) {
@@ -6356,7 +6649,70 @@ function recordSessionIntoIepLedger(uid, payload) {
 
   const qCount = Math.max(0, Number(payload.qCount || 0));
   const questionsArr = Array.isArray(payload.questions) ? payload.questions : [];
+  const evalQs = questionsArr.slice(0, qCount);
+
+  // 解析每道題目歸屬的學期目標列（支援同一份題庫內不同題目對應不同新增目標列，一次作答分別計入多列 Word 目標！）
+  const planMapBySlot = new Map();
+  if (Array.isArray(payload.batchGoalPlans)) {
+    for (const bp of payload.batchGoalPlans) {
+      if (bp && Number.isInteger(Number(bp.slotIndex)) && Number(bp.slotIndex) >= 0) {
+        planMapBySlot.set(Number(bp.slotIndex), bp);
+      }
+    }
+  }
+
+  // Map<slotIdx, number[]> -> 每個目標列所包含的題號陣列
+  const qIndicesBySlot = new Map();
+  if (payload.iepStage !== "baseline") {
+    for (let qi = 0; qi < qCount; qi++) {
+      const qSlot = parseQuestionGoalSlotFromObj(evalQs[qi]);
+      const targetSlot = qSlot >= 0 ? qSlot : assignedSlotIdx;
+      if (targetSlot < 0) continue;
+      if (!qIndicesBySlot.has(targetSlot)) qIndicesBySlot.set(targetSlot, []);
+      qIndicesBySlot.get(targetSlot).push(qi);
+    }
+
+    // 確保每一個有配題的目標列都已在 grp.semesters[semKey].goals 建立對應目標定義
+    for (const [slotIdx, qIdxList] of qIndicesBySlot.entries()) {
+      const subModes = new Set();
+      let subFuzzy = false;
+      for (const qi of qIdxList) {
+        const pm = parseQuestionModeFromObj(evalQs[qi], null);
+        if (pm.photoCapture) subModes.add("D");
+        else if (pm.handwritingInput) subModes.add("A");
+        else if (pm.voiceAnswer) { subModes.add("B"); if (pm.fuzzyVoice) subFuzzy = true; }
+        else subModes.add("C");
+      }
+      const subMethod = ["A", "B", "C", "D"].filter(c => subModes.has(c)).join("、") || payload.methodCode || "C";
+      const bp = planMapBySlot.get(slotIdx);
+
+      if (!grp.semesters[semKey].goals[slotIdx]) {
+        const gText = bp?.semesterGoal || (slotIdx === assignedSlotIdx ? payload.fullGoalText : "") || `${payload.cleanTitle || subjectName}（目標 ${slotIdx + 1}）`;
+        grp.semesters[semKey].goals[slotIdx] = {
+          goalUid: `${payload.quizId || "q"}_s${slotIdx}`,
+          quizIds: payload.quizId ? [payload.quizId] : [],
+          goalText: gText,
+          cleanShortTitle: slotIdx === assignedSlotIdx ? (payload.cleanTitle || "") : "",
+          domain: bp?.domain || payload.domain || "",
+          relatedIssue: bp?.relatedIssue || payload.relatedIssue || "",
+          methodCode: subMethod,
+          stdCode: bp?.stdCode || payload.stdCode || "４",
+          supportLevel: bp?.supportLevel || payload.supportLevel || "auto",
+          fuzzySupport: Boolean(subFuzzy || payload.fuzzySupport),
+          isPlaceholder: false
+        };
+      } else {
+        const gExisting = grp.semesters[semKey].goals[slotIdx];
+        if (bp?.semesterGoal) gExisting.goalText = bp.semesterGoal;
+        else if (slotIdx === assignedSlotIdx && payload.fullGoalText) gExisting.goalText = payload.fullGoalText;
+        gExisting.methodCode = mergeMethodCodesStr(gExisting.methodCode, subMethod);
+        gExisting.isPlaceholder = false;
+      }
+    }
+  }
+
   let maxAttemptRoundSeen = 1;
+  const recordedSlots = [...qIndicesBySlot.keys()].sort((a, b) => a - b);
 
   for (const p of (payload.students || [])) {
     const info = resolveCanonicalStudentInfo(p);
@@ -6373,34 +6729,72 @@ function recordSessionIntoIepLedger(uid, payload) {
     if (info.seatNumber && !stu.seatNumber) stu.seatNumber = info.seatNumber;
     stu.displayName = mergeStudentDisplayName(stu.displayName, info.displayName, stu.seatNumber);
 
-    const cCount = Number(p.correctCount || 0);
-    const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
-    const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
-    const wrongs = Array.isArray(p.wrongIndices) ? p.wrongIndices : [];
-    const unans = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
-    const wrongQuestions = wrongs.map(qi => {
-      const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
-      const tag = unans.has(qi) ? "(未作答)" : "";
-      return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
-    });
-
-    const attemptRecord = {
-      roomPin: payload.roomPin || `manual_${Date.now()}`,
-      quizId: payload.quizId || "",
-      fullDateStr: payload.fullDateStr,
-      shortDateStr: payload.shortDateStr,
-      correctCount: cCount,
-      qCount,
-      pct,
-      gradeStr,
-      gradeNum,
-      wrongQuestions
-    };
+    const wrongSet = new Set(Array.isArray(p.wrongIndices) ? p.wrongIndices : []);
+    const unansSet = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
 
     if (payload.iepStage === "baseline") {
-      stu.baseline = attemptRecord;
-    } else if (assignedSlotIdx >= 0) {
-      const resKey = `${semKey}:${assignedSlotIdx}`;
+      const cCount = Number(p.correctCount || 0);
+      const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
+      const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
+      const wrongQuestions = [...wrongSet].map(qi => {
+        const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
+        const tag = unansSet.has(qi) ? "(未作答)" : "";
+        return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
+      });
+      stu.baseline = {
+        roomPin: payload.roomPin || `manual_${Date.now()}`,
+        quizId: payload.quizId || "",
+        fullDateStr: payload.fullDateStr,
+        shortDateStr: payload.shortDateStr,
+        correctCount: cCount,
+        qCount,
+        pct,
+        gradeStr,
+        gradeNum,
+        wrongQuestions
+      };
+      continue;
+    }
+
+    // 針對本場有施測的每一列學期目標，依該目標歸屬題目分別計算每位學生的答對題數、達成率與等級（５～１）並寫入對應列！
+    for (const slotIdx of recordedSlots) {
+      const slotQs = qIndicesBySlot.get(slotIdx) || [];
+      if (!slotQs.length) continue;
+      const subTotal = slotQs.length;
+      let subCorrect = 0;
+      const subWrongQuestions = [];
+
+      // 若整份題庫全數屬於同一目標且無 wrongIndices 明細，相容直接使用 correctCount
+      if (recordedSlots.length === 1 && !Array.isArray(p.wrongIndices)) {
+        subCorrect = Math.min(subTotal, Number(p.correctCount || 0));
+      } else {
+        for (const qi of slotQs) {
+          if (wrongSet.has(qi)) {
+            const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
+            const tag = unansSet.has(qi) ? "(未作答)" : "";
+            subWrongQuestions.push(`第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`);
+          } else {
+            subCorrect++;
+          }
+        }
+      }
+
+      const subPct = subTotal > 0 ? Math.round((subCorrect / subTotal) * 100) : 0;
+      const { gradeStr, gradeNum } = accuracyToIepGrade(subPct);
+      const attemptRecord = {
+        roomPin: payload.roomPin || `manual_${Date.now()}`,
+        quizId: payload.quizId || "",
+        fullDateStr: payload.fullDateStr,
+        shortDateStr: payload.shortDateStr,
+        correctCount: subCorrect,
+        qCount: subTotal,
+        pct: subPct,
+        gradeStr,
+        gradeNum,
+        wrongQuestions: subWrongQuestions
+      };
+
+      const resKey = `${semKey}:${slotIdx}`;
       stu.goalResults = stu.goalResults || {};
       if (!stu.goalResults[resKey] || !Array.isArray(stu.goalResults[resKey].attempts)) {
         stu.goalResults[resKey] = { attempts: [] };
@@ -6429,6 +6823,7 @@ function recordSessionIntoIepLedger(uid, payload) {
     groupKey,
     semKey,
     assignedSlotIdx,
+    recordedSlots,
     maxAttemptRoundSeen
   };
 }
@@ -7073,11 +7468,19 @@ $("appendNewGoalRowBtn").onclick = () => {
   const res = syncEditorGoalIntoLedgerGroup(false, true);
   if (res && res.assignedSlot >= 0) {
     setGoalSlotSelectSafe(res.assignedSlot);
+    // 若下方目前只有 1 題空白題，自動將該題歸屬至剛新增的目標列；若已有舊題目，自動為此新目標加開 1 題空白題方便直接出題！
+    if (questions.length === 1 && !questions[0].text.trim()) {
+      questions[0].goalSlot = res.assignedSlot;
+    } else if (questions.length > 0 && questions.every(q => q.text.trim())) {
+      questions.push(createEmptyQuestion(res.assignedSlot));
+    }
+    renderQuestions();
+    scheduleDraftSave();
     const semLbl = res.usedSemKey === "sem2" ? "下學期" : "上學期";
     const cg = res.grp.classGroup ? `【${res.grp.classGroup}】` : "";
     setStatus(
       "editorStatus",
-      `➕ 已新增為 ${cg}${res.grp.subjectName}「${semLbl}・第 ${res.assignedSlot + 1} 列學習目標」！`,
+      `➕ 已新增為 ${cg}${res.grp.subjectName}「${semLbl}・第 ${res.assignedSlot + 1} 列學習目標」，下方題目已自動對應此目標！出完題點「▶ 儲存並立即讓學生作答」即可記錄至 Word。`,
       "ok"
     );
   }
@@ -7370,7 +7773,11 @@ function renderEditorLinkedGoalsPreviewList(grp, activeSemKey, activeGoalSlot, i
     gArr.forEach((g, idx) => {
       if (!g?.goalText) return;
       const isCur = semK === activeSemKey && idx === activeGoalSlot;
-      rows.push({ semK, semName, idx, goalText: g.goalText, isCur });
+      const linkedQCount = questions.filter(q => {
+        const gs = Number(q?.goalSlot ?? -1);
+        return gs === idx || (gs < 0 && idx === activeGoalSlot && semK === activeSemKey);
+      }).length;
+      rows.push({ semK, semName, idx, goalText: g.goalText, isCur, linkedQCount });
     });
   }
   if (!rows.length) {
@@ -7379,18 +7786,37 @@ function renderEditorLinkedGoalsPreviewList(grp, activeSemKey, activeGoalSlot, i
     return;
   }
   box.classList.remove("hidden");
-  box.innerHTML = `<div style="font-weight:900;color:var(--purple)">📋 將寫入此班科 Word 評量表的學習目標列（共 ${rows.length} 列，點選可載入修改）：</div>` +
+  box.innerHTML = `<div style="font-weight:900;color:var(--purple)">📋 此班科 Word 評量表的學習目標列（共 ${rows.length} 列｜可點「＋配題」為該列目標新增題目，學生回答後即自動計入該列）：</div>` +
     rows.map(r => `
       <div class="linkedGoalRowItem ${r.isCur ? "activeSlot" : ""}">
-        <span data-pick-sem="${r.semK}" data-pick-slot="${r.idx}" style="cursor:pointer;flex:1;min-width:0" title="點擊載入此列學習目標進行修改">
+        <span data-pick-sem="${r.semK}" data-pick-slot="${r.idx}" style="cursor:pointer;flex:1;min-width:0" title="點擊切換編輯此列學習目標">
           <b style="color:var(--purple)">[${r.semName}・第 ${r.idx + 1} 列]</b> ${esc(r.goalText)}
+          <span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:900">本卷配題 ${r.linkedQCount} 題</span>
         </span>
+        <button type="button" class="btnLight" data-add-q-slot="${r.idx}" data-add-q-sem="${r.semK}" style="padding:2px 8px;font-size:11px;border:1px solid #86efac;background:#f0fdf4;color:#166534;flex-shrink:0" title="在下方新增一道歸屬於此列學期目標的題目">＋配題</button>
         ${isPersistedGroup ? `<button type="button" class="linkedGoalDelBtn" data-del-sem="${r.semK}" data-del-slot="${r.idx}" title="從評量庫移除此列目標">✕</button>` : ""}
       </div>
     `).join("");
 }
 
 $("editorLinkedGoalsPreview").addEventListener("click", e => {
+  const addQBtn = e.target.closest("button[data-add-q-slot]");
+  if (addQBtn) {
+    const slotIdx = Number(addQBtn.dataset.addQSlot);
+    const semK = addQBtn.dataset.addQSem;
+    if (semK === "sem1" || semK === "sem2") $("iepSemesterSelect").value = semK;
+    setGoalSlotSelectSafe(slotIdx);
+    const newQ = createEmptyQuestion(slotIdx);
+    questions.push(newQ);
+    renderQuestions();
+    refreshEditorLinkedStudentPanel();
+    scheduleDraftSave();
+    const cards = document.querySelectorAll("#questionsContainer .qCard");
+    const lastCard = cards[cards.length - 1];
+    lastCard?.scrollIntoView({ behavior: "smooth", block: "center" });
+    lastCard?.querySelector(".qTextInput")?.focus();
+    return;
+  }
   const delBtn = e.target.closest("button[data-del-slot]");
   if (delBtn && currentUser) {
     const semK = delBtn.dataset.delSem;

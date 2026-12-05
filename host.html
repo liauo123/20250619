@@ -528,9 +528,19 @@ function notice(message = "") {
 
 /* --- 單題作答模式無痕編碼／解碼與 Google Drive 多重備援圖片載入器 --- */
 const QMODE_TAG_RE = /\u200D\u200C([\u200B\u200C]+)\u200D/g;
+const QGOAL_TAG_RE = /\u200D\u2062(\u200B+)\u200D/g;
 
 function stripQuestionModeTag(rawText) {
-  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(/\u200B/g, "").trim();
+  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(QGOAL_TAG_RE, "").replace(/\u200B/g, "").trim();
+}
+
+function parseQuestionGoalSlotFromObj(q) {
+  if (q && Number.isInteger(Number(q.goalSlot)) && Number(q.goalSlot) >= 0 && Number(q.goalSlot) <= 30) {
+    return Number(q.goalSlot);
+  }
+  const raw = String(q?.text ?? "");
+  const m = /\u200D\u2062(\u200B+)\u200D/.exec(raw);
+  return m ? Math.max(0, Math.min(30, m[1].length - 1)) : -1;
 }
 
 function encodeQuestionModeInText(cleanText, flags = {}) {
@@ -544,29 +554,34 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   else if (isVoice) code = "\u200B\u200B";
   else if (isHw) code = "\u200C";
   else if (isPhoto) code = "\u200C\u200C";
-  return base + "\u200D\u200C" + code + "\u200D";
+  const gSlot = Number.isInteger(Number(flags.goalSlot)) && Number(flags.goalSlot) >= 0 && Number(flags.goalSlot) <= 30
+    ? Number(flags.goalSlot)
+    : -1;
+  const goalTag = gSlot >= 0 ? ("\u200D\u2062" + "\u200B".repeat(gSlot + 1) + "\u200D") : "";
+  return base + "\u200D\u200C" + code + "\u200D" + goalTag;
 }
 
 function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   const raw = String(q?.text ?? "");
   const match = /\u200D\u200C([\u200B\u200C]+)\u200D/.exec(raw);
   const cleanText = stripQuestionModeTag(raw);
+  const goalSlot = parseQuestionGoalSlotFromObj(q);
 
   if (match) {
     const code = match[1];
     if (code === "\u200B\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, photoCapture: false, mode: "voice_fuzzy", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, photoCapture: false, goalSlot, mode: "voice_fuzzy", explicit: true };
     }
     if (code === "\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, photoCapture: false, mode: "voice", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, photoCapture: false, goalSlot, mode: "voice", explicit: true };
     }
     if (code === "\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, photoCapture: false, mode: "handwriting", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, photoCapture: false, goalSlot, mode: "handwriting", explicit: true };
     }
     if (code === "\u200C\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: true, mode: "photo", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: true, goalSlot, mode: "photo", explicit: true };
     }
-    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: false, mode: "choice", explicit: true };
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: false, goalSlot, mode: "choice", explicit: true };
   }
 
   if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.photoCapture === "boolean")) {
@@ -575,7 +590,7 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
     const hw = Boolean(!v && q.handwritingInput);
     const ph = Boolean(!v && !hw && q.photoCapture);
     const mode = fz ? "voice_fuzzy" : v ? "voice" : hw ? "handwriting" : ph ? "photo" : "choice";
-    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, photoCapture: ph, mode, explicit: true };
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, photoCapture: ph, goalSlot, mode, explicit: true };
   }
 
   const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
@@ -583,7 +598,7 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && fallbackRoomOrQuiz.handwritingInput === true);
   const fbPh = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && fallbackRoomOrQuiz.photoCapture === true);
   const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHw ? "handwriting" : fbPh ? "photo" : "choice";
-  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, photoCapture: fbPh, mode: fbMode, explicit: false };
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, photoCapture: fbPh, goalSlot, mode: fbMode, explicit: false };
 }
 
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
@@ -784,56 +799,90 @@ function cleanRoomTitle(rawTitle) {
 
 const IEP_SPEC_DELIM = "\u200D\u2063";
 
-function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload) {
-  const cleanSpec = String(rawFolderSpec || "").split(IEP_SPEC_DELIM)[0].trim();
-  if (!payload) return cleanSpec;
+function extractCleanDriveFolderSpec(rawFolderSpec) {
+  return String(rawFolderSpec || "").split(IEP_SPEC_DELIM)[0].trim();
+}
+
+function readEmbeddedPayloadFromSpec(rawFolderSpec) {
+  const raw = String(rawFolderSpec || "");
+  if (!raw.includes(IEP_SPEC_DELIM)) return null;
+  const b64 = raw.split(IEP_SPEC_DELIM)[1] || "";
+  if (!b64) return null;
+  try {
+    const parsed = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    return (parsed && typeof parsed === "object") ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload, extraLedgerGroup = null) {
+  const cleanSpec = extractCleanDriveFolderSpec(rawFolderSpec);
+  if (!payload && !extraLedgerGroup) return cleanSpec;
+  const prevEmbedded = readEmbeddedPayloadFromSpec(rawFolderSpec) || {};
   const compact = {
-    cg: String(payload.classGroup || "").trim(),
-    sb: String(payload.subjectName || "").trim(),
-    st: payload.iepStage === "baseline" ? "baseline" : "goal",
-    sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : "auto",
-    ag: String(payload.annualGoal || "").trim(),
-    sg: String(payload.semesterGoal || "").trim(),
-    dm: String(payload.iepDomain || "").trim(),
-    is: String(payload.iepIssue || "").trim(),
-    sp: String(payload.iepSupportLevel || "auto").trim(),
-    sd: String(payload.iepStandardGrade || "４").trim(),
-    sl: Number.isInteger(Number(payload.iepGoalSlotIndex)) ? Number(payload.iepGoalSlotIndex) : -1,
-    bi: Array.isArray(payload.baselineItems) ? payload.baselineItems.slice(0, 12) : []
+    ...prevEmbedded,
+    ...(payload ? {
+      cg: String(payload.classGroup ?? prevEmbedded.cg ?? "").trim(),
+      sb: String(payload.subjectName ?? prevEmbedded.sb ?? "").trim(),
+      st: payload.iepStage === "baseline" ? "baseline" : "goal",
+      sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : (prevEmbedded.sm || "auto"),
+      ag: String(payload.annualGoal ?? prevEmbedded.ag ?? "").trim(),
+      sg: String(payload.semesterGoal ?? prevEmbedded.sg ?? "").trim(),
+      dm: String(payload.iepDomain ?? prevEmbedded.dm ?? "").trim(),
+      is: String(payload.iepIssue ?? prevEmbedded.is ?? "").trim(),
+      sp: String(payload.iepSupportLevel || prevEmbedded.sp || "auto").trim(),
+      sd: String(payload.iepStandardGrade || prevEmbedded.sd || "４").trim(),
+      sl: Number.isInteger(Number(payload.iepGoalSlotIndex)) ? Number(payload.iepGoalSlotIndex) : -1,
+      bi: Array.isArray(payload.baselineItems) ? payload.baselineItems.slice(0, 12) : (prevEmbedded.bi || []),
+      bg: Array.isArray(payload.batchGoalPlans)
+        ? payload.batchGoalPlans.slice(0, 20).map(b => ({
+            slotIndex: Number(b.slotIndex ?? 0),
+            semesterGoal: String(b.semesterGoal || "").trim(),
+            semKey: b.semKey || "",
+            methodCode: b.methodCode || "",
+            stdCode: b.stdCode || "４",
+            supportLevel: b.supportLevel || "auto",
+            quizId: b.quizId || ""
+          }))
+        : (prevEmbedded.bg || [])
+    } : {})
   };
+  if (extraLedgerGroup && typeof extraLedgerGroup === "object") {
+    compact.lg = extraLedgerGroup;
+  }
   try {
     const json = JSON.stringify(compact);
-    const b64 = btoa(unescape(encodeURIComponent(json)));
-    return cleanSpec + IEP_SPEC_DELIM + b64;
-  } catch {
-    return cleanSpec;
-  }
+    if (json.length < 320000) {
+      const b64 = btoa(unescape(encodeURIComponent(json)));
+      return cleanSpec + IEP_SPEC_DELIM + b64;
+    }
+  } catch {}
+  return cleanSpec;
 }
 
 function unpackQuizDocWithEmbeddedIepMeta(rawDoc, localMeta = null) {
   const d = { ...(localMeta || {}), ...(rawDoc || {}) };
-  const rawSpec = String(d.driveFolderSpec || "");
+  const rawSpec = String(rawDoc?.driveFolderSpec ?? d.driveFolderSpec ?? "");
+  d.rawDriveFolderSpecWithEmbed = rawSpec;
   if (rawSpec.includes(IEP_SPEC_DELIM)) {
-    const [cleanSpec, b64] = rawSpec.split(IEP_SPEC_DELIM);
-    d.driveFolderSpec = cleanSpec;
-    if (b64) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(escape(atob(b64))));
-        if (parsed && typeof parsed === "object") {
-          if (!d.classGroup && parsed.cg) d.classGroup = parsed.cg;
-          if (!d.subjectName && parsed.sb) d.subjectName = parsed.sb;
-          if (!rawDoc?.iepStage && parsed.st) d.iepStage = parsed.st;
-          if (!d.iepSemesterKey && parsed.sm) d.iepSemesterKey = parsed.sm;
-          if (!d.annualGoal && parsed.ag) d.annualGoal = parsed.ag;
-          if (!d.semesterGoal && parsed.sg) d.semesterGoal = parsed.sg;
-          if (!d.iepDomain && parsed.dm) d.iepDomain = parsed.dm;
-          if (!d.iepIssue && parsed.is) d.iepIssue = parsed.is;
-          if ((!d.iepSupportLevel || d.iepSupportLevel === "auto") && parsed.sp) d.iepSupportLevel = parsed.sp;
-          if (!rawDoc?.iepStandardGrade && parsed.sd) d.iepStandardGrade = parsed.sd;
-          if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iepGoalSlotIndex = parsed.sl;
-          if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
-        }
-      } catch {}
+    d.driveFolderSpec = extractCleanDriveFolderSpec(rawSpec);
+    const parsed = readEmbeddedPayloadFromSpec(rawSpec);
+    if (parsed) {
+      if (!d.classGroup && parsed.cg) d.classGroup = parsed.cg;
+      if (!d.subjectName && parsed.sb) d.subjectName = parsed.sb;
+      if (!rawDoc?.iepStage && parsed.st) d.iepStage = parsed.st;
+      if (!d.iepSemesterKey && parsed.sm) d.iepSemesterKey = parsed.sm;
+      if (!d.annualGoal && parsed.ag) d.annualGoal = parsed.ag;
+      if (!d.semesterGoal && parsed.sg) d.semesterGoal = parsed.sg;
+      if (!d.iepDomain && parsed.dm) d.iepDomain = parsed.dm;
+      if (!d.iepIssue && parsed.is) d.iepIssue = parsed.is;
+      if ((!d.iepSupportLevel || d.iepSupportLevel === "auto") && parsed.sp) d.iepSupportLevel = parsed.sp;
+      if (!rawDoc?.iepStandardGrade && parsed.sd) d.iepStandardGrade = parsed.sd;
+      if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iepGoalSlotIndex = parsed.sl;
+      if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
+      if ((!Array.isArray(d.batchGoalPlans) || !d.batchGoalPlans.length) && Array.isArray(parsed.bg)) d.batchGoalPlans = parsed.bg;
+      if (parsed.lg && typeof parsed.lg === "object") d.embeddedLedgerGroup = parsed.lg;
     }
   }
   return d;
@@ -2897,13 +2946,7 @@ function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
       const sIdx = Number(bp?.slotIndex);
       const bpGoalText = String(bp?.semesterGoal || "").trim();
       if (!Number.isInteger(sIdx) || sIdx < 0 || sIdx > 30 || !bpGoalText) continue;
-      const alreadyExists = goals.some(g =>
-        g && (
-          (bp.quizId && Array.isArray(g.quizIds) && g.quizIds.includes(bp.quizId)) ||
-          (normalizeGoalCompareKey(g.goalText) && normalizeGoalCompareKey(g.goalText) === normalizeGoalCompareKey(bpGoalText))
-        )
-      );
-      if (!alreadyExists && !goals[sIdx]) {
+      if (!goals[sIdx]) {
         goals[sIdx] = {
           goalUid: bp.quizId || `plan_${sIdx}`,
           quizIds: bp.quizId ? [bp.quizId] : [],
@@ -2917,30 +2960,72 @@ function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
           fuzzySupport: false,
           isPlaceholder: true
         };
+      } else if (!goals[sIdx].goalText && bpGoalText) {
+        goals[sIdx].goalText = bpGoalText;
       }
     }
   }
 
   if (goalInfo.isBaseline) return -1;
 
+  const rawPref = Number(goalInfo.preferredSlot);
+  const hasExplicitSlot = Number.isInteger(rawPref) && rawPref >= 0 && rawPref <= 30;
   const targetCompare = normalizeGoalCompareKey(goalInfo.goalText);
   const shortCompare = normalizeGoalCompareKey(goalInfo.cleanTitle);
 
   let matchIdx = -1;
-  for (let i = 0; i < goals.length; i++) {
-    const g = goals[i];
-    if (!g) continue;
-    if (goalInfo.quizId && Array.isArray(g.quizIds) && g.quizIds.includes(goalInfo.quizId)) {
-      matchIdx = i;
-      break;
+
+  // 優先 1：若老師在題庫明確指定了目標列次（如「第 2 列目標」），直接對位該列（絕不因共用舊 quizId 而誤寫回第 1 列！）
+  if (hasExplicitSlot) {
+    if (!goals[rawPref]) {
+      goals[rawPref] = {
+        goalUid: goalInfo.quizId ? `${goalInfo.quizId}_s${rawPref}` : `goal_${Date.now()}_${rawPref}`,
+        quizIds: goalInfo.quizId ? [goalInfo.quizId] : [],
+        goalText: goalInfo.goalText || goalInfo.cleanTitle || `第 ${rawPref + 1} 列學期目標`,
+        cleanShortTitle: goalInfo.cleanTitle || "",
+        domain: goalInfo.domain || "",
+        relatedIssue: goalInfo.relatedIssue || "",
+        methodCode: goalInfo.methodCode || "C",
+        stdCode: goalInfo.stdCode || "４",
+        supportLevel: goalInfo.supportLevel || "auto",
+        fuzzySupport: Boolean(goalInfo.fuzzySupport),
+        isPlaceholder: false
+      };
+      return rawPref;
     }
-    if (targetCompare && normalizeGoalCompareKey(g.goalText) === targetCompare) {
-      matchIdx = i;
-      break;
+    const gAtPref = goals[rawPref];
+    if (!targetCompare || !gAtPref.goalText || normalizeGoalCompareKey(gAtPref.goalText) === targetCompare || gAtPref.isPlaceholder) {
+      matchIdx = rawPref;
+    } else {
+      // 指定列已有內容但老師更新了該列文字，直接對位該指定列並更新目標文字
+      matchIdx = rawPref;
     }
-    if (shortCompare && g.cleanShortTitle && normalizeGoalCompareKey(g.cleanShortTitle) === shortCompare) {
-      matchIdx = i;
-      break;
+  }
+
+  // 優先 2：依「學期目標文字內容」精確對位（相同目標重測自動歸入同列往右填形成性2／總結；不同目標文字則不會被舊 quizId 誤吸走！）
+  if (matchIdx < 0 && targetCompare) {
+    for (let i = 0; i < goals.length; i++) {
+      const g = goals[i];
+      if (g && normalizeGoalCompareKey(g.goalText) === targetCompare) {
+        matchIdx = i;
+        break;
+      }
+    }
+  }
+
+  // 優先 3：若未填寫目標文字，才依 quizId 或題庫短標題對位既有列
+  if (matchIdx < 0 && !targetCompare) {
+    for (let i = 0; i < goals.length; i++) {
+      const g = goals[i];
+      if (!g) continue;
+      if (goalInfo.quizId && Array.isArray(g.quizIds) && g.quizIds.includes(goalInfo.quizId)) {
+        matchIdx = i;
+        break;
+      }
+      if (shortCompare && g.cleanShortTitle && normalizeGoalCompareKey(g.cleanShortTitle) === shortCompare) {
+        matchIdx = i;
+        break;
+      }
     }
   }
 
@@ -2960,24 +3045,14 @@ function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
     return matchIdx;
   }
 
-  // 若 preferredSlot 為 -1（自動排入下一空列）或指定列已被占用，自動向下尋找第一個空列（超過 4 列自動無限擴充！）
-  const rawPref = Number(goalInfo.preferredSlot);
-  let assigned = -1;
-  if (Number.isInteger(rawPref) && rawPref >= 0 && !goals[rawPref]) {
-    assigned = rawPref;
-  } else {
-    for (let i = 0; i <= goals.length; i++) {
-      if (!goals[i]) {
-        assigned = i;
-        break;
-      }
-    }
-  }
+  // 自動向下尋找第一個空列（超過 4 列自動無限擴充！）
+  let assigned = 0;
+  while (goals[assigned]) assigned++;
 
   goals[assigned] = {
-    goalUid: goalInfo.quizId || `goal_${Date.now()}_${assigned}`,
+    goalUid: goalInfo.quizId ? `${goalInfo.quizId}_s${assigned}` : `goal_${Date.now()}_${assigned}`,
     quizIds: goalInfo.quizId ? [goalInfo.quizId] : [],
-    goalText: goalInfo.goalText,
+    goalText: goalInfo.goalText || goalInfo.cleanTitle || `第 ${assigned + 1} 列學期目標`,
     cleanShortTitle: goalInfo.cleanTitle || "",
     domain: goalInfo.domain || "",
     relatedIssue: goalInfo.relatedIssue || "",
@@ -2988,6 +3063,108 @@ function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
     isPlaceholder: false
   };
   return assigned;
+}
+
+// 跨頁／雲端回寫合併器：將雲端題庫內嵌的最新施測成績與目標無損合併回本機評量庫（解決 file:// 隔離與跨電腦同步！）
+function mergeIncomingLedgerGroupIntoLocal(uid, incomingGrp) {
+  if (!uid || !incomingGrp || typeof incomingGrp !== "object") return false;
+  const ledger = loadIepLedger(uid);
+  const classGroup = normalizeLedgerToken(incomingGrp.classGroup);
+  const subjectName = normalizeLedgerToken(incomingGrp.subjectName) || "未命名科目";
+  const gKey = makeLedgerGroupKey(classGroup, subjectName);
+
+  if (!ledger.groups[gKey]) {
+    ledger.groups[gKey] = JSON.parse(JSON.stringify({ ...incomingGrp, groupKey: gKey, classGroup, subjectName }));
+    saveIepLedger(uid, ledger);
+    return true;
+  }
+
+  const localGrp = ledger.groups[gKey];
+  let changed = false;
+
+  if (!localGrp.annualGoal && incomingGrp.annualGoal) {
+    localGrp.annualGoal = incomingGrp.annualGoal;
+    changed = true;
+  }
+  if (!localGrp.teacherName && incomingGrp.teacherName) {
+    localGrp.teacherName = incomingGrp.teacherName;
+    changed = true;
+  }
+  if (Array.isArray(incomingGrp.baselineItems)) {
+    localGrp.baselineItems = Array.isArray(localGrp.baselineItems) ? localGrp.baselineItems : [];
+    const ex = new Set(localGrp.baselineItems);
+    for (const b of incomingGrp.baselineItems) {
+      if (b && !ex.has(b)) { ex.add(b); localGrp.baselineItems.push(b); changed = true; }
+    }
+  }
+
+  localGrp.semesters = localGrp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
+  for (const semK of ["sem1", "sem2"]) {
+    const incGoals = incomingGrp.semesters?.[semK]?.goals || [];
+    localGrp.semesters[semK] = localGrp.semesters[semK] || { goals: [] };
+    const locGoals = localGrp.semesters[semK].goals;
+    incGoals.forEach((ig, idx) => {
+      if (!ig?.goalText) return;
+      if (!locGoals[idx]) {
+        locGoals[idx] = JSON.parse(JSON.stringify(ig));
+        changed = true;
+      } else if (locGoals[idx].isPlaceholder && !ig.isPlaceholder) {
+        locGoals[idx] = JSON.parse(JSON.stringify(ig));
+        changed = true;
+      }
+    });
+  }
+
+  localGrp.students = localGrp.students || {};
+  for (const [sKey, incStu] of Object.entries(incomingGrp.students || {})) {
+    if (!incStu) continue;
+    if (!localGrp.students[sKey]) {
+      localGrp.students[sKey] = JSON.parse(JSON.stringify(incStu));
+      changed = true;
+      continue;
+    }
+    const locStu = localGrp.students[sKey];
+    locStu.displayName = mergeStudentDisplayName(locStu.displayName, incStu.displayName, locStu.seatNumber || incStu.seatNumber);
+    if (!locStu.baseline && incStu.baseline) {
+      locStu.baseline = JSON.parse(JSON.stringify(incStu.baseline));
+      changed = true;
+    } else if (locStu.baseline && incStu.baseline && (incStu.baseline.fullDateStr || "") >= (locStu.baseline.fullDateStr || "") && incStu.baseline.roomPin !== locStu.baseline.roomPin) {
+      locStu.baseline = JSON.parse(JSON.stringify(incStu.baseline));
+      changed = true;
+    }
+    locStu.goalResults = locStu.goalResults || {};
+    for (const [rk, incRes] of Object.entries(incStu.goalResults || {})) {
+      const incAtts = Array.isArray(incRes?.attempts) ? incRes.attempts : [];
+      if (!incAtts.length) continue;
+      if (!locStu.goalResults[rk] || !Array.isArray(locStu.goalResults[rk].attempts)) {
+        locStu.goalResults[rk] = { attempts: JSON.parse(JSON.stringify(incAtts)) };
+        changed = true;
+      } else {
+        const locAtts = locStu.goalResults[rk].attempts;
+        for (const ia of incAtts) {
+          const exIdx = ia.roomPin ? locAtts.findIndex(a => a?.roomPin === ia.roomPin) : -1;
+          if (exIdx < 0) {
+            locAtts.push(JSON.parse(JSON.stringify(ia)));
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+
+  localGrp.recordedPins = Array.isArray(localGrp.recordedPins) ? localGrp.recordedPins : [];
+  for (const pin of (incomingGrp.recordedPins || [])) {
+    if (pin && !localGrp.recordedPins.includes(pin)) {
+      localGrp.recordedPins.push(pin);
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    localGrp.updatedAt = Math.max(localGrp.updatedAt || 0, incomingGrp.updatedAt || Date.now());
+    saveIepLedger(uid, ledger);
+  }
+  return changed;
 }
 
 function recordSessionIntoIepLedger(uid, payload) {
@@ -3057,7 +3234,70 @@ function recordSessionIntoIepLedger(uid, payload) {
 
   const qCount = Math.max(0, Number(payload.qCount || 0));
   const questionsArr = Array.isArray(payload.questions) ? payload.questions : [];
+  const evalQs = questionsArr.slice(0, qCount);
+
+  // 解析每道題目歸屬的學期目標列（支援同一份題庫內不同題目對應不同新增目標列，一次作答分別計入多列 Word 目標！）
+  const planMapBySlot = new Map();
+  if (Array.isArray(payload.batchGoalPlans)) {
+    for (const bp of payload.batchGoalPlans) {
+      if (bp && Number.isInteger(Number(bp.slotIndex)) && Number(bp.slotIndex) >= 0) {
+        planMapBySlot.set(Number(bp.slotIndex), bp);
+      }
+    }
+  }
+
+  // Map<slotIdx, number[]> -> 每個目標列所包含的題號陣列
+  const qIndicesBySlot = new Map();
+  if (payload.iepStage !== "baseline") {
+    for (let qi = 0; qi < qCount; qi++) {
+      const qSlot = parseQuestionGoalSlotFromObj(evalQs[qi]);
+      const targetSlot = qSlot >= 0 ? qSlot : assignedSlotIdx;
+      if (targetSlot < 0) continue;
+      if (!qIndicesBySlot.has(targetSlot)) qIndicesBySlot.set(targetSlot, []);
+      qIndicesBySlot.get(targetSlot).push(qi);
+    }
+
+    // 確保每一個有配題的目標列都已在 grp.semesters[semKey].goals 建立對應目標定義
+    for (const [slotIdx, qIdxList] of qIndicesBySlot.entries()) {
+      const subModes = new Set();
+      let subFuzzy = false;
+      for (const qi of qIdxList) {
+        const pm = parseQuestionModeFromObj(evalQs[qi], null);
+        if (pm.photoCapture) subModes.add("D");
+        else if (pm.handwritingInput) subModes.add("A");
+        else if (pm.voiceAnswer) { subModes.add("B"); if (pm.fuzzyVoice) subFuzzy = true; }
+        else subModes.add("C");
+      }
+      const subMethod = ["A", "B", "C", "D"].filter(c => subModes.has(c)).join("、") || payload.methodCode || "C";
+      const bp = planMapBySlot.get(slotIdx);
+
+      if (!grp.semesters[semKey].goals[slotIdx]) {
+        const gText = bp?.semesterGoal || (slotIdx === assignedSlotIdx ? payload.fullGoalText : "") || `${payload.cleanTitle || subjectName}（目標 ${slotIdx + 1}）`;
+        grp.semesters[semKey].goals[slotIdx] = {
+          goalUid: `${payload.quizId || "q"}_s${slotIdx}`,
+          quizIds: payload.quizId ? [payload.quizId] : [],
+          goalText: gText,
+          cleanShortTitle: slotIdx === assignedSlotIdx ? (payload.cleanTitle || "") : "",
+          domain: bp?.domain || payload.domain || "",
+          relatedIssue: bp?.relatedIssue || payload.relatedIssue || "",
+          methodCode: subMethod,
+          stdCode: bp?.stdCode || payload.stdCode || "４",
+          supportLevel: bp?.supportLevel || payload.supportLevel || "auto",
+          fuzzySupport: Boolean(subFuzzy || payload.fuzzySupport),
+          isPlaceholder: false
+        };
+      } else {
+        const gExisting = grp.semesters[semKey].goals[slotIdx];
+        if (bp?.semesterGoal) gExisting.goalText = bp.semesterGoal;
+        else if (slotIdx === assignedSlotIdx && payload.fullGoalText) gExisting.goalText = payload.fullGoalText;
+        gExisting.methodCode = mergeMethodCodesStr(gExisting.methodCode, subMethod);
+        gExisting.isPlaceholder = false;
+      }
+    }
+  }
+
   let maxAttemptRoundSeen = 1;
+  const recordedSlots = [...qIndicesBySlot.keys()].sort((a, b) => a - b);
 
   for (const p of (payload.students || [])) {
     const info = resolveCanonicalStudentInfo(p);
@@ -3074,34 +3314,72 @@ function recordSessionIntoIepLedger(uid, payload) {
     if (info.seatNumber && !stu.seatNumber) stu.seatNumber = info.seatNumber;
     stu.displayName = mergeStudentDisplayName(stu.displayName, info.displayName, stu.seatNumber);
 
-    const cCount = Number(p.correctCount || 0);
-    const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
-    const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
-    const wrongs = Array.isArray(p.wrongIndices) ? p.wrongIndices : [];
-    const unans = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
-    const wrongQuestions = wrongs.map(qi => {
-      const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
-      const tag = unans.has(qi) ? "(未作答)" : "";
-      return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
-    });
-
-    const attemptRecord = {
-      roomPin: payload.roomPin || `manual_${Date.now()}`,
-      quizId: payload.quizId || "",
-      fullDateStr: payload.fullDateStr,
-      shortDateStr: payload.shortDateStr,
-      correctCount: cCount,
-      qCount,
-      pct,
-      gradeStr,
-      gradeNum,
-      wrongQuestions
-    };
+    const wrongSet = new Set(Array.isArray(p.wrongIndices) ? p.wrongIndices : []);
+    const unansSet = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
 
     if (payload.iepStage === "baseline") {
-      stu.baseline = attemptRecord;
-    } else if (assignedSlotIdx >= 0) {
-      const resKey = `${semKey}:${assignedSlotIdx}`;
+      const cCount = Number(p.correctCount || 0);
+      const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
+      const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
+      const wrongQuestions = [...wrongSet].map(qi => {
+        const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
+        const tag = unansSet.has(qi) ? "(未作答)" : "";
+        return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
+      });
+      stu.baseline = {
+        roomPin: payload.roomPin || `manual_${Date.now()}`,
+        quizId: payload.quizId || "",
+        fullDateStr: payload.fullDateStr,
+        shortDateStr: payload.shortDateStr,
+        correctCount: cCount,
+        qCount,
+        pct,
+        gradeStr,
+        gradeNum,
+        wrongQuestions
+      };
+      continue;
+    }
+
+    // 針對本場有施測的每一列學期目標，依該目標歸屬題目分別計算每位學生的答對題數、達成率與等級（５～１）並寫入對應列！
+    for (const slotIdx of recordedSlots) {
+      const slotQs = qIndicesBySlot.get(slotIdx) || [];
+      if (!slotQs.length) continue;
+      const subTotal = slotQs.length;
+      let subCorrect = 0;
+      const subWrongQuestions = [];
+
+      // 若整份題庫全數屬於同一目標且無 wrongIndices 明細，相容直接使用 correctCount
+      if (recordedSlots.length === 1 && !Array.isArray(p.wrongIndices)) {
+        subCorrect = Math.min(subTotal, Number(p.correctCount || 0));
+      } else {
+        for (const qi of slotQs) {
+          if (wrongSet.has(qi)) {
+            const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
+            const tag = unansSet.has(qi) ? "(未作答)" : "";
+            subWrongQuestions.push(`第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`);
+          } else {
+            subCorrect++;
+          }
+        }
+      }
+
+      const subPct = subTotal > 0 ? Math.round((subCorrect / subTotal) * 100) : 0;
+      const { gradeStr, gradeNum } = accuracyToIepGrade(subPct);
+      const attemptRecord = {
+        roomPin: payload.roomPin || `manual_${Date.now()}`,
+        quizId: payload.quizId || "",
+        fullDateStr: payload.fullDateStr,
+        shortDateStr: payload.shortDateStr,
+        correctCount: subCorrect,
+        qCount: subTotal,
+        pct: subPct,
+        gradeStr,
+        gradeNum,
+        wrongQuestions: subWrongQuestions
+      };
+
+      const resKey = `${semKey}:${slotIdx}`;
       stu.goalResults = stu.goalResults || {};
       if (!stu.goalResults[resKey] || !Array.isArray(stu.goalResults[resKey].attempts)) {
         stu.goalResults[resKey] = { attempts: [] };
@@ -3130,6 +3408,7 @@ function recordSessionIntoIepLedger(uid, payload) {
     groupKey,
     semKey,
     assignedSlotIdx,
+    recordedSlots,
     maxAttemptRoundSeen
   };
 }
@@ -3591,6 +3870,9 @@ async function syncCurrentRoomToIepLedger(ranksInput = null) {
   const isFirstSem = month >= 8 || month === 1;
 
   let quizMeta = { ...(loadLocalQuizIepMeta(room.quizId) || {}), ...cachedRoomQuizMeta };
+  if (quizMeta.embeddedLedgerGroup) {
+    mergeIncomingLedgerGroupIntoLocal(teacher.uid, quizMeta.embeddedLedgerGroup);
+  }
   const methodSet = new Set();
   let hasAnyFuzzy = false;
   const evalQs = (room.questions || []).slice(0, Math.max(1, qCount));
@@ -3690,15 +3972,30 @@ async function syncCurrentRoomToIepLedger(ranksInput = null) {
   lastRecordedGroupKeyForPin = res.groupKey;
   const stats = summarizeLedgerGroupStats(res.group);
   const cgBadge = classGroup ? `班級／組別「${classGroup}」・` : "";
+  const slotLabelsStr = Array.isArray(res.recordedSlots) && res.recordedSlots.length > 1
+    ? `第 ${res.recordedSlots.map(s => s + 1).join("、")} 列學期目標（依各題配屬目標分別計分）`
+    : `第 ${(res.recordedSlots?.[0] ?? Math.max(0, res.assignedSlotIdx)) + 1} 列目標`;
   const roundDesc = iepStage === "baseline"
     ? "已寫入「起點行為評量」欄"
     : res.maxAttemptRoundSeen === 1
-      ? `已寫入第 ${res.assignedSlotIdx + 1} 列目標「形成性評量第 1 欄」`
+      ? `已寫入${slotLabelsStr}「形成性評量第 1 欄」`
       : res.maxAttemptRoundSeen === 2
-        ? `同目標第 2 次施測 → 已自動往右填入第 ${res.assignedSlotIdx + 1} 列目標「形成性評量第 2 欄」`
+        ? `同目標第 2 次施測 → 已自動往右填入${slotLabelsStr}「形成性評量第 2 欄」`
         : res.maxAttemptRoundSeen === 3
-          ? `同目標第 3 次施測 → 已自動往右填入第 ${res.assignedSlotIdx + 1} 列目標「總結評量欄」`
+          ? `同目標第 3 次施測 → 已自動往右填入${slotLabelsStr}「總結評量欄」`
           : `同目標第 ${res.maxAttemptRoundSeen} 次施測 → 已自動橫向擴充為 ${Math.min(8, res.maxAttemptRoundSeen - 1)} 欄形成性評量＋總結評量欄`;
+
+  // 將最新施測完的評量庫快照同步回寫至雲端 quizzes 文件，讓 index.html 題庫管理頁（含本機 file:// 或跨裝置）即時同步收到最新學生作答紀錄！
+  if (room.quizId) {
+    try {
+      const updatedPackedSpec = packIepMetaIntoDriveFolderSpec(
+        quizMeta.rawDriveFolderSpecWithEmbed || quizMeta.driveFolderSpec || "",
+        null,
+        res.group
+      );
+      db.collection("quizzes").doc(room.quizId).update({ driveFolderSpec: updatedPackedSpec }).catch(() => {});
+    } catch {}
+  }
 
   const finishStuSel = $("finishStudentExportSelect");
   if (finishStuSel) {
