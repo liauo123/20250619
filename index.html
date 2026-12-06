@@ -7349,7 +7349,7 @@ function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fa
 
   const row3 = `<w:tr>
     <w:trPr><w:trHeight w:val="460" w:hRule="atLeast"/></w:trPr>
-    ${iepCellXml(10206, baselineSummary, { gridSpan: layout.totalCols, jc: "both", sz: 20, bLeft: 12, bRight: 12 })}
+    ${iepCellXml(10206, baselineSummary, { gridSpan: layout.totalCols, jc: "left", sz: 20, bLeft: 12, bRight: 12 })}
   </w:tr>`;
 
   const row4 = `<w:tr>
@@ -7610,7 +7610,7 @@ function renderEditorLinkedAnnualGoalsPreview(grp) {
         <span data-pick-annual-idx="${idx}" style="cursor:pointer;flex:1;min-width:0" title="點擊載入此條學年目標至輸入框修改">
           <b style="color:var(--purple)">${idx + 1}.</b> ${esc(item)}
         </span>
-        ${stored.length > 0 ? `<button type="button" class="linkedGoalDelBtn" data-del-annual-idx="${idx}" title="移除此條學年目標">✕</button>` : ""}
+        <button type="button" class="linkedGoalDelBtn" data-del-annual-idx="${idx}" data-del-annual-text="${esc(item)}" title="移除此條學年目標">✕</button>
       </div>
     `).join("");
 }
@@ -7624,7 +7624,12 @@ $("appendAnnualGoalBtn").onclick = () => {
   }
   const { ledger, grp } = getActiveEditorLedgerGroupAndKey(true);
   const existing = Array.isArray(grp.annualGoals) ? grp.annualGoals : splitAnnualGoalsToList(grp.annualGoal);
-  const nextList = splitAnnualGoalsToList([...existing, ...splitAnnualGoalsToList(raw)]);
+  const addedItems = splitAnnualGoalsToList(raw);
+  const nextList = splitAnnualGoalsToList([...existing, ...addedItems]);
+  if (Array.isArray(grp.removedAnnualGoals) && grp.removedAnnualGoals.length) {
+    const addedCmpSet = new Set(addedItems.map(x => normalizeAnnualGoalItemText(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase()));
+    grp.removedAnnualGoals = grp.removedAnnualGoals.filter(x => !addedCmpSet.has(normalizeAnnualGoalItemText(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase()));
+  }
   grp.annualGoals = nextList;
   grp.annualGoal = formatAnnualGoalsForWord(nextList);
   grp.updatedAt = Date.now();
@@ -7638,19 +7643,47 @@ $("appendAnnualGoalBtn").onclick = () => {
 $("editorLinkedAnnualGoalsPreview").addEventListener("click", e => {
   const delBtn = e.target.closest("button[data-del-annual-idx]");
   if (delBtn && currentUser) {
+    e.stopPropagation();
     const idx = Number(delBtn.dataset.delAnnualIdx);
-    const { ledger, grp } = getActiveEditorLedgerGroupAndKey(false);
-    if (!grp) return;
-    const list = Array.isArray(grp.annualGoals) ? [...grp.annualGoals] : splitAnnualGoalsToList(grp.annualGoal);
-    if (idx >= 0 && idx < list.length) {
-      list.splice(idx, 1);
-      grp.annualGoals = list;
-      grp.annualGoal = formatAnnualGoalsForWord(list);
+    const targetText = String(delBtn.dataset.delAnnualText || "").trim();
+    const targetCmp = normalizeAnnualGoalItemText(targetText).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+
+    // 1. 若輸入框內包含此條文字，一併清除或過濾
+    const inpEl = $("iepAnnualGoalInput");
+    if (inpEl && inpEl.value.trim()) {
+      const remainingTyped = splitAnnualGoalsToList(inpEl.value).filter(item => {
+        const cmp = normalizeAnnualGoalItemText(item).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+        return cmp !== targetCmp;
+      });
+      inpEl.value = remainingTyped.length === 0 ? "" : formatAnnualGoalsForWord(remainingTyped);
+    }
+
+    // 2. 從本機累計評量庫移除並加入排除清單（防止同科目雲端題庫再次自動回填）
+    const { ledger, grp } = getActiveEditorLedgerGroupAndKey(true);
+    if (grp) {
+      const list = Array.isArray(grp.annualGoals) ? [...grp.annualGoals] : splitAnnualGoalsToList(grp.annualGoal);
+      const filteredList = list.filter((item, i) => {
+        if (targetCmp) {
+          const cmp = normalizeAnnualGoalItemText(item).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+          return cmp !== targetCmp;
+        }
+        return i !== idx;
+      });
+      grp.annualGoals = filteredList;
+      grp.annualGoal = formatAnnualGoalsForWord(filteredList);
+      if (targetText) {
+        grp.removedAnnualGoals = Array.isArray(grp.removedAnnualGoals) ? grp.removedAnnualGoals : [];
+        if (!grp.removedAnnualGoals.some(x => normalizeAnnualGoalItemText(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase() === targetCmp)) {
+          grp.removedAnnualGoals.push(targetText);
+        }
+      }
       grp.updatedAt = Date.now();
       saveIepLedger(currentUser.uid, ledger);
-      renderIepLedgerPanel();
-      scheduleDraftSave();
     }
+
+    renderIepLedgerPanel();
+    scheduleDraftSave();
+    setStatus("editorStatus", "🗑️ 已從本科目移除該條學年教育目標。", "ok");
     return;
   }
   const pickSpan = e.target.closest("span[data-pick-annual-idx]");
@@ -7706,11 +7739,22 @@ function enrichLedgerGroupWithCatalogGoals(rawGrp) {
     if (qCg !== targetCg || qSb !== targetSb) continue;
 
     if (qg.annualGoal) {
-      cloned.annualGoals = splitAnnualGoalsToList([
-        ...(Array.isArray(cloned.annualGoals) ? cloned.annualGoals : splitAnnualGoalsToList(cloned.annualGoal)),
-        ...splitAnnualGoalsToList(qg.annualGoal)
-      ]);
-      cloned.annualGoal = formatAnnualGoalsForWord(cloned.annualGoals, cloned.annualGoal);
+      const excludedAnnualKeys = new Set(
+        (Array.isArray(cloned.removedAnnualGoals) ? cloned.removedAnnualGoals : [])
+          .map(x => normalizeAnnualGoalItemText(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase())
+          .filter(Boolean)
+      );
+      const filteredCatalogAnnuals = splitAnnualGoalsToList(qg.annualGoal).filter(item => {
+        const cmp = normalizeAnnualGoalItemText(item).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+        return cmp && !excludedAnnualKeys.has(cmp);
+      });
+      if (filteredCatalogAnnuals.length) {
+        cloned.annualGoals = splitAnnualGoalsToList([
+          ...(Array.isArray(cloned.annualGoals) ? cloned.annualGoals : splitAnnualGoalsToList(cloned.annualGoal)),
+          ...filteredCatalogAnnuals
+        ]);
+        cloned.annualGoal = formatAnnualGoalsForWord(cloned.annualGoals, cloned.annualGoal);
+      }
     }
     if (Array.isArray(qg.baselineItems) && qg.baselineItems.length) {
       const ex = new Set(cloned.baselineItems || []);

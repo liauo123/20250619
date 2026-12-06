@@ -3743,7 +3743,7 @@ function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fa
 
   const row3 = `<w:tr>
     <w:trPr><w:trHeight w:val="460" w:hRule="atLeast"/></w:trPr>
-    ${iepCellXml(10206, baselineSummary, { gridSpan: layout.totalCols, jc: "both", sz: 20, bLeft: 12, bRight: 12 })}
+    ${iepCellXml(10206, baselineSummary, { gridSpan: layout.totalCols, jc: "left", sz: 20, bLeft: 12, bRight: 12 })}
   </w:tr>`;
 
   const row4 = `<w:tr>
