@@ -120,10 +120,6 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .editorGoalTopTools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .editorGoalTopTools select{width:auto;max-width:265px;margin:0;padding:6px 10px;font-size:12.5px;font-weight:800;border-radius:9px}
 .editorGoalActionRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.wordStepperBox{display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:3px 7px;font-size:12.5px;font-weight:900;color:var(--ink)}
-.wordStepperBox input[type="number"]{width:48px;margin:0;padding:4px 4px;text-align:center;font-size:13px;font-weight:900;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
-.wordStepBtn{padding:4px 8px;font-size:12px;font-weight:900;border-radius:7px;background:#ede9fe;color:var(--purple);border:1px solid #c4b5fd;cursor:pointer;line-height:1.1}
-.wordStepBtn:hover{background:#ddd6fe}
 .linkedGoalsListBox{background:#faf5ff;border:1px dashed #c4b5fd;border-radius:9px;padding:7px 10px;font-size:12px;display:grid;gap:4px}
 .linkedGoalRowItem{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:7px;padding:4px 8px;line-height:1.4}
 .linkedGoalRowItem.activeSlot{border-color:#8b5cf6;background:#f5f3ff}
@@ -246,7 +242,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <span>✨ Gemini AI 教材智慧分析｜自動建立「起點評量」與「學期目標」雲端題庫</span>
           <span id="aiCollapsedSummaryBadge" class="aiCollapsedBadge">內定縮小・點選放大展開</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto">
           <a id="aiGetKeyLink" class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px">🔑 取得免費 Gemini API Key</a>
           <button id="toggleAiGenZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="false">🔽 點選放大</button>
         </div>
@@ -328,14 +324,14 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       </div>
     </section>
 
-    <!-- 頂部三：Gemini AI建立「起點評量+學期目標」（獨立置於編輯雲端題庫上方，預設展開並可點選縮放） -->
-    <section class="iepGoalLinkCard" id="iepGoalLinkCard" aria-label="Gemini AI建立起點評量與學期目標設定區">
+    <!-- 頂部三：自我建立或Gemini AI建立「起點評量+學期目標」（獨立置於編輯雲端題庫上方，預設展開並可點選縮放） -->
+    <section class="iepGoalLinkCard" id="iepGoalLinkCard" aria-label="自我建立或Gemini AI建立起點評量與學期目標設定區">
       <div class="iepGoalLinkHead" id="iepGoalLinkHeadBar" title="點擊縮小或展開此區塊">
         <div class="iepGoalLinkTitle">
-          <span>✨ Gemini AI建立「起點評量+學期目標」</span>
+          <span>✨ 自我建立或Gemini AI建立「起點評量+學期目標」</span>
           <span id="iepGoalLinkCollapsedBadge" class="aiCollapsedBadge">已連結評量表・點選放大</span>
         </div>
-        <button id="toggleIepGoalLinkZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="true">🔼 縮小收合</button>
+        <button id="toggleIepGoalLinkZoomBtn" type="button" class="aiToggleZoomBtn" style="margin-left:auto" aria-expanded="true">🔼 縮小收合</button>
       </div>
 
       <div id="iepGoalLinkBody">
@@ -382,29 +378,14 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
         <div id="editorIepStudentLinkBox" class="editorLinkedExportBar">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span id="editorLinkedSummaryText" style="font-size:12.5px;font-weight:900;color:var(--purple)">🔗 連結個別學生評量與匯出 Word（格式不夠可按「＋」自由增加列數／欄數，資料超過亦自動擴充）</span>
+            <span id="editorLinkedSummaryText" style="font-size:12.5px;font-weight:900;color:var(--purple)">🔗 連結個別學生評量與匯出 Word（目標列數與形成性欄皆依實際資料自動擴充增加）</span>
             <select id="editorQuickSwitchGroupSelect" class="hidden" style="max-width:250px;padding:4px 8px;font-size:12px;font-weight:800" title="快速切換並帶入已累計的班級／科目"></select>
           </div>
           <div class="editorLinkedControls">
-            <select id="editorTargetStudentSelect" aria-label="選擇要輸出 Word 的個別學生或全班" style="min-width:195px">
+            <select id="editorTargetStudentSelect" aria-label="選擇要輸出 Word 的個別學生或全班" style="min-width:210px">
               <option value="__ALL__">📑 全班／全組學生合併輸出（或空白範本）</option>
             </select>
-
-            <div class="wordStepperBox" title="每學期目標列數（不夠可按 ＋ 自由增加空白列；實際目標超過時也會自動增列）">
-              <span>目標列數</span>
-              <button id="editorDecGoalRowsBtn" type="button" class="wordStepBtn" aria-label="減少目標列數">−</button>
-              <input id="editorMinGoalRowsInput" type="number" min="4" max="30" value="4" aria-label="每學期目標列數">
-              <button id="editorIncGoalRowsBtn" type="button" class="wordStepBtn" aria-label="增加一列目標">＋加列</button>
-            </div>
-
-            <div class="wordStepperBox" title="形成性評量欄數（不夠可按 ＋ 自由橫向增加欄位；同目標重測超過時也會自動橫向擴欄）">
-              <span>形成性欄</span>
-              <button id="editorDecFormColsBtn" type="button" class="wordStepBtn" aria-label="減少形成性評量欄數">−</button>
-              <input id="editorMinFormColsInput" type="number" min="2" max="8" value="2" aria-label="形成性評量欄數">
-              <button id="editorIncFormColsBtn" type="button" class="wordStepBtn" aria-label="橫向增加一欄形成性評量">＋加欄</button>
-            </div>
-
-            <button id="editorExportLinkedWordBtn" class="btnGreen" type="button" style="padding:8px 14px;font-size:13px;white-space:nowrap">📄 輸出所選 IEP Word (.docx)</button>
+            <button id="editorExportLinkedWordBtn" class="btnGreen" type="button" style="padding:8px 16px;font-size:13px;white-space:nowrap">📄 輸出所選 IEP Word (.docx)</button>
           </div>
           <div id="editorQuickStudentChips" class="stuQuickExportRow hidden"></div>
         </div>
@@ -7315,14 +7296,14 @@ function refreshClassAndSubjectDatalists() {
   sbList.innerHTML = [...sbSet].filter(Boolean).sort((a, b) => a.localeCompare(b, "zh-Hant")).map(v => `<option value="${esc(v)}"></option>`).join("");
 }
 
+// 目標列數與形成性欄數採全自動擴充增加：
+// 預設 4 列目標（實際超過 4 列自動無限增列），預設 2 欄形成性評量（同一目標施測超過 3 次自動橫向擴欄）
 function getEditorMinGoalRows() {
-  const raw = Math.floor(Number($("editorMinGoalRowsInput")?.value) || 4);
-  return Math.max(4, Math.min(30, raw));
+  return 4;
 }
 
 function getEditorMinFormCols() {
-  const raw = Math.floor(Number($("editorMinFormColsInput")?.value) || 2);
-  return Math.max(2, Math.min(8, raw));
+  return 2;
 }
 
 function setGoalSlotSelectSafe(slotVal) {
@@ -7346,27 +7327,6 @@ function syncAnnualGoalToMatchedLedgerGroup() {
     saveIepLedger(currentUser.uid, ledger);
   }
 }
-
-// 綁定「目標列數」與「形成性欄數」自由增減按鈕（不夠時老師可自己按 ＋ 增加）
-$("editorDecGoalRowsBtn").onclick = () => {
-  $("editorMinGoalRowsInput").value = String(Math.max(4, getEditorMinGoalRows() - 1));
-};
-$("editorIncGoalRowsBtn").onclick = () => {
-  $("editorMinGoalRowsInput").value = String(Math.min(30, getEditorMinGoalRows() + 1));
-};
-$("editorMinGoalRowsInput").onchange = () => {
-  $("editorMinGoalRowsInput").value = String(getEditorMinGoalRows());
-};
-
-$("editorDecFormColsBtn").onclick = () => {
-  $("editorMinFormColsInput").value = String(Math.max(2, getEditorMinFormCols() - 1));
-};
-$("editorIncFormColsBtn").onclick = () => {
-  $("editorMinFormColsInput").value = String(Math.min(8, getEditorMinFormCols() + 1));
-};
-$("editorMinFormColsInput").onchange = () => {
-  $("editorMinFormColsInput").value = String(getEditorMinFormCols());
-};
 
 // 智慧判斷目標應歸入「上學期 (sem1)」或「下學期 (sem2)」：
 // 1) 若老師在下拉選單明確選了 sem1 / sem2，優先依老師選擇；
@@ -7896,7 +7856,7 @@ function refreshEditorLinkedStudentPanel() {
       }).join("");
   } else {
     const cgDisp = grp.classGroup ? `🏫 ${grp.classGroup} ｜ ` : "";
-    sumTextEl.textContent = `💡 目前【${cgDisp}📚 ${grp.subjectName}】尚無已施測學生紀錄${slotHint}（主持完測驗將自動連結於此；亦可按「＋加列／＋加欄」先輸出預填目標之空白 Word 表）`;
+    sumTextEl.textContent = `💡 目前【${cgDisp}📚 ${grp.subjectName}】尚無已施測學生紀錄${slotHint}（主持完測驗將自動連結於此，目標列數與形成性欄皆自動擴充；亦可先輸出預填目標之空白 Word 表）`;
     stuSel.innerHTML = `<option value="__ALL__">📄 輸出空白 IEP Word 評量表範本（含目前學期目標設定）</option>`;
     chipsBox.classList.add("hidden");
     chipsBox.innerHTML = "";
