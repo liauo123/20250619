@@ -305,8 +305,8 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <label for="aiBaselineCount">起點評量題數</label>
           <input id="aiBaselineCount" type="number" min="2" max="10" value="4">
         </div>
-        <div id="aiGoalSetModeWrap" class="aiSelectField" style="flex:1.15;min-width:270px">
-          <label for="aiGoalSetCountSelect">學期目標向度與數量（D 均衡性規準）</label>
+        <div id="aiGoalSetModeWrap" class="aiSelectField" style="flex:1.15;min-width:255px">
+          <label for="aiGoalSetCountSelect">學期目標向度與數量</label>
           <select id="aiGoalSetCountSelect">
             <option value="balanced3" selected>建議拆分為 3 個均衡向度學期目標（認知／技能／情意＋議題）</option>
             <option value="auto">自動依教材多寡決定（1～4 個學期目標）</option>
@@ -315,6 +315,10 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
             <option value="3">拆分為 3 個學期目標（自訂向度）</option>
             <option value="4">拆分為 4 個學期目標（認知／技能／情意／生活延伸）</option>
           </select>
+        </div>
+        <div id="aiGoalCountWrap" class="aiNumField" style="width:155px" title="設定每一項學期目標要生成的題目題數，並自動連動至學期目標評量標準">
+          <label for="aiGoalCount">每一項學期目標題數</label>
+          <input id="aiGoalCount" type="number" min="2" max="15" value="5">
         </div>
         <button id="aiGenerateBtn" class="btnPrimary" type="button" style="flex:1;min-width:230px;padding:12px 18px;font-size:15px">🪄 AI 分析教材並建立勾選的雲端題庫</button>
       </div>
@@ -2912,6 +2916,7 @@ function updateAiOptionControlsUI() {
   const wantGoal = $("aiEnableGoal").checked;
   $("aiBaselineCountWrap").classList.toggle("hidden", !wantBase);
   $("aiGoalSetModeWrap").classList.toggle("hidden", !wantGoal);
+  $("aiGoalCountWrap").classList.toggle("hidden", !wantGoal);
   $("aiIepProfileBar").classList.toggle("hidden", !wantBase && !wantGoal);
 
   if (wantBase && wantGoal) {
@@ -2927,6 +2932,15 @@ function updateAiOptionControlsUI() {
 
 $("aiEnableBaseline").addEventListener("change", updateAiOptionControlsUI);
 $("aiEnableGoal").addEventListener("change", updateAiOptionControlsUI);
+$("aiGoalCount").addEventListener("change", () => {
+  const clamped = Math.min(15, Math.max(2, Math.floor(Number($("aiGoalCount").value) || 5)));
+  $("aiGoalCount").value = String(clamped);
+  try { localStorage.setItem("kahootAiGoalCountV1", String(clamped)); } catch {}
+  if (typeof refreshAiLinkLedgerHint === "function") refreshAiLinkLedgerHint();
+});
+$("aiGoalSetCountSelect").addEventListener("change", () => {
+  if (typeof refreshAiLinkLedgerHint === "function") refreshAiLinkLedgerHint();
+});
 
 (() => {
   try {
@@ -2938,6 +2952,10 @@ $("aiEnableGoal").addEventListener("change", updateAiOptionControlsUI);
     }
     const savedClassGrp = localStorage.getItem("kahootLastClassGroupV1") || "";
     if (savedClassGrp) $("aiClassGroupInput").value = savedClassGrp;
+    const savedGoalCnt = Number(localStorage.getItem("kahootAiGoalCountV1"));
+    if (Number.isInteger(savedGoalCnt) && savedGoalCnt >= 2 && savedGoalCnt <= 15) {
+      $("aiGoalCount").value = String(savedGoalCnt);
+    }
   } catch {}
   updateAiOptionControlsUI();
   updateAiCollapsedBadge();
@@ -5609,9 +5627,11 @@ $("aiGenerateBtn").onclick = async () => {
   const canAttachImages = wantAttachImagesPref && isDriveReady();
 
   const baseCount = Math.min(10, Math.max(2, Number($("aiBaselineCount").value) || 4));
-  const goalCount = 5; // 維持原先內定：每個學期目標預設生成 5 題
+  const goalCount = Math.min(15, Math.max(2, Math.floor(Number($("aiGoalCount").value) || 5)));
   const goalSetMode = $("aiGoalSetCountSelect").value || "auto";
   $("aiBaselineCount").value = String(baseCount);
+  $("aiGoalCount").value = String(goalCount);
+  try { localStorage.setItem("kahootAiGoalCountV1", String(goalCount)); } catch {}
 
   const user = currentUser;
   const versionSnapshot = editorVersion;
