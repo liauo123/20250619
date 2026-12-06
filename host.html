@@ -3321,13 +3321,13 @@ function recordSessionIntoIepLedger(uid, payload) {
   grp.semesters.sem1 = grp.semesters.sem1 || { goals: [] };
   grp.semesters.sem2 = grp.semesters.sem2 || { goals: [] };
 
+  const isBaselineSession = payload.iepStage === "baseline";
   const semKey = (payload.targetSemKey === "sem1" || payload.targetSemKey === "sem2") ? payload.targetSemKey : (payload.isFirstSem ? "sem1" : "sem2");
-  const hasExplicitGoalOnBaseline = payload.iepStage === "baseline" && Boolean(String(payload.fullGoalText || "").trim());
   const assignedSlotIdx = findOrAssignSemesterGoalSlot(grp.semesters[semKey], {
-    isBaseline: payload.iepStage === "baseline" && !hasExplicitGoalOnBaseline,
+    isBaseline: isBaselineSession,
     quizId: payload.quizId || "",
-    goalText: payload.fullGoalText || "",
-    cleanTitle: payload.cleanTitle || "",
+    goalText: isBaselineSession ? "" : (payload.fullGoalText || ""),
+    cleanTitle: isBaselineSession ? "" : (payload.cleanTitle || ""),
     domain: payload.domain || "",
     relatedIssue: payload.relatedIssue || "",
     preferredSlot: payload.activeSlotIndex ?? -1,
@@ -3342,7 +3342,7 @@ function recordSessionIntoIepLedger(uid, payload) {
   const questionsArr = Array.isArray(payload.questions) ? payload.questions : [];
   const evalQs = questionsArr.slice(0, qCount);
 
-  // 解析每道題目歸屬的學期目標列（支援同一份題庫內不同題目對應不同新增目標列，一次作答分別計入多列 Word 目標！）
+  // 解析每道題目歸屬的學期目標列（起點評量絕不寫入學期目標／形成性評量！）
   const planMapBySlot = new Map();
   if (Array.isArray(payload.batchGoalPlans)) {
     for (const bp of payload.batchGoalPlans) {
@@ -3352,9 +3352,9 @@ function recordSessionIntoIepLedger(uid, payload) {
     }
   }
 
-  // Map<slotIdx, number[]> -> 每個目標列所包含的題號陣列
+  // Map<slotIdx, number[]> -> 每個目標列所包含的題號陣列（僅非起點評量才建立）
   const qIndicesBySlot = new Map();
-  const hasAnyGoalSlot = assignedSlotIdx >= 0 || evalQs.some(q => parseQuestionGoalSlotFromObj(q) >= 0);
+  const hasAnyGoalSlot = !isBaselineSession && (assignedSlotIdx >= 0 || evalQs.some(q => parseQuestionGoalSlotFromObj(q) >= 0));
   if (hasAnyGoalSlot) {
     for (let qi = 0; qi < qCount; qi++) {
       const qSlot = parseQuestionGoalSlotFromObj(evalQs[qi]);
@@ -3465,6 +3465,16 @@ function recordSessionIntoIepLedger(uid, payload) {
         wrongQuestions,
         itemResults
       };
+      // 清除同一場起點評量房間若曾誤入形成性評量的紀錄，確保起點評量絕不出現在形成性評量內
+      if (stu.goalResults && typeof stu.goalResults === "object") {
+        for (const [rk, rv] of Object.entries(stu.goalResults)) {
+          if (Array.isArray(rv?.attempts)) {
+            rv.attempts = rv.attempts.filter(a => a?.roomPin !== stu.baseline.roomPin && (!stu.baseline.quizId || a?.quizId !== stu.baseline.quizId));
+            if (!rv.attempts.length) delete stu.goalResults[rk];
+          }
+        }
+      }
+      continue;
     }
 
     // 針對本場有施測的每一列學期目標，依該目標歸屬題目分別計算每位學生的答對題數、達成率與等級（５～１）並寫入對應列！
@@ -3616,8 +3626,10 @@ function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fa
         supInfo
       );
 
+      const basePin = stu?.baseline?.roomPin || "";
+      const baseQid = stu?.baseline?.quizId || "";
       const attempts = Array.isArray(stu?.goalResults?.[`${semKey}:${sIdx}`]?.attempts)
-        ? stu.goalResults[`${semKey}:${sIdx}`].attempts
+        ? stu.goalResults[`${semKey}:${sIdx}`].attempts.filter(a => (!basePin || a?.roomPin !== basePin) && (!baseQid || a?.quizId !== baseQid))
         : [];
 
       // 橫向自動擴欄對應規則：
