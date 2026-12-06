@@ -166,11 +166,35 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .optRadio input{width:16px;height:16px;margin:0;accent-color:#fff;cursor:pointer}
 
 /* 題庫列表 */
-.quizItem{border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:12px;background:#fff}
-.quizTitle{font-size:17px;font-weight:900;color:var(--ink);margin-bottom:4px}
+.quizSubjectFolderList{display:grid;gap:10px}
+.quizSubjectFolderCard{border:1.5px solid #ddd6fe;border-radius:13px;padding:12px 14px;background:linear-gradient(180deg,#ffffff 0%,#faf5ff 100%);cursor:pointer;transition:.16s;box-shadow:0 3px 10px rgba(70,23,143,.04)}
+.quizSubjectFolderCard:hover{border-color:var(--purple);transform:translateY(-1px);box-shadow:0 6px 16px rgba(70,23,143,.1)}
+.quizSubjectFolderCard.active{border:2px solid var(--purple);background:#f5f3ff;box-shadow:0 6px 18px rgba(70,23,143,.14)}
+.quizSubjectFolderHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.quizSubjectFolderName{font-size:16px;font-weight:900;color:var(--purple-dark);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.quizSubjectCountPill{background:var(--purple);color:#fff;font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.quizSubjectSubCounts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+
+/* 點選科目後依題庫多寡橫向＋縱向自適應展開之檢視區塊（自動依題數調整欄數與高度） */
+.quizExpandedDrawer{grid-column:1/-1;background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);border:2px solid var(--purple);border-radius:16px;padding:16px 18px;box-shadow:0 12px 32px rgba(70,23,143,.14);margin-bottom:4px;animation:fadeSlideIn .16s ease}
+@keyframes fadeSlideIn{from{opacity:.4;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.quizExpandedHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1.5px dashed #ddd6fe}
+.quizExpandedTitle{font-size:17px;font-weight:900;color:var(--purple);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.quizExpandedGrid{display:grid;gap:12px;align-items:stretch}
+.quizExpandedGrid.cols-1{grid-template-columns:1fr}
+.quizExpandedGrid.cols-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.quizExpandedGrid.cols-3{grid-template-columns:repeat(auto-fit,minmax(285px,1fr))}
+.quizExpandedGrid.cols-4{grid-template-columns:repeat(auto-fit,minmax(255px,1fr))}
+
+.quizItem{border:1.5px solid var(--line);border-radius:13px;padding:14px;margin-bottom:0;background:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.quizItem.stageBaseline{border-color:#86efac;background:#f0fdf4}
+.quizItem.domainCogCard{border-color:#93c5fd;background:#eff6ff}
+.quizItem.domainSkillCard{border-color:#fcd34d;background:#fffbeb}
+.quizItem.domainAffCard{border-color:#f9a8d4;background:#fdf2f8}
+.quizTitle{font-size:15.5px;font-weight:900;color:var(--ink);margin-bottom:4px;line-height:1.4}
 .quizMeta{font-size:12px;color:var(--muted);margin-bottom:10px}
-.quizActions{display:flex;gap:7px;flex-wrap:wrap}
-.quizActions button,.quizActions a{flex:1;min-width:85px;padding:8px 10px;font-size:13px}
+.quizActions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}
+.quizActions button,.quizActions a{flex:1;min-width:76px;padding:8px 10px;font-size:12.5px}
 
 /* 網路蒐圖視窗 */
 .webSearchBackdrop{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}
@@ -224,6 +248,9 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
   <!-- 主工作區 -->
   <div id="appArea" class="workspace hidden">
+    <!-- 展開檢視區：點選右側「我的雲端題庫」任一科目後，依題庫多寡橫向與縱向自適應展開（依起點評量→認知→技能→情意排序） -->
+    <section id="quizSubjectExpandedDrawer" class="quizExpandedDrawer hidden" aria-label="科目雲端題庫展開檢視區"></section>
+
     <!-- 頂部：連結 Google 雲端硬碟區域（移至編輯雲端題庫上方） -->
     <section class="driveConfigBox" aria-label="Google 雲端硬碟連結設定">
       <div class="driveConfigHead">☁️ 連結 Google 雲端硬碟（教材圖片／影片儲存區）</div>
@@ -464,7 +491,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     <aside style="display:grid;gap:16px;align-content:start">
       <section class="card" style="margin-bottom:0">
         <h2 style="margin-top:0;color:var(--purple)">我的雲端題庫</h2>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">點擊「開始主持」將開啟大螢幕並產生房間 PIN 碼與 QR Code。</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">依<b>科目名稱</b>自動分類；點選任一科目即依題庫數量自動展開（<b>起點評量 → 認知 → 技能 → 情意</b>）。</div>
         <div id="quizList">
           <div class="status">正在載入雲端題庫…</div>
         </div>
@@ -2693,54 +2720,220 @@ function listenMyQuizzes() {
       syncCloudQuizGoalsIntoExistingLedgerGroups();
       if (mergedFromCloudHost) renderIepLedgerPanel();
       else refreshEditorLinkedStudentPanel();
-      $("quizList").innerHTML = cachedNotice + docs.map(doc => {
-        const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
-        const dispTitle = cleanQuizTitleText(d.title) || "未命名題庫";
-        const count = Array.isArray(d.questions) ? d.questions.length : 0;
-        const modeText = formatModeSummary(d, doc.id);
-        const isBase = d.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle);
-        const isGoal = !isBase && (d.iepStage === "goal" && (d.subjectName || d.annualGoal || d.semesterGoal || (d.baselineItems && d.baselineItems.length)) || /^\[學期目標/.test(dispTitle));
-        const stageBadge = isBase
-          ? '<span class="stageTag baseline">起點評量</span>'
-          : isGoal
-            ? '<span class="stageTag goal">學期目標</span>'
-            : "";
-        const clsVal = String(d.classGroup || "").trim();
-        const classBadge = clsVal ? `<span class="stageTag classTag">🏫 ${esc(clsVal)}</span>` : "";
-        const sbjVal = String(d.subjectName || "").trim();
-        const subjBadge = sbjVal ? `<span class="stageTag subjTag">📚 ${esc(sbjVal)}</span>` : "";
-        const domVal = String(d.iepDomain || "").trim();
-        const domainBadge = !isBase && domVal
-          ? `<span class="stageTag ${domVal === "技能" ? "domainSkill" : domVal === "情意" ? "domainAff" : "domainCog"}">${esc(domVal)}</span>`
-          : "";
-        const issueVal = String(d.iepIssue || "").trim();
-        const issueBadge = !isBase && issueVal
-          ? `<span class="stageTag issueTag">${esc(issueVal)}</span>`
-          : "";
-        const fullGoalStmt = String(d.semesterGoal || "").trim();
-        const goalPreviewHtml = fullGoalStmt && fullGoalStmt !== dispTitle
-          ? `<div class="quizGoalPreview" title="匯出 IEP Word 報表時自動填入此完整學期目標句">📋 <b>IEP 目標：</b>${esc(fullGoalStmt)}</div>`
-          : "";
-        return `
-          <div class="quizItem">
-            <div class="quizTitle">${classBadge}${subjBadge}${stageBadge}${domainBadge}${issueBadge}${esc(dispTitle)}</div>
-            <div class="quizMeta">共 ${count} 題・${modeText}</div>
-            ${goalPreviewHtml}
-            <div class="quizActions">
-              <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(doc.id))}" target="_blank" data-open-host="1" data-host-quiz-id="${esc(doc.id)}" title="開啟主持大螢幕並載入「${esc(dispTitle)}」（共 ${count} 題）">▶ 開始主持</a>
-              <button type="button" class="btnLight" data-quiz-action="loadQuizToEditor" data-quiz-id="${esc(doc.id)}">編輯</button>
-              <button type="button" class="btnLight" data-quiz-action="duplicateQuiz" data-quiz-id="${esc(doc.id)}">複製</button>
-              <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(doc.id)}">刪除</button>
-            </div>
-          </div>
-        `;
-      }).join("");
+      window._latestCloudQuizDocs = docs;
+      window._latestCloudQuizCacheNotice = cachedNotice;
+      renderCategorizedCloudQuizList();
     }, err => {
       $("quizList").innerHTML = `<div class="status err">載入題庫失敗：${esc(err.message)}</div>`;
     });
 }
 
-$("quizList").onclick = async event => {
+let activeExpandedQuizSubject = "";
+
+function classifyQuizStageAndDomain(d, dispTitle) {
+  const isBase = d.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle);
+  if (isBase) {
+    return { rank: 0, isBase: true, isGoal: false, domain: "", categoryLabel: "起點評量" };
+  }
+  const rawDom = String(d.iepDomain || "").trim();
+  const titleAndGoal = `${dispTitle} ${String(d.semesterGoal || "")}`;
+  let domain = "";
+  if (rawDom.includes("認知") || /[・·\-\s\[]認知[\]・·\-\s]/.test(titleAndGoal)) domain = "認知";
+  else if (rawDom.includes("技能") || /[・·\-\s\[]技能[\]・·\-\s]/.test(titleAndGoal)) domain = "技能";
+  else if (rawDom.includes("情意") || /[・·\-\s\[]情意[\]・·\-\s]/.test(titleAndGoal)) domain = "情意";
+
+  const isGoal = Boolean(d.iepStage === "goal" && (d.subjectName || d.annualGoal || d.semesterGoal || (d.baselineItems && d.baselineItems.length)) || /^\[學期目標/.test(dispTitle));
+  const rank = domain === "認知" ? 1 : domain === "技能" ? 2 : domain === "情意" ? 3 : 4;
+  return {
+    rank,
+    isBase: false,
+    isGoal,
+    domain,
+    categoryLabel: domain || (isGoal ? "學期目標" : "一般題庫")
+  };
+}
+
+function renderSingleQuizCardHtml(item) {
+  const { id, d, dispTitle, count, modeText, info } = item;
+  const stageBadge = info.isBase
+    ? '<span class="stageTag baseline">起點評量</span>'
+    : info.isGoal
+      ? '<span class="stageTag goal">學期目標</span>'
+      : "";
+  const clsVal = String(d.classGroup || "").trim();
+  const classBadge = clsVal ? `<span class="stageTag classTag">🏫 ${esc(clsVal)}</span>` : "";
+  const domainBadge = !info.isBase && info.domain
+    ? `<span class="stageTag ${info.domain === "技能" ? "domainSkill" : info.domain === "情意" ? "domainAff" : "domainCog"}">${esc(info.domain)}</span>`
+    : "";
+  const issueVal = String(d.iepIssue || "").trim();
+  const issueBadge = !info.isBase && issueVal
+    ? `<span class="stageTag issueTag">${esc(issueVal)}</span>`
+    : "";
+  const fullGoalStmt = String(d.semesterGoal || "").trim();
+  const goalPreviewHtml = fullGoalStmt && fullGoalStmt !== dispTitle
+    ? `<div class="quizGoalPreview" title="匯出 IEP Word 報表時自動填入此完整學期目標句">📋 <b>IEP 目標：</b>${esc(fullGoalStmt)}</div>`
+    : "";
+  const cardToneClass = info.isBase
+    ? "stageBaseline"
+    : info.domain === "認知"
+      ? "domainCogCard"
+      : info.domain === "技能"
+        ? "domainSkillCard"
+        : info.domain === "情意"
+          ? "domainAffCard"
+          : "";
+  return `
+    <div class="quizItem ${cardToneClass}">
+      <div>
+        <div class="quizTitle">${classBadge}${stageBadge}${domainBadge}${issueBadge}${esc(dispTitle)}</div>
+        <div class="quizMeta">共 ${count} 題・${modeText}</div>
+        ${goalPreviewHtml}
+      </div>
+      <div class="quizActions">
+        <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(id))}" target="_blank" data-open-host="1" data-host-quiz-id="${esc(id)}" title="開啟主持大螢幕並載入「${esc(dispTitle)}」（共 ${count} 題）">▶ 開始主持</a>
+        <button type="button" class="btnLight" data-quiz-action="loadQuizToEditor" data-quiz-id="${esc(id)}">編輯</button>
+        <button type="button" class="btnLight" data-quiz-action="duplicateQuiz" data-quiz-id="${esc(id)}">複製</button>
+        <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(id)}">刪除</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderCategorizedCloudQuizList() {
+  const listEl = $("quizList");
+  const drawerEl = $("quizSubjectExpandedDrawer");
+  if (!listEl) return;
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+  const cachedNotice = window._latestCloudQuizCacheNotice || "";
+  if (!docs.length) {
+    if (drawerEl) { drawerEl.classList.add("hidden"); drawerEl.innerHTML = ""; }
+    return;
+  }
+
+  // 依「科目名稱」分組
+  const subjectMap = new Map();
+  docs.forEach((doc, origIdx) => {
+    const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    const dispTitle = cleanQuizTitleText(d.title) || "未命名題庫";
+    const subjKey = String(d.subjectName || "").trim() || "未分類科目";
+    const info = classifyQuizStageAndDomain(d, dispTitle);
+    const slotOrder = Number.isInteger(Number(d.iepGoalSlotIndex)) && Number(d.iepGoalSlotIndex) >= 0
+      ? Number(d.iepGoalSlotIndex)
+      : 999;
+    const item = {
+      id: doc.id,
+      d,
+      dispTitle,
+      count: Array.isArray(d.questions) ? d.questions.length : 0,
+      modeText: formatModeSummary(d, doc.id),
+      info,
+      slotOrder,
+      origIdx
+    };
+    if (!subjectMap.has(subjKey)) subjectMap.set(subjKey, []);
+    subjectMap.get(subjKey).push(item);
+  });
+
+  // 每個科目內部嚴格依：1.起點評量 -> 2.認知 -> 3.技能 -> 4.情意 -> 5.其他學期目標 排序
+  for (const items of subjectMap.values()) {
+    items.sort((a, b) =>
+      (a.info.rank - b.info.rank) ||
+      (a.slotOrder - b.slotOrder) ||
+      (a.origIdx - b.origIdx)
+    );
+  }
+
+  if (activeExpandedQuizSubject && !subjectMap.has(activeExpandedQuizSubject)) {
+    activeExpandedQuizSubject = "";
+  }
+
+  const subjectEntries = [...subjectMap.entries()];
+  listEl.innerHTML = cachedNotice + `<div class="quizSubjectFolderList">` + subjectEntries.map(([subjName, items]) => {
+    const isSelected = activeExpandedQuizSubject === subjName;
+    const baseCnt = items.filter(it => it.info.isBase).length;
+    const cogCnt = items.filter(it => it.info.domain === "認知").length;
+    const skillCnt = items.filter(it => it.info.domain === "技能").length;
+    const affCnt = items.filter(it => it.info.domain === "情意").length;
+    const otherGoalCnt = items.filter(it => !it.info.isBase && !it.info.domain).length;
+
+    const tags = [];
+    if (baseCnt) tags.push(`<span class="stageTag baseline">起點評量 ${baseCnt}</span>`);
+    if (cogCnt) tags.push(`<span class="stageTag domainCog">認知 ${cogCnt}</span>`);
+    if (skillCnt) tags.push(`<span class="stageTag domainSkill">技能 ${skillCnt}</span>`);
+    if (affCnt) tags.push(`<span class="stageTag domainAff">情意 ${affCnt}</span>`);
+    if (otherGoalCnt) tags.push(`<span class="stageTag goal">學期目標 ${otherGoalCnt}</span>`);
+
+    return `
+      <div class="quizSubjectFolderCard ${isSelected ? "active" : ""}" data-select-quiz-subject="${esc(subjName)}" role="button" tabindex="0" aria-expanded="${isSelected ? "true" : "false"}">
+        <div class="quizSubjectFolderHead">
+          <div class="quizSubjectFolderName">
+            <span>${isSelected ? "📂" : "📁"}</span>
+            <span>${esc(subjName)}</span>
+          </div>
+          <span class="quizSubjectCountPill">${items.length} 份題庫 ${isSelected ? "▲" : "▼"}</span>
+        </div>
+        <div class="quizSubjectSubCounts">${tags.join("")}</div>
+      </div>
+    `;
+  }).join("") + `</div>`;
+
+  // 若已點選某科目，依據該科目題庫多寡「橫向＋縱向」自適應展開介面
+  if (drawerEl) {
+    if (!activeExpandedQuizSubject) {
+      drawerEl.classList.add("hidden");
+      drawerEl.innerHTML = "";
+    } else {
+      const selectedItems = subjectMap.get(activeExpandedQuizSubject) || [];
+      const n = selectedItems.length;
+      const colClass = n <= 1 ? "cols-1" : n === 2 ? "cols-2" : n <= 6 ? "cols-3" : "cols-4";
+      drawerEl.classList.remove("hidden");
+      drawerEl.innerHTML = `
+        <div class="quizExpandedHead">
+          <div class="quizExpandedTitle">
+            <span>📂 科目：${esc(activeExpandedQuizSubject)}</span>
+            <span class="quizSubjectCountPill">共 ${n} 份題庫（依 起點評量 → 認知 → 技能 → 情意 排列）</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btnLight" data-apply-subj-to-editor="${esc(activeExpandedQuizSubject)}" style="padding:6px 12px;font-size:12.5px">🔗 套用此科目至編輯器</button>
+            <button type="button" class="aiToggleZoomBtn" data-close-quiz-drawer="1">🔼 收合科目展開</button>
+          </div>
+        </div>
+        <div class="quizExpandedGrid ${colClass}">
+          ${selectedItems.map(renderSingleQuizCardHtml).join("")}
+        </div>
+      `;
+    }
+  }
+}
+
+async function handleQuizContainerActionClick(event) {
+  const closeDrawerBtn = event.target.closest("button[data-close-quiz-drawer]");
+  if (closeDrawerBtn) {
+    activeExpandedQuizSubject = "";
+    renderCategorizedCloudQuizList();
+    return;
+  }
+  const applySubjBtn = event.target.closest("button[data-apply-subj-to-editor]");
+  if (applySubjBtn) {
+    const subj = applySubjBtn.dataset.applySubjToEditor || "";
+    if (subj && subj !== "未分類科目") {
+      $("iepSubjectInput").value = subj;
+      refreshEditorLinkedStudentPanel();
+      scheduleDraftSave();
+      setStatus("editorStatus", `🔗 已將科目「${subj}」套用至上方 IEP 設定與編輯器！`, "ok");
+    }
+    return;
+  }
+  const folderCard = event.target.closest("[data-select-quiz-subject]");
+  if (folderCard) {
+    const subj = folderCard.dataset.selectQuizSubject || "";
+    activeExpandedQuizSubject = (activeExpandedQuizSubject === subj) ? "" : subj;
+    renderCategorizedCloudQuizList();
+    if (activeExpandedQuizSubject) {
+      $("quizSubjectExpandedDrawer")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    return;
+  }
   const hostLink = event.target.closest("a[data-host-quiz-id]");
   if (hostLink) {
     const targetQid = hostLink.dataset.hostQuizId || "";
@@ -2756,7 +2949,16 @@ $("quizList").onclick = async event => {
   if (!button || $("saveQuizBtn").disabled) return;
   const actions = { loadQuizToEditor, duplicateQuiz, deleteQuiz };
   actions[button.dataset.quizAction]?.(button.dataset.quizId);
+}
+
+$("quizList").onclick = handleQuizContainerActionClick;
+$("quizList").onkeydown = e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-select-quiz-subject]")) {
+    e.preventDefault();
+    handleQuizContainerActionClick(e);
+  }
 };
+$("quizSubjectExpandedDrawer").onclick = handleQuizContainerActionClick;
 
 async function loadQuizToEditor(id) {
   const version = ++editorVersion;
