@@ -354,8 +354,15 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <!-- 🎯 編輯雲端題庫：學年教育目標 ＋ 學習目標／學期目標（對齊附圖版面並雙向連結評量表與 Word） -->
         <div class="editorGoalTopBox">
           <div class="editorAnnualGoalRow">
-            <label for="iepAnnualGoalInput" style="font-size:13px;font-weight:900;color:var(--muted);margin:0">學年教育目標</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <label for="iepAnnualGoalInput" style="font-size:13px;font-weight:900;color:var(--muted);margin:0">學年教育目標（同科目可新增多條並自動條列或整合）</label>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <button id="appendAnnualGoalBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #c4b5fd;color:var(--purple)" title="將目前輸入的學年教育目標加入同科目條列清單">➕ 加入條列學年目標</button>
+                <button id="consolidateAnnualGoalsBtn" type="button" class="btnLight hidden" style="padding:4px 10px;font-size:12px;border:1px solid #86efac;background:#f0fdf4;color:#166534" title="將多條學年教育目標整合成一句連貫的總目標">🪄 整合為一段</button>
+              </div>
+            </div>
             <input id="iepAnnualGoalInput" type="text" style="margin:0" placeholder="例如：能建立健康生活型態並執行慢性病與常見傳染病之預防保健知能與行動">
+            <div id="editorLinkedAnnualGoalsPreview" class="linkedGoalsListBox hidden"></div>
           </div>
 
           <div class="editorGoalTopHead">
@@ -2547,7 +2554,9 @@ async function performSaveEditorQuiz(openHostWindow = null) {
     iepGoalSlotIndex: Number(editingIepGoalSlotIndex ?? -1),
     annualGoal: $("iepAnnualGoalInput").value.trim(),
     semesterGoal: $("iepSemesterGoalInput").value.trim() || stripQuizStagePrefix(title),
-    baselineItems: Array.isArray(editingBaselineItems) ? editingBaselineItems : [],
+    baselineItems: (editingIepStage === "baseline" && !$("iepSemesterGoalInput").value.trim())
+      ? deriveEffectiveBaselineItems(editingBaselineItems, questions)
+      : (Array.isArray(editingBaselineItems) ? editingBaselineItems : []),
     ...(Array.isArray(effectiveBatchPlans) && effectiveBatchPlans.length ? { batchGoalPlans: effectiveBatchPlans } : {}),
     ...(editingLinkedBaselineId ? { linkedBaselineQuizId: editingLinkedBaselineId } : {}),
     ...(editingAiReason ? { aiModeReason: editingAiReason } : {}),
@@ -2714,7 +2723,7 @@ function listenMyQuizzes() {
             <div class="quizMeta">共 ${count} 題・${modeText}</div>
             ${goalPreviewHtml}
             <div class="quizActions">
-              <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(doc.id))}" target="_blank" data-open-host="1">▶ 開始主持</a>
+              <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(doc.id))}" target="_blank" data-open-host="1" data-host-quiz-id="${esc(doc.id)}" title="開啟主持大螢幕並載入「${esc(dispTitle)}」（共 ${count} 題）">▶ 開始主持</a>
               <button type="button" class="btnLight" data-quiz-action="loadQuizToEditor" data-quiz-id="${esc(doc.id)}">編輯</button>
               <button type="button" class="btnLight" data-quiz-action="duplicateQuiz" data-quiz-id="${esc(doc.id)}">複製</button>
               <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(doc.id)}">刪除</button>
@@ -2727,7 +2736,18 @@ function listenMyQuizzes() {
     });
 }
 
-$("quizList").onclick = event => {
+$("quizList").onclick = async event => {
+  const hostLink = event.target.closest("a[data-host-quiz-id]");
+  if (hostLink) {
+    const targetQid = hostLink.dataset.hostQuizId || "";
+    if (targetQid && editingQuizId === targetQid && draftTimer) {
+      event.preventDefault();
+      const win = window.open("about:blank", "_blank");
+      const savedId = await performSaveEditorQuiz(win);
+      if (!savedId && win) { try { win.close(); } catch {} }
+    }
+    return;
+  }
   const button = event.target.closest("button[data-quiz-action]");
   if (!button || $("saveQuizBtn").disabled) return;
   const actions = { loadQuizToEditor, duplicateQuiz, deleteQuiz };
@@ -5735,6 +5755,9 @@ $("aiGenerateBtn").onclick = async () => {
         .trim();
       const fullBaselineTitle = `[起點評量] ${cleanBaseTitle}`;
 
+      const alignedBaselineItems = deriveEffectiveBaselineItems(baselineItems, baseQuestions);
+      baselineItems.splice(0, baselineItems.length, ...alignedBaselineItems);
+
       setAiStatus("☁️ 正在儲存「[起點評量]」雲端題庫…");
       baselineSavedPayload = {
         teacherId: user.uid,
@@ -6384,6 +6407,80 @@ function stripQuizStagePrefix(title) {
     .trim();
 }
 
+
+function normalizeAnnualGoalItemText(str) {
+  return String(str ?? "")
+    .replace(/\u200B/g, "")
+    .trim()
+    .replace(/^(?:\d+[.、)）]\s*|[•·\-]\s*)/, "")
+    .replace(/[。；;]+$/g, "")
+    .trim();
+}
+
+function splitAnnualGoalsToList(rawInput) {
+  const arr = Array.isArray(rawInput) ? rawInput : String(rawInput ?? "").split(/\r?\n/);
+  const out = [];
+  const seen = new Set();
+  for (const rawLine of arr) {
+    const line = String(rawLine ?? "").trim();
+    if (!line) continue;
+    // 若同一行以「1. xxx 2. yyy」或分號串接多條，智慧拆分為獨立條目
+    const subParts = /(?:^|\s)\d+[.、)）]\s*/.test(line)
+      ? line.split(/(?:^|\s+)\d+[.、)）]\s*/).map(s => s.trim()).filter(Boolean)
+      : [line];
+    for (const part of subParts) {
+      const clean = normalizeAnnualGoalItemText(part);
+      if (!clean) continue;
+      const cmp = clean.replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+      if (!cmp || seen.has(cmp)) continue;
+      seen.add(cmp);
+      out.push(clean.endsWith("。") ? clean : clean + "。");
+    }
+  }
+  return out;
+}
+
+function formatAnnualGoalsForWord(annualGoalsList, fallbackRawStr = "") {
+  const list = splitAnnualGoalsToList(
+    (Array.isArray(annualGoalsList) && annualGoalsList.length) ? annualGoalsList : fallbackRawStr
+  );
+  if (!list.length) return "";
+  if (list.length === 1) return list[0];
+  return list.map((g, i) => `${i + 1}. ${g}`).join("\n");
+}
+
+function consolidateAnnualGoalsToSingleSentence(annualGoalsList, fallbackRawStr = "") {
+  const list = splitAnnualGoalsToList(
+    (Array.isArray(annualGoalsList) && annualGoalsList.length) ? annualGoalsList : fallbackRawStr
+  );
+  if (!list.length) return "";
+  if (list.length === 1) return list[0];
+  const cores = list.map((g, idx) => {
+    let c = g.replace(/[。]+$/g, "").trim();
+    if (idx > 0) c = c.replace(/^能/, "").trim();
+    return c;
+  }).filter(Boolean);
+  return cores.join("，並") + "。";
+}
+
+function deriveEffectiveBaselineItems(rawBaselineItems, questionsArr = []) {
+  const explicit = Array.isArray(rawBaselineItems)
+    ? rawBaselineItems.map(s => String(s || "").trim()).filter(Boolean)
+    : [];
+  const qStems = Array.isArray(questionsArr)
+    ? questionsArr.map(q => stripQuestionModeTag(q?.text || "")).filter(Boolean)
+    : [];
+  if (!qStems.length) return explicit;
+  // 確保教材對應起點行為評量項目與起點行為題目逐題對應（優先保留既有對應文字，不足則以起點題目補齊）
+  const maxLen = Math.max(explicit.length, qStems.length);
+  const merged = [];
+  for (let i = 0; i < maxLen; i++) {
+    const item = explicit[i] || qStems[i] || "";
+    if (item) merged.push(item);
+  }
+  return merged;
+}
+
 const IEP_LEDGER_PREFIX = "kahootIepCumulativeLedgerV1:";
 const LAST_CLASS_GROUP_KEY = "kahootLastClassGroupV1";
 
@@ -6664,9 +6761,17 @@ function mergeIncomingLedgerGroupIntoLocal(uid, incomingGrp) {
   const localGrp = ledger.groups[gKey];
   let changed = false;
 
-  if (!localGrp.annualGoal && incomingGrp.annualGoal) {
-    localGrp.annualGoal = incomingGrp.annualGoal;
-    changed = true;
+  const mergedAnnualList = splitAnnualGoalsToList([
+    ...(Array.isArray(localGrp.annualGoals) ? localGrp.annualGoals : splitAnnualGoalsToList(localGrp.annualGoal)),
+    ...(Array.isArray(incomingGrp.annualGoals) ? incomingGrp.annualGoals : splitAnnualGoalsToList(incomingGrp.annualGoal))
+  ]);
+  if (mergedAnnualList.length) {
+    const prevAnnualJson = JSON.stringify(localGrp.annualGoals || []);
+    if (prevAnnualJson !== JSON.stringify(mergedAnnualList)) {
+      localGrp.annualGoals = mergedAnnualList;
+      localGrp.annualGoal = formatAnnualGoalsForWord(mergedAnnualList, localGrp.annualGoal);
+      changed = true;
+    }
   }
   if (!localGrp.teacherName && incomingGrp.teacherName) {
     localGrp.teacherName = incomingGrp.teacherName;
@@ -6766,6 +6871,7 @@ function recordSessionIntoIepLedger(uid, payload) {
       subjectName,
       teacherName: payload.teacherName || "",
       annualGoal: payload.annualGoal || "",
+      annualGoals: splitAnnualGoalsToList(payload.annualGoals || payload.annualGoal),
       baselineItems: [],
       updatedAt: Date.now(),
       recordedPins: [],
@@ -6781,10 +6887,20 @@ function recordSessionIntoIepLedger(uid, payload) {
   grp.classGroup = classGroup;
   grp.subjectName = subjectName;
   if (payload.teacherName) grp.teacherName = payload.teacherName;
-  if (payload.annualGoal) grp.annualGoal = payload.annualGoal;
-  if (Array.isArray(payload.baselineItems)) {
+  const incomingAnnuals = splitAnnualGoalsToList(payload.annualGoals || payload.annualGoal);
+  if (incomingAnnuals.length) {
+    grp.annualGoals = splitAnnualGoalsToList([
+      ...(Array.isArray(grp.annualGoals) ? grp.annualGoals : splitAnnualGoalsToList(grp.annualGoal)),
+      ...incomingAnnuals
+    ]);
+    grp.annualGoal = formatAnnualGoalsForWord(grp.annualGoals, grp.annualGoal);
+  }
+  const effectiveBaselineItems = payload.iepStage === "baseline"
+    ? deriveEffectiveBaselineItems(payload.baselineItems, (payload.questions || []).slice(0, Math.max(0, Number(payload.qCount || 0))))
+    : (Array.isArray(payload.baselineItems) ? payload.baselineItems : []);
+  if (effectiveBaselineItems.length) {
     const existingSet = new Set(grp.baselineItems || []);
-    for (const item of payload.baselineItems) {
+    for (const item of effectiveBaselineItems) {
       const cleanItem = String(item || "").trim();
       if (cleanItem && !existingSet.has(cleanItem)) {
         existingSet.add(cleanItem);
@@ -6909,6 +7025,21 @@ function recordSessionIntoIepLedger(uid, payload) {
         const tag = unansSet.has(qi) ? "(未作答)" : "";
         return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
       });
+      // 逐題比對教材對應起點行為評量項目：學生回答正確即標記 passed: true（匯出評量表直接顯示「✓ 通過」）
+      const itemResults = [];
+      for (let qi = 0; qi < qCount; qi++) {
+        const qStem = stripQuestionModeTag(questionsArr[qi]?.text || "");
+        const itemLabel = effectiveBaselineItems[qi] || qStem || `第 ${qi + 1} 題起點檢核`;
+        const isWrong = wrongSet.has(qi);
+        const isUnans = unansSet.has(qi);
+        itemResults.push({
+          index: qi,
+          itemText: itemLabel,
+          questionText: qStem,
+          passed: !isWrong && !isUnans,
+          unanswered: isUnans
+        });
+      }
       stu.baseline = {
         roomPin: payload.roomPin || `manual_${Date.now()}`,
         quizId: payload.quizId || "",
@@ -6919,7 +7050,8 @@ function recordSessionIntoIepLedger(uid, payload) {
         pct,
         gradeStr,
         gradeNum,
-        wrongQuestions
+        wrongQuestions,
+        itemResults
       };
     }
 
@@ -7045,7 +7177,7 @@ function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fa
   const classGroup = normalizeLedgerToken(grp?.classGroup);
   const subjectText = normalizeLedgerToken(grp?.subjectName) || "未命名科目";
   const teacherName = normalizeLedgerToken(grp?.teacherName || fallbackTeacherName);
-  const annualGoalText = String(grp?.annualGoal || "").trim();
+  const annualGoalText = formatAnnualGoalsForWord(grp?.annualGoals, grp?.annualGoal);
   const baselineItems = Array.isArray(grp?.baselineItems) ? grp.baselineItems.filter(Boolean) : [];
 
   let latestDateStr = stu?.baseline?.fullDateStr || "";
@@ -7135,15 +7267,25 @@ function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fa
   const sem2SlotArray = buildSemesterSlotArray("sem2", "下學期");
 
   const baselineLines = [];
-  if (baselineItems.length) {
-    baselineLines.push("【起點評量項目】" + baselineItems.map((it, i) => `${i + 1}.${it}`).join("；"));
-  }
-  if (stu?.baseline) {
+  if (stu?.baseline && Array.isArray(stu.baseline.itemResults) && stu.baseline.itemResults.length) {
     const b = stu.baseline;
-    if (b.wrongQuestions?.length) {
-      baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題，答對 ${b.correctCount} 題（達成率 ${b.pct}%，等級 ${b.gradeStr}）。待加強：${b.wrongQuestions.join("、")}。`);
-    } else {
-      baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題全數答對（達成率 ${b.pct}%，等級 ${b.gradeStr}），已精熟先備內容。`);
+    const itemStatusStr = b.itemResults.map((ir, i) =>
+      `${i + 1}.${ir.itemText}（${ir.passed ? "✓ 通過" : ir.unanswered ? "✗ 未作答" : "✗ 待加強"}）`
+    ).join("；");
+    baselineLines.push(`【起點評量項目與作答檢核（${b.shortDateStr}）】${itemStatusStr}`);
+    const passedCount = b.itemResults.filter(ir => ir.passed).length;
+    baselineLines.push(`【起點評量總結】共 ${b.qCount} 題，通過 ${passedCount} 題（達成率 ${b.pct}%，等級 ${b.gradeStr}${passedCount === b.qCount ? "，全部通過" : ""}）。`);
+  } else {
+    if (baselineItems.length) {
+      baselineLines.push("【起點評量項目】" + baselineItems.map((it, i) => `${i + 1}.${it}`).join("；"));
+    }
+    if (stu?.baseline) {
+      const b = stu.baseline;
+      if (b.wrongQuestions?.length) {
+        baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題，通過 ${b.correctCount} 題（達成率 ${b.pct}%，等級 ${b.gradeStr}）。待加強：${b.wrongQuestions.join("、")}。`);
+      } else {
+        baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題全數通過（達成率 ${b.pct}%，等級 ${b.gradeStr}）。`);
+      }
     }
   }
   for (const diag of goalDiagLines) baselineLines.push(diag);
@@ -7370,23 +7512,160 @@ function setGoalSlotSelectSafe(slotVal) {
   editingIepGoalSlotIndex = Number.isInteger(Number(slotVal)) ? Math.max(-1, Math.min(30, Number(slotVal))) : -1;
 }
 
-// 即時將「學年教育目標」輸入同步回本班科評量庫（確保 Word 表「學年教育目標」欄即時連動更新）
-function syncAnnualGoalToMatchedLedgerGroup() {
-  if (!currentUser) return;
-  const annualText = $("iepAnnualGoalInput")?.value?.trim() || "";
-  if (!annualText) return;
+function getActiveEditorLedgerGroupAndKey(createIfMissing = false) {
+  if (!currentUser) return { ledger: null, grp: null, exactKey: "" };
   const ledger = loadIepLedger(currentUser.uid);
   const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
   const rawSubj = normalizeLedgerToken($("iepSubjectInput")?.value || "");
   const fallbackTitleSubj = stripQuizStagePrefix($("quizTitle")?.value || "");
-  const exactKey = makeLedgerGroupKey(classGroup, rawSubj || fallbackTitleSubj || "未命名科目");
-  const grp = ledger.groups?.[exactKey];
-  if (grp && grp.annualGoal !== annualText) {
-    grp.annualGoal = annualText;
+  const subjectName = rawSubj || fallbackTitleSubj || "未命名科目";
+  const exactKey = makeLedgerGroupKey(classGroup, subjectName);
+  let grp = ledger.groups?.[exactKey] || null;
+  if (!grp && !rawSubj && classGroup) {
+    const sameClass = Object.values(ledger.groups || {}).filter(g => normalizeLedgerToken(g.classGroup) === classGroup);
+    if (sameClass.length === 1) grp = sameClass[0];
+  }
+  if (!grp && createIfMissing) {
+    grp = {
+      groupKey: exactKey,
+      classGroup,
+      subjectName,
+      teacherName: String(currentUser.displayName || (currentUser.email ? currentUser.email.split("@")[0] : "")).trim(),
+      annualGoal: "",
+      annualGoals: [],
+      baselineItems: [],
+      updatedAt: Date.now(),
+      recordedPins: [],
+      semesters: { sem1: { goals: [] }, sem2: { goals: [] } },
+      students: {}
+    };
+    ledger.groups[exactKey] = grp;
+  }
+  return { ledger, grp, exactKey };
+}
+
+// 即時將「學年教育目標」輸入同步回本班科評量庫（支援單條或以換行／編號輸入多條）
+function syncAnnualGoalToMatchedLedgerGroup() {
+  if (!currentUser) return;
+  const annualText = $("iepAnnualGoalInput")?.value?.trim() || "";
+  if (!annualText) return;
+  const { ledger, grp } = getActiveEditorLedgerGroupAndKey(false);
+  if (!grp) return;
+  const typedItems = splitAnnualGoalsToList(annualText);
+  const existingList = Array.isArray(grp.annualGoals) ? grp.annualGoals : splitAnnualGoalsToList(grp.annualGoal);
+  // 若目前尚未建立多條清單，直接更新第一條；若已有清單且輸入為多條則合併
+  const nextList = existingList.length <= 1
+    ? typedItems
+    : splitAnnualGoalsToList([...existingList.slice(0, -1), ...typedItems]);
+  const formatted = formatAnnualGoalsForWord(nextList, annualText);
+  if (grp.annualGoal !== formatted || JSON.stringify(grp.annualGoals || []) !== JSON.stringify(nextList)) {
+    grp.annualGoals = nextList;
+    grp.annualGoal = formatted;
     grp.updatedAt = Date.now();
     saveIepLedger(currentUser.uid, ledger);
   }
 }
+
+function renderEditorLinkedAnnualGoalsPreview(grp) {
+  const box = $("editorLinkedAnnualGoalsPreview");
+  const consolidateBtn = $("consolidateAnnualGoalsBtn");
+  if (!box) return;
+  const typed = splitAnnualGoalsToList($("iepAnnualGoalInput")?.value || "");
+  const stored = Array.isArray(grp?.annualGoals)
+    ? grp.annualGoals
+    : splitAnnualGoalsToList(grp?.annualGoal || "");
+  const combined = splitAnnualGoalsToList([...stored, ...typed]);
+
+  if (consolidateBtn) {
+    consolidateBtn.classList.toggle("hidden", combined.length < 2);
+  }
+  if (!combined.length) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  box.classList.remove("hidden");
+  box.innerHTML = `<div style="font-weight:900;color:var(--muted)">📌 本科目學年教育目標條列（共 ${combined.length} 條，匯出 Word 自動編號條列呈現）：</div>` +
+    combined.map((item, idx) => `
+      <div class="linkedGoalRowItem">
+        <span data-pick-annual-idx="${idx}" style="cursor:pointer;flex:1;min-width:0" title="點擊載入此條學年目標至輸入框修改">
+          <b style="color:var(--purple)">${idx + 1}.</b> ${esc(item)}
+        </span>
+        ${stored.length > 0 ? `<button type="button" class="linkedGoalDelBtn" data-del-annual-idx="${idx}" title="移除此條學年目標">✕</button>` : ""}
+      </div>
+    `).join("");
+}
+
+$("appendAnnualGoalBtn").onclick = () => {
+  if (!currentUser) return;
+  const raw = $("iepAnnualGoalInput")?.value?.trim() || "";
+  if (!raw) {
+    $("iepAnnualGoalInput").focus();
+    return setStatus("editorStatus", "請先在「學年教育目標」輸入內容，再點「➕ 加入條列學年目標」。", "err");
+  }
+  const { ledger, grp } = getActiveEditorLedgerGroupAndKey(true);
+  const existing = Array.isArray(grp.annualGoals) ? grp.annualGoals : splitAnnualGoalsToList(grp.annualGoal);
+  const nextList = splitAnnualGoalsToList([...existing, ...splitAnnualGoalsToList(raw)]);
+  grp.annualGoals = nextList;
+  grp.annualGoal = formatAnnualGoalsForWord(nextList);
+  grp.updatedAt = Date.now();
+  saveIepLedger(currentUser.uid, ledger);
+  $("iepAnnualGoalInput").value = "";
+  renderIepLedgerPanel();
+  scheduleDraftSave();
+  setStatus("editorStatus", `➕ 已加入【${grp.subjectName}】學年教育目標第 ${nextList.length} 條，匯出 Word 時將自動條列呈現！`, "ok");
+};
+
+$("consolidateAnnualGoalsBtn").onclick = () => {
+  if (!currentUser) return;
+  const { ledger, grp } = getActiveEditorLedgerGroupAndKey(true);
+  const typed = splitAnnualGoalsToList($("iepAnnualGoalInput")?.value || "");
+  const existing = Array.isArray(grp.annualGoals) ? grp.annualGoals : splitAnnualGoalsToList(grp.annualGoal);
+  const combined = splitAnnualGoalsToList([...existing, ...typed]);
+  if (combined.length < 2) return;
+  const mergedSentence = consolidateAnnualGoalsToSingleSentence(combined);
+  grp.annualGoals = [mergedSentence];
+  grp.annualGoal = mergedSentence;
+  grp.updatedAt = Date.now();
+  saveIepLedger(currentUser.uid, ledger);
+  $("iepAnnualGoalInput").value = mergedSentence;
+  renderIepLedgerPanel();
+  scheduleDraftSave();
+  setStatus("editorStatus", `🪄 已將 ${combined.length} 條學年教育目標整合為一段完整長程目標！`, "ok");
+};
+
+$("editorLinkedAnnualGoalsPreview").addEventListener("click", e => {
+  const delBtn = e.target.closest("button[data-del-annual-idx]");
+  if (delBtn && currentUser) {
+    const idx = Number(delBtn.dataset.delAnnualIdx);
+    const { ledger, grp } = getActiveEditorLedgerGroupAndKey(false);
+    if (!grp) return;
+    const list = Array.isArray(grp.annualGoals) ? [...grp.annualGoals] : splitAnnualGoalsToList(grp.annualGoal);
+    if (idx >= 0 && idx < list.length) {
+      list.splice(idx, 1);
+      grp.annualGoals = list;
+      grp.annualGoal = formatAnnualGoalsForWord(list);
+      grp.updatedAt = Date.now();
+      saveIepLedger(currentUser.uid, ledger);
+      renderIepLedgerPanel();
+      scheduleDraftSave();
+    }
+    return;
+  }
+  const pickSpan = e.target.closest("span[data-pick-annual-idx]");
+  if (pickSpan) {
+    const idx = Number(pickSpan.dataset.pickAnnualIdx);
+    const { grp } = getActiveEditorLedgerGroupAndKey(false);
+    const list = splitAnnualGoalsToList([
+      ...(Array.isArray(grp?.annualGoals) ? grp.annualGoals : splitAnnualGoalsToList(grp?.annualGoal)),
+      ...splitAnnualGoalsToList($("iepAnnualGoalInput")?.value || "")
+    ]);
+    if (list[idx]) {
+      $("iepAnnualGoalInput").value = list[idx];
+      $("iepAnnualGoalInput").focus();
+    }
+  }
+});
 
 // 智慧判斷目標應歸入「上學期 (sem1)」或「下學期 (sem2)」：
 // 1) 若老師在下拉選單明確選了 sem1 / sem2，優先依老師選擇；
@@ -7425,7 +7704,13 @@ function enrichLedgerGroupWithCatalogGoals(rawGrp) {
     const qSb = normalizeLedgerToken(qg.explicitSubject || qg.subjectName);
     if (qCg !== targetCg || qSb !== targetSb) continue;
 
-    if (!cloned.annualGoal && qg.annualGoal) cloned.annualGoal = qg.annualGoal;
+    if (qg.annualGoal) {
+      cloned.annualGoals = splitAnnualGoalsToList([
+        ...(Array.isArray(cloned.annualGoals) ? cloned.annualGoals : splitAnnualGoalsToList(cloned.annualGoal)),
+        ...splitAnnualGoalsToList(qg.annualGoal)
+      ]);
+      cloned.annualGoal = formatAnnualGoalsForWord(cloned.annualGoals, cloned.annualGoal);
+    }
     if (Array.isArray(qg.baselineItems) && qg.baselineItems.length) {
       const ex = new Set(cloned.baselineItems || []);
       cloned.baselineItems = cloned.baselineItems || [];
@@ -7669,7 +7954,13 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
       return { group: baseEnriched, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot: -1, activeSemKey: resolveTargetSemesterKeyForGroup(baseEnriched) };
     }
     const cloned = baseEnriched;
-    if (annualGoalTyped) cloned.annualGoal = annualGoalTyped;
+    if (annualGoalTyped) {
+      cloned.annualGoals = splitAnnualGoalsToList([
+        ...(Array.isArray(cloned.annualGoals) ? cloned.annualGoals : splitAnnualGoalsToList(cloned.annualGoal)),
+        ...splitAnnualGoalsToList(annualGoalTyped)
+      ]);
+      cloned.annualGoal = formatAnnualGoalsForWord(cloned.annualGoals, annualGoalTyped);
+    }
     if (baseItems.length) {
       const ex = new Set(cloned.baselineItems || []);
       cloned.baselineItems = cloned.baselineItems || [];
@@ -7905,6 +8196,7 @@ function refreshEditorLinkedStudentPanel() {
   refreshExistingGoalQuickPicker(rawLookup.matched ? rawLookup.group : null);
 
   const { group: grp, matched, activeGoalSlot, activeSemKey } = buildEditorTempOrMatchedLedgerGroup(true);
+  renderEditorLinkedAnnualGoalsPreview(grp);
   renderEditorLinkedGoalsPreviewList(grp, activeSemKey, activeGoalSlot, matched);
   if (typeof updateTitleGoalLinkBadge === "function") updateTitleGoalLinkBadge(activeSemKey, activeGoalSlot);
   const prevStuVal = stuSel.value;
