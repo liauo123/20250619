@@ -355,10 +355,9 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <div class="editorGoalTopBox">
           <div class="editorAnnualGoalRow">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <label for="iepAnnualGoalInput" style="font-size:13px;font-weight:900;color:var(--muted);margin:0">學年教育目標（同科目可新增多條並自動條列或整合）</label>
+              <label for="iepAnnualGoalInput" style="font-size:13px;font-weight:900;color:var(--muted);margin:0">學年教育目標（同科目可新增多條並依序條列呈現）</label>
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
                 <button id="appendAnnualGoalBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #c4b5fd;color:var(--purple)" title="將目前輸入的學年教育目標加入同科目條列清單">➕ 加入條列學年目標</button>
-                <button id="consolidateAnnualGoalsBtn" type="button" class="btnLight hidden" style="padding:4px 10px;font-size:12px;border:1px solid #86efac;background:#f0fdf4;color:#166534" title="將多條學年教育目標整合成一句連貫的總目標">🪄 整合為一段</button>
               </div>
             </div>
             <input id="iepAnnualGoalInput" type="text" style="margin:0" placeholder="例如：能建立健康生活型態並執行慢性病與常見傳染病之預防保健知能與行動">
@@ -5038,7 +5037,7 @@ function buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, 
         checkItems: {
           type: "ARRAY",
           items: { type: "STRING" },
-          description: "3至4項具體的起點行為評量檢核項目"
+          description: "起點行為評量檢核項目（每1條項目對應2題起點題目；一律使用行為能力肯定句如「能辨識…」，嚴禁疑問句或問號）"
         },
         questions: {
           type: "ARRAY",
@@ -5366,12 +5365,14 @@ async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgr
         : `【任務：生成指定數量（${Number(goalSetMode)} 個）的學期目標 (semesterGoalAssessments)】
 - semesterGoalAssessments 陣列長度必須剛好為 ${Number(goalSetMode)}，請盡可能跨「認知、技能、情意」向度均衡分配並融入相關議題，每個目標各設計剛好 ${goalCount} 題選擇題。`;
 
+  const expectedBaselineItemCount = Math.max(1, Math.ceil(baseCount / 2));
   const baselineInstruction = wantBaseline
     ? `【任務：產生「起點行為評量」項目與前測題目 (baselineAssessment)】
-- 分析學習本教材前學生必須具備的先備知識與舊有經驗保留項目（B5），列出 3～4 項具體可觀察的 checkItems（起點評量檢核項目）。
-- 設計剛好 ${baseCount} 題難度退階、檢驗先備基礎能力的選擇題，並獨立決定最適合的 answerMode。`
+- 設計剛好 ${baseCount} 題難度退階、檢驗先備基礎能力的選擇題，並獨立決定最適合的 answerMode。
+- 嚴格對應規則：「每 1 條起點行為評量項目（checkItems）對應 2 題起點行為測驗題」！因此 checkItems 陣列必須剛好列出 ${expectedBaselineItemCount} 條（第 1 條對應第 1～2 題、第 2 條對應第 3～4 題，依此類推）。
+- 句型強制規則：每一條 checkItems 都必須寫成具體可觀察的「行為能力肯定句」（例如：「能辨識常見地震防災用品」、「能說出基本避難掩護動作」），絕對禁止使用疑問句或出現問號（？）。`
     : `【起點行為評量檢核項目 (baselineCheckItems)】
-- 本次不需建立起點評量題目，但請列出 3～4 項學習本教材所需的先備能力與舊有經驗檢核項目（B5）於 baselineCheckItems，供 IEP 報表填寫參考。`;
+- 本次不需建立起點評量題目，但請列出 2～3 項學習本教材所需的先備能力與舊有經驗檢核項目（B5）於 baselineCheckItems，一律使用行為能力肯定句（嚴禁疑問句或問號），供 IEP 報表填寫參考。`;
 
   const imageInstruction = [
     hasCandidateImages
@@ -5718,9 +5719,9 @@ $("aiGenerateBtn").onclick = async () => {
     const annualGoal = String(result?.annualGoal || "").trim();
     const baseRaw = result?.baselineAssessment || {};
     const baselineItems = Array.isArray(baseRaw.checkItems) && baseRaw.checkItems.length
-      ? baseRaw.checkItems.map(s => String(s || "").trim()).filter(Boolean)
+      ? baseRaw.checkItems.map(s => toDeclarativeBaselineItem(s)).filter(Boolean)
       : Array.isArray(result?.baselineCheckItems)
-        ? result.baselineCheckItems.map(s => String(s || "").trim()).filter(Boolean)
+        ? result.baselineCheckItems.map(s => toDeclarativeBaselineItem(s)).filter(Boolean)
         : [];
 
     const folderSpec = $("driveFolderInput").value.trim();
@@ -6449,34 +6450,47 @@ function formatAnnualGoalsForWord(annualGoalsList, fallbackRawStr = "") {
   return list.map((g, i) => `${i + 1}. ${g}`).join("\n");
 }
 
-function consolidateAnnualGoalsToSingleSentence(annualGoalsList, fallbackRawStr = "") {
-  const list = splitAnnualGoalsToList(
-    (Array.isArray(annualGoalsList) && annualGoalsList.length) ? annualGoalsList : fallbackRawStr
-  );
-  if (!list.length) return "";
-  if (list.length === 1) return list[0];
-  const cores = list.map((g, idx) => {
-    let c = g.replace(/[。]+$/g, "").trim();
-    if (idx > 0) c = c.replace(/^能/, "").trim();
-    return c;
-  }).filter(Boolean);
-  return cores.join("，並") + "。";
+function toDeclarativeBaselineItem(rawText) {
+  let s = String(rawText ?? "")
+    .replace(/\u200B/g, "")
+    .trim()
+    .replace(/^(?:\d+[.、)）]\s*|[•·\-]\s*)/, "")
+    .replace(/[？?！!。；;]+$/g, "")
+    .trim();
+  if (!s) return "";
+  // 將疑問句或題幹問法自動轉寫為行為能力肯定句（不出現疑問句與問號）
+  s = s
+    .replace(/^(?:請問|請選出|請指認|請說出|請寫出|請找出|請辨認|請回答|以下|下列|下面)(?:哪一個|哪一種|哪一項|哪裡|什麼|誰|怎麼|如何)?(?:是|為|可以|能夠)?/u, "")
+    .replace(/(?:哪一個|哪一種|哪一項|哪裡|什麼時候|什麼東西|什麼物品|什麼|如何|怎麼做|怎麼|為什麼|為何|是否|對不對|好不好|可以嗎|嗎|呢)+$/u, "")
+    .replace(/(?:是|為)(?:什麼|哪一個|哪一種|哪一項)$/u, "")
+    .replace(/^[，,、：:\s]+|[，,、：:\s]+$/g, "")
+    .trim();
+  if (!s) return "";
+  if (!/^(?:具備|能|能夠|會|可|已能|認識|了解|辨識|指認|說出|寫出|配對|分類|操作|分辨|理解|知道)/u.test(s)) {
+    s = `能辨識並正確回應${s}`;
+  }
+  return s.replace(/[？?]+/g, "").replace(/[。]+$/g, "") + "。";
 }
 
 function deriveEffectiveBaselineItems(rawBaselineItems, questionsArr = []) {
   const explicit = Array.isArray(rawBaselineItems)
-    ? rawBaselineItems.map(s => String(s || "").trim()).filter(Boolean)
+    ? rawBaselineItems.map(s => toDeclarativeBaselineItem(s)).filter(Boolean)
     : [];
   const qStems = Array.isArray(questionsArr)
     ? questionsArr.map(q => stripQuestionModeTag(q?.text || "")).filter(Boolean)
     : [];
   if (!qStems.length) return explicit;
-  // 確保教材對應起點行為評量項目與起點行為題目逐題對應（優先保留既有對應文字，不足則以起點題目補齊）
-  const maxLen = Math.max(explicit.length, qStems.length);
+  // 1 條起點行為評量項目對應 2 題起點行為題目（ceil(qCount / 2) 條）
+  const targetItemCount = Math.max(explicit.length, Math.ceil(qStems.length / 2));
   const merged = [];
-  for (let i = 0; i < maxLen; i++) {
-    const item = explicit[i] || qStems[i] || "";
-    if (item) merged.push(item);
+  for (let i = 0; i < targetItemCount; i++) {
+    if (explicit[i]) {
+      merged.push(explicit[i]);
+    } else {
+      const q1 = qStems[i * 2] || "";
+      const decl = toDeclarativeBaselineItem(q1);
+      if (decl) merged.push(decl);
+    }
   }
   return merged;
 }
@@ -7025,19 +7039,23 @@ function recordSessionIntoIepLedger(uid, payload) {
         const tag = unansSet.has(qi) ? "(未作答)" : "";
         return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
       });
-      // 逐題比對教材對應起點行為評量項目：學生回答正確即標記 passed: true（匯出評量表直接顯示「✓ 通過」）
+      // 每 1 條起點行為評量項目對應 2 題起點題目（第 i 條對應第 2i+1、2i+2 題），對應題目答對即為「通過」，否則為「不通過」
       const itemResults = [];
-      for (let qi = 0; qi < qCount; qi++) {
-        const qStem = stripQuestionModeTag(questionsArr[qi]?.text || "");
-        const itemLabel = effectiveBaselineItems[qi] || qStem || `第 ${qi + 1} 題起點檢核`;
-        const isWrong = wrongSet.has(qi);
-        const isUnans = unansSet.has(qi);
+      const itemCount = Math.max(effectiveBaselineItems.length, Math.ceil(qCount / 2));
+      for (let idxItem = 0; idxItem < itemCount; idxItem++) {
+        const pairedQs = [idxItem * 2, idxItem * 2 + 1].filter(qi => qi < qCount);
+        const rawFallbackStem = pairedQs.length ? stripQuestionModeTag(questionsArr[pairedQs[0]]?.text || "") : "";
+        const itemLabel = toDeclarativeBaselineItem(effectiveBaselineItems[idxItem] || rawFallbackStem || `具備第 ${idxItem + 1} 項先備能力`);
+        const allPairedPassed = pairedQs.length > 0
+          ? pairedQs.every(qi => !wrongSet.has(qi) && !unansSet.has(qi))
+          : (cCount === qCount && qCount > 0);
+        const anyUnans = pairedQs.some(qi => unansSet.has(qi));
         itemResults.push({
-          index: qi,
+          index: idxItem,
+          pairedQuestions: pairedQs,
           itemText: itemLabel,
-          questionText: qStem,
-          passed: !isWrong && !isUnans,
-          unanswered: isUnans
+          passed: allPairedPassed,
+          unanswered: anyUnans
         });
       }
       stu.baseline = {
@@ -7268,27 +7286,32 @@ function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fa
 
   const baselineLines = [];
   if (stu?.baseline && Array.isArray(stu.baseline.itemResults) && stu.baseline.itemResults.length) {
-    const b = stu.baseline;
-    const itemStatusStr = b.itemResults.map((ir, i) =>
-      `${i + 1}.${ir.itemText}（${ir.passed ? "✓ 通過" : ir.unanswered ? "✗ 未作答" : "✗ 待加強"}）`
-    ).join("；");
-    baselineLines.push(`【起點評量項目與作答檢核（${b.shortDateStr}）】${itemStatusStr}`);
-    const passedCount = b.itemResults.filter(ir => ir.passed).length;
-    baselineLines.push(`【起點評量總結】共 ${b.qCount} 題，通過 ${passedCount} 題（達成率 ${b.pct}%，等級 ${b.gradeStr}${passedCount === b.qCount ? "，全部通過" : ""}）。`);
-  } else {
-    if (baselineItems.length) {
-      baselineLines.push("【起點評量項目】" + baselineItems.map((it, i) => `${i + 1}.${it}`).join("；"));
-    }
-    if (stu?.baseline) {
-      const b = stu.baseline;
-      if (b.wrongQuestions?.length) {
-        baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題，通過 ${b.correctCount} 題（達成率 ${b.pct}%，等級 ${b.gradeStr}）。待加強：${b.wrongQuestions.join("、")}。`);
-      } else {
-        baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題全數通過（達成率 ${b.pct}%，等級 ${b.gradeStr}）。`);
+    stu.baseline.itemResults.forEach((ir, i) => {
+      const cleanStmt = toDeclarativeBaselineItem(ir.itemText);
+      baselineLines.push(`${i + 1}. ${cleanStmt}（${ir.passed ? "通過" : "不通過"}）`);
+    });
+  } else if (baselineItems.length) {
+    const b = stu?.baseline;
+    const wrongSetFallback = new Set();
+    if (b && Array.isArray(b.wrongQuestions)) {
+      for (const wStr of b.wrongQuestions) {
+        const m = /^第(\d+)題/.exec(String(wStr || ""));
+        if (m) wrongSetFallback.add(Number(m[1]) - 1);
       }
     }
+    baselineItems.forEach((it, i) => {
+      const cleanStmt = toDeclarativeBaselineItem(it);
+      if (!b) {
+        baselineLines.push(`${i + 1}. ${cleanStmt}`);
+      } else {
+        const pairedQs = [i * 2, i * 2 + 1].filter(qi => qi < Number(b.qCount || 0));
+        const passed = pairedQs.length > 0
+          ? pairedQs.every(qi => !wrongSetFallback.has(qi))
+          : (Number(b.correctCount || 0) === Number(b.qCount || 0) && Number(b.qCount || 0) > 0);
+        baselineLines.push(`${i + 1}. ${cleanStmt}（${passed ? "通過" : "不通過"}）`);
+      }
+    });
   }
-  for (const diag of goalDiagLines) baselineLines.push(diag);
 
   const classPrefix = classGroup ? `班級／組別：${classGroup}　　` : "";
   const headerTitle = stu
@@ -7568,7 +7591,6 @@ function syncAnnualGoalToMatchedLedgerGroup() {
 
 function renderEditorLinkedAnnualGoalsPreview(grp) {
   const box = $("editorLinkedAnnualGoalsPreview");
-  const consolidateBtn = $("consolidateAnnualGoalsBtn");
   if (!box) return;
   const typed = splitAnnualGoalsToList($("iepAnnualGoalInput")?.value || "");
   const stored = Array.isArray(grp?.annualGoals)
@@ -7576,9 +7598,6 @@ function renderEditorLinkedAnnualGoalsPreview(grp) {
     : splitAnnualGoalsToList(grp?.annualGoal || "");
   const combined = splitAnnualGoalsToList([...stored, ...typed]);
 
-  if (consolidateBtn) {
-    consolidateBtn.classList.toggle("hidden", combined.length < 2);
-  }
   if (!combined.length) {
     box.classList.add("hidden");
     box.innerHTML = "";
@@ -7614,24 +7633,6 @@ $("appendAnnualGoalBtn").onclick = () => {
   renderIepLedgerPanel();
   scheduleDraftSave();
   setStatus("editorStatus", `➕ 已加入【${grp.subjectName}】學年教育目標第 ${nextList.length} 條，匯出 Word 時將自動條列呈現！`, "ok");
-};
-
-$("consolidateAnnualGoalsBtn").onclick = () => {
-  if (!currentUser) return;
-  const { ledger, grp } = getActiveEditorLedgerGroupAndKey(true);
-  const typed = splitAnnualGoalsToList($("iepAnnualGoalInput")?.value || "");
-  const existing = Array.isArray(grp.annualGoals) ? grp.annualGoals : splitAnnualGoalsToList(grp.annualGoal);
-  const combined = splitAnnualGoalsToList([...existing, ...typed]);
-  if (combined.length < 2) return;
-  const mergedSentence = consolidateAnnualGoalsToSingleSentence(combined);
-  grp.annualGoals = [mergedSentence];
-  grp.annualGoal = mergedSentence;
-  grp.updatedAt = Date.now();
-  saveIepLedger(currentUser.uid, ledger);
-  $("iepAnnualGoalInput").value = mergedSentence;
-  renderIepLedgerPanel();
-  scheduleDraftSave();
-  setStatus("editorStatus", `🪄 已將 ${combined.length} 條學年教育目標整合為一段完整長程目標！`, "ok");
 };
 
 $("editorLinkedAnnualGoalsPreview").addEventListener("click", e => {

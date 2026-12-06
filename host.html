@@ -2844,34 +2844,47 @@ function formatAnnualGoalsForWord(annualGoalsList, fallbackRawStr = "") {
   return list.map((g, i) => `${i + 1}. ${g}`).join("\n");
 }
 
-function consolidateAnnualGoalsToSingleSentence(annualGoalsList, fallbackRawStr = "") {
-  const list = splitAnnualGoalsToList(
-    (Array.isArray(annualGoalsList) && annualGoalsList.length) ? annualGoalsList : fallbackRawStr
-  );
-  if (!list.length) return "";
-  if (list.length === 1) return list[0];
-  const cores = list.map((g, idx) => {
-    let c = g.replace(/[。]+$/g, "").trim();
-    if (idx > 0) c = c.replace(/^能/, "").trim();
-    return c;
-  }).filter(Boolean);
-  return cores.join("，並") + "。";
+function toDeclarativeBaselineItem(rawText) {
+  let s = String(rawText ?? "")
+    .replace(/\u200B/g, "")
+    .trim()
+    .replace(/^(?:\d+[.、)）]\s*|[•·\-]\s*)/, "")
+    .replace(/[？?！!。；;]+$/g, "")
+    .trim();
+  if (!s) return "";
+  // 將疑問句或題幹問法自動轉寫為行為能力肯定句（不出現疑問句與問號）
+  s = s
+    .replace(/^(?:請問|請選出|請指認|請說出|請寫出|請找出|請辨認|請回答|以下|下列|下面)(?:哪一個|哪一種|哪一項|哪裡|什麼|誰|怎麼|如何)?(?:是|為|可以|能夠)?/u, "")
+    .replace(/(?:哪一個|哪一種|哪一項|哪裡|什麼時候|什麼東西|什麼物品|什麼|如何|怎麼做|怎麼|為什麼|為何|是否|對不對|好不好|可以嗎|嗎|呢)+$/u, "")
+    .replace(/(?:是|為)(?:什麼|哪一個|哪一種|哪一項)$/u, "")
+    .replace(/^[，,、：:\s]+|[，,、：:\s]+$/g, "")
+    .trim();
+  if (!s) return "";
+  if (!/^(?:具備|能|能夠|會|可|已能|認識|了解|辨識|指認|說出|寫出|配對|分類|操作|分辨|理解|知道)/u.test(s)) {
+    s = `能辨識並正確回應${s}`;
+  }
+  return s.replace(/[？?]+/g, "").replace(/[。]+$/g, "") + "。";
 }
 
 function deriveEffectiveBaselineItems(rawBaselineItems, questionsArr = []) {
   const explicit = Array.isArray(rawBaselineItems)
-    ? rawBaselineItems.map(s => String(s || "").trim()).filter(Boolean)
+    ? rawBaselineItems.map(s => toDeclarativeBaselineItem(s)).filter(Boolean)
     : [];
   const qStems = Array.isArray(questionsArr)
     ? questionsArr.map(q => stripQuestionModeTag(q?.text || "")).filter(Boolean)
     : [];
   if (!qStems.length) return explicit;
-  // 確保教材對應起點行為評量項目與起點行為題目逐題對應（優先保留既有對應文字，不足則以起點題目補齊）
-  const maxLen = Math.max(explicit.length, qStems.length);
+  // 1 條起點行為評量項目對應 2 題起點行為題目（ceil(qCount / 2) 條）
+  const targetItemCount = Math.max(explicit.length, Math.ceil(qStems.length / 2));
   const merged = [];
-  for (let i = 0; i < maxLen; i++) {
-    const item = explicit[i] || qStems[i] || "";
-    if (item) merged.push(item);
+  for (let i = 0; i < targetItemCount; i++) {
+    if (explicit[i]) {
+      merged.push(explicit[i]);
+    } else {
+      const q1 = qStems[i * 2] || "";
+      const decl = toDeclarativeBaselineItem(q1);
+      if (decl) merged.push(decl);
+    }
   }
   return merged;
 }
@@ -3420,19 +3433,23 @@ function recordSessionIntoIepLedger(uid, payload) {
         const tag = unansSet.has(qi) ? "(未作答)" : "";
         return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
       });
-      // 逐題比對教材對應起點行為評量項目：學生回答正確即標記 passed: true（匯出評量表直接顯示「✓ 通過」）
+      // 每 1 條起點行為評量項目對應 2 題起點題目（第 i 條對應第 2i+1、2i+2 題），對應題目答對即為「通過」，否則為「不通過」
       const itemResults = [];
-      for (let qi = 0; qi < qCount; qi++) {
-        const qStem = stripQuestionModeTag(questionsArr[qi]?.text || "");
-        const itemLabel = effectiveBaselineItems[qi] || qStem || `第 ${qi + 1} 題起點檢核`;
-        const isWrong = wrongSet.has(qi);
-        const isUnans = unansSet.has(qi);
+      const itemCount = Math.max(effectiveBaselineItems.length, Math.ceil(qCount / 2));
+      for (let idxItem = 0; idxItem < itemCount; idxItem++) {
+        const pairedQs = [idxItem * 2, idxItem * 2 + 1].filter(qi => qi < qCount);
+        const rawFallbackStem = pairedQs.length ? stripQuestionModeTag(questionsArr[pairedQs[0]]?.text || "") : "";
+        const itemLabel = toDeclarativeBaselineItem(effectiveBaselineItems[idxItem] || rawFallbackStem || `具備第 ${idxItem + 1} 項先備能力`);
+        const allPairedPassed = pairedQs.length > 0
+          ? pairedQs.every(qi => !wrongSet.has(qi) && !unansSet.has(qi))
+          : (cCount === qCount && qCount > 0);
+        const anyUnans = pairedQs.some(qi => unansSet.has(qi));
         itemResults.push({
-          index: qi,
+          index: idxItem,
+          pairedQuestions: pairedQs,
           itemText: itemLabel,
-          questionText: qStem,
-          passed: !isWrong && !isUnans,
-          unanswered: isUnans
+          passed: allPairedPassed,
+          unanswered: anyUnans
         });
       }
       stu.baseline = {
@@ -3663,27 +3680,32 @@ function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fa
 
   const baselineLines = [];
   if (stu?.baseline && Array.isArray(stu.baseline.itemResults) && stu.baseline.itemResults.length) {
-    const b = stu.baseline;
-    const itemStatusStr = b.itemResults.map((ir, i) =>
-      `${i + 1}.${ir.itemText}（${ir.passed ? "✓ 通過" : ir.unanswered ? "✗ 未作答" : "✗ 待加強"}）`
-    ).join("；");
-    baselineLines.push(`【起點評量項目與作答檢核（${b.shortDateStr}）】${itemStatusStr}`);
-    const passedCount = b.itemResults.filter(ir => ir.passed).length;
-    baselineLines.push(`【起點評量總結】共 ${b.qCount} 題，通過 ${passedCount} 題（達成率 ${b.pct}%，等級 ${b.gradeStr}${passedCount === b.qCount ? "，全部通過" : ""}）。`);
-  } else {
-    if (baselineItems.length) {
-      baselineLines.push("【起點評量項目】" + baselineItems.map((it, i) => `${i + 1}.${it}`).join("；"));
-    }
-    if (stu?.baseline) {
-      const b = stu.baseline;
-      if (b.wrongQuestions?.length) {
-        baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題，通過 ${b.correctCount} 題（達成率 ${b.pct}%，等級 ${b.gradeStr}）。待加強：${b.wrongQuestions.join("、")}。`);
-      } else {
-        baselineLines.push(`【起點施測結果（${b.shortDateStr}）】共 ${b.qCount} 題全數通過（達成率 ${b.pct}%，等級 ${b.gradeStr}）。`);
+    stu.baseline.itemResults.forEach((ir, i) => {
+      const cleanStmt = toDeclarativeBaselineItem(ir.itemText);
+      baselineLines.push(`${i + 1}. ${cleanStmt}（${ir.passed ? "通過" : "不通過"}）`);
+    });
+  } else if (baselineItems.length) {
+    const b = stu?.baseline;
+    const wrongSetFallback = new Set();
+    if (b && Array.isArray(b.wrongQuestions)) {
+      for (const wStr of b.wrongQuestions) {
+        const m = /^第(\d+)題/.exec(String(wStr || ""));
+        if (m) wrongSetFallback.add(Number(m[1]) - 1);
       }
     }
+    baselineItems.forEach((it, i) => {
+      const cleanStmt = toDeclarativeBaselineItem(it);
+      if (!b) {
+        baselineLines.push(`${i + 1}. ${cleanStmt}`);
+      } else {
+        const pairedQs = [i * 2, i * 2 + 1].filter(qi => qi < Number(b.qCount || 0));
+        const passed = pairedQs.length > 0
+          ? pairedQs.every(qi => !wrongSetFallback.has(qi))
+          : (Number(b.correctCount || 0) === Number(b.qCount || 0) && Number(b.qCount || 0) > 0);
+        baselineLines.push(`${i + 1}. ${cleanStmt}（${passed ? "通過" : "不通過"}）`);
+      }
+    });
   }
-  for (const diag of goalDiagLines) baselineLines.push(diag);
 
   const classPrefix = classGroup ? `班級／組別：${classGroup}　　` : "";
   const headerTitle = stu
