@@ -99,7 +99,14 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .ledgerStuDetails summary{cursor:pointer;font-weight:800;color:var(--purple);user-select:none}
 .ledgerStuLine{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed #e2e8f0;line-height:1.45;color:var(--ink)}
 .ledgerStuLine:last-child{border-bottom:0}
-.editorClassSubjGrid{display:grid;grid-template-columns:1fr;gap:10px;margin:8px 0 10px;padding:12px 14px;background:linear-gradient(180deg,#faf5ff 0%,#f8fafc 100%);border:1.5px solid #d8b4fe;border-radius:12px}
+.iepGoalLinkCard{background:linear-gradient(180deg,#faf5ff 0%,#f8fafc 100%);border:2px solid #c4b5fd;border-radius:16px;padding:16px 20px;box-shadow:0 8px 24px rgba(70,23,143,.07);grid-column:1/-1;margin-bottom:2px;transition:padding .16s ease}
+.iepGoalLinkCard.collapsed{padding:11px 18px}
+.iepGoalLinkCard.collapsed #iepGoalLinkBody{display:none}
+.iepGoalLinkHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;cursor:pointer;user-select:none}
+.iepGoalLinkCard.collapsed .iepGoalLinkHead{margin-bottom:0}
+.iepGoalLinkTitle{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);flex-wrap:wrap}
+.iepGoalLinkCard:not(.collapsed) .aiCollapsedBadge{display:none}
+.editorClassSubjGrid{display:grid;grid-template-columns:1fr;gap:10px;margin:0}
 @media(min-width:640px){.editorClassSubjGrid{grid-template-columns:1fr 1fr}}
 .editorLinkedExportBar{grid-column:1/-1;background:#fff;border:1px solid #ddd6fe;border-radius:10px;padding:10px 12px;display:grid;gap:8px}
 .editorLinkedControls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -321,32 +328,17 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       </div>
     </section>
 
-    <!-- 左側：題庫編輯器 -->
-    <section class="card">
-      <div class="editorTitleRow">
-        <div class="editorTitleLeft">
-          <h2 id="editorHeading" style="margin:0;color:var(--purple)">編輯雲端題庫</h2>
-          <div class="modeChecks" role="group" aria-label="作答顯示模式">
-            <label class="modeCheckLabel"><input id="modeClassroom" type="checkbox" checked> 教室內使用</label>
-            <label class="modeCheckLabel"><input id="modeRemote" type="checkbox"> 遠端使用</label>
-            <label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
-            <label class="modeCheckLabel"><input id="fuzzyVoice" type="checkbox" aria-describedby="voiceAnswerHint"> 特教模糊語音容錯</label>
-            <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
-            <label class="modeCheckLabel"><input id="photoCapture" type="checkbox" aria-describedby="photoCaptureHint"> 📸 拍照實作</label>
-          </div>
+    <!-- 頂部三：Gemini AI建立「起點評量+學期目標」（獨立置於編輯雲端題庫上方，預設展開並可點選縮放） -->
+    <section class="iepGoalLinkCard" id="iepGoalLinkCard" aria-label="Gemini AI建立起點評量與學期目標設定區">
+      <div class="iepGoalLinkHead" id="iepGoalLinkHeadBar" title="點擊縮小或展開此區塊">
+        <div class="iepGoalLinkTitle">
+          <span>✨ Gemini AI建立「起點評量+學期目標」</span>
+          <span id="iepGoalLinkCollapsedBadge" class="aiCollapsedBadge">已連結評量表・點選放大</span>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button id="shuffleOptionsBtn" class="btnLight" type="button" title="將所有題目的選項重新隨機排列，使正解平均亂數分布於各位置">🔀 正解選項亂數重排</button>
-          <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
-        </div>
+        <button id="toggleIepGoalLinkZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="true">🔼 縮小收合</button>
       </div>
 
-      <p id="voiceAnswerHint" class="status hidden">啟用「語音辨識」後，學生端不顯示答案選項按鈕，須直接說出「答案文字內容」才算正確（已內建特教構音與模糊語音容錯辨識，僅說選項編號不予計分）。</p>
-      <p id="handwritingHint" class="status hidden">啟用「手寫輸入」後，學生端不顯示答案選項按鈕，改以畫面手寫板寫字、點選上方挑選字並按「確認送出」回答。</p>
-      <div id="photoCaptureHint" class="status hidden" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <span>啟用「📸 拍照實作」後，請在題目圖片區放入「<b>基準照片</b>」；學生拍下的照片將透過 <b>Firebase Firestore 官方原生加密通道</b>（<code>rooms/{pin}/photos</code>）即時同步至主持大螢幕顯示與 AI 比對，未符合可無限重拍直到通過，結束清除房間時自動從資料庫徹底刪除！（首次使用請先在 Firebase 後台貼上新版規則）</span>
-        <button id="copyFirestoreRulesBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:12px;white-space:nowrap;border:1.5px solid #c4b5fd">📋 複製 Firestore 規則</button>
-      </div>
+      <div id="iepGoalLinkBody">
       <div class="editorClassSubjGrid" role="group" aria-label="題庫班級組別、科目、學期目標與個別學生評量連結">
         <div>
           <label for="iepClassGroupInput" style="font-size:13px;font-weight:900;color:var(--purple)">🏫 輸入班級／組別（區隔不同班級同座號學生）</label>
@@ -417,9 +409,44 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <div id="editorQuickStudentChips" class="stuQuickExportRow hidden"></div>
         </div>
       </div>
+      </div>
+    </section>
 
-      <label for="quizTitle" style="font-size:13px;font-weight:800;color:var(--muted)">題庫精簡標題（顯示於右側題庫列表與主持大螢幕，保持簡潔易讀）</label>
-      <input id="quizTitle" placeholder="例如：[學期目標1・認知] 指認地震防災用品與用途">
+    <!-- 左側：題庫編輯器 -->
+    <section class="card">
+      <div class="editorTitleRow">
+        <div class="editorTitleLeft">
+          <h2 id="editorHeading" style="margin:0;color:var(--purple)">編輯雲端題庫</h2>
+          <div class="modeChecks" role="group" aria-label="作答顯示模式">
+            <label class="modeCheckLabel"><input id="modeClassroom" type="checkbox" checked> 教室內使用</label>
+            <label class="modeCheckLabel"><input id="modeRemote" type="checkbox"> 遠端使用</label>
+            <label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
+            <label class="modeCheckLabel"><input id="fuzzyVoice" type="checkbox" aria-describedby="voiceAnswerHint"> 特教模糊語音容錯</label>
+            <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
+            <label class="modeCheckLabel"><input id="photoCapture" type="checkbox" aria-describedby="photoCaptureHint"> 📸 拍照實作</label>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="shuffleOptionsBtn" class="btnLight" type="button" title="將所有題目的選項重新隨機排列，使正解平均亂數分布於各位置">🔀 正解選項亂數重排</button>
+          <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
+        </div>
+      </div>
+
+      <p id="voiceAnswerHint" class="status hidden">啟用「語音辨識」後，學生端不顯示答案選項按鈕，須直接說出「答案文字內容」才算正確（已內建特教構音與模糊語音容錯辨識，僅說選項編號不予計分）。</p>
+      <p id="handwritingHint" class="status hidden">啟用「手寫輸入」後，學生端不顯示答案選項按鈕，改以畫面手寫板寫字、點選上方挑選字並按「確認送出」回答。</p>
+      <div id="photoCaptureHint" class="status hidden" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <span>啟用「📸 拍照實作」後，請在題目圖片區放入「<b>基準照片</b>」；學生拍下的照片將透過 <b>Firebase Firestore 官方原生加密通道</b>（<code>rooms/{pin}/photos</code>）即時同步至主持大螢幕顯示與 AI 比對，未符合可無限重拍直到通過，結束清除房間時自動從資料庫徹底刪除！（首次使用請先在 Firebase 後台貼上新版規則）</span>
+        <button id="copyFirestoreRulesBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:12px;white-space:nowrap;border:1.5px solid #c4b5fd">📋 複製 Firestore 規則</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+        <label for="quizTitle" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">題庫標題 / IEP 學期目標</label>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <span id="titleGoalLinkHint" style="font-size:11.5px;font-weight:800;color:var(--muted)">🔗 已自動連結上方 IEP 學期目標與 Word 評量表</span>
+          <button id="linkTitleToIepGoalBtn" type="button" class="btnLight" style="padding:3px 9px;font-size:11.5px;border:1px solid #c4b5fd" title="將此欄文字同步帶入上方 IEP 學期目標列">🔗 同步寫入學期目標</button>
+        </div>
+      </div>
+      <input id="quizTitle" placeholder="例如：[學期目標1・認知] 指認地震防災用品與用途（自動連結 IEP 學期目標）">
 
       <div id="questionsContainer"></div>
 
@@ -2291,7 +2318,47 @@ $("newQuizBtn").onclick = () => {
   setStatus("editorStatus", "已切換為新題庫編輯模式。");
 };
 
-$("quizTitle").addEventListener("input", () => { refreshEditorLinkedStudentPanel(); scheduleDraftSave(); });
+let quizTitleFollowsGoal = false;
+$("quizTitle").addEventListener("input", () => {
+  const cleanTitleGoal = stripQuizStagePrefix($("quizTitle").value);
+  const semInp = $("iepSemesterGoalInput");
+  if (semInp && (!semInp.value.trim() || semInp.dataset.autoFromTitle === "1")) {
+    semInp.value = cleanTitleGoal;
+    semInp.dataset.autoFromTitle = cleanTitleGoal ? "1" : "";
+    renderIepGoalRubricHint();
+  }
+  const hint = $("titleGoalLinkHint");
+  if (hint) {
+    hint.textContent = cleanTitleGoal
+      ? `🔗 已連結 IEP 學期目標：「${cleanTitleGoal.length > 22 ? cleanTitleGoal.slice(0, 22) + "…" : cleanTitleGoal}」`
+      : "🔗 已自動連結上方 IEP 學期目標與 Word 評量表";
+  }
+  refreshEditorLinkedStudentPanel();
+  updateIepGoalLinkCollapsedBadge();
+  scheduleDraftSave();
+});
+
+$("iepSemesterGoalInput").addEventListener("input", () => {
+  // 老師手動編輯學期目標框時，解除從標題自動覆蓋的標記
+  $("iepSemesterGoalInput").dataset.autoFromTitle = "";
+  updateIepGoalLinkCollapsedBadge();
+});
+
+$("linkTitleToIepGoalBtn").onclick = () => {
+  const cleanTitleGoal = stripQuizStagePrefix($("quizTitle").value);
+  if (!cleanTitleGoal) {
+    $("quizTitle").focus();
+    return setStatus("editorStatus", "請先在「題庫標題 / IEP 學期目標」輸入內容，再點同步寫入。", "err");
+  }
+  $("iepSemesterGoalInput").value = cleanTitleGoal;
+  $("iepSemesterGoalInput").dataset.autoFromTitle = "";
+  renderIepGoalRubricHint();
+  const res = syncEditorGoalIntoLedgerGroup(false, false);
+  if (res && res.assignedSlot >= 0) setGoalSlotSelectSafe(res.assignedSlot);
+  updateIepGoalLinkCollapsedBadge();
+  scheduleDraftSave();
+  setStatus("editorStatus", `🔗 已將「${cleanTitleGoal}」同步連結並寫入 IEP Word 學期目標列！`, "ok");
+};
 for (const metaId of [
   "iepClassGroupInput", "iepSemesterSelect", "iepSubjectInput",
   "iepAnnualGoalInput", "iepSemesterGoalInput"
@@ -2457,7 +2524,7 @@ async function performSaveEditorQuiz(openHostWindow = null) {
     iepStandardGrade: "４",
     iepGoalSlotIndex: Number(editingIepGoalSlotIndex ?? -1),
     annualGoal: $("iepAnnualGoalInput").value.trim(),
-    semesterGoal: $("iepSemesterGoalInput").value.trim(),
+    semesterGoal: $("iepSemesterGoalInput").value.trim() || stripQuizStagePrefix(title),
     baselineItems: Array.isArray(editingBaselineItems) ? editingBaselineItems : [],
     ...(Array.isArray(effectiveBatchPlans) && effectiveBatchPlans.length ? { batchGoalPlans: effectiveBatchPlans } : {}),
     ...(editingLinkedBaselineId ? { linkedBaselineQuizId: editingLinkedBaselineId } : {}),
@@ -2897,6 +2964,42 @@ $("aiGenHeadBar").addEventListener("click", e => {
   if (e.target.closest("a, button")) return;
   const currentlyCollapsed = $("aiGenBox").classList.contains("collapsed");
   setAiGenExpanded(currentlyCollapsed);
+});
+
+function updateIepGoalLinkCollapsedBadge() {
+  const badge = $("iepGoalLinkCollapsedBadge");
+  if (!badge) return;
+  const cg = $("iepClassGroupInput")?.value?.trim() || "";
+  const sb = $("iepSubjectInput")?.value?.trim() || "";
+  const goalTxt = $("iepSemesterGoalInput")?.value?.trim() || stripQuizStagePrefix($("quizTitle")?.value || "");
+  const parts = [];
+  if (cg) parts.push(`🏫 ${cg}`);
+  if (sb) parts.push(`📚 ${sb}`);
+  if (goalTxt) parts.push(`🎯 ${goalTxt.length > 18 ? goalTxt.slice(0, 18) + "…" : goalTxt}`);
+  badge.textContent = parts.length ? `${parts.join(" ｜ ")}（點選放大）` : "已連結評量表・點選放大";
+}
+
+function setIepGoalLinkExpanded(expanded) {
+  const card = $("iepGoalLinkCard");
+  const btn = $("toggleIepGoalLinkZoomBtn");
+  if (!card || !btn) return;
+  const isOpen = Boolean(expanded);
+  card.classList.toggle("collapsed", !isOpen);
+  btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  btn.textContent = isOpen ? "🔼 縮小收合" : "🔽 點選放大";
+  updateIepGoalLinkCollapsedBadge();
+}
+
+$("toggleIepGoalLinkZoomBtn").onclick = e => {
+  e.stopPropagation();
+  const currentlyCollapsed = $("iepGoalLinkCard").classList.contains("collapsed");
+  setIepGoalLinkExpanded(currentlyCollapsed);
+};
+
+$("iepGoalLinkHeadBar").addEventListener("click", e => {
+  if (e.target.closest("a, button")) return;
+  const currentlyCollapsed = $("iepGoalLinkCard").classList.contains("collapsed");
+  setIepGoalLinkExpanded(currentlyCollapsed);
 });
 
 $("aiClassGroupInput").addEventListener("input", () => {
@@ -7719,6 +7822,7 @@ function refreshEditorLinkedStudentPanel() {
   }
   if (typeof refreshAiLinkLedgerHint === "function") refreshAiLinkLedgerHint();
   if (typeof updateAiCollapsedBadge === "function") updateAiCollapsedBadge();
+  if (typeof updateIepGoalLinkCollapsedBadge === "function") updateIepGoalLinkCollapsedBadge();
 
   const ledger = currentUser ? loadIepLedger(currentUser.uid) : { groups: {} };
   const allGroups = Object.values(ledger.groups || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
