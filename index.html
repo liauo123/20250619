@@ -388,8 +388,17 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
         <div id="editorIepStudentLinkBox" class="editorLinkedExportBar">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:16px;font-weight:900;color:var(--purple)">IEP 評量庫</span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <button id="exportIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12px" title="下載累計評量進度備份檔，可攜至其他電腦接續施測">💾 備份</button>
+              <button id="importIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12px" title="匯入先前備份的累計評量進度檔">📂 匯入</button>
+              <input id="importIepLedgerFileInput" type="file" class="hidden" accept=".json,application/json">
+              <button id="clearAllIepLedgerBtn" class="btnDanger" type="button" style="padding:5px 11px;font-size:12px" title="清空本機所有已累計的跨場次評量紀錄">清空全部</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <span id="editorLinkedSummaryText" style="font-size:12.5px;font-weight:900;color:var(--purple)">🔗 連結個別學生評量與匯出 Word（目標列數與形成性欄皆依實際資料自動擴充增加）</span>
-            <select id="editorQuickSwitchGroupSelect" class="hidden" style="max-width:250px;padding:4px 8px;font-size:12px;font-weight:800" title="快速切換並帶入已累計的班級／科目"></select>
+            <select id="editorQuickSwitchGroupSelect" class="hidden" style="max-width:255px;padding:4px 8px;font-size:12px;font-weight:800" title="快速切換並帶入已累計的班級／科目"></select>
           </div>
           <div class="editorLinkedControls">
             <select id="editorTargetStudentSelect" aria-label="選擇要輸出 Word 的個別學生或全班" style="min-width:210px">
@@ -451,26 +460,8 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <div id="editorStatus" class="status">編輯內容會自動暫存於本機瀏覽器，防止誤關分頁遺失。</div>
     </section>
 
-    <!-- 右側：跨場次累計 IEP 評量庫 ＋ 已儲存雲端題庫列表 -->
+    <!-- 右側：已儲存雲端題庫列表 -->
     <aside style="display:grid;gap:16px;align-content:start">
-      <section id="iepLedgerCard" class="card ledgerCardBox" style="margin-bottom:0">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <h2 style="margin:0;font-size:18px;color:var(--purple)">📊 跨場次 IEP 累計評量庫</h2>
-          <div style="display:flex;gap:5px;flex-wrap:wrap">
-            <button id="exportIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 9px;font-size:11.5px" title="下載累計評量進度備份檔，可攜至其他電腦接續施測">💾 備份</button>
-            <button id="importIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 9px;font-size:11.5px" title="匯入先前備份的累計評量進度檔">📂 匯入</button>
-            <input id="importIepLedgerFileInput" type="file" class="hidden" accept=".json,application/json">
-            <button id="clearAllIepLedgerBtn" class="btnDanger" type="button" style="padding:5px 9px;font-size:11.5px" title="清空本機所有已累計的跨場次評量紀錄">清空全部</button>
-          </div>
-        </div>
-        <div style="font-size:12px;color:var(--muted);font-weight:700;line-height:1.5;margin-bottom:10px">
-          依「<b>班級／組別 ＋ 科目名稱 ＋ 座號</b>」自動將不同學期目標測驗結果合併至同一份 IEP Word 報表；同一目標重測自動往右填入「<b>形成性1 → 形成性2 → 總結</b>」。
-        </div>
-        <div id="iepLedgerList">
-          <div class="status" style="margin-top:0;font-size:12.5px">尚無跨場次累計紀錄。主持完任一場測驗後，系統會自動依班組與科目歸戶累計於此。</div>
-        </div>
-      </section>
-
       <section class="card" style="margin-bottom:0">
         <h2 style="margin-top:0;color:var(--purple)">我的雲端題庫</h2>
         <div style="font-size:13px;color:var(--muted);margin-bottom:12px">點擊「開始主持」將開啟大螢幕並產生房間 PIN 碼與 QR Code。</div>
@@ -8466,116 +8457,8 @@ $("editorQuickStudentChips").addEventListener("click", e => {
 });
 
 function renderIepLedgerPanel() {
-  const listEl = $("iepLedgerList");
-  if (!listEl || !currentUser) return;
   refreshEditorLinkedStudentPanel();
-
-  const ledger = loadIepLedger(currentUser.uid);
-  const groups = Object.values(ledger.groups || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-
-  if (!groups.length) {
-    listEl.innerHTML = `<div class="status" style="margin-top:0;font-size:12.5px">尚無跨場次累計紀錄。主持完任一場測驗後，系統會自動依「班級／組別 ＋ 科目名稱 ＋ 座號」歸戶累計於此。</div>`;
-    return;
-  }
-
-  listEl.innerHTML = groups.map(grp => {
-    const stats = summarizeLedgerGroupStats(grp);
-    const cgLabel = grp.classGroup ? `🏫 ${grp.classGroup}` : "🏫 預設班組";
-    const stuOrdered = Object.values(grp.students || {}).sort((a, b) =>
-      (a.seatNumber || 999) - (b.seatNumber || 999) ||
-      String(a.studentKey || "").localeCompare(String(b.studentKey || ""), "zh-Hant", { numeric: true })
-    );
-
-    const stuLinesHtml = stuOrdered.map(stu => {
-      const parts = [];
-      if (stu.baseline) parts.push(`起點[${esc(stu.baseline.gradeStr)}]`);
-      for (const [semKey, semPrefix] of [["sem1", ""], ["sem2", "下"]]) {
-        const goals = grp?.semesters?.[semKey]?.goals || [];
-        goals.forEach((gDef, sIdx) => {
-          const atts = stu?.goalResults?.[`${semKey}:${sIdx}`]?.attempts || [];
-          if (!atts.length) return;
-          const effF = Math.max(2, Math.min(8, atts.length - 1));
-          const cols = atts.map((a, ai) => {
-            const isSum = atts.length > effF && ai === atts.length - 1;
-            return `${isSum ? "總結" : `形${ai + 1}`}:${esc(a.gradeStr)}`;
-          }).join("、");
-          parts.push(`${semPrefix}目標${sIdx + 1}(${cols})`);
-        });
-      }
-      return `
-        <div class="ledgerStuLine">
-          <div style="min-width:0;flex:1"><b>${esc(formatLedgerStudentLabel(stu))}</b>：${parts.join(" ｜ ") || "尚無紀錄"}</div>
-          <button type="button" class="btnLight" data-ledger-act="export-student" data-gkey="${esc(grp.groupKey)}" data-skey="${esc(stu.studentKey)}" style="padding:3px 8px;font-size:11.5px;white-space:nowrap;border:1px solid #86efac;background:#f0fdf4;color:#166534">📄 個人 Word</button>
-        </div>
-      `;
-    }).join("");
-
-    return `
-      <div class="ledgerGroupItem">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
-          <span class="stageTag classTag">${esc(cgLabel)}</span>
-          <strong style="font-size:15px;color:var(--ink)">📚 ${esc(grp.subjectName || "未命名科目")}</strong>
-        </div>
-        <div style="font-size:12px;color:var(--muted);font-weight:800">
-          👥 學生 ${stats.studentCount} 人 ｜ 🎯 已測 ${stats.testedGoalCount} / ${Math.max(stats.testedGoalCount, stats.totalCatalogGoals)} 項目標${stats.hasBaselineResult ? "（含起點）" : ""} ｜ 共 ${stats.sessionCount} 場施測
-        </div>
-        ${stuOrdered.length ? `
-          <details class="ledgerStuDetails">
-            <summary>檢視／單獨輸出個別學生 Word（${stuOrdered.length} 人）</summary>
-            <div style="margin-top:5px">${stuLinesHtml}</div>
-          </details>
-        ` : ""}
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-          <button type="button" class="btnLight" data-ledger-act="link-editor" data-gkey="${esc(grp.groupKey)}" style="flex:1;padding:8px 8px;font-size:12px" title="將此班組與科目帶入左側題庫編輯器">🔗 帶入編輯器</button>
-          <button type="button" class="btnGreen" data-ledger-act="export" data-gkey="${esc(grp.groupKey)}" style="flex:1.4;padding:8px 10px;font-size:12.5px">📑 全班合併 Word</button>
-          <button type="button" class="btnDanger" data-ledger-act="clear" data-gkey="${esc(grp.groupKey)}" style="flex:0.65;padding:8px 8px;font-size:12px">🗑️ 清空</button>
-        </div>
-      </div>
-    `;
-  }).join("");
 }
-
-$("iepLedgerList").addEventListener("click", e => {
-  const btn = e.target.closest("button[data-ledger-act]");
-  if (!btn || !currentUser) return;
-  const act = btn.dataset.ledgerAct;
-  const gKey = btn.dataset.gkey;
-  const ledger = loadIepLedger(currentUser.uid);
-  const grp = ledger.groups?.[gKey];
-  if (!grp) return;
-
-  const fallbackTName = String(currentUser.displayName || (currentUser.email ? currentUser.email.split("@")[0] : "")).trim();
-  const minGoalSlots = getEditorMinGoalRows();
-  const minFormativeCols = getEditorMinFormCols();
-
-  const edCg = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
-  const edSb = normalizeLedgerToken($("iepSubjectInput")?.value || stripQuizStagePrefix($("quizTitle")?.value || ""));
-  const exportGrp = (makeLedgerGroupKey(edCg, edSb || grp.subjectName) === gKey && $("iepSemesterGoalInput")?.value?.trim())
-    ? buildEditorTempOrMatchedLedgerGroup(true).group
-    : enrichLedgerGroupWithCatalogGoals(grp);
-
-  if (act === "export") {
-    exportLedgerGroupToWordDocx(exportGrp, fallbackTName, "", { minGoalSlots, minFormativeCols });
-  } else if (act === "export-student") {
-    exportLedgerGroupToWordDocx(exportGrp, fallbackTName, "", {
-      studentKey: btn.dataset.skey || "__ALL__",
-      minGoalSlots,
-      minFormativeCols
-    });
-  } else if (act === "link-editor") {
-    $("iepClassGroupInput").value = grp.classGroup || "";
-    $("iepSubjectInput").value = grp.subjectName || "";
-    refreshEditorLinkedStudentPanel();
-    scheduleDraftSave();
-    window.scrollTo({ top: $("iepClassGroupInput").getBoundingClientRect().top + window.scrollY - 90, behavior: "smooth" });
-  } else if (act === "clear") {
-    const label = `${grp.classGroup ? `【${grp.classGroup}】` : ""}${grp.subjectName}`;
-    if (!confirm(`確定清空「${label}」已累計的所有學生跨場次評量紀錄？（建議清空前先匯出 Word 報表留存）`)) return;
-    delete ledger.groups[gKey];
-    saveIepLedger(currentUser.uid, ledger);
-    renderIepLedgerPanel();
-  }
-});
 
 $("exportIepLedgerJsonBtn").onclick = () => {
   if (!currentUser) return;
