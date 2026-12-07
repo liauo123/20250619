@@ -214,6 +214,21 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .webImgSourceTag{background:#f3e8ff;color:var(--purple);padding:2px 6px;border-radius:6px;white-space:nowrap}
 .webImgTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;color:var(--ink)}
 .webSearchFooter{padding:11px 18px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
+/* 圖文並茂單元講義預覽視窗樣式 */
+.handoutModalCard{background:#fff;border-radius:18px;width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.36);overflow:hidden}
+.handoutBody{padding:18px 22px;overflow-y:auto;display:grid;gap:16px;background:#f8fafc}
+.handoutSheet{background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;padding:22px 26px;box-shadow:0 4px 16px rgba(15,23,42,.05);display:grid;gap:16px}
+.handoutBanner{border-bottom:3px solid var(--purple);padding-bottom:12px;display:grid;gap:6px}
+.handoutSecCard{border:1.5px solid #e2e8f0;border-radius:13px;padding:14px 16px;background:#fff;display:grid;gap:10px}
+.handoutSecCard.cogSec{border-color:#93c5fd;background:linear-gradient(180deg,#eff6ff 0%,#ffffff 100%)}
+.handoutSecCard.skillSec{border-color:#fcd34d;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%)}
+.handoutSecCard.affSec{border-color:#f9a8d4;background:linear-gradient(180deg,#fdf2f8 0%,#ffffff 100%)}
+.handoutSecCard.checkSec{border-color:#86efac;background:linear-gradient(180deg,#f0fdf4 0%,#ffffff 100%)}
+.handoutSecTitle{font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.handoutCardGrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.handoutIllusCard{border:1px solid #cbd5e1;border-radius:11px;padding:12px;background:#fff;display:grid;gap:8px;align-content:start}
+.handoutIllusCard img{width:100%;max-height:175px;object-fit:contain;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:4px}
 </style>
 </head>
 <body>
@@ -323,6 +338,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <span style="font-size:13px;font-weight:900;color:var(--ink)">勾選生成項目：</span>
         <label class="modeCheckLabel"><input id="aiEnableBaseline" type="checkbox" checked> 起點評量</label>
         <label class="modeCheckLabel"><input id="aiEnableGoal" type="checkbox" checked> 學期目標</label>
+        <label class="modeCheckLabel" title="依據認知、技能、情意題目與參考教材，一併製作圖文並茂的單元講義並可匯出 Word (.docx)"><input id="aiEnableHandout" type="checkbox" checked> 📖 單元講義</label>
         <span style="color:#cbd5e1">｜</span>
         <label class="modeCheckLabel" title="Word 原圖免裁切原位對齊、PDF 兩階段刻度抓圖；無講義圖時僅在通過 Gemini 視覺審圖驗證相符時才放入實物照片，絕不亂放怪圖"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️📷 講義原圖精準配圖＋AI 審圖把關實物照</label>
       </div>
@@ -535,6 +551,35 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <div class="webSearchFooter">
         <div id="webImgSearchStatusText" style="font-size:13px;font-weight:800;color:var(--purple)">輸入關鍵字即可搜尋真實物品圖片</div>
         <button id="webImgSearchCancelBtn" class="btnLight" type="button">關閉視窗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📖 圖文並茂單元講義預覽與 Word 匯出視窗 -->
+  <div id="unitHandoutModal" class="webSearchBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="unitHandoutModalTitle">
+    <div class="handoutModalCard">
+      <div class="webSearchHeader">
+        <div>
+          <div id="unitHandoutModalTitle" style="font-size:17px;font-weight:900">📖 圖文並茂單元講義（依認知・技能・情意題目與參考教材編製）</div>
+          <div id="unitHandoutModalSub" style="font-size:12px;opacity:.92;margin-top:2px">整合核心概念、分步驟操作圖解、情境引導與隨堂檢核</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="exportUnitHandoutDocxBtn" class="btnGreen" type="button" style="padding:7px 14px;font-size:13px">📄 下載單元講義 Word (.docx)</button>
+          <button id="unitHandoutCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
+        </div>
+      </div>
+
+      <div class="handoutBody">
+        <div id="unitHandoutStatus" class="status hidden" role="status"></div>
+        <div id="unitHandoutPreviewSheet" class="handoutSheet"></div>
+      </div>
+
+      <div class="webSearchFooter">
+        <div style="font-size:12.5px;font-weight:800;color:var(--muted)">💡 匯出之 Word (.docx) 已內嵌全部高解析教學圖片與圖文表格，可直接列印或微調字級。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="exportUnitHandoutDocxBottomBtn" class="btnGreen" type="button" style="padding:8px 15px;font-size:13px">📄 下載單元講義 Word (.docx)</button>
+          <button id="unitHandoutCloseBottomBtn" class="btnLight" type="button">關閉視窗</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2894,6 +2939,7 @@ function renderCategorizedCloudQuizList() {
             <span class="quizSubjectCountPill">共 ${n} 份題庫（依 起點評量 → 認知 → 技能 → 情意 排列）</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btnGreen" data-build-subject-handout="${esc(activeExpandedQuizSubject)}" style="padding:6px 13px;font-size:12.5px">📖 依認知／技能／情意題目製作單元講義</button>
             <button type="button" class="btnLight" data-apply-subj-to-editor="${esc(activeExpandedQuizSubject)}" style="padding:6px 12px;font-size:12.5px">🔗 套用此科目至編輯器</button>
             <button type="button" class="aiToggleZoomBtn" data-close-quiz-drawer="1">🔼 收合科目展開</button>
           </div>
@@ -2907,6 +2953,12 @@ function renderCategorizedCloudQuizList() {
 }
 
 async function handleQuizContainerActionClick(event) {
+  const buildHandoutBtn = event.target.closest("button[data-build-subject-handout]");
+  if (buildHandoutBtn) {
+    const subj = buildHandoutBtn.dataset.buildSubjectHandout || "";
+    generateIllustratedHandoutForSubject(subj);
+    return;
+  }
   const closeDrawerBtn = event.target.closest("button[data-close-quiz-drawer]");
   if (closeDrawerBtn) {
     activeExpandedQuizSubject = "";
@@ -3140,24 +3192,26 @@ function ensurePdfJsLoaded() {
 function updateAiOptionControlsUI() {
   const wantBase = $("aiEnableBaseline").checked;
   const wantGoal = $("aiEnableGoal").checked;
+  const wantHandout = $("aiEnableHandout")?.checked;
   $("aiBaselineCountWrap").classList.toggle("hidden", !wantBase);
   $("aiGoalSetModeWrap").classList.toggle("hidden", !wantGoal);
   $("aiGoalCountWrap").classList.toggle("hidden", !wantGoal);
-  $("aiIepProfileBar").classList.toggle("hidden", !wantBase && !wantGoal);
+  $("aiIepProfileBar").classList.toggle("hidden", !wantBase && !wantGoal && !wantHandout);
 
-  if (wantBase && wantGoal) {
-    $("aiGenerateBtn").textContent = "🪄 AI 分析教材並建立「起點評量＋學期目標」雲端題庫";
-  } else if (wantBase) {
-    $("aiGenerateBtn").textContent = "🪄 AI 分析教材並建立「起點評量」雲端題庫";
-  } else if (wantGoal) {
-    $("aiGenerateBtn").textContent = "🪄 AI 分析教材並建立「學期目標」雲端題庫";
+  const pickedNames = [];
+  if (wantBase) pickedNames.push("起點評量");
+  if (wantGoal) pickedNames.push("學期目標");
+  if (wantHandout) pickedNames.push("圖文單元講義");
+  if (pickedNames.length) {
+    $("aiGenerateBtn").textContent = `🪄 AI 分析教材並建立「${pickedNames.join("＋")}」`;
   } else {
-    $("aiGenerateBtn").textContent = "🪄 請至少勾選一項要生成的題庫類型";
+    $("aiGenerateBtn").textContent = "🪄 請至少勾選一項要生成的項目";
   }
 }
 
 $("aiEnableBaseline").addEventListener("change", updateAiOptionControlsUI);
 $("aiEnableGoal").addEventListener("change", updateAiOptionControlsUI);
+$("aiEnableHandout").addEventListener("change", updateAiOptionControlsUI);
 $("aiGoalCount").addEventListener("change", () => {
   const clamped = Math.min(15, Math.max(2, Math.floor(Number($("aiGoalCount").value) || 5)));
   $("aiGoalCount").value = String(clamped);
@@ -5829,8 +5883,9 @@ $("aiGenerateBtn").onclick = async () => {
   setAiGenExpanded(true);
   const wantBaseline = $("aiEnableBaseline").checked;
   const wantGoal = $("aiEnableGoal").checked;
-  if (!wantBaseline && !wantGoal) {
-    return setAiStatus("請至少勾選「起點評量」或「學期目標」其中一項再開始生成。", "err");
+  const wantHandout = Boolean($("aiEnableHandout")?.checked);
+  if (!wantBaseline && !wantGoal && !wantHandout) {
+    return setAiStatus("請至少勾選「起點評量」、「學期目標」或「單元講義」其中一項再開始生成。", "err");
   }
 
   const apiKey = $("geminiApiKeyInput").value.trim();
@@ -6206,10 +6261,51 @@ $("aiGenerateBtn").onclick = async () => {
     `;
     resultBox.classList.remove("hidden");
 
+    let handoutCardHtml = "";
+    if (wantHandout) {
+      setAiStatus("📖 正在依認知、技能、情意題目與參考教材編製圖文並茂單元講義…");
+      const handoutObj = await generateIllustratedUnitHandoutData({
+        subjectName,
+        classGroup: aiClassGroup,
+        annualGoal,
+        baselineItems,
+        goalPayloads: savedGoalPayloads.map(x => x.gPayload),
+        baselinePayload: baselineSavedPayload,
+        materialText: combinedText,
+        candidateImages,
+        apiKey,
+        modelName: result?._usedModel || $("geminiModelSelect").value,
+        enableIllustration: canAttachImages
+      });
+      if (handoutObj) {
+        window._latestUnitHandoutData = handoutObj;
+        handoutCardHtml = `
+          <div class="aiCreatedCard" style="grid-column:1/-1;border-color:#34d399;background:linear-gradient(135deg,#ecfdf5 0%,#f5f3ff 100%)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <div style="font-size:12px;font-weight:900;color:#047857">📖 已同步製作圖文並茂單元講義（整合認知・技能・情意重點與配圖）</div>
+                <div style="font-size:16px;font-weight:900;margin-top:3px">${esc(handoutObj.unitTitle)}</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btnPrimary" id="aiPreviewHandoutBtn" style="padding:8px 13px;font-size:13px">👁️ 預覽圖文單元講義</button>
+                <button type="button" class="btnGreen" id="aiDownloadHandoutDocxBtn" style="padding:8px 13px;font-size:13px">📄 下載講義 Word (.docx)</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    if (handoutCardHtml) {
+      const gridEl = resultBox.querySelector(".aiResultGrid");
+      if (gridEl) gridEl.insertAdjacentHTML("afterbegin", handoutCardHtml);
+    }
+
     const usedModelLabel = result?._usedModel ? `（模型：${result._usedModel}）` : "";
     const skipNote = totalSkippedImgs > 0 ? `（另有 ${totalSkippedImgs} 題因無相符實物圖已自動攔截留白，可點「🌐 網路蒐圖」補圖）` : "";
     const imgSummary = totalUploadedImgs > 0 ? `，已精準配入 ${totalUploadedImgs} 張圖片${skipNote}` : (driveAuthSkippedNote || skipNote);
-    setAiStatus(`🎉 已成功建立共 ${totalCreatedQuizzes} 份雲端題庫${imgSummary}${usedModelLabel}！可點擊下方或右側「▶ 開始主持」立即開房。`, "ok");
+    const handoutNote = handoutCardHtml ? "，並已製作圖文並茂單元講義" : "";
+    setAiStatus(`🎉 已成功建立共 ${totalCreatedQuizzes} 份雲端題庫${handoutNote}${imgSummary}${usedModelLabel}！`, "ok");
   } catch (err) {
     setAiStatus("AI 產生題庫失敗：" + (err?.message || err), "err");
   } finally {
@@ -6220,14 +6316,693 @@ $("aiGenerateBtn").onclick = async () => {
 };
 
 $("aiResultBox").addEventListener("click", e => {
+  if (e.target.closest("#aiPreviewHandoutBtn") && window._latestUnitHandoutData) {
+    openUnitHandoutModal(window._latestUnitHandoutData);
+    return;
+  }
+  if (e.target.closest("#aiDownloadHandoutDocxBtn") && window._latestUnitHandoutData) {
+    exportUnitHandoutToWordDocx(window._latestUnitHandoutData);
+    return;
+  }
   const btn = e.target.closest(".aiLoadCreatedBtn");
   if (!btn || $("saveQuizBtn").disabled) return;
   loadQuizToEditor(btn.dataset.qid);
 });
 
+
+/* ============================================================================
+ * 📖 圖文並茂單元講義編製引擎（依認知、技能、情意題目與參考教材編排 + Word .docx 匯出）
+ * ============================================================================ */
+function driveImageThumbnailUrl(driveId, widthPx = 480) {
+  const id = validDriveId(driveId);
+  return id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${widthPx}` : "";
+}
+
+function collectHandoutVisualPoolFromQuizzes(quizList, candidateImages = []) {
+  const pool = [];
+  const seen = new Set();
+
+  for (const qz of (quizList || [])) {
+    const qs = Array.isArray(qz?.questions) ? qz.questions : [];
+    for (const q of qs) {
+      const stem = stripQuestionModeTag(q?.text || "");
+      const opts = Array.isArray(q?.options) ? q.options : [];
+      const ansText = String(opts[Number(q?.correctIndex || 0)] || "").trim();
+      const label = ansText || stem.slice(0, 18);
+      if (q?.imageBase64 && !seen.has(q.imageBase64.slice(0, 80))) {
+        seen.add(q.imageBase64.slice(0, 80));
+        pool.push({ dataUrl: q.imageBase64, driveId: "", caption: label });
+      } else if (validDriveId(q?.imageDriveId) && !seen.has(q.imageDriveId)) {
+        seen.add(q.imageDriveId);
+        pool.push({ dataUrl: "", driveId: q.imageDriveId, caption: label });
+      }
+      const optIds = Array.isArray(q?.optionImageDriveIds) ? q.optionImageDriveIds : [];
+      const cIdx = Number(q?.correctIndex || 0);
+      if (validDriveId(optIds[cIdx]) && !seen.has(optIds[cIdx])) {
+        seen.add(optIds[cIdx]);
+        pool.push({ dataUrl: "", driveId: optIds[cIdx], caption: String(opts[cIdx] || label).trim() });
+      }
+    }
+  }
+
+  for (const cand of (candidateImages || [])) {
+    if (cand?.previewDataUrl && !seen.has(cand.previewDataUrl.slice(0, 80))) {
+      seen.add(cand.previewDataUrl.slice(0, 80));
+      pool.push({
+        dataUrl: cand.previewDataUrl,
+        driveId: "",
+        caption: String(cand.label || "教材插圖").replace(/\.[^.]+$/, "")
+      });
+    }
+  }
+  return pool;
+}
+
+function buildFallbackHandoutFromQuizzes({ subjectName, classGroup, annualGoal, baselineItems, goalPayloads, baselinePayload, visualPool }) {
+  const allPayloads = [...(goalPayloads || []), ...(baselinePayload ? [baselinePayload] : [])];
+  const byDomain = { "認知": [], "技能": [], "情意": [], "其他": [] };
+
+  for (const qz of allPayloads) {
+    const dispTitle = cleanQuizTitleText(qz?.title || "");
+    const info = classifyQuizStageAndDomain(qz, dispTitle);
+    const key = info.domain && byDomain[info.domain] ? info.domain : "其他";
+    byDomain[key].push(qz);
+  }
+
+  const buildDomainCards = (qzArr, fallbackLabel, startImgIdx) => {
+    const cards = [];
+    let imgCursor = startImgIdx;
+    for (const qz of qzArr) {
+      const qs = Array.isArray(qz?.questions) ? qz.questions : [];
+      for (const q of qs) {
+        const stem = stripQuestionModeTag(q?.text || "");
+        const opts = Array.isArray(q?.options) ? q.options : [];
+        const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
+        if (!stem && !ans) continue;
+        let vis = null;
+        if (q?.imageBase64) vis = { dataUrl: q.imageBase64, driveId: "", caption: ans || stem.slice(0, 14) };
+        else if (validDriveId(q?.imageDriveId)) vis = { dataUrl: "", driveId: q.imageDriveId, caption: ans || stem.slice(0, 14) };
+        else if (visualPool[imgCursor]) { vis = visualPool[imgCursor]; imgCursor++; }
+
+        cards.push({
+          heading: ans || `${fallbackLabel}重點 ${cards.length + 1}`,
+          summary: stem ? `【學習重點】${stem.replace(/[？?]+$/g, "")} → 正確做法／概念為「${ans}」。` : `重點概念：${ans}`,
+          tip: ans ? `記住關鍵：「${ans}」` : "",
+          visual: vis
+        });
+        if (cards.length >= 4) break;
+      }
+      if (cards.length >= 4) break;
+    }
+    return cards;
+  };
+
+  const cogCards = buildDomainCards(byDomain["認知"].length ? byDomain["認知"] : byDomain["其他"], "認知概念", 0);
+  const skillCards = buildDomainCards(byDomain["技能"], "操作步驟", 2);
+  const affCards = buildDomainCards(byDomain["情意"], "生活態度", 4);
+
+  const practiceItems = [];
+  for (const qz of (goalPayloads || [])) {
+    for (const q of (qz?.questions || []).slice(0, 2)) {
+      const stem = stripQuestionModeTag(q?.text || "");
+      const opts = Array.isArray(q?.options) ? q.options : [];
+      const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
+      if (stem) practiceItems.push({ question: stem, answer: ans });
+      if (practiceItems.length >= 6) break;
+    }
+    if (practiceItems.length >= 6) break;
+  }
+
+  return {
+    unitTitle: `${subjectName || "單元"}｜圖文並茂學習講義`,
+    classGroup: classGroup || "",
+    subjectName: subjectName || "未命名科目",
+    annualGoal: annualGoal || "",
+    semesterGoals: (goalPayloads || []).map(g => String(g?.semesterGoal || "").trim()).filter(Boolean),
+    baselineItems: Array.isArray(baselineItems) ? baselineItems : [],
+    cognitiveSection: {
+      title: "一、概念理解（認知向度重點）",
+      intro: "認識本單元的核心概念、重要名稱與生活應用要點。",
+      cards: cogCards
+    },
+    skillSection: {
+      title: "二、操作步驟（技能向度重點）",
+      intro: "跟著步驟一步一步練習，正確完成操作任務。",
+      cards: skillCards
+    },
+    affectiveSection: {
+      title: "三、情境判斷與正向態度（情意向度重點）",
+      intro: "在日常生活與團體互動中，表現安全、合作與尊重的正向行為。",
+      cards: affCards
+    },
+    practiceItems
+  };
+}
+
+async function generateIllustratedUnitHandoutData({
+  subjectName,
+  classGroup = "",
+  annualGoal = "",
+  baselineItems = [],
+  goalPayloads = [],
+  baselinePayload = null,
+  materialText = "",
+  candidateImages = [],
+  apiKey = "",
+  modelName = "gemini-3.8-flash",
+  enableIllustration = true
+}) {
+  const visualPool = collectHandoutVisualPoolFromQuizzes(
+    [...(goalPayloads || []), ...(baselinePayload ? [baselinePayload] : [])],
+    candidateImages
+  );
+  const fallbackHandout = buildFallbackHandoutFromQuizzes({
+    subjectName,
+    classGroup,
+    annualGoal,
+    baselineItems,
+    goalPayloads,
+    baselinePayload,
+    visualPool
+  });
+
+  if (!apiKey) return fallbackHandout;
+
+  const groupedDigest = { "認知": [], "技能": [], "情意": [], "其他": [] };
+  for (const qz of (goalPayloads || [])) {
+    const disp = cleanQuizTitleText(qz?.title || "");
+    const info = classifyQuizStageAndDomain(qz, disp);
+    const bucket = info.domain && groupedDigest[info.domain] ? info.domain : "其他";
+    const qsSummary = (qz?.questions || []).map((q, idx) => {
+      const stem = stripQuestionModeTag(q?.text || "");
+      const opts = Array.isArray(q?.options) ? q.options : [];
+      const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
+      return `Q${idx + 1}: ${stem}（正解：${ans}）`;
+    }).join("；");
+    groupedDigest[bucket].push(`學期目標：${qz?.semesterGoal || disp}\n考點題目：${qsSummary}`);
+  }
+
+  const cardItemSchema = {
+    type: "OBJECT",
+    properties: {
+      heading: { type: "STRING", description: "圖卡小標題（6～14字，簡潔醒目）" },
+      summary: { type: "STRING", description: "白話易懂的圖文重點解說（30～65字，適合特教與融合教學閱讀）" },
+      tip: { type: "STRING", description: "記憶口訣或行為提醒（15字內）" },
+      imageKeyword: { type: "STRING", description: "若本卡片適合搭配具體日常實物照片，填寫精確物品名稱（如：牙刷、滅火器、紅綠燈）；否則留空字串" }
+    },
+    required: ["heading", "summary", "tip", "imageKeyword"]
+  };
+
+  const handoutSchema = {
+    type: "OBJECT",
+    properties: {
+      unitTitle: { type: "STRING", description: "圖文單元講義主標題" },
+      cognitiveIntro: { type: "STRING", description: "認知向度導讀（25字內）" },
+      cognitiveCards: { type: "ARRAY", items: cardItemSchema, description: "2～4張緊扣認知題目考點與教材的圖解知識卡" },
+      skillIntro: { type: "STRING", description: "技能向度導讀（25字內）" },
+      skillCards: { type: "ARRAY", items: cardItemSchema, description: "2～4張緊扣技能題目操作流程與教材的步驟圖解卡" },
+      affectiveIntro: { type: "STRING", description: "情意向度導讀（25字內）" },
+      affectiveCards: { type: "ARRAY", items: cardItemSchema, description: "2～3張緊扣情意題目情境與態度的行為引導卡" },
+      practiceItems: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            question: { type: "STRING" },
+            answer: { type: "STRING" }
+          },
+          required: ["question", "answer"]
+        },
+        description: "4～6題隨堂自我檢核小練筆與參考解答"
+      }
+    },
+    required: ["unitTitle", "cognitiveIntro", "cognitiveCards", "skillIntro", "skillCards", "affectiveIntro", "affectiveCards", "practiceItems"]
+  };
+
+  const prompt = `你是一位台灣特殊教育與差異化教學設計專家。請以「認知、技能、情意」三向度評量題目為核心骨架，並參考教材內容，編製一份學生易讀、結構清晰、適合搭配圖片的「圖文並茂單元講義」（繁體中文）。
+
+【科目】${subjectName || "生活管理"}
+${annualGoal ? `【學年教育目標】${annualGoal}` : ""}
+${groupedDigest["認知"].length ? `【認知向度題庫與目標】\n${groupedDigest["認知"].join("\n")}` : ""}
+${groupedDigest["技能"].length ? `【技能向度題庫與目標】\n${groupedDigest["技能"].join("\n")}` : ""}
+${groupedDigest["情意"].length ? `【情意向度題庫與目標】\n${groupedDigest["情意"].join("\n")}` : ""}
+${groupedDigest["其他"].length ? `【其他學期目標與題目】\n${groupedDigest["其他"].join("\n")}` : ""}
+${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200)}` : ""}
+
+【編寫要求】
+1. 每一張圖卡（cognitiveCards / skillCards / affectiveCards）都必須精準呼應題庫考點與教材內容，語句具體、條理分明，方便特教與普通班學生閱讀。
+2. 技能向度卡片請以「步驟一、步驟二…」方式拆解具體動作。
+3. imageKeyword 僅在該卡片對應具體可拍照日常實物時填寫名詞，抽象概念請留空字串。`;
+
+  try {
+    const aiOut = await callGeminiWithFallback({
+      apiKey,
+      preferredModel: modelName,
+      parts: [{ text: prompt }],
+      responseSchema: handoutSchema,
+      temperature: 0.35
+    });
+
+    let poolIdx = 0;
+    const attachVisualsToCards = async (rawCards) => {
+      const out = [];
+      for (const rc of (Array.isArray(rawCards) ? rawCards : []).slice(0, 4)) {
+        let vis = null;
+        if (visualPool[poolIdx]) {
+          vis = visualPool[poolIdx++];
+        } else if (enableIllustration && rc?.imageKeyword && typeof searchAndVerifyConcreteIllustration === "function") {
+          try {
+            const foundJpeg = await searchAndVerifyConcreteIllustration(rc.imageKeyword, rc.summary || rc.heading, apiKey, modelName);
+            if (foundJpeg) {
+              vis = { dataUrl: foundJpeg, driveId: "", caption: rc.imageKeyword };
+            }
+          } catch {}
+        }
+        out.push({
+          heading: String(rc?.heading || "學習重點").trim(),
+          summary: String(rc?.summary || "").trim(),
+          tip: String(rc?.tip || "").trim(),
+          visual: vis
+        });
+      }
+      return out;
+    };
+
+    const cogCards = await attachVisualsToCards(aiOut.cognitiveCards);
+    const skillCards = await attachVisualsToCards(aiOut.skillCards);
+    const affCards = await attachVisualsToCards(aiOut.affectiveCards);
+
+    return {
+      unitTitle: String(aiOut.unitTitle || fallbackHandout.unitTitle).trim(),
+      classGroup: classGroup || "",
+      subjectName: subjectName || "未命名科目",
+      annualGoal: annualGoal || "",
+      semesterGoals: fallbackHandout.semesterGoals,
+      baselineItems: fallbackHandout.baselineItems,
+      cognitiveSection: {
+        title: "一、概念理解（認知向度重點）",
+        intro: String(aiOut.cognitiveIntro || fallbackHandout.cognitiveSection.intro).trim(),
+        cards: cogCards.length ? cogCards : fallbackHandout.cognitiveSection.cards
+      },
+      skillSection: {
+        title: "二、操作步驟（技能向度重點）",
+        intro: String(aiOut.skillIntro || fallbackHandout.skillSection.intro).trim(),
+        cards: skillCards.length ? skillCards : fallbackHandout.skillSection.cards
+      },
+      affectiveSection: {
+        title: "三、情境判斷與正向態度（情意向度重點）",
+        intro: String(aiOut.affectiveIntro || fallbackHandout.affectiveSection.intro).trim(),
+        cards: affCards.length ? affCards : fallbackHandout.affectiveSection.cards
+      },
+      practiceItems: Array.isArray(aiOut.practiceItems) && aiOut.practiceItems.length
+        ? aiOut.practiceItems.map(p => ({ question: String(p?.question || "").trim(), answer: String(p?.answer || "").trim() })).filter(p => p.question)
+        : fallbackHandout.practiceItems
+    };
+  } catch {
+    return fallbackHandout;
+  }
+}
+
+function renderHandoutSectionPreviewHtml(sec, secClass) {
+  if (!sec || !Array.isArray(sec.cards) || !sec.cards.length) return "";
+  return `
+    <div class="handoutSecCard ${secClass}">
+      <div class="handoutSecTitle">${esc(sec.title)}</div>
+      ${sec.intro ? `<div style="font-size:13px;color:var(--muted);font-weight:700">${esc(sec.intro)}</div>` : ""}
+      <div class="handoutCardGrid">
+        ${sec.cards.map((c, idx) => {
+          const imgSrc = c.visual?.dataUrl || (c.visual?.driveId ? driveImageThumbnailUrl(c.visual.driveId, 480) : "");
+          return `
+            <div class="handoutIllusCard">
+              <div style="font-size:14.5px;font-weight:900;color:var(--purple-dark)">${idx + 1}. ${esc(c.heading)}</div>
+              ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(c.visual?.caption || c.heading)}" loading="lazy">` : ""}
+              <div style="font-size:13.5px;line-height:1.55;color:var(--ink)">${esc(c.summary)}</div>
+              ${c.tip ? `<div style="font-size:12px;font-weight:900;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:4px 8px">💡 ${esc(c.tip)}</div>` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function openUnitHandoutModal(handout) {
+  if (!handout) return;
+  window._latestUnitHandoutData = handout;
+  const modal = $("unitHandoutModal");
+  const sheet = $("unitHandoutPreviewSheet");
+  const sub = $("unitHandoutModalSub");
+  const st = $("unitHandoutStatus");
+  if (!modal || !sheet) return;
+
+  if (st) { st.classList.add("hidden"); st.textContent = ""; }
+  if (sub) {
+    sub.textContent = `${handout.classGroup ? `班級／組別：${handout.classGroup} ｜ ` : ""}科目：${handout.subjectName}（依認知・技能・情意題目與參考教材編製）`;
+  }
+
+  sheet.innerHTML = `
+    <div class="handoutBanner">
+      <div style="font-size:12px;font-weight:900;color:var(--purple)">${handout.classGroup ? `🏫 ${esc(handout.classGroup)} ｜ ` : ""}📚 科目：${esc(handout.subjectName)}</div>
+      <div style="font-size:21px;font-weight:900;color:var(--ink)">${esc(handout.unitTitle)}</div>
+      ${handout.annualGoal ? `<div style="font-size:13px;color:var(--muted);font-weight:800">🎯 學年教育目標：${esc(handout.annualGoal)}</div>` : ""}
+      ${handout.semesterGoals?.length ? `<div style="font-size:12.5px;color:var(--purple-dark);font-weight:800">📌 單元學習目標：<br>${handout.semesterGoals.map((g, i) => `${i + 1}. ${esc(g)}`).join("<br>")}</div>` : ""}
+    </div>
+
+    ${renderHandoutSectionPreviewHtml(handout.cognitiveSection, "cogSec")}
+    ${renderHandoutSectionPreviewHtml(handout.skillSection, "skillSec")}
+    ${renderHandoutSectionPreviewHtml(handout.affectiveSection, "affSec")}
+
+    ${Array.isArray(handout.practiceItems) && handout.practiceItems.length ? `
+      <div class="handoutSecCard checkSec">
+        <div class="handoutSecTitle" style="color:#166534">四、隨堂自我檢核小練筆</div>
+        <ol style="margin:0 0 0 20px;padding:0;display:grid;gap:8px;font-size:13.5px;line-height:1.55">
+          ${handout.practiceItems.map(p => `
+            <li>
+              <div><b>${esc(p.question)}</b></div>
+              ${p.answer ? `<div style="color:#166534;font-weight:800;font-size:12.5px">✓ 參考解答：${esc(p.answer)}</div>` : ""}
+            </li>
+          `).join("")}
+        </ol>
+      </div>
+    ` : ""}
+  `;
+
+  modal.classList.remove("hidden");
+}
+
+function closeUnitHandoutModal() {
+  $("unitHandoutModal")?.classList.add("hidden");
+}
+
+$("unitHandoutCloseTopBtn").onclick = closeUnitHandoutModal;
+$("unitHandoutCloseBottomBtn").onclick = closeUnitHandoutModal;
+$("unitHandoutModal").addEventListener("click", e => {
+  if (e.target === $("unitHandoutModal")) closeUnitHandoutModal();
+});
+
+async function generateIllustratedHandoutForSubject(subjName) {
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+  const targetSubj = String(subjName || "").trim();
+  const matchedQuizzes = docs
+    .map(doc => unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id)))
+    .filter(d => (String(d.subjectName || "").trim() || "未分類科目") === targetSubj);
+
+  if (!matchedQuizzes.length) {
+    return setStatus("editorStatus", "找不到該科目的題庫資料，請先建立題庫。", "err");
+  }
+
+  const goalPayloads = [];
+  let baselinePayload = null;
+  let annualGoal = "";
+  let classGroup = "";
+  let baselineItems = [];
+
+  for (const qz of matchedQuizzes) {
+    const disp = cleanQuizTitleText(qz.title || "");
+    const info = classifyQuizStageAndDomain(qz, disp);
+    if (!classGroup && qz.classGroup) classGroup = String(qz.classGroup).trim();
+    if (!annualGoal && qz.annualGoal) annualGoal = String(qz.annualGoal).trim();
+    if (Array.isArray(qz.baselineItems) && qz.baselineItems.length) {
+      baselineItems = [...new Set([...baselineItems, ...qz.baselineItems])];
+    }
+    if (info.isBase && !baselinePayload) baselinePayload = qz;
+    else goalPayloads.push(qz);
+  }
+
+  if (currentUser) {
+    const ledger = loadIepLedger(currentUser.uid);
+    const gKey = makeLedgerGroupKey(classGroup, targetSubj === "未分類科目" ? "未命名科目" : targetSubj);
+    const grp = ledger.groups?.[gKey];
+    if (grp) {
+      const fmtAnnual = formatAnnualGoalsForWord(grp.annualGoals, grp.annualGoal);
+      if (fmtAnnual) annualGoal = fmtAnnual;
+    }
+  }
+
+  const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+  const modelName = $("geminiModelSelect")?.value || "gemini-3.8-flash";
+  const extraMatText = $("aiMaterialText")?.value?.trim() || "";
+
+  const initialHandout = buildFallbackHandoutFromQuizzes({
+    subjectName: targetSubj,
+    classGroup,
+    annualGoal,
+    baselineItems,
+    goalPayloads,
+    baselinePayload,
+    visualPool: collectHandoutVisualPoolFromQuizzes(matchedQuizzes, [])
+  });
+  openUnitHandoutModal(initialHandout);
+
+  if (apiKey) {
+    const st = $("unitHandoutStatus");
+    if (st) {
+      st.classList.remove("hidden", "err", "ok");
+      st.textContent = "⏳ 正在透過 Gemini AI 整合認知、技能、情意題目與教材重點並檢索配圖…";
+    }
+    const enriched = await generateIllustratedUnitHandoutData({
+      subjectName: targetSubj,
+      classGroup,
+      annualGoal,
+      baselineItems,
+      goalPayloads,
+      baselinePayload,
+      materialText: extraMatText,
+      candidateImages: [],
+      apiKey,
+      modelName,
+      enableIllustration: true
+    });
+    if (enriched) {
+      openUnitHandoutModal(enriched);
+      const st2 = $("unitHandoutStatus");
+      if (st2) {
+        st2.classList.remove("hidden", "err");
+        st2.classList.add("ok");
+        st2.textContent = "✨ 已依據認知、技能、情意題目與參考教材完成圖文並茂單元講義！可直接點右上角下載 Word (.docx)。";
+      }
+    }
+  }
+}
+
+async function resolveVisualToJpegBytes(visual) {
+  if (!visual) return null;
+  let dataUrl = visual.dataUrl || "";
+  if (!dataUrl && visual.driveId) {
+    const thumbUrl = driveImageThumbnailUrl(visual.driveId, 520);
+    if (thumbUrl && typeof fetchUrlAsStandardJpeg === "function") {
+      dataUrl = await fetchUrlAsStandardJpeg(thumbUrl, 6000);
+    }
+  }
+  const m = /^data:image\/(?:jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(dataUrl || "");
+  if (!m) return null;
+  const bin = atob(m[1]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function handoutDrawingXml(rId, imgIndex, cxEmu = 2286000, cyEmu = 1600200) {
+  return `<w:drawing>
+    <wp:inline distT="0" distB="0" distL="0" distR="0"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+      <wp:extent cx="${cxEmu}" cy="${cyEmu}"/>
+      <wp:docPr id="${imgIndex}" name="HandoutImg_${imgIndex}"/>
+      <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+          <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+            <pic:nvPicPr>
+              <pic:cNvPr id="${imgIndex}" name="HandoutImg_${imgIndex}"/>
+              <pic:cNvPicPr/>
+            </pic:nvPicPr>
+            <pic:blipFill>
+              <a:blip r:embed="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
+              <a:stretch><a:fillRect/></a:stretch>
+            </pic:blipFill>
+            <pic:spPr>
+              <a:xfrm><a:off x="0" y="0"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>
+              <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+            </pic:spPr>
+          </pic:pic>
+        </a:graphicData>
+      </a:graphic>
+    </wp:inline>
+  </w:drawing>`;
+}
+
+async function exportUnitHandoutToWordDocx(handout) {
+  if (!handout) return;
+  const st = $("unitHandoutStatus");
+  if (st) {
+    st.classList.remove("hidden", "err", "ok");
+    st.textContent = "⏳ 正在打包圖文並茂單元講義 Word (.docx)…";
+  }
+
+  const mediaEntries = [];
+  const relEntries = [];
+  let mediaSeq = 0;
+
+  const sections = [
+    { sec: handout.cognitiveSection, bg: "DBEAFE" },
+    { sec: handout.skillSection, bg: "FEF3C7" },
+    { sec: handout.affectiveSection, bg: "FCE7F3" }
+  ];
+
+  const sectionXmlBlocks = [];
+  for (const { sec, bg } of sections) {
+    if (!sec || !Array.isArray(sec.cards) || !sec.cards.length) continue;
+    const rowsXml = [];
+    rowsXml.push(`<w:tr>
+      <w:trPr><w:cantSplit/><w:trHeight w:val="420" w:hRule="atLeast"/></w:trPr>
+      ${iepCellXml(9638, sec.title, { gridSpan: 2, shd: bg, jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
+    </w:tr>`);
+    if (sec.intro) {
+      rowsXml.push(`<w:tr>
+        <w:trPr><w:cantSplit/></w:trPr>
+        ${iepCellXml(9638, sec.intro, { gridSpan: 2, jc: "left", sz: 20, bLeft: 12, bRight: 12, bBottom: 8 })}
+      </w:tr>`);
+    }
+
+    for (let idx = 0; idx < sec.cards.length; idx++) {
+      const c = sec.cards[idx];
+      const imgBytes = await resolveVisualToJpegBytes(c.visual);
+      let imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${iepRunXml("（圖示區）", { sz: 18 })}</w:p>`;
+      if (imgBytes) {
+        mediaSeq++;
+        const rId = `rIdImg${mediaSeq}`;
+        const mediaPath = `word/media/image${mediaSeq}.jpg`;
+        mediaEntries.push([mediaPath, imgBytes]);
+        relEntries.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${mediaSeq}.jpg"/>`);
+        imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r>${handoutDrawingXml(rId, mediaSeq)}</w:r></w:p>`;
+      }
+
+      const textParas = [
+        `<w:p><w:pPr><w:spacing w:before="40" w:after="60"/></w:pPr>${iepRunXml(`${idx + 1}. ${c.heading}`, { sz: 23, bold: true })}</w:p>`,
+        `<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr>${iepRunXml(c.summary, { sz: 21 })}</w:p>`,
+        c.tip ? `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`💡 重點提醒：${c.tip}`, { sz: 20, bold: true })}</w:p>` : ""
+      ].filter(Boolean).join("");
+
+      const bBot = idx === sec.cards.length - 1 ? 12 : 6;
+      rowsXml.push(`<w:tr>
+        <w:trPr><w:cantSplit/><w:trHeight w:val="1680" w:hRule="atLeast"/></w:trPr>
+        <w:tc>
+          <w:tcPr><w:tcW w:w="3200" w:type="dxa"/><w:vAlign w:val="center"/><w:tcBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="12" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="${bBot}" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="6" w:space="0" w:color="auto"/></w:tcBorders></w:tcPr>
+          ${imgCellInnerXml}
+        </w:tc>
+        <w:tc>
+          <w:tcPr><w:tcW w:w="6438" w:type="dxa"/><w:vAlign w:val="center"/><w:tcBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="${bBot}" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="12" w:space="0" w:color="auto"/></w:tcBorders></w:tcPr>
+          ${textParas}
+        </w:tc>
+      </w:tr>`);
+    }
+
+    sectionXmlBlocks.push(`<w:tbl>
+      <w:tblPr>
+        <w:tblW w:w="9638" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
+      </w:tblPr>
+      <w:tblGrid><w:gridCol w:w="3200"/><w:gridCol w:w="6438"/></w:tblGrid>
+      ${rowsXml.join("")}
+    </w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr></w:p>`);
+  }
+
+  const practiceXml = Array.isArray(handout.practiceItems) && handout.practiceItems.length
+    ? `<w:tbl>
+        <w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr>
+        <w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+        <w:tr>
+          <w:trPr><w:cantSplit/><w:trHeight w:val="400" w:hRule="atLeast"/></w:trPr>
+          ${iepCellXml(9638, "四、隨堂自我檢核小練筆", { shd: "DCFCE7", jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
+        </w:tr>
+        <w:tr>
+          <w:trPr><w:cantSplit/></w:trPr>
+          ${iepCellXml(
+            9638,
+            handout.practiceItems.map((p, i) => `${i + 1}. ${p.question}${p.answer ? `\n   ✓ 參考解答：${p.answer}` : ""}`).join("\n"),
+            { jc: "left", sz: 21, bLeft: 12, bRight: 12, bBottom: 12 }
+          )}
+        </w:tr>
+      </w:tbl>`
+    : "";
+
+  const headerMetaLine = `${handout.classGroup ? `班級／組別：${handout.classGroup}　　` : ""}科目名稱：${handout.subjectName}　　姓名：＿＿＿＿＿＿　座號：＿＿＿`;
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+  xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+  xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+  xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+  <w:body>
+    <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="80"/></w:pPr>${iepRunXml(handout.unitTitle, { sz: 32, bold: true })}</w:p>
+    <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="100"/></w:pPr>${iepRunXml(headerMetaLine, { sz: 22, bold: true })}</w:p>
+    ${handout.annualGoal ? `<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="80"/></w:pPr>${iepRunXml(`🎯 學年教育目標：${handout.annualGoal}`, { sz: 21 })}</w:p>` : ""}
+    ${handout.semesterGoals?.length ? `<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="120"/></w:pPr>${iepRunXml(`📌 單元學習目標：\n${handout.semesterGoals.map((g, i) => `${i + 1}. ${g}`).join("\n")}`, { sz: 20 })}</w:p>` : ""}
+    ${sectionXmlBlocks.join("")}
+    ${practiceXml}
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="851" w:footer="992" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="jpg" ContentType="image/jpeg"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+
+  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+  const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${relEntries.join("\n  ")}
+</Relationships>`;
+
+  const zipEntries = [
+    ["[Content_Types].xml", contentTypesXml],
+    ["_rels/.rels", rootRelsXml],
+    ["word/_rels/document.xml.rels", docRelsXml],
+    ["word/document.xml", documentXml],
+    ...mediaEntries
+  ];
+
+  const blob = buildZipStoreBlob(zipEntries);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const safeSubj = sanitizeDownloadFileName(handout.subjectName || "單元講義");
+  const safeClass = handout.classGroup ? `${sanitizeDownloadFileName(handout.classGroup)}_` : "";
+  a.href = url;
+  a.download = `${safeClass}${safeSubj}_圖文並茂單元講義.docx`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+  if (st) {
+    st.classList.remove("hidden", "err");
+    st.classList.add("ok");
+    st.textContent = `✅ 已下載「${a.download}」（內含 ${mediaEntries.length} 張嵌入式高解析教學配圖）！`;
+  }
+}
+
+$("exportUnitHandoutDocxBtn").onclick = () => exportUnitHandoutToWordDocx(window._latestUnitHandoutData);
+$("exportUnitHandoutDocxBottomBtn").onclick = () => exportUnitHandoutToWordDocx(window._latestUnitHandoutData);
+
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && !$("webImgSearchModal").classList.contains("hidden") && !webSearchApplying) {
-    closeWebImgSearchModal();
+  if (e.key === "Escape") {
+    if (!$("unitHandoutModal").classList.contains("hidden")) {
+      closeUnitHandoutModal();
+      return;
+    }
+    if (!$("webImgSearchModal").classList.contains("hidden") && !webSearchApplying) {
+      closeWebImgSearchModal();
+    }
   }
 });
 
