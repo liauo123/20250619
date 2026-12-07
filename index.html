@@ -543,7 +543,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     <aside id="cloudQuizzesAside" style="display:grid;gap:16px;align-content:start">
       <section id="myCloudQuizzesCard" class="card" style="margin-bottom:0">
         <h2 style="margin-top:0;color:var(--purple)">我的雲端題庫</h2>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">依<b>科目名稱</b>自動分類；點選任一科目即橫向與縱向展開（<b>起點評量 → 認知 → 技能 → 情意</b>，每一份題庫佔一排）。</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">依<b>科目名稱</b>自動分類；點選任一科目即橫向與縱向展開（依單元循環 <b>起點評量 → 認知 → 技能 → 情意</b> 排列，無起點評量自動跳過，每份題庫佔一排）。</div>
         <div id="quizSubjectExpandedDrawer" class="quizExpandedDrawer hidden" aria-label="科目雲端題庫展開檢視區"></div>
         <div id="quizList">
           <div class="status">正在載入雲端題庫…</div>
@@ -2929,13 +2929,15 @@ function renderCategorizedCloudQuizList() {
   // 依「科目名稱」分組
   const subjectMap = new Map();
   docs.forEach((doc, origIdx) => {
-    const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    const rawData = doc.data();
+    const d = unpackQuizDocWithEmbeddedIepMeta(rawData, loadLocalQuizIepMeta(doc.id));
     const dispTitle = cleanQuizTitleText(d.title) || "未命名題庫";
     const subjKey = String(d.subjectName || "").trim() || "未分類科目";
     const info = classifyQuizStageAndDomain(d, dispTitle);
     const slotOrder = Number.isInteger(Number(d.iepGoalSlotIndex)) && Number(d.iepGoalSlotIndex) >= 0
       ? Number(d.iepGoalSlotIndex)
       : 999;
+    const createdMs = rawData.createdAt?.toMillis?.() || rawData.updatedAt?.toMillis?.() || (docs.length - origIdx);
     const item = {
       id: doc.id,
       d,
@@ -2944,19 +2946,84 @@ function renderCategorizedCloudQuizList() {
       modeText: formatModeSummary(d, doc.id),
       info,
       slotOrder,
-      origIdx
+      origIdx,
+      createdMs
     };
     if (!subjectMap.has(subjKey)) subjectMap.set(subjKey, []);
     subjectMap.get(subjKey).push(item);
   });
 
-  // 每個科目內部嚴格依：1.起點評量 -> 2.認知 -> 3.技能 -> 4.情意 -> 5.其他學期目標 排序
-  for (const items of subjectMap.values()) {
-    items.sort((a, b) =>
-      (a.info.rank - b.info.rank) ||
-      (a.slotOrder - b.slotOrder) ||
-      (a.origIdx - b.origIdx)
-    );
+  // 每個科目內部依單元／批次循環排列：起點評量 → 認知 → 技能 → 情意 → 起點評量 → 認知 → 技能 → 情意（該單元無起點評量則自動跳過）
+  for (const [subjKey, items] of subjectMap.entries()) {
+    const idToItem = new Map(items.map(it => [it.id, it]));
+    const parent = new Map(items.map(it => [it.id, it.id]));
+    const findRoot = x => {
+      let r = x;
+      while (parent.get(r) !== r) r = parent.get(r);
+      while (parent.get(x) !== r) {
+        const nxt = parent.get(x);
+        parent.set(x, r);
+        x = nxt;
+      }
+      return r;
+    };
+    const unionIds = (a, b) => {
+      if (!idToItem.has(a) || !idToItem.has(b)) return;
+      const ra = findRoot(a), rb = findRoot(b);
+      if (ra !== rb) parent.set(rb, ra);
+    };
+
+    // 1. 先將同一批次建立的題庫（透過 linkedBaselineQuizId 與 batchGoalPlans）歸為同一單元群組
+    for (const it of items) {
+      const linkedBase = String(it.d?.linkedBaselineQuizId || "").trim();
+      if (linkedBase) unionIds(it.id, linkedBase);
+      if (Array.isArray(it.d?.batchGoalPlans)) {
+        for (const bp of it.d.batchGoalPlans) {
+          const peerId = String(bp?.quizId || "").trim();
+          if (peerId) unionIds(it.id, peerId);
+        }
+      }
+    }
+
+    // 2. 將同一單元群組內的題庫整理為一組，並依建立時間先後排序各單元
+    const clustersMap = new Map();
+    for (const it of items) {
+      const root = findRoot(it.id);
+      if (!clustersMap.has(root)) clustersMap.set(root, []);
+      clustersMap.get(root).push(it);
+    }
+
+    const clusters = [...clustersMap.values()].map(group => {
+      group.sort((a, b) =>
+        (a.info.rank - b.info.rank) ||
+        (a.slotOrder - b.slotOrder) ||
+        (a.createdMs - b.createdMs)
+      );
+      const minTime = Math.min(...group.map(x => x.createdMs));
+      const minSlot = Math.min(...group.map(x => x.slotOrder));
+      return { group, minTime, minSlot };
+    });
+
+    clusters.sort((a, b) => (a.minTime - b.minTime) || (a.minSlot - b.minSlot));
+
+    // 3. 依序展開各單元，若同一群組內有多輪同向度題庫（例如多份獨立手動建立的題庫），亦自動依輪次展開為：
+    //    起點評量 → 認知 → 技能 → 情意 → 起點評量 → 認知 → 技能 → 情意（沒有起點評量就跳過）
+    const orderedResult = [];
+    for (const cl of clusters) {
+      const queues = [[], [], [], [], []]; // 0:起點評量, 1:認知, 2:技能, 3:情意, 4:其他學期目標
+      for (const it of cl.group) {
+        const r = Math.max(0, Math.min(4, Number(it.info.rank ?? 4)));
+        queues[r].push(it);
+      }
+      while (queues.some(q => q.length > 0)) {
+        for (let r = 0; r <= 4; r++) {
+          if (queues[r].length > 0) {
+            orderedResult.push(queues[r].shift());
+          }
+        }
+      }
+    }
+    subjectMap.set(subjKey, orderedResult);
   }
 
   if (activeExpandedQuizSubject && !subjectMap.has(activeExpandedQuizSubject)) {
@@ -3010,7 +3077,7 @@ function renderCategorizedCloudQuizList() {
         <div class="quizExpandedHead">
           <div class="quizExpandedTitle">
             <span>📂 科目：${esc(activeExpandedQuizSubject)}</span>
-            <span class="quizSubjectCountPill">共 ${n} 份題庫（依 起點評量 → 認知 → 技能 → 情意 排列）</span>
+            <span class="quizSubjectCountPill">共 ${n} 份題庫（依 起點評量 → 認知 → 技能 → 情意 循環排列）</span>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
             <button type="button" class="btnGreen" data-build-subject-handout="${esc(activeExpandedQuizSubject)}" style="padding:5px 11px;font-size:12px">📖 依認知／技能／情意題目製作單元講義</button>
