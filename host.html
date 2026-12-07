@@ -163,6 +163,27 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .photoZoomBackdrop img{max-width:min(92vw,920px);max-height:78vh;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.5);object-fit:contain}
 .photoZoomCaption{color:#fff;font-size:18px;font-weight:900;background:rgba(0,0,0,.45);padding:6px 16px;border-radius:999px}
 @media(prefers-reduced-motion:reduce){.podiumCol,.podiumAvatar,.rankRow{animation:none!important}}
+
+/* 線上即時預覽 IEP 評量表樣式（1:1 對齊匯出之 Word 評量表版面） */
+.iepPreviewBackdrop{position:fixed;inset:0;z-index:110;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}
+.iepPreviewModalCard{background:#fff;border-radius:18px;width:min(1120px,100%);max-height:93vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.38);overflow:hidden}
+.iepPreviewHeader{padding:14px 18px;background:var(--purple);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.iepPreviewToolbar{padding:10px 18px;background:#f8fafc;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.iepPreviewBody{padding:18px 20px;overflow:auto;background:#e2e8f0;display:grid;gap:22px}
+.iepPaperSheet{background:#fff;border:1px solid #94a3b8;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:22px 24px;border-radius:4px;font-family:"BiauKai","DFKai-SB","標楷體","Noto Serif TC",serif;color:#000;overflow-x:auto}
+.iepPaperBanner{font-size:15.5px;font-weight:900;margin-bottom:8px;text-align:left;color:#0f172a}
+.iepDocTable{width:100%;min-width:860px;border-collapse:collapse;border:2px solid #000;font-size:13.5px;line-height:1.45}
+.iepDocTable th,.iepDocTable td{border:1px solid #000;padding:5px 6px;vertical-align:middle;word-break:break-word}
+.iepDocTable .shdGray{background:#d9d9d9;font-weight:900;text-align:center}
+.iepDocTable .semBannerCell{font-size:16px;font-weight:900;text-align:center;background:#fafafa;letter-spacing:4px}
+.iepDocTable .goalTextCell{text-align:left;line-height:1.45}
+.iepDocTable .leftTextCell{text-align:left;white-space:pre-line;line-height:1.5}
+.iepDocTable .centerCell{text-align:center}
+.iepDocTable .dateRowCell{text-align:center;font-size:12px;color:#1e293b;background:#fcfcfd}
+.iepDocTable .scoreRowCell{text-align:center;font-weight:900;font-size:14px}
+.iepDocFootnote{font-size:12px;line-height:1.5;margin-top:8px;color:#1e293b;white-space:pre-line}
+.iepPreviewFooter{padding:11px 18px;background:#fff;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
 </style>
 </head>
 <body>
@@ -375,6 +396,7 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
     </div>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px">
       <button id="nextQuestionBtn" class="btnPrimary" style="font-size:18px;padding:14px 28px">▶ 下一題</button>
+      <button id="previewIepBtn" class="btnPrimary hidden" type="button" style="font-size:16px;padding:14px 22px">👁️ 線上即時預覽 IEP 評量</button>
       <button id="exportWordBtn" class="btnGreen hidden" type="button" style="font-size:16px;padding:14px 22px">📄 匯出同班同科累計 IEP 評量表 (.docx)</button>
       <button id="finishCleanupBtn" class="btnDanger hidden" style="font-size:16px;padding:14px 22px">🗑️ 結束並清除房間資料</button>
     </div>
@@ -383,6 +405,40 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
   <div id="hostPhotoZoomModal" class="photoZoomBackdrop hidden" role="dialog" aria-label="放大檢視學生照片">
     <img id="hostPhotoZoomImg" alt="學生實拍放大預覽">
     <div id="hostPhotoZoomCaption" class="photoZoomCaption"></div>
+  </div>
+
+  <!-- 👁️ 線上即時預覽 IEP 評量表視窗 -->
+  <div id="iepLivePreviewModal" class="iepPreviewBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="iepLivePreviewModalTitle">
+    <div class="iepPreviewModalCard">
+      <div class="iepPreviewHeader">
+        <div>
+          <div id="iepLivePreviewModalTitle" style="font-size:17px;font-weight:900">👁️ 線上即時預覽 IEP 評量表（所見即所得）</div>
+          <div id="iepLivePreviewModalSub" style="font-size:12px;opacity:.92;margin-top:2px">即時檢視本場與跨場次累計之起點評量、學期目標與形成性評量結果</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="iepLivePreviewDownloadWordBtn" class="btnGreen" type="button" style="padding:7px 14px;font-size:13px">📄 下載所選 IEP Word (.docx)</button>
+          <button id="iepLivePreviewCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
+        </div>
+      </div>
+
+      <div class="iepPreviewToolbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1">
+          <span style="font-size:13px;font-weight:900;color:var(--purple)">檢視對象：</span>
+          <select id="iepLivePreviewStudentSelect" aria-label="切換要預覽的個別學生或全班" style="width:auto;min-width:250px;padding:6px 10px;font-size:13px;font-weight:800"></select>
+        </div>
+        <span style="font-size:12px;font-weight:800;color:var(--muted)">💡 支援橫向捲動檢視完整欄位，確認無誤可直接點右上角下載 Word</span>
+      </div>
+
+      <div id="iepLivePreviewBody" class="iepPreviewBody"></div>
+
+      <div class="iepPreviewFooter">
+        <span style="font-size:12px;font-weight:800;color:var(--muted)">※ 預覽內容即時同步本場與跨場次累計 IEP 評量庫紀錄</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="iepLivePreviewDownloadWordBottomBtn" class="btnGreen" type="button" style="padding:8px 15px;font-size:13px">📄 下載所選 IEP Word (.docx)</button>
+          <button id="iepLivePreviewCloseBottomBtn" class="btnLight" type="button">關閉預覽</button>
+        </div>
+      </div>
+    </div>
   </div>
 </main>
 
@@ -1117,7 +1173,7 @@ function setControls() {
   $("endAllBtn").classList.toggle("hidden", !canFinish);
   $("endAllBtn").disabled = busy || !canFinish;
   $("startGameBtn").disabled = busy || !playersReady || !players.length;
-  for (const id of ["revealNowBtn", "stageNextQuestionBtn", "nextStepBtn", "nextQuestionBtn", "exportWordBtn", "endRoomBtn", "finishCleanupBtn"]) {
+  for (const id of ["revealNowBtn", "stageNextQuestionBtn", "nextStepBtn", "nextQuestionBtn", "previewIepBtn", "exportWordBtn", "endRoomBtn", "finishCleanupBtn"]) {
     $(id).disabled = busy;
   }
   const classroom = room && (room.playMode || "classroom") === "classroom";
@@ -2389,6 +2445,7 @@ function renderRoom() {
       $("rankList").textContent = "正在讀取排行榜…";
       $("nextQuestionBtn").classList.toggle("hidden", final);
       $("finishIepMergeBox").classList.toggle("hidden", !final);
+      $("previewIepBtn").classList.toggle("hidden", !final);
       $("exportWordBtn").classList.toggle("hidden", !final);
       $("finishCleanupBtn").classList.toggle("hidden", !final);
       showView("leaderboardView");
@@ -5038,7 +5095,346 @@ $("nextStepBtn").onclick = () => {
   else advanceFromReveal();
 };
 $("nextQuestionBtn").onclick = () => startQuestion(room.currentIndex + 1);
+
+function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "", formatOpts = {}) {
+  const minGoalSlots = Math.max(4, Number(formatOpts.minGoalSlots) || 4);
+  const extraBlankGoals = Math.max(0, Number(formatOpts.extraBlankGoals) || 0);
+  const minFormativeCols = Math.max(2, Math.min(8, Number(formatOpts.minFormativeCols) || 2));
+
+  let maxStuAttempts = 0;
+  if (stu?.goalResults) {
+    for (const rv of Object.values(stu.goalResults)) {
+      const len = Array.isArray(rv?.attempts) ? rv.attempts.length : 0;
+      if (len > maxStuAttempts) maxStuAttempts = len;
+    }
+  }
+  const effectiveFormCols = Math.max(minFormativeCols, Math.min(8, maxStuAttempts - 1));
+  const F = Math.max(2, Math.min(8, Math.floor(Number(effectiveFormCols) || 2)));
+  const totalCols = F + 8;
+
+  const classGroup = normalizeLedgerToken(grp?.classGroup);
+  const subjectText = normalizeLedgerToken(grp?.subjectName) || "未命名科目";
+  const teacherName = normalizeLedgerToken(grp?.teacherName || fallbackTeacherName);
+  const annualGoalText = formatAnnualGoalsForWord(grp?.annualGoals, grp?.annualGoal);
+  const baselineItems = Array.isArray(grp?.baselineItems) ? grp.baselineItems.filter(Boolean) : [];
+
+  let latestDateStr = stu?.baseline?.fullDateStr || "";
+  let completedGoalCount = 0;
+
+  const buildSemesterSlotArray = (semKey) => {
+    const rawGoals = grp?.semesters?.[semKey]?.goals || [];
+    const slotCount = Math.max(minGoalSlots, rawGoals.length + extraBlankGoals);
+    const arr = [];
+    for (let sIdx = 0; sIdx < slotCount; sIdx++) {
+      const gDef = rawGoals[sIdx];
+      if (!gDef) {
+        arr.push(null);
+        continue;
+      }
+      const stdInfo = resolveStandardGradeInfo(gDef.stdCode, gDef.goalText);
+      const supInfo = resolveSupportCellInfo(gDef.supportLevel, gDef.goalText, gDef.fuzzySupport);
+      const fullGoalText = ensureFullIepGoalFallback(
+        gDef.goalText,
+        gDef.cleanShortTitle,
+        gDef.methodCode || "C",
+        stdInfo.stdStr,
+        supInfo
+      );
+
+      const basePin = stu?.baseline?.roomPin || "";
+      const baseQid = stu?.baseline?.quizId || "";
+      const attempts = Array.isArray(stu?.goalResults?.[`${semKey}:${sIdx}`]?.attempts)
+        ? stu.goalResults[`${semKey}:${sIdx}`].attempts.filter(a => (!basePin || a?.roomPin !== basePin) && (!baseQid || a?.quizId !== baseQid))
+        : [];
+
+      let formativeSlice = [];
+      let aSum = null;
+      if (attempts.length <= F) {
+        formativeSlice = attempts.slice(0, F);
+      } else if (attempts.length === F + 1) {
+        formativeSlice = attempts.slice(0, F);
+        aSum = attempts[F];
+      } else {
+        formativeSlice = [attempts[0], ...attempts.slice(attempts.length - F, attempts.length - 1)];
+        aSum = attempts[attempts.length - 1];
+      }
+
+      const formCells = Array.from({ length: F }, (_, cIdx) => {
+        const att = formativeSlice[cIdx] || null;
+        return {
+          date: att ? att.shortDateStr : "/",
+          score: att ? att.gradeStr : ""
+        };
+      });
+
+      const latest = attempts.length > 0 ? attempts[attempts.length - 1] : null;
+      const decisionCode = latest ? (latest.gradeNum >= stdInfo.stdNum ? "P" : "C") : "";
+
+      if (latest) {
+        completedGoalCount++;
+        if (latest.fullDateStr && latest.fullDateStr > latestDateStr) latestDateStr = latest.fullDateStr;
+      }
+
+      arr.push({
+        goalText: fullGoalText,
+        periodText: "",
+        methodCode: gDef.methodCode || "C",
+        stdCode: stdInfo.stdStr,
+        supportText: supInfo.supportText,
+        supportWingdingsCheck: supInfo.supportWingdingsCheck,
+        formCells,
+        sumDate: aSum ? aSum.shortDateStr : "/",
+        sumScore: aSum ? aSum.gradeStr : "",
+        decisionCode
+      });
+    }
+    return arr;
+  };
+
+  const sem1SlotArray = buildSemesterSlotArray("sem1");
+  const sem2SlotArray = buildSemesterSlotArray("sem2");
+
+  const baselineLines = [];
+  if (stu?.baseline && Array.isArray(stu.baseline.itemResults) && stu.baseline.itemResults.length) {
+    stu.baseline.itemResults.forEach((ir, i) => {
+      const cleanStmt = toDeclarativeBaselineItem(ir.itemText);
+      baselineLines.push(`${i + 1}. ${cleanStmt}（${ir.passed ? "通過" : "不通過"}）`);
+    });
+  } else if (baselineItems.length) {
+    const b = stu?.baseline;
+    const wrongSetFallback = new Set();
+    if (b && Array.isArray(b.wrongQuestions)) {
+      for (const wStr of b.wrongQuestions) {
+        const m = /^第(\d+)題/.exec(String(wStr || ""));
+        if (m) wrongSetFallback.add(Number(m[1]) - 1);
+      }
+    }
+    baselineItems.forEach((it, i) => {
+      const cleanStmt = toDeclarativeBaselineItem(it);
+      if (!b) {
+        baselineLines.push(`${i + 1}. ${cleanStmt}`);
+      } else {
+        const pairedQs = [i * 2, i * 2 + 1].filter(qi => qi < Number(b.qCount || 0));
+        const passed = pairedQs.length > 0
+          ? pairedQs.every(qi => !wrongSetFallback.has(qi))
+          : (Number(b.correctCount || 0) === Number(b.qCount || 0) && Number(b.qCount || 0) > 0);
+        baselineLines.push(`${i + 1}. ${cleanStmt}（${passed ? "通過" : "不通過"}）`);
+      }
+    });
+  }
+
+  const classPrefix = classGroup ? `班級／組別：${classGroup}　　` : "";
+  const headerTitle = stu
+    ? `${classPrefix}學生姓名：${formatLedgerStudentLabel(stu)}　　科目：${subjectText}（已累計 ${completedGoalCount} 項學期目標${stu.baseline ? "・含起點評量" : ""}）`
+    : `${classPrefix}科目：${subjectText}　　個別化教育計畫（IEP）評量紀錄表`;
+
+  const displayEvalDate = stu?.baseline?.fullDateStr || latestDateStr || fallbackFullDateStr;
+  const baselineSummary = baselineLines.join("\n");
+
+  const renderSemHeaderHtml = () => {
+    const formSubHeaders = Array.from({ length: F }, (_, i) => `<th class="shdGray" style="width:52px">${i + 1}</th>`).join("");
+    return `
+      <tr>
+        <th rowspan="2" colspan="2" class="shdGray" style="min-width:250px">學習目標／學期目標</th>
+        <th rowspan="2" colspan="2" class="shdGray" style="width:74px">評量<br>期程</th>
+        <th rowspan="2" colspan="2" class="shdGray" style="width:54px">評量<br>方式</th>
+        <th rowspan="2" colspan="2" class="shdGray" style="width:54px">評量<br>標準</th>
+        <th rowspan="2" colspan="2" class="shdGray" style="width:68px">支持<br>程度</th>
+        <th colspan="${F}" class="shdGray">形成性評量</th>
+        <th rowspan="2" colspan="2" class="shdGray" style="width:58px">總結<br>評量</th>
+        <th rowspan="2" colspan="2" class="shdGray" style="width:46px">決定</th>
+      </tr>
+      <tr>
+        ${formSubHeaders}
+      </tr>
+    `;
+  };
+
+  const renderGoalRowsHtml = (slot) => {
+    const gTxt = slot ? esc(slot.goalText) : "&nbsp;";
+    const pTxt = slot ? esc(slot.periodText) : "&nbsp;";
+    const mTxt = slot ? esc(slot.methodCode) : "&nbsp;";
+    const stdTxt = slot ? esc(slot.stdCode) : "&nbsp;";
+    const supTxt = slot ? (slot.supportWingdingsCheck ? "✓" : esc(slot.supportText)) : "&nbsp;";
+    const formCells = slot
+      ? slot.formCells
+      : Array.from({ length: F }, () => ({ date: "/", score: "" }));
+    const sumDate = slot ? esc(slot.sumDate || "/") : "/";
+    const sumScore = slot ? esc(slot.sumScore || "") : "&nbsp;";
+    const decTxt = slot ? esc(slot.decisionCode || "") : "&nbsp;";
+
+    return `
+      <tr>
+        <td rowspan="2" colspan="2" class="goalTextCell">${gTxt}</td>
+        <td rowspan="2" colspan="2" class="centerCell">${pTxt}</td>
+        <td rowspan="2" colspan="2" class="centerCell">${mTxt}</td>
+        <td rowspan="2" colspan="2" class="centerCell">${stdTxt}</td>
+        <td rowspan="2" colspan="2" class="centerCell">${supTxt}</td>
+        ${formCells.map(fc => `<td class="dateRowCell">${esc(fc.date || "/")}</td>`).join("")}
+        <td class="dateRowCell">${sumDate}</td>
+        <td rowspan="2" colspan="2" class="scoreRowCell">${decTxt}</td>
+      </tr>
+      <tr>
+        ${formCells.map(fc => `<td class="scoreRowCell">${fc.score ? esc(fc.score) : "&nbsp;"}</td>`).join("")}
+        <td class="scoreRowCell">${sumScore || "&nbsp;"}</td>
+      </tr>
+    `;
+  };
+
+  return `
+    <div class="iepPaperSheet">
+      <div class="iepPaperBanner">${esc(headerTitle)}</div>
+      <table class="iepDocTable">
+        <tbody>
+          <tr>
+            <td class="centerCell" style="width:88px;font-weight:800">科目名稱</td>
+            <td colspan="3" class="leftTextCell">${esc(subjectText)}</td>
+            <td colspan="4" class="centerCell" style="width:140px;font-weight:800">教學者</td>
+            <td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td>
+          </tr>
+          <tr>
+            <td colspan="${totalCols}" class="shdGray">起點行為評量</td>
+          </tr>
+          <tr>
+            <td class="centerCell" style="font-weight:800">評量者</td>
+            <td colspan="2" class="leftTextCell">${esc(teacherName)}</td>
+            <td colspan="5" class="centerCell" style="font-weight:800">評量日期</td>
+            <td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td>
+          </tr>
+          <tr>
+            <td colspan="${totalCols}" class="leftTextCell" style="min-height:48px;padding:7px 9px">${baselineSummary ? esc(baselineSummary) : "&nbsp;"}</td>
+          </tr>
+          <tr>
+            <td colspan="${totalCols}" class="shdGray">學年教育目標</td>
+          </tr>
+          <tr>
+            <td colspan="${totalCols}" class="leftTextCell" style="min-height:36px;padding:7px 9px">${annualGoalText ? esc(annualGoalText) : "&nbsp;"}</td>
+          </tr>
+          <tr>
+            <td colspan="${totalCols}" class="semBannerCell">上學期</td>
+          </tr>
+          ${renderSemHeaderHtml()}
+          ${sem1SlotArray.map(renderGoalRowsHtml).join("")}
+          <tr>
+            <td colspan="${totalCols}" class="semBannerCell">下學期</td>
+          </tr>
+          ${renderSemHeaderHtml()}
+          ${sem2SlotArray.map(renderGoalRowsHtml).join("")}
+        </tbody>
+      </table>
+      <div class="iepDocFootnote">※評量方式：A.紙筆測驗 B.口頭問答 C.指認 D.實作評量 E.觀察評量 F.其他（可複選）
+※評量標準：５.完全達成（90%以上） ４.大多達成（80%～89%） ３.部分達成（60%～79%） ２.少部分達成（59%以下） １.未達成
+※支持程度：✓獨立完成 △部份協助 ◎高度協助　　　※決定：P（通過，進入下一目標） C（繼續練習此目標）</div>
+    </div>
+  `;
+}
+
+function openIepLedgerLivePreviewModal(grp, fallbackTeacherName = "", previewOpts = {}) {
+  const modal = $("iepLivePreviewModal");
+  const bodyEl = $("iepLivePreviewBody");
+  const stuSel = $("iepLivePreviewStudentSelect");
+  const subEl = $("iepLivePreviewModalSub");
+  if (!modal || !bodyEl || !stuSel) return;
+
+  window._livePreviewLedgerGrp = grp;
+  window._livePreviewTeacherName = fallbackTeacherName;
+  window._livePreviewFormatOpts = previewOpts;
+
+  const now = new Date();
+  const pad2 = n => String(n).padStart(2, "0");
+  const fullDateStr = `${now.getFullYear()}/${pad2(now.getMonth() + 1)}/${pad2(now.getDate())}`;
+
+  const studentsOrdered = Object.values(grp?.students || {}).sort((a, b) =>
+    (a.seatNumber || 999) - (b.seatNumber || 999) ||
+    String(a.studentKey || "").localeCompare(String(b.studentKey || ""), "zh-Hant", { numeric: true })
+  );
+
+  const initialStuKey = previewOpts.studentKey || "__ALL__";
+  stuSel.innerHTML = (studentsOrdered.length
+    ? `<option value="__ALL__">📑 全班／全組學生逐頁預覽（共 ${studentsOrdered.length} 人）</option>`
+    : `<option value="__ALL__">📄 空白 IEP 評量表範本預覽（含目前設定目標）</option>`) +
+    studentsOrdered.map(s => `<option value="${esc(s.studentKey)}">👤 單獨預覽：${esc(formatLedgerStudentLabel(s))}</option>`).join("");
+
+  if ([...stuSel.options].some(o => o.value === initialStuKey)) {
+    stuSel.value = initialStuKey;
+  } else {
+    stuSel.value = "__ALL__";
+  }
+
+  const renderPages = () => {
+    const pickedKey = stuSel.value || "__ALL__";
+    let targetList;
+    if (pickedKey !== "__ALL__") {
+      const mStu = grp?.students?.[pickedKey] || studentsOrdered.find(s => s.studentKey === pickedKey);
+      targetList = mStu ? [mStu] : [null];
+    } else {
+      targetList = studentsOrdered.length ? studentsOrdered : [null];
+    }
+    const cgDisp = grp?.classGroup ? `班級／組別：${grp.classGroup} ｜ ` : "";
+    const sbDisp = `科目：${grp?.subjectName || "未命名科目"}`;
+    if (subEl) {
+      subEl.textContent = `${cgDisp}${sbDisp}（共 ${targetList.length} 頁｜與匯出之 Word .docx 版面 100% 同步）`;
+    }
+    bodyEl.innerHTML = targetList.map(stu =>
+      buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName, fullDateStr, previewOpts)
+    ).join("");
+  };
+
+  stuSel.onchange = renderPages;
+  renderPages();
+  modal.classList.remove("hidden");
+}
+
+function closeIepLedgerLivePreviewModal() {
+  $("iepLivePreviewModal")?.classList.add("hidden");
+}
+
+async function previewIepLive() {
+  activeSessionClassGroup = $("finishClassGroupInput").value.trim() || activeSessionClassGroup;
+  activeSessionSubjectName = $("finishSubjectInput").value.trim() || activeSessionSubjectName;
+  syncHostIepInputsUI();
+  saveRoomIepOverride();
+
+  const ranks = await readRanksWithAssessment();
+  lastFinishedRanks = ranks;
+  const synced = await syncCurrentRoomToIepLedger(ranks);
+  if (!synced?.group) throw new Error("無法建立累計評量資料，請重試。");
+
+  const studentKey = $("finishStudentExportSelect")?.value || "__ALL__";
+  const minGoalSlots = getHostMinGoalRows();
+  const minFormativeCols = getHostMinFormCols();
+  const teacherName = String(teacher?.displayName || (teacher?.email ? teacher.email.split("@")[0] : "")).trim();
+  openIepLedgerLivePreviewModal(synced.group, teacherName, {
+    studentKey,
+    minGoalSlots,
+    minFormativeCols
+  });
+}
+
+$("previewIepBtn").onclick = () => run(previewIepLive);
 $("exportWordBtn").onclick = () => run(exportWord);
+$("iepLivePreviewCloseTopBtn").onclick = closeIepLedgerLivePreviewModal;
+$("iepLivePreviewCloseBottomBtn").onclick = closeIepLedgerLivePreviewModal;
+$("iepLivePreviewModal").addEventListener("click", e => {
+  if (e.target === $("iepLivePreviewModal")) closeIepLedgerLivePreviewModal();
+});
+const downloadFromHostLivePreview = () => {
+  if (!window._livePreviewLedgerGrp) return;
+  const pickedKey = $("iepLivePreviewStudentSelect")?.value || "__ALL__";
+  exportLedgerGroupToWordDocx(
+    window._livePreviewLedgerGrp,
+    window._livePreviewTeacherName || "",
+    roomRef?.id || "",
+    { ...(window._livePreviewFormatOpts || {}), studentKey: pickedKey }
+  );
+};
+$("iepLivePreviewDownloadWordBtn").onclick = downloadFromHostLivePreview;
+$("iepLivePreviewDownloadWordBottomBtn").onclick = downloadFromHostLivePreview;
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("iepLivePreviewModal").classList.contains("hidden")) {
+    closeIepLedgerLivePreviewModal();
+  }
+});
 $("stageSwitchVideoBtn").onclick = () => {
   if (!currentStageVid) return;
   const nextMode = $("stageNativeVideo").dataset.mode === "native" ? "iframe" : "native";
