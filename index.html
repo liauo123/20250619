@@ -6850,21 +6850,98 @@ async function generateIllustratedHandoutForSubject(subjName) {
   }
 }
 
+function sanitizeDownloadFileName(rawName, fallback = "單元講義") {
+  const cleaned = String(rawName ?? "")
+    .replace(/\u200B/g, "")
+    .replace(/[\\/:*?"<>|\r\n\t]+/g, "_")
+    .trim()
+    .replace(/^_+|_+$/g, "");
+  return cleaned || fallback;
+}
+
+function convertAnyImageSourceToJpegDataUrl(srcUrl, maxDim = 960) {
+  return new Promise(resolve => {
+    if (!srcUrl) return resolve("");
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const timer = setTimeout(() => resolve(""), 6500);
+    img.onload = () => {
+      clearTimeout(timer);
+      try {
+        let w = img.naturalWidth || img.width || 480;
+        let h = img.naturalHeight || img.height || 360;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.88));
+      } catch {
+        resolve("");
+      }
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve("");
+    };
+    img.src = srcUrl;
+  });
+}
+
 async function resolveVisualToJpegBytes(visual) {
   if (!visual) return null;
   let dataUrl = visual.dataUrl || "";
+
+  // 1. 若來自 Google Drive 題庫圖片，優先使用已授權 Drive API 讀取原始圖檔（免跨域限制），無授權再回退縮圖通道
   if (!dataUrl && visual.driveId) {
-    const thumbUrl = driveImageThumbnailUrl(visual.driveId, 520);
-    if (thumbUrl && typeof fetchUrlAsStandardJpeg === "function") {
-      dataUrl = await fetchUrlAsStandardJpeg(thumbUrl, 6000);
+    const cleanId = validDriveId(visual.driveId);
+    if (cleanId && typeof isDriveReady === "function" && isDriveReady() && driveToken) {
+      try {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cleanId)}?alt=media`, {
+          headers: { Authorization: `Bearer ${driveToken}` }
+        });
+        if (res.ok) {
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          dataUrl = await convertAnyImageSourceToJpegDataUrl(objUrl, 960);
+          URL.revokeObjectURL(objUrl);
+        }
+      } catch {}
+    }
+    if (!dataUrl && cleanId) {
+      const thumbUrl = driveImageThumbnailUrl(cleanId, 520);
+      if (thumbUrl && typeof fetchUrlAsStandardJpeg === "function") {
+        try { dataUrl = await fetchUrlAsStandardJpeg(thumbUrl, 6000); } catch {}
+      }
+      if (!dataUrl && thumbUrl) {
+        dataUrl = await convertAnyImageSourceToJpegDataUrl(thumbUrl, 720);
+      }
     }
   }
-  const m = /^data:image\/(?:jpeg|jpg);base64,([a-z0-9+/=]+)$/i.exec(dataUrl || "");
+
+  // 2. 若為 PNG / WEBP / GIF 等其他 Base64 格式（例如剪貼簿截圖），自動透過白底 Canvas 轉為標準 JPEG
+  if (dataUrl && !/^data:image\/(?:jpeg|jpg);base64,/i.test(dataUrl) && /^data:image\//i.test(dataUrl)) {
+    const converted = await convertAnyImageSourceToJpegDataUrl(dataUrl, 960);
+    if (converted) dataUrl = converted;
+  }
+
+  const m = /^data:image\/(?:jpeg|jpg);base64,([a-z0-9+/=\s]+)$/i.exec(dataUrl || "");
   if (!m) return null;
-  const bin = atob(m[1]);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
+  try {
+    const bin = atob(m[1].replace(/\s+/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  } catch {
+    return null;
+  }
 }
 
 function handoutDrawingXml(rId, imgIndex, cxEmu = 2286000, cyEmu = 1600200) {
@@ -6896,102 +6973,109 @@ function handoutDrawingXml(rId, imgIndex, cxEmu = 2286000, cyEmu = 1600200) {
 }
 
 async function exportUnitHandoutToWordDocx(handout) {
-  if (!handout) return;
+  if (!handout) {
+    setStatus("editorStatus", "目前尚無可匯出的單元講義資料，請先點選製作單元講義。", "err");
+    return;
+  }
   const st = $("unitHandoutStatus");
   if (st) {
     st.classList.remove("hidden", "err", "ok");
     st.textContent = "⏳ 正在打包圖文並茂單元講義 Word (.docx)…";
   }
+  setAiStatus?.("⏳ 正在打包圖文並茂單元講義 Word (.docx)…");
 
-  const mediaEntries = [];
-  const relEntries = [];
-  let mediaSeq = 0;
+  try {
+    const mediaEntries = [];
+    const relEntries = [
+      `<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`
+    ];
+    let mediaSeq = 0;
 
-  const sections = [
-    { sec: handout.cognitiveSection, bg: "DBEAFE" },
-    { sec: handout.skillSection, bg: "FEF3C7" },
-    { sec: handout.affectiveSection, bg: "FCE7F3" }
-  ];
+    const sections = [
+      { sec: handout.cognitiveSection, bg: "DBEAFE" },
+      { sec: handout.skillSection, bg: "FEF3C7" },
+      { sec: handout.affectiveSection, bg: "FCE7F3" }
+    ];
 
-  const sectionXmlBlocks = [];
-  for (const { sec, bg } of sections) {
-    if (!sec || !Array.isArray(sec.cards) || !sec.cards.length) continue;
-    const rowsXml = [];
-    rowsXml.push(`<w:tr>
-      <w:trPr><w:cantSplit/><w:trHeight w:val="420" w:hRule="atLeast"/></w:trPr>
-      ${iepCellXml(9638, sec.title, { gridSpan: 2, shd: bg, jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
-    </w:tr>`);
-    if (sec.intro) {
+    const sectionXmlBlocks = [];
+    for (const { sec, bg } of sections) {
+      if (!sec || !Array.isArray(sec.cards) || !sec.cards.length) continue;
+      const rowsXml = [];
       rowsXml.push(`<w:tr>
-        <w:trPr><w:cantSplit/></w:trPr>
-        ${iepCellXml(9638, sec.intro, { gridSpan: 2, jc: "left", sz: 20, bLeft: 12, bRight: 12, bBottom: 8 })}
+        <w:trPr><w:cantSplit/><w:trHeight w:val="420" w:hRule="atLeast"/></w:trPr>
+        ${iepCellXml(9638, sec.title, { gridSpan: 2, shd: bg, jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
       </w:tr>`);
-    }
-
-    for (let idx = 0; idx < sec.cards.length; idx++) {
-      const c = sec.cards[idx];
-      const imgBytes = await resolveVisualToJpegBytes(c.visual);
-      let imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${iepRunXml("（圖示區）", { sz: 18 })}</w:p>`;
-      if (imgBytes) {
-        mediaSeq++;
-        const rId = `rIdImg${mediaSeq}`;
-        const mediaPath = `word/media/image${mediaSeq}.jpg`;
-        mediaEntries.push([mediaPath, imgBytes]);
-        relEntries.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${mediaSeq}.jpg"/>`);
-        imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r>${handoutDrawingXml(rId, mediaSeq)}</w:r></w:p>`;
+      if (sec.intro) {
+        rowsXml.push(`<w:tr>
+          <w:trPr><w:cantSplit/></w:trPr>
+          ${iepCellXml(9638, sec.intro, { gridSpan: 2, jc: "left", sz: 20, bLeft: 12, bRight: 12, bBottom: 8 })}
+        </w:tr>`);
       }
 
-      const textParas = [
-        `<w:p><w:pPr><w:spacing w:before="40" w:after="60"/></w:pPr>${iepRunXml(`${idx + 1}. ${c.heading}`, { sz: 23, bold: true })}</w:p>`,
-        `<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr>${iepRunXml(c.summary, { sz: 21 })}</w:p>`,
-        c.tip ? `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`💡 重點提醒：${c.tip}`, { sz: 20, bold: true })}</w:p>` : ""
-      ].filter(Boolean).join("");
+      for (let idx = 0; idx < sec.cards.length; idx++) {
+        const c = sec.cards[idx];
+        const imgBytes = await resolveVisualToJpegBytes(c.visual);
+        let imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${iepRunXml("（重點圖卡）", { sz: 18 })}</w:p>`;
+        if (imgBytes) {
+          mediaSeq++;
+          const rId = `rIdImg${mediaSeq}`;
+          const mediaPath = `word/media/image${mediaSeq}.jpg`;
+          mediaEntries.push([mediaPath, imgBytes]);
+          relEntries.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${mediaSeq}.jpg"/>`);
+          imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r>${handoutDrawingXml(rId, mediaSeq)}</w:r></w:p>`;
+        }
 
-      const bBot = idx === sec.cards.length - 1 ? 12 : 6;
-      rowsXml.push(`<w:tr>
-        <w:trPr><w:cantSplit/><w:trHeight w:val="1680" w:hRule="atLeast"/></w:trPr>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="3200" w:type="dxa"/><w:vAlign w:val="center"/><w:tcBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="12" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="${bBot}" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="6" w:space="0" w:color="auto"/></w:tcBorders></w:tcPr>
-          ${imgCellInnerXml}
-        </w:tc>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="6438" w:type="dxa"/><w:vAlign w:val="center"/><w:tcBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="${bBot}" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="12" w:space="0" w:color="auto"/></w:tcBorders></w:tcPr>
-          ${textParas}
-        </w:tc>
-      </w:tr>`);
+        const textParas = [
+          `<w:p><w:pPr><w:spacing w:before="40" w:after="60"/></w:pPr>${iepRunXml(`${idx + 1}. ${c.heading}`, { sz: 23, bold: true })}</w:p>`,
+          `<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr>${iepRunXml(c.summary, { sz: 21 })}</w:p>`,
+          c.tip ? `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`💡 重點提醒：${c.tip}`, { sz: 20, bold: true })}</w:p>` : ""
+        ].filter(Boolean).join("");
+
+        const bBot = idx === sec.cards.length - 1 ? 12 : 6;
+        rowsXml.push(`<w:tr>
+          <w:trPr><w:cantSplit/><w:trHeight w:val="1680" w:hRule="atLeast"/></w:trPr>
+          <w:tc>
+            <w:tcPr><w:tcW w:w="3200" w:type="dxa"/><w:vAlign w:val="center"/><w:tcBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="12" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="${bBot}" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="6" w:space="0" w:color="auto"/></w:tcBorders></w:tcPr>
+            ${imgCellInnerXml}
+          </w:tc>
+          <w:tc>
+            <w:tcPr><w:tcW w:w="6438" w:type="dxa"/><w:vAlign w:val="center"/><w:tcBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="${bBot}" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="12" w:space="0" w:color="auto"/></w:tcBorders></w:tcPr>
+            ${textParas}
+          </w:tc>
+        </w:tr>`);
+      }
+
+      sectionXmlBlocks.push(`<w:tbl>
+        <w:tblPr>
+          <w:tblW w:w="9638" w:type="dxa"/>
+          <w:tblLayout w:type="fixed"/>
+        </w:tblPr>
+        <w:tblGrid><w:gridCol w:w="3200"/><w:gridCol w:w="6438"/></w:tblGrid>
+        ${rowsXml.join("")}
+      </w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr></w:p>`);
     }
 
-    sectionXmlBlocks.push(`<w:tbl>
-      <w:tblPr>
-        <w:tblW w:w="9638" w:type="dxa"/>
-        <w:tblLayout w:type="fixed"/>
-      </w:tblPr>
-      <w:tblGrid><w:gridCol w:w="3200"/><w:gridCol w:w="6438"/></w:tblGrid>
-      ${rowsXml.join("")}
-    </w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr></w:p>`);
-  }
+    const practiceXml = Array.isArray(handout.practiceItems) && handout.practiceItems.length
+      ? `<w:tbl>
+          <w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr>
+          <w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+          <w:tr>
+            <w:trPr><w:cantSplit/><w:trHeight w:val="400" w:hRule="atLeast"/></w:trPr>
+            ${iepCellXml(9638, "四、隨堂自我檢核小練筆", { shd: "DCFCE7", jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
+          </w:tr>
+          <w:tr>
+            <w:trPr><w:cantSplit/></w:trPr>
+            ${iepCellXml(
+              9638,
+              handout.practiceItems.map((p, i) => `${i + 1}. ${p.question}${p.answer ? `\n   ✓ 參考解答：${p.answer}` : ""}`).join("\n"),
+              { jc: "left", sz: 21, bLeft: 12, bRight: 12, bBottom: 12 }
+            )}
+          </w:tr>
+        </w:tbl>`
+      : "";
 
-  const practiceXml = Array.isArray(handout.practiceItems) && handout.practiceItems.length
-    ? `<w:tbl>
-        <w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr>
-        <w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
-        <w:tr>
-          <w:trPr><w:cantSplit/><w:trHeight w:val="400" w:hRule="atLeast"/></w:trPr>
-          ${iepCellXml(9638, "四、隨堂自我檢核小練筆", { shd: "DCFCE7", jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
-        </w:tr>
-        <w:tr>
-          <w:trPr><w:cantSplit/></w:trPr>
-          ${iepCellXml(
-            9638,
-            handout.practiceItems.map((p, i) => `${i + 1}. ${p.question}${p.answer ? `\n   ✓ 參考解答：${p.answer}` : ""}`).join("\n"),
-            { jc: "left", sz: 21, bLeft: 12, bRight: 12, bBottom: 12 }
-          )}
-        </w:tr>
-      </w:tbl>`
-    : "";
-
-  const headerMetaLine = `${handout.classGroup ? `班級／組別：${handout.classGroup}　　` : ""}科目名稱：${handout.subjectName}　　姓名：＿＿＿＿＿＿　座號：＿＿＿`;
-  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const headerMetaLine = `${handout.classGroup ? `班級／組別：${handout.classGroup}　　` : ""}科目名稱：${handout.subjectName}　　姓名：＿＿＿＿＿＿　座號：＿＿＿`;
+    const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
   xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
   xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
@@ -7011,48 +7095,75 @@ async function exportUnitHandoutToWordDocx(handout) {
   </w:body>
 </w:document>`;
 
-  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體" w:cs="標楷體"/>
+        <w:sz w:val="22"/>
+        <w:szCs w:val="22"/>
+        <w:lang w:val="en-US" w:eastAsia="zh-TW"/>
+      </w:rPr>
+    </w:rPrDefault>
+  </w:docDefaults>
+</w:styles>`;
+
+    const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.package.relationships+xml"/>
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
   <Default Extension="jpg" ContentType="image/jpeg"/>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
 </Types>`;
 
-  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
 </Relationships>`;
 
-  const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   ${relEntries.join("\n  ")}
 </Relationships>`;
 
-  const zipEntries = [
-    ["[Content_Types].xml", contentTypesXml],
-    ["_rels/.rels", rootRelsXml],
-    ["word/_rels/document.xml.rels", docRelsXml],
-    ["word/document.xml", documentXml],
-    ...mediaEntries
-  ];
+    const zipEntries = [
+      ["[Content_Types].xml", contentTypesXml],
+      ["_rels/.rels", rootRelsXml],
+      ["word/_rels/document.xml.rels", docRelsXml],
+      ["word/styles.xml", stylesXml],
+      ["word/document.xml", documentXml],
+      ...mediaEntries
+    ];
 
-  const blob = buildZipStoreBlob(zipEntries);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const safeSubj = sanitizeDownloadFileName(handout.subjectName || "單元講義");
-  const safeClass = handout.classGroup ? `${sanitizeDownloadFileName(handout.classGroup)}_` : "";
-  a.href = url;
-  a.download = `${safeClass}${safeSubj}_圖文並茂單元講義.docx`;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+    const blob = buildZipStoreBlob(zipEntries);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const safeSubj = sanitizeDownloadFileName(handout.subjectName, "單元講義");
+    const safeClass = handout.classGroup ? `${sanitizeDownloadFileName(handout.classGroup, "")}_` : "";
+    a.href = url;
+    a.download = `${safeClass}${safeSubj}_圖文並茂單元講義.docx`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-  if (st) {
-    st.classList.remove("hidden", "err");
-    st.classList.add("ok");
-    st.textContent = `✅ 已下載「${a.download}」（內含 ${mediaEntries.length} 張嵌入式高解析教學配圖）！`;
+    const okMsg = `✅ 已下載「${a.download}」（內含 ${mediaEntries.length} 張嵌入式高解析教學配圖）！`;
+    if (st) {
+      st.classList.remove("hidden", "err");
+      st.classList.add("ok");
+      st.textContent = okMsg;
+    }
+    setAiStatus?.(okMsg, "ok");
+  } catch (err) {
+    const errMsg = "匯出講義 Word 失敗：" + (err?.message || err);
+    if (st) {
+      st.classList.remove("hidden", "ok");
+      st.classList.add("err");
+      st.textContent = errMsg;
+    }
+    setAiStatus?.(errMsg, "err");
   }
 }
 
