@@ -175,15 +175,24 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .quizSubjectCountPill{background:var(--purple);color:#fff;font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;white-space:nowrap}
 .quizSubjectSubCounts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 
-/* 點選科目後直接於「我的雲端題庫」上緣原地展開之檢視區塊（依 起點評量 → 認知 → 技能 → 情意 排列，每一份題庫一排） */
-.quizExpandedDrawer{background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);border:2px solid var(--purple);border-radius:14px;padding:13px 14px;box-shadow:0 8px 22px rgba(70,23,143,.12);margin-bottom:14px;animation:fadeSlideIn .16s ease}
+/* 點選「我的雲端題庫」科目時，橫向展開為全幅寬度並縱向依題庫數量自動延伸，每一份題庫佔一排 */
+#cloudQuizzesAside.expandedFullWidth{grid-column:1/-1}
+#cloudQuizzesAside.expandedFullWidth .quizSubjectFolderList{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.quizExpandedDrawer{background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);border:2px solid var(--purple);border-radius:14px;padding:14px 16px;box-shadow:0 10px 28px rgba(70,23,143,.14);margin-bottom:14px;animation:fadeSlideIn .16s ease}
 @keyframes fadeSlideIn{from{opacity:.4;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.quizExpandedHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:9px;margin-bottom:10px;border-bottom:1.5px dashed #ddd6fe}
-.quizExpandedTitle{font-size:15.5px;font-weight:900;color:var(--purple);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.quizExpandedHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1.5px dashed #ddd6fe}
+.quizExpandedTitle{font-size:16.5px;font-weight:900;color:var(--purple);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .quizExpandedGrid{display:grid;grid-template-columns:1fr;gap:10px;align-items:stretch}
 .aiGoalLinkSummaryBox{grid-column:1/-1;display:grid;gap:10px;margin-bottom:12px}
 
-.quizItem{border:1.5px solid var(--line);border-radius:13px;padding:14px;margin-bottom:0;background:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.quizItem{border:1.5px solid var(--line);border-radius:13px;padding:13px 16px;margin-bottom:0;background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+@media(min-width:720px){
+  .quizExpandedGrid .quizItem{flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
+  .quizExpandedGrid .quizItemMain{flex:1;min-width:0}
+  .quizExpandedGrid .quizMeta{margin-bottom:4px}
+  .quizExpandedGrid .quizActions{flex:none;margin-top:0;flex-wrap:nowrap}
+  .quizExpandedGrid .quizActions button,.quizExpandedGrid .quizActions a{flex:none;min-width:74px;padding:8px 12px}
+}
 .quizItem.stageBaseline{border-color:#86efac;background:#f0fdf4}
 .quizItem.domainCogCard{border-color:#93c5fd;background:#eff6ff}
 .quizItem.domainSkillCard{border-color:#fcd34d;background:#fffbeb}
@@ -409,8 +418,19 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <datalist id="subjectHistoryList"></datalist>
         </div>
 
-        <!-- 🎯 編輯雲端題庫：學年教育目標 ＋ 學習目標／學期目標（對齊附圖版面並雙向連結評量表與 Word） -->
+        <!-- 🎯 編輯雲端題庫：起點行為評量 ＋ 學年教育目標 ＋ 學習目標／學期目標（雙向連結評量表與 Word） -->
         <div class="editorGoalTopBox">
+          <div class="editorAnnualGoalRow" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <label for="iepBaselineItemInput" style="font-size:13px;font-weight:900;color:#166534;margin:0">🧩 起點行為評量項目（直接顯示於匯出之 IEP Word 評量表，每 1 條對應 2 題起點題目）</label>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <button id="appendBaselineItemBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #86efac;background:#fff;color:#166534" title="將目前輸入的起點行為評量項目加入本科目清單（自動轉為行為能力肯定句）">➕ 加入起點項目</button>
+              </div>
+            </div>
+            <input id="iepBaselineItemInput" type="text" style="margin:0" placeholder="例如：能辨識常見地震防災用品（自動轉寫為行為能力肯定句，嚴禁疑問句）">
+            <div id="editorLinkedBaselineItemsPreview" class="linkedGoalsListBox hidden"></div>
+          </div>
+
           <div class="editorAnnualGoalRow">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <label for="iepAnnualGoalInput" style="font-size:13px;font-weight:900;color:var(--muted);margin:0">學年教育目標（同科目可新增多條並依序條列呈現）</label>
@@ -519,11 +539,11 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <div id="editorStatus" class="status">編輯內容會自動暫存於本機瀏覽器，防止誤關分頁遺失。</div>
     </section>
 
-    <!-- 右側：已儲存雲端題庫列表 -->
-    <aside style="display:grid;gap:16px;align-content:start">
+    <!-- 右側：已儲存雲端題庫列表（點選科目可橫向全幅＋縱向展開，每一份題庫佔一排） -->
+    <aside id="cloudQuizzesAside" style="display:grid;gap:16px;align-content:start">
       <section id="myCloudQuizzesCard" class="card" style="margin-bottom:0">
         <h2 style="margin-top:0;color:var(--purple)">我的雲端題庫</h2>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">依<b>科目名稱</b>自動分類；點選任一科目即於此處展開（<b>起點評量 → 認知 → 技能 → 情意</b>，每份題庫一排）。</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">依<b>科目名稱</b>自動分類；點選任一科目即橫向與縱向展開（<b>起點評量 → 認知 → 技能 → 情意</b>，每一份題庫佔一排）。</div>
         <div id="quizSubjectExpandedDrawer" class="quizExpandedDrawer hidden" aria-label="科目雲端題庫展開檢視區"></div>
         <div id="quizList">
           <div class="status">正在載入雲端題庫…</div>
@@ -2880,7 +2900,7 @@ function renderSingleQuizCardHtml(item) {
           : "";
   return `
     <div class="quizItem ${cardToneClass}">
-      <div>
+      <div class="quizItemMain">
         <div class="quizTitle">${classBadge}${stageBadge}${domainBadge}${issueBadge}${esc(dispTitle)}</div>
         <div class="quizMeta">共 ${count} 題・${modeText}</div>
         ${goalPreviewHtml}
@@ -2973,7 +2993,11 @@ function renderCategorizedCloudQuizList() {
     `;
   }).join("") + `</div>`;
 
-  // 若已點選某科目，於「我的雲端題庫」上緣展開，依 起點評量 → 認知 → 技能 → 情意 排列，每一份題庫一排
+  // 若已點選某科目，於「我的雲端題庫」上緣橫向全幅＋縱向展開，依 起點評量 → 認知 → 技能 → 情意 排列，每一份題庫佔一排
+  const asideEl = $("cloudQuizzesAside");
+  if (asideEl) {
+    asideEl.classList.toggle("expandedFullWidth", Boolean(activeExpandedQuizSubject));
+  }
   if (drawerEl) {
     if (!activeExpandedQuizSubject) {
       drawerEl.classList.add("hidden");
@@ -6180,6 +6204,7 @@ $("aiGenerateBtn").onclick = async () => {
 
       const alignedBaselineItems = deriveEffectiveBaselineItems(baselineItems, baseQuestions);
       baselineItems.splice(0, baselineItems.length, ...alignedBaselineItems);
+      editingBaselineItems = [...alignedBaselineItems];
 
       setAiStatus("☁️ 正在儲存「[起點評量]」雲端題庫…");
       baselineSavedPayload = {
@@ -9303,6 +9328,132 @@ $("editorLinkedAnnualGoalsPreview").addEventListener("click", e => {
   }
 });
 
+function getCombinedBaselineItemsForPreview(grp) {
+  const excludedBaseKeys = new Set(
+    (Array.isArray(grp?.removedBaselineItems) ? grp.removedBaselineItems : [])
+      .map(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase())
+      .filter(Boolean)
+  );
+  const rawList = [
+    ...(Array.isArray(grp?.baselineItems) ? grp.baselineItems : []),
+    ...(Array.isArray(editingBaselineItems) ? editingBaselineItems : [])
+  ];
+  const out = [];
+  const seen = new Set();
+  for (const raw of rawList) {
+    const decl = toDeclarativeBaselineItem(raw);
+    if (!decl) continue;
+    const cmp = decl.replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+    if (!cmp || excludedBaseKeys.has(cmp) || seen.has(cmp)) continue;
+    seen.add(cmp);
+    out.push(decl);
+  }
+  return out;
+}
+
+function renderEditorLinkedBaselineItemsPreview(grp) {
+  const box = $("editorLinkedBaselineItemsPreview");
+  if (!box) return;
+  const combined = getCombinedBaselineItemsForPreview(grp);
+  if (!combined.length) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  box.classList.remove("hidden");
+  box.innerHTML = `<div style="font-weight:900;color:#166534">🧩 本科目起點行為評量項目（共 ${combined.length} 條，匯出 Word 依序條列並自動判定通過／不通過）：</div>` +
+    combined.map((item, idx) => `
+      <div class="linkedGoalRowItem" style="border-color:#bbf7d0">
+        <span data-pick-baseline-idx="${idx}" style="cursor:pointer;flex:1;min-width:0" title="點擊載入此條起點評量項目至輸入框修改">
+          <b style="color:#166534">${idx + 1}.</b> ${esc(item)}
+        </span>
+        <button type="button" class="linkedGoalDelBtn" data-del-baseline-idx="${idx}" data-del-baseline-text="${esc(item)}" title="移除此條起點評量項目">✕</button>
+      </div>
+    `).join("");
+}
+
+$("appendBaselineItemBtn").onclick = () => {
+  if (!currentUser) return;
+  const raw = $("iepBaselineItemInput")?.value?.trim() || "";
+  if (!raw) {
+    $("iepBaselineItemInput").focus();
+    return setStatus("editorStatus", "請先在「起點行為評量項目」輸入內容，再點「➕ 加入起點項目」。", "err");
+  }
+  const decl = toDeclarativeBaselineItem(raw);
+  if (!decl) return;
+  const declCmp = decl.replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+
+  const { ledger, grp } = getActiveEditorLedgerGroupAndKey(true);
+  grp.baselineItems = Array.isArray(grp.baselineItems) ? grp.baselineItems : [];
+  if (Array.isArray(grp.removedBaselineItems) && grp.removedBaselineItems.length) {
+    grp.removedBaselineItems = grp.removedBaselineItems.filter(
+      x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase() !== declCmp
+    );
+  }
+  if (!grp.baselineItems.some(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase() === declCmp)) {
+    grp.baselineItems.push(decl);
+  }
+  editingBaselineItems = [...grp.baselineItems];
+  grp.updatedAt = Date.now();
+  saveIepLedger(currentUser.uid, ledger);
+
+  $("iepBaselineItemInput").value = "";
+  renderIepLedgerPanel();
+  scheduleDraftSave();
+  setStatus("editorStatus", `🧩 已加入【${grp.subjectName}】起點行為評量第 ${grp.baselineItems.length} 條！`, "ok");
+};
+
+$("editorLinkedBaselineItemsPreview").addEventListener("click", e => {
+  const delBtn = e.target.closest("button[data-del-baseline-idx]");
+  if (delBtn && currentUser) {
+    e.stopPropagation();
+    const idx = Number(delBtn.dataset.delBaselineIdx);
+    const targetText = String(delBtn.dataset.delBaselineText || "").trim();
+    const targetCmp = toDeclarativeBaselineItem(targetText).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+
+    editingBaselineItems = (Array.isArray(editingBaselineItems) ? editingBaselineItems : []).filter((item, i) => {
+      if (targetCmp) {
+        return toDeclarativeBaselineItem(item).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase() !== targetCmp;
+      }
+      return i !== idx;
+    });
+
+    const { ledger, grp } = getActiveEditorLedgerGroupAndKey(true);
+    if (grp) {
+      grp.baselineItems = (Array.isArray(grp.baselineItems) ? grp.baselineItems : []).filter((item, i) => {
+        if (targetCmp) {
+          return toDeclarativeBaselineItem(item).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase() !== targetCmp;
+        }
+        return i !== idx;
+      });
+      if (targetText) {
+        grp.removedBaselineItems = Array.isArray(grp.removedBaselineItems) ? grp.removedBaselineItems : [];
+        if (!grp.removedBaselineItems.some(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase() === targetCmp)) {
+          grp.removedBaselineItems.push(targetText);
+        }
+      }
+      grp.updatedAt = Date.now();
+      saveIepLedger(currentUser.uid, ledger);
+    }
+
+    renderIepLedgerPanel();
+    scheduleDraftSave();
+    setStatus("editorStatus", "🗑️ 已從本科目移除該條起點行為評量項目。", "ok");
+    return;
+  }
+
+  const pickSpan = e.target.closest("span[data-pick-baseline-idx]");
+  if (pickSpan) {
+    const idx = Number(pickSpan.dataset.pickBaselineIdx);
+    const { grp } = getActiveEditorLedgerGroupAndKey(false);
+    const list = getCombinedBaselineItemsForPreview(grp);
+    if (list[idx]) {
+      $("iepBaselineItemInput").value = list[idx];
+      $("iepBaselineItemInput").focus();
+    }
+  }
+});
+
 // 智慧判斷目標應歸入「上學期 (sem1)」或「下學期 (sem2)」：
 // 1) 若老師在下拉選單明確選了 sem1 / sem2，優先依老師選擇；
 // 2) 若為 auto，且該班科評量庫僅其中一學期有學生施測紀錄（例如先前在下學期測過），優先對齊該學期避免錯開；否則依當前月份（8~1月上學期、2~7月下學期）
@@ -9359,10 +9510,22 @@ function enrichLedgerGroupWithCatalogGoals(rawGrp) {
       }
     }
     if (Array.isArray(qg.baselineItems) && qg.baselineItems.length) {
-      const ex = new Set(cloned.baselineItems || []);
+      const excludedBaseKeys = new Set(
+        (Array.isArray(cloned.removedBaselineItems) ? cloned.removedBaselineItems : [])
+          .map(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase())
+          .filter(Boolean)
+      );
+      const ex = new Set(
+        (cloned.baselineItems || []).map(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase())
+      );
       cloned.baselineItems = cloned.baselineItems || [];
       for (const b of qg.baselineItems) {
-        if (b && !ex.has(b)) { ex.add(b); cloned.baselineItems.push(b); }
+        const decl = toDeclarativeBaselineItem(b);
+        const cmp = decl.replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+        if (decl && cmp && !excludedBaseKeys.has(cmp) && !ex.has(cmp)) {
+          ex.add(cmp);
+          cloned.baselineItems.push(decl);
+        }
       }
     }
     if (qg.semesterGoal) {
@@ -9843,6 +10006,7 @@ function refreshEditorLinkedStudentPanel() {
   refreshExistingGoalQuickPicker(rawLookup.matched ? rawLookup.group : null);
 
   const { group: grp, matched, activeGoalSlot, activeSemKey } = buildEditorTempOrMatchedLedgerGroup(true);
+  renderEditorLinkedBaselineItemsPreview(grp);
   renderEditorLinkedAnnualGoalsPreview(grp);
   renderEditorLinkedGoalsPreviewList(grp, activeSemKey, activeGoalSlot, matched);
   if (typeof updateTitleGoalLinkBadge === "function") updateTitleGoalLinkBadge(activeSemKey, activeGoalSlot);
