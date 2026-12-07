@@ -83,6 +83,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .aiMetaSummary{background:#fff;border:1px solid #ddd6fe;border-radius:12px;padding:11px 14px;margin-top:10px;font-size:13px;line-height:1.55}
 .stageTag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900;margin-right:5px;vertical-align:middle}
 .stageTag.baseline{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.stageTag.handoutTag{background:#ccfbf1;color:#0f766e;border:1px solid #5eead4}
 .stageTag.goal{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}
 .stageTag.domainCog{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
 .stageTag.domainSkill{background:#fef3c7;color:#b45309;border:1px solid #fcd34d}
@@ -194,6 +195,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
   .quizExpandedGrid .quizActions button,.quizExpandedGrid .quizActions a{flex:none;min-width:74px;padding:8px 12px}
 }
 .quizItem.stageBaseline{border-color:#86efac;background:#f0fdf4}
+.quizItem.stageHandout{border-color:#5eead4;background:linear-gradient(90deg,#f0fdfa 0%,#ffffff 100%)}
 .quizItem.domainCogCard{border-color:#93c5fd;background:#eff6ff}
 .quizItem.domainSkillCard{border-color:#fcd34d;background:#fffbeb}
 .quizItem.domainAffCard{border-color:#f9a8d4;background:#fdf2f8}
@@ -601,6 +603,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <div id="unitHandoutModalSub" style="font-size:12px;opacity:.92;margin-top:2px">整合核心概念、分步驟操作圖解、情境引導與隨堂檢核</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="uploadUnitHandoutDriveBtn" class="btnBlue" type="button" style="padding:7px 13px;font-size:13px" title="將此單元講義 Word (.docx) 直接上傳儲存至您指定的 Google 雲端硬碟資料夾">☁️ 存至 Google 雲端硬碟</button>
           <button id="exportUnitHandoutDocxBtn" class="btnGreen" type="button" style="padding:7px 14px;font-size:13px">📄 下載單元講義 Word (.docx)</button>
           <button id="unitHandoutCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
         </div>
@@ -614,6 +617,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <div class="webSearchFooter">
         <div style="font-size:12.5px;font-weight:800;color:var(--muted)">💡 匯出之 Word (.docx) 已內嵌全部高解析教學圖片與圖文表格，可直接列印或微調字級。</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="uploadUnitHandoutDriveBottomBtn" class="btnBlue" type="button" style="padding:8px 14px;font-size:13px">☁️ 存至 Google 雲端硬碟</button>
           <button id="exportUnitHandoutDocxBottomBtn" class="btnGreen" type="button" style="padding:8px 15px;font-size:13px">📄 下載單元講義 Word (.docx)</button>
           <button id="unitHandoutCloseBottomBtn" class="btnLight" type="button">關閉視窗</button>
         </div>
@@ -893,7 +897,7 @@ function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload, extraLedgerGroup
     ...(payload ? {
       cg: String(payload.classGroup ?? prevEmbedded.cg ?? "").trim(),
       sb: String(payload.subjectName ?? prevEmbedded.sb ?? "").trim(),
-      st: payload.iepStage === "baseline" ? "baseline" : "goal",
+      st: payload.iepStage === "baseline" ? "baseline" : payload.iepStage === "handout" ? "handout" : "goal",
       sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : (prevEmbedded.sm || "auto"),
       ag: String(payload.annualGoal ?? prevEmbedded.ag ?? "").trim(),
       sg: String(payload.semesterGoal ?? prevEmbedded.sg ?? "").trim(),
@@ -916,6 +920,14 @@ function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload, extraLedgerGroup
         : (prevEmbedded.bg || [])
     } : {})
   };
+  if (payload?.handoutData && typeof payload.handoutData === "object") {
+    compact.hd = payload.handoutData;
+  } else if (prevEmbedded.hd && payload?.iepStage === "handout") {
+    compact.hd = prevEmbedded.hd;
+  }
+  if (payload?.driveDocxId || prevEmbedded.dd) {
+    compact.dd = String(payload?.driveDocxId ?? prevEmbedded.dd ?? "").trim();
+  }
   if (extraLedgerGroup && typeof extraLedgerGroup === "object") {
     compact.lg = extraLedgerGroup;
   }
@@ -950,6 +962,8 @@ function unpackQuizDocWithEmbeddedIepMeta(rawDoc, localMeta = null) {
       if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iepGoalSlotIndex = parsed.sl;
       if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
       if ((!Array.isArray(d.batchGoalPlans) || !d.batchGoalPlans.length) && Array.isArray(parsed.bg)) d.batchGoalPlans = parsed.bg;
+      if (parsed.hd && typeof parsed.hd === "object" && !d.handoutData) d.handoutData = parsed.hd;
+      if (parsed.dd && !d.driveDocxId) d.driveDocxId = parsed.dd;
       if (parsed.lg && typeof parsed.lg === "object") d.embeddedLedgerGroup = parsed.lg;
     }
   }
@@ -1411,7 +1425,9 @@ function saveLocalQuizIepMeta(quizId, metaObj) {
       fuzzyVoice: Boolean(metaObj.fuzzyVoice),
       photoCapture: Boolean(metaObj.photoCapture),
       linkedBaselineQuizId: metaObj.linkedBaselineQuizId || "",
-      aiModeReason: metaObj.aiModeReason || ""
+      aiModeReason: metaObj.aiModeReason || "",
+      ...(metaObj.handoutData ? { handoutData: metaObj.handoutData } : {}),
+      ...(metaObj.driveDocxId ? { driveDocxId: metaObj.driveDocxId } : {})
     };
     localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify(record));
 
@@ -2811,7 +2827,8 @@ function listenMyQuizzes() {
         const effSubj = String(md.subjectName || stripQuizStagePrefix(dispT) || "").trim();
         if (md.classGroup) window._knownQuizClassGroups.add(String(md.classGroup).trim());
         if (md.subjectName) window._knownQuizSubjects.add(String(md.subjectName).trim());
-        if (md.semesterGoal || md.annualGoal || (Array.isArray(md.baselineItems) && md.baselineItems.length)) {
+        const isHandoutDoc = md.iepStage === "handout" || /^\[單元講義\]/.test(dispT);
+        if (!isHandoutDoc && (md.semesterGoal || md.annualGoal || (Array.isArray(md.baselineItems) && md.baselineItems.length))) {
           const pmList = (Array.isArray(md.questions) ? md.questions : []).map(q => parseQuestionModeFromObj(q, md));
           const mSet = new Set(pmList.map(p => p.photoCapture ? "D" : p.handwritingInput ? "A" : p.voiceAnswer ? "B" : "C"));
           const mCode = ["A", "B", "C", "D"].filter(c => mSet.has(c)).join("、") || "C";
@@ -2847,9 +2864,13 @@ function listenMyQuizzes() {
 let activeExpandedQuizSubject = "";
 
 function classifyQuizStageAndDomain(d, dispTitle) {
+  const isHandout = d.iepStage === "handout" || /^\[單元講義\]/.test(dispTitle) || Boolean(d.handoutData);
+  if (isHandout) {
+    return { rank: 5, isBase: false, isHandout: true, isGoal: false, domain: "", categoryLabel: "單元講義" };
+  }
   const isBase = d.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle);
   if (isBase) {
-    return { rank: 0, isBase: true, isGoal: false, domain: "", categoryLabel: "起點評量" };
+    return { rank: 0, isBase: true, isHandout: false, isGoal: false, domain: "", categoryLabel: "起點評量" };
   }
   const rawDom = String(d.iepDomain || "").trim();
   const titleAndGoal = `${dispTitle} ${String(d.semesterGoal || "")}`;
@@ -2863,6 +2884,7 @@ function classifyQuizStageAndDomain(d, dispTitle) {
   return {
     rank,
     isBase: false,
+    isHandout: false,
     isGoal,
     domain,
     categoryLabel: domain || (isGoal ? "學期目標" : "一般題庫")
@@ -2871,13 +2893,38 @@ function classifyQuizStageAndDomain(d, dispTitle) {
 
 function renderSingleQuizCardHtml(item) {
   const { id, d, dispTitle, count, modeText, info } = item;
+  const clsVal = String(d.classGroup || "").trim();
+  const classBadge = clsVal ? `<span class="stageTag classTag">🏫 ${esc(clsVal)}</span>` : "";
+
+  if (info.isHandout) {
+    const hd = d.handoutData || {};
+    const cardCount = (hd.cognitiveSection?.cards?.length || 0) + (hd.skillSection?.cards?.length || 0) + (hd.affectiveSection?.cards?.length || 0);
+    const pracCount = Array.isArray(hd.practiceItems) ? hd.practiceItems.length : 0;
+    const driveDocxId = validDriveId(d.driveDocxId || hd.driveDocxId || "");
+    const driveLinkBtn = driveDocxId
+      ? `<a class="btnLink btnBlue" href="${esc(driveView(driveDocxId))}" target="_blank" rel="noopener noreferrer" title="在 Google 雲端硬碟開啟已上傳的單元講義 Word">🔗 雲端硬碟開啟</a>`
+      : `<button type="button" class="btnBlue" data-handout-action="drive" data-quiz-id="${esc(id)}" title="將單元講義 Word (.docx) 上傳備份至 Google 雲端硬碟">☁️ 存雲端硬碟</button>`;
+    return `
+      <div class="quizItem stageHandout">
+        <div class="quizItemMain">
+          <div class="quizTitle">${classBadge}<span class="stageTag handoutTag">📖 雲端單元講義</span>${esc(dispTitle)}</div>
+          <div class="quizMeta">整合認知・技能・情意共 ${cardCount || count} 張重點圖卡${pracCount ? ` ＋ ${pracCount} 題隨堂小練筆` : ""}${driveDocxId ? "・☁️ 已同步至 Google 雲端硬碟" : "・☁️ 已存於平台雲端庫"}</div>
+        </div>
+        <div class="quizActions">
+          <button type="button" class="btnPrimary" data-handout-action="preview" data-quiz-id="${esc(id)}">👁️ 預覽講義</button>
+          <button type="button" class="btnGreen" data-handout-action="download" data-quiz-id="${esc(id)}">📄 下載 Word</button>
+          ${driveLinkBtn}
+          <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(id)}">刪除</button>
+        </div>
+      </div>
+    `;
+  }
+
   const stageBadge = info.isBase
     ? '<span class="stageTag baseline">起點評量</span>'
     : info.isGoal
       ? '<span class="stageTag goal">學期目標</span>'
       : "";
-  const clsVal = String(d.classGroup || "").trim();
-  const classBadge = clsVal ? `<span class="stageTag classTag">🏫 ${esc(clsVal)}</span>` : "";
   const domainBadge = !info.isBase && info.domain
     ? `<span class="stageTag ${info.domain === "技能" ? "domainSkill" : info.domain === "情意" ? "domainAff" : "domainCog"}">${esc(info.domain)}</span>`
     : "";
@@ -3010,13 +3057,13 @@ function renderCategorizedCloudQuizList() {
     //    起點評量 → 認知 → 技能 → 情意 → 起點評量 → 認知 → 技能 → 情意（沒有起點評量就跳過）
     const orderedResult = [];
     for (const cl of clusters) {
-      const queues = [[], [], [], [], []]; // 0:起點評量, 1:認知, 2:技能, 3:情意, 4:其他學期目標
+      const queues = [[], [], [], [], [], []]; // 0:起點評量, 1:認知, 2:技能, 3:情意, 4:其他學期目標, 5:單元講義
       for (const it of cl.group) {
-        const r = Math.max(0, Math.min(4, Number(it.info.rank ?? 4)));
+        const r = Math.max(0, Math.min(5, Number(it.info.rank ?? 4)));
         queues[r].push(it);
       }
       while (queues.some(q => q.length > 0)) {
-        for (let r = 0; r <= 4; r++) {
+        for (let r = 0; r <= 5; r++) {
           if (queues[r].length > 0) {
             orderedResult.push(queues[r].shift());
           }
@@ -3037,7 +3084,8 @@ function renderCategorizedCloudQuizList() {
     const cogCnt = items.filter(it => it.info.domain === "認知").length;
     const skillCnt = items.filter(it => it.info.domain === "技能").length;
     const affCnt = items.filter(it => it.info.domain === "情意").length;
-    const otherGoalCnt = items.filter(it => !it.info.isBase && !it.info.domain).length;
+    const handoutCnt = items.filter(it => it.info.isHandout).length;
+    const otherGoalCnt = items.filter(it => !it.info.isBase && !it.info.isHandout && !it.info.domain).length;
 
     const tags = [];
     if (baseCnt) tags.push(`<span class="stageTag baseline">起點評量 ${baseCnt}</span>`);
@@ -3045,6 +3093,7 @@ function renderCategorizedCloudQuizList() {
     if (skillCnt) tags.push(`<span class="stageTag domainSkill">技能 ${skillCnt}</span>`);
     if (affCnt) tags.push(`<span class="stageTag domainAff">情意 ${affCnt}</span>`);
     if (otherGoalCnt) tags.push(`<span class="stageTag goal">學期目標 ${otherGoalCnt}</span>`);
+    if (handoutCnt) tags.push(`<span class="stageTag handoutTag">📖 講義 ${handoutCnt}</span>`);
 
     return `
       <div class="quizSubjectFolderCard ${isSelected ? "active" : ""}" data-select-quiz-subject="${esc(subjName)}" role="button" tabindex="0" aria-expanded="${isSelected ? "true" : "false"}">
@@ -3094,6 +3143,13 @@ function renderCategorizedCloudQuizList() {
 }
 
 async function handleQuizContainerActionClick(event) {
+  const handoutActBtn = event.target.closest("button[data-handout-action]");
+  if (handoutActBtn) {
+    const qid = handoutActBtn.dataset.quizId || "";
+    const act = handoutActBtn.dataset.handoutAction || "";
+    await handleCloudHandoutCardAction(qid, act);
+    return;
+  }
   const buildHandoutBtn = event.target.closest("button[data-build-subject-handout]");
   if (buildHandoutBtn) {
     const subj = buildHandoutBtn.dataset.buildSubjectHandout || "";
@@ -3159,6 +3215,14 @@ async function loadQuizToEditor(id) {
     const snap = await db.collection("quizzes").doc(id).get();
     if (!snap.exists || editorVersion !== version) return;
     const d = unpackQuizDocWithEmbeddedIepMeta(snap.data(), loadLocalQuizIepMeta(snap.id));
+    if (d.iepStage === "handout" || d.handoutData) {
+      const hd = d.handoutData;
+      if (hd) {
+        hd.cloudDocId = snap.id;
+        openUnitHandoutModal(hd);
+      }
+      return;
+    }
     const hasFuzzyMarker = Boolean(d.fuzzyVoice || String(d.title || "").includes("\u200B"));
     const dispTitle = cleanQuizTitleText(d.title);
     editingQuizId = snap.id;
@@ -6518,7 +6582,10 @@ $("aiGenerateBtn").onclick = async () => {
       if (!effectiveGoalPayloads.length && Array.isArray(window._latestCloudQuizDocs)) {
         effectiveGoalPayloads = window._latestCloudQuizDocs
           .map(doc => unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id)))
-          .filter(d => String(d.subjectName || "").trim() === subjectName && !classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || "")).isBase);
+          .filter(d => {
+            const inf = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
+            return String(d.subjectName || "").trim() === subjectName && !inf.isBase && !inf.isHandout;
+          });
       }
       const handoutObj = await generateIllustratedUnitHandoutData({
         subjectName,
@@ -6534,16 +6601,30 @@ $("aiGenerateBtn").onclick = async () => {
         enableIllustration: canAttachImages
       });
       if (handoutObj) {
+        setAiStatus("☁️ 正在將「圖文並茂單元講義」儲存至雲端題庫與雲端硬碟…");
+        await saveUnitHandoutToCloud({
+          handout: handoutObj,
+          user,
+          versionSnapshot,
+          folderSpec,
+          linkedBaselineQuizId: createdBaselineId || "",
+          batchGoalPlans: savedGoalPayloads.length ? (savedGoalPayloads[0]?.gPayload?.batchGoalPlans || []) : [],
+          autoUploadToDrive: isDriveReady()
+        });
         window._latestUnitHandoutData = handoutObj;
+        const driveSavedBadge = handoutObj.driveDocxId
+          ? ` ｜ <a href="${esc(driveView(handoutObj.driveDocxId))}" target="_blank" rel="noopener noreferrer" style="color:#0369a1;text-decoration:underline">🔗 已同步至 Google 雲端硬碟</a>`
+          : "";
         handoutCardHtml = `
           <div class="aiCreatedCard" style="border-color:#34d399;background:linear-gradient(135deg,#ecfdf5 0%,#f5f3ff 100%)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <div>
-                <div style="font-size:12px;font-weight:900;color:#047857">📖 已同步製作圖文並茂單元講義（整合認知・技能・情意重點與配圖）</div>
+                <div style="font-size:12px;font-weight:900;color:#047857">📖 已製作並儲存至「我的雲端題庫」（整合認知・技能・情意重點與配圖）${driveSavedBadge}</div>
                 <div style="font-size:16px;font-weight:900;margin-top:3px">${esc(handoutObj.unitTitle)}</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <button type="button" class="btnPrimary" id="aiPreviewHandoutBtn" style="padding:8px 13px;font-size:13px">👁️ 預覽圖文單元講義</button>
+                <button type="button" class="btnBlue" id="aiSaveHandoutDriveBtn" style="padding:8px 13px;font-size:13px">☁️ 存至 Google 雲端硬碟</button>
                 <button type="button" class="btnGreen" id="aiDownloadHandoutDocxBtn" style="padding:8px 13px;font-size:13px">📄 下載講義 Word (.docx)</button>
               </div>
             </div>
@@ -6577,6 +6658,10 @@ $("aiGenerateBtn").onclick = async () => {
 $("aiResultBox").addEventListener("click", e => {
   if (e.target.closest("#aiPreviewHandoutBtn") && window._latestUnitHandoutData) {
     openUnitHandoutModal(window._latestUnitHandoutData);
+    return;
+  }
+  if (e.target.closest("#aiSaveHandoutDriveBtn") && window._latestUnitHandoutData) {
+    uploadUnitHandoutDocxToGoogleDrive(window._latestUnitHandoutData);
     return;
   }
   if (e.target.closest("#aiDownloadHandoutDocxBtn") && window._latestUnitHandoutData) {
@@ -6984,6 +7069,7 @@ async function generateIllustratedHandoutForSubject(subjName) {
     if (Array.isArray(qz.baselineItems) && qz.baselineItems.length) {
       baselineItems = [...new Set([...baselineItems, ...qz.baselineItems])];
     }
+    if (info.isHandout) continue;
     if (info.isBase && !baselinePayload) baselinePayload = qz;
     else goalPayloads.push(qz);
   }
@@ -7032,14 +7118,40 @@ async function generateIllustratedHandoutForSubject(subjName) {
       modelName,
       enableIllustration: true
     });
-    if (enriched) {
+    if (enriched && currentUser) {
+      await saveUnitHandoutToCloud({
+        handout: enriched,
+        user: currentUser,
+        versionSnapshot: editorVersion,
+        folderSpec: $("driveFolderInput")?.value?.trim() || "",
+        linkedBaselineQuizId: "",
+        batchGoalPlans: [],
+        autoUploadToDrive: false
+      });
       openUnitHandoutModal(enriched);
       const st2 = $("unitHandoutStatus");
       if (st2) {
         st2.classList.remove("hidden", "err");
         st2.classList.add("ok");
-        st2.textContent = "✨ 已依據認知、技能、情意題目與參考教材完成圖文並茂單元講義！可直接點右上角下載 Word (.docx)。";
+        st2.textContent = "✨ 已完成圖文並茂單元講義並自動存入「我的雲端題庫」！亦可點上方「☁️ 存至 Google 雲端硬碟」或下載 Word (.docx)。";
       }
+    }
+  } else if (currentUser) {
+    await saveUnitHandoutToCloud({
+      handout: initialHandout,
+      user: currentUser,
+      versionSnapshot: editorVersion,
+      folderSpec: $("driveFolderInput")?.value?.trim() || "",
+      linkedBaselineQuizId: "",
+      batchGoalPlans: [],
+      autoUploadToDrive: false
+    });
+    openUnitHandoutModal(initialHandout);
+    const st2 = $("unitHandoutStatus");
+    if (st2) {
+      st2.classList.remove("hidden", "err");
+      st2.classList.add("ok");
+      st2.textContent = "☁️ 已將此科目的圖文單元講義存入「我的雲端題庫」！可隨時跨裝置開啟或下載 Word (.docx)。";
     }
   }
 }
@@ -7166,17 +7278,19 @@ function handoutDrawingXml(rId, imgIndex, cxEmu = 2286000, cyEmu = 1600200) {
   </w:drawing>`;
 }
 
-async function exportUnitHandoutToWordDocx(handout) {
+async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
   if (!handout) {
-    setStatus("editorStatus", "目前尚無可匯出的單元講義資料，請先點選製作單元講義。", "err");
-    return;
+    if (!returnBlobOnly) setStatus("editorStatus", "目前尚無可匯出的單元講義資料，請先點選製作單元講義。", "err");
+    return null;
   }
   const st = $("unitHandoutStatus");
-  if (st) {
-    st.classList.remove("hidden", "err", "ok");
-    st.textContent = "⏳ 正在打包圖文並茂單元講義 Word (.docx)…";
+  if (!returnBlobOnly) {
+    if (st) {
+      st.classList.remove("hidden", "err", "ok");
+      st.textContent = "⏳ 正在打包圖文並茂單元講義 Word (.docx)…";
+    }
+    setAiStatus?.("⏳ 正在打包圖文並茂單元講義 Word (.docx)…");
   }
-  setAiStatus?.("⏳ 正在打包圖文並茂單元講義 Word (.docx)…");
 
   try {
     const mediaEntries = [];
@@ -7332,24 +7446,31 @@ async function exportUnitHandoutToWordDocx(handout) {
     ];
 
     const blob = buildZipStoreBlob(zipEntries);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
     const safeSubj = sanitizeDownloadFileName(handout.subjectName, "單元講義");
     const safeClass = handout.classGroup ? `${sanitizeDownloadFileName(handout.classGroup, "")}_` : "";
+    const fileName = `${safeClass}${safeSubj}_圖文並茂單元講義.docx`;
+
+    if (returnBlobOnly) {
+      return { blob, fileName, mediaCount: mediaEntries.length };
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
     a.href = url;
-    a.download = `${safeClass}${safeSubj}_圖文並茂單元講義.docx`;
+    a.download = fileName;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-    const okMsg = `✅ 已下載「${a.download}」（內含 ${mediaEntries.length} 張嵌入式高解析教學配圖）！`;
+    const okMsg = `✅ 已下載「${fileName}」（內含 ${mediaEntries.length} 張嵌入式高解析教學配圖）！`;
     if (st) {
       st.classList.remove("hidden", "err");
       st.classList.add("ok");
       st.textContent = okMsg;
     }
     setAiStatus?.(okMsg, "ok");
+    return { blob, fileName, mediaCount: mediaEntries.length };
   } catch (err) {
     const errMsg = "匯出講義 Word 失敗：" + (err?.message || err);
     if (st) {
@@ -7358,11 +7479,249 @@ async function exportUnitHandoutToWordDocx(handout) {
       st.textContent = errMsg;
     }
     setAiStatus?.(errMsg, "err");
+    if (returnBlobOnly) throw err;
+    return null;
   }
 }
 
-$("exportUnitHandoutDocxBtn").onclick = () => exportUnitHandoutToWordDocx(window._latestUnitHandoutData);
-$("exportUnitHandoutDocxBottomBtn").onclick = () => exportUnitHandoutToWordDocx(window._latestUnitHandoutData);
+// 壓縮講義卡片圖片以便安全存入 Firestore（若已連結 Google Drive 則優先轉存為雲端圖片 ID，否則壓為輕量縮圖）
+async function compactHandoutForCloudStorage(handout, user, versionSnapshot) {
+  const cloned = JSON.parse(JSON.stringify(handout || {}));
+  const secs = [cloned.cognitiveSection, cloned.skillSection, cloned.affectiveSection];
+  for (const sec of secs) {
+    if (!sec || !Array.isArray(sec.cards)) continue;
+    for (const c of sec.cards) {
+      if (!c?.visual) continue;
+      if (c.visual.dataUrl && !validDriveId(c.visual.driveId)) {
+        if (typeof isDriveReady === "function" && isDriveReady() && driveToken && user) {
+          try {
+            const jpegForDrive = /^data:image\/(?:jpeg|jpg);base64,/i.test(c.visual.dataUrl)
+              ? c.visual.dataUrl
+              : await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, 880);
+            if (jpegForDrive) {
+              const uploadedId = await uploadDriveImage(jpegForDrive, user, versionSnapshot);
+              if (uploadedId) {
+                c.visual.driveId = uploadedId;
+                c.visual.dataUrl = "";
+                continue;
+              }
+            }
+          } catch {}
+        }
+        // 未連結 Google Drive 時，壓縮為 320px 輕量縮圖（單張約 12~18KB），確保整份雲端文件遠低於 Firestore 1MB 限制
+        const thumb = await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, 320);
+        c.visual.dataUrl = thumb || "";
+      } else if (validDriveId(c.visual.driveId)) {
+        c.visual.dataUrl = "";
+      }
+    }
+  }
+  return cloned;
+}
+
+async function uploadDocxBlobToGoogleDrive(blob, fileName) {
+  if (!isDriveReady()) {
+    const ok = await requestDriveTokenInteractive();
+    if (!ok) throw new Error("尚未完成 Google 雲端硬碟授權，無法上傳講義檔案。");
+  }
+  const folder = await getDriveFolder();
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  const boundary = "handout_" + crypto.randomUUID();
+  const metadata = { name: fileName, mimeType: mime, parents: [folder] };
+  const body = new Blob([
+    `--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+${JSON.stringify(metadata)}
+--${boundary}
+Content-Type: ${mime}
+
+`,
+    bytes,
+    `
+--${boundary}--
+`
+  ]);
+  const file = await driveRequest("/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink", {
+    method: "POST",
+    headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+    body
+  });
+  await driveRequest(`/drive/v3/files/${encodeURIComponent(file.id)}/permissions?supportsAllDrives=true`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "anyone", role: "reader", allowFileDiscovery: false })
+  }).catch(() => {});
+  return file.id;
+}
+
+async function saveUnitHandoutToCloud({
+  handout,
+  user,
+  versionSnapshot,
+  folderSpec = "",
+  linkedBaselineQuizId = "",
+  batchGoalPlans = [],
+  autoUploadToDrive = false
+}) {
+  if (!handout || !user) return "";
+  try {
+    let driveDocxId = validDriveId(handout.driveDocxId || "");
+    if (autoUploadToDrive && isDriveReady() && !driveDocxId) {
+      try {
+        const built = await exportUnitHandoutToWordDocx(handout, true);
+        if (built?.blob) {
+          driveDocxId = await uploadDocxBlobToGoogleDrive(built.blob, built.fileName);
+          handout.driveDocxId = driveDocxId;
+        }
+      } catch {}
+    }
+
+    const compactHandout = await compactHandoutForCloudStorage(handout, user, versionSnapshot);
+    if (driveDocxId) compactHandout.driveDocxId = driveDocxId;
+
+    const cleanUnitName = String(handout.unitTitle || `${handout.subjectName || "單元"}學習講義`)
+      .replace(/^\[單元講義\]\s*/, "")
+      .trim();
+    const fullTitle = `[單元講義] ${cleanUnitName}`;
+
+    // 建立 1 題相容摘要占位結構以滿足任何既有的 Firestore quizzes 欄位規則
+    const allCards = [
+      ...(compactHandout.cognitiveSection?.cards || []),
+      ...(compactHandout.skillSection?.cards || []),
+      ...(compactHandout.affectiveSection?.cards || [])
+    ];
+    const placeholderQuestion = {
+      text: cleanUnitName,
+      imageBase64: "",
+      imageDriveId: validDriveId(allCards.find(c => validDriveId(c?.visual?.driveId))?.visual?.driveId || ""),
+      videoDriveId: "",
+      optionImageDriveIds: ["", "", "", ""],
+      options: ["認知重點", "技能步驟", "情意態度", "隨堂檢核"],
+      correctIndex: 0,
+      timeLimit: 20,
+      pointsMode: "standard"
+    };
+
+    const payload = {
+      teacherId: user.uid,
+      teacherEmail: user.email || "",
+      title: fullTitle,
+      playMode: "classroom",
+      voiceAnswer: false,
+      voiceOnly: false,
+      fuzzyVoice: false,
+      handwritingInput: false,
+      photoCapture: false,
+      driveFolderSpec: folderSpec,
+      iepStage: "handout",
+      iepSemesterKey: "auto",
+      classGroup: String(handout.classGroup || "").trim(),
+      subjectName: String(handout.subjectName || "未命名科目").trim(),
+      annualGoal: String(handout.annualGoal || "").trim(),
+      semesterGoal: "",
+      baselineItems: Array.isArray(handout.baselineItems) ? handout.baselineItems : [],
+      ...(linkedBaselineQuizId ? { linkedBaselineQuizId } : {}),
+      ...(Array.isArray(batchGoalPlans) && batchGoalPlans.length ? { batchGoalPlans } : {}),
+      ...(driveDocxId ? { driveDocxId } : {}),
+      handoutData: compactHandout,
+      hideOptionText: false,
+      questionCount: Math.max(1, allCards.length),
+      questions: [placeholderQuestion],
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    const existingId = String(handout.cloudDocId || "").trim();
+    const savedId = await saveQuizDocSafe(existingId, payload, !existingId);
+    handout.cloudDocId = savedId;
+    compactHandout.cloudDocId = savedId;
+    return savedId;
+  } catch (err) {
+    console.warn("Save handout to cloud warning:", err);
+    return "";
+  }
+}
+
+async function uploadUnitHandoutDocxToGoogleDrive(handout) {
+  if (!handout) return;
+  const st = $("unitHandoutStatus");
+  if (st) {
+    st.classList.remove("hidden", "err", "ok");
+    st.textContent = "☁️ 正在打包單元講義 Word (.docx) 並上傳至 Google 雲端硬碟…";
+  }
+  setAiStatus?.("☁️ 正在打包單元講義 Word (.docx) 並上傳至 Google 雲端硬碟…");
+  try {
+    const built = await exportUnitHandoutToWordDocx(handout, true);
+    if (!built?.blob) throw new Error("無法產生單元講義檔案");
+    const fileId = await uploadDocxBlobToGoogleDrive(built.blob, built.fileName);
+    handout.driveDocxId = fileId;
+
+    if (currentUser) {
+      await saveUnitHandoutToCloud({
+        handout,
+        user: currentUser,
+        versionSnapshot: editorVersion,
+        folderSpec: $("driveFolderInput")?.value?.trim() || "",
+        autoUploadToDrive: false
+      });
+    }
+
+    const viewUrl = driveView(fileId);
+    const okHtml = `☁️ 已成功將「${esc(built.fileName)}」儲存至 Google 雲端硬碟！ <a href="${esc(viewUrl)}" target="_blank" rel="noopener noreferrer" style="color:#166534;font-weight:900;text-decoration:underline">🔗 點此在 Google 雲端硬碟開啟</a>`;
+    if (st) {
+      st.classList.remove("hidden", "err");
+      st.classList.add("ok");
+      st.innerHTML = okHtml;
+    }
+    setStatus("editorStatus", `☁️ 已將「${built.fileName}」上傳至 Google 雲端硬碟！`, "ok");
+    setAiStatus?.(`☁️ 已將「${built.fileName}」上傳至 Google 雲端硬碟！`, "ok");
+  } catch (err) {
+    const msg = "上傳單元講義至 Google 雲端硬碟失敗：" + (err?.message || err);
+    if (st) {
+      st.classList.remove("hidden", "ok");
+      st.classList.add("err");
+      st.textContent = msg;
+    }
+    setStatus("editorStatus", msg, "err");
+    setAiStatus?.(msg, "err");
+  }
+}
+
+async function handleCloudHandoutCardAction(quizId, action) {
+  if (!quizId) return;
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+  const docSnap = docs.find(d => d.id === quizId);
+  let unpacked = docSnap ? unpackQuizDocWithEmbeddedIepMeta(docSnap.data(), loadLocalQuizIepMeta(quizId)) : null;
+  if (!unpacked) {
+    try {
+      const remote = await db.collection("quizzes").doc(quizId).get();
+      if (remote.exists) unpacked = unpackQuizDocWithEmbeddedIepMeta(remote.data(), loadLocalQuizIepMeta(quizId));
+    } catch {}
+  }
+  const handout = unpacked?.handoutData;
+  if (!handout) {
+    setStatus("editorStatus", "找不到此雲端講義內容，請點選科目上方的「📖 製作單元講義」重新產生。", "err");
+    return;
+  }
+  handout.cloudDocId = quizId;
+  if (unpacked.driveDocxId && !handout.driveDocxId) handout.driveDocxId = unpacked.driveDocxId;
+  window._latestUnitHandoutData = handout;
+
+  if (action === "preview") {
+    openUnitHandoutModal(handout);
+  } else if (action === "download") {
+    await exportUnitHandoutToWordDocx(handout, false);
+  } else if (action === "drive") {
+    openUnitHandoutModal(handout);
+    await uploadUnitHandoutDocxToGoogleDrive(handout);
+  }
+}
+
+$("exportUnitHandoutDocxBtn").onclick = () => exportUnitHandoutToWordDocx(window._latestUnitHandoutData, false);
+$("exportUnitHandoutDocxBottomBtn").onclick = () => exportUnitHandoutToWordDocx(window._latestUnitHandoutData, false);
+$("uploadUnitHandoutDriveBtn").onclick = () => uploadUnitHandoutDocxToGoogleDrive(window._latestUnitHandoutData);
+$("uploadUnitHandoutDriveBottomBtn").onclick = () => uploadUnitHandoutDocxToGoogleDrive(window._latestUnitHandoutData);
 
 function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "", formatOpts = {}) {
   const minGoalSlots = Math.max(4, Number(formatOpts.minGoalSlots) || 4);
