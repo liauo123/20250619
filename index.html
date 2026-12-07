@@ -6047,6 +6047,7 @@ $("aiGenerateBtn").onclick = async () => {
     const createdCardsHtml = [];
     let createdBaselineId = "";
     let baselineSavedPayload = null;
+    const savedGoalPayloads = [];
     let firstGoalId = "";
     let totalUploadedImgs = 0;
     let totalSkippedImgs = 0;
@@ -6208,7 +6209,6 @@ $("aiGenerateBtn").onclick = async () => {
         supportLevel: pg.resolvedSupport
       }));
 
-      const savedGoalPayloads = [];
       for (let gi = 0; gi < preparedGoals.length; gi++) {
         const pg = preparedGoals[gi];
         setAiStatus(`☁️ 正在儲存「${pg.prefix}」雲端題庫（${gi + 1} / ${preparedGoals.length}）…`);
@@ -6319,12 +6319,18 @@ $("aiGenerateBtn").onclick = async () => {
     let handoutCardHtml = "";
     if (wantHandout) {
       setAiStatus("📖 正在依認知、技能、情意題目與參考教材編製圖文並茂單元講義…");
+      let effectiveGoalPayloads = savedGoalPayloads.map(x => x.gPayload);
+      if (!effectiveGoalPayloads.length && Array.isArray(window._latestCloudQuizDocs)) {
+        effectiveGoalPayloads = window._latestCloudQuizDocs
+          .map(doc => unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id)))
+          .filter(d => String(d.subjectName || "").trim() === subjectName && !classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || "")).isBase);
+      }
       const handoutObj = await generateIllustratedUnitHandoutData({
         subjectName,
         classGroup: aiClassGroup,
         annualGoal,
         baselineItems,
-        goalPayloads: savedGoalPayloads.map(x => x.gPayload),
+        goalPayloads: effectiveGoalPayloads,
         baselinePayload: baselineSavedPayload,
         materialText: combinedText,
         candidateImages,
@@ -6359,8 +6365,12 @@ $("aiGenerateBtn").onclick = async () => {
     const usedModelLabel = result?._usedModel ? `（模型：${result._usedModel}）` : "";
     const skipNote = totalSkippedImgs > 0 ? `（另有 ${totalSkippedImgs} 題因無相符實物圖已自動攔截留白，可點「🌐 網路蒐圖」補圖）` : "";
     const imgSummary = totalUploadedImgs > 0 ? `，已精準配入 ${totalUploadedImgs} 張圖片${skipNote}` : (driveAuthSkippedNote || skipNote);
-    const handoutNote = handoutCardHtml ? "，並已製作圖文並茂單元講義" : "";
-    setAiStatus(`🎉 已成功建立共 ${totalCreatedQuizzes} 份雲端題庫${handoutNote}${imgSummary}${usedModelLabel}！`, "ok");
+    if (totalCreatedQuizzes > 0) {
+      const handoutNote = handoutCardHtml ? "，並已製作圖文並茂單元講義" : "";
+      setAiStatus(`🎉 已成功建立共 ${totalCreatedQuizzes} 份雲端題庫${handoutNote}${imgSummary}${usedModelLabel}！`, "ok");
+    } else if (handoutCardHtml) {
+      setAiStatus(`🎉 已成功製作「${subjectName}」圖文並茂單元講義${usedModelLabel}！可直接點下方按鈕預覽或下載 Word (.docx)。`, "ok");
+    }
   } catch (err) {
     setAiStatus("AI 產生題庫失敗：" + (err?.message || err), "err");
   } finally {
