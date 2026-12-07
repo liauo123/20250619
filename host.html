@@ -4743,11 +4743,14 @@ ${refDataUrl ? "- 已附上【圖1：題目基準照片】作為比對範本。"
 2. 若照片全黑／極度模糊無法辨識、完全沒拍到目標、或拍成其他錯誤物品，請判定 approved = false，並在 feedback 溫和告訴學生原因與「請對準某某目標再拍一次喔！」（20字內）。`
     });
 
-    let prefModel = "gemini-3.8-flash";
+    let prefModel = "gemini-3.5-flash-lite";
     try {
-      prefModel = localStorage.getItem(HOST_GEMINI_MODEL_STORAGE) || "gemini-3.8-flash";
+      const storedM = localStorage.getItem(HOST_GEMINI_MODEL_STORAGE) || "";
+      if (storedM && !/^gemini-(?:1\.|2\.0-|2\.5-flash|3\.8-)/i.test(storedM)) {
+        prefModel = storedM;
+      }
     } catch {}
-    const modelsToTry = [prefModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+    const modelsToTry = [prefModel, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
       .filter((v, i, a) => v && a.indexOf(v) === i);
 
     for (const modelName of modelsToTry) {

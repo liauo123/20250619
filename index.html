@@ -315,9 +315,10 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <input id="geminiApiKeyInput" type="password" autocomplete="off" placeholder="貼上你的 Gemini API Key（僅儲存於此瀏覽器本機，不公開上傳）">
         <button id="toggleGeminiKeyBtn" class="btnLight" type="button" style="flex:none">👁️ 顯示</button>
         <select id="geminiModelSelect" aria-label="選擇 Gemini 模型">
-          <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash (gemini-3.8-flash)</option>
-          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（高速低延遲・不易塞車）</option>
-          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite（穩定輕量備援）</option>
+          <option value="gemini-3.5-flash-lite" selected>Gemini 3.5 Flash-Lite（Google 官方推薦・高速穩定）</option>
+          <option value="gemini-3.5-flash">Gemini 3.5 Flash（進階多模態推理）</option>
+          <option value="gemini-3.1-flash-lite-preview">Gemini 3.1 Flash-Lite（輕量備援）</option>
+          <option value="gemini-3-flash-preview">Gemini 3 Flash（通用備援）</option>
         </select>
         <button id="syncGeminiModelsBtn" class="btnLight" type="button" style="flex:none" title="向 Google 查詢此金鑰目前可用的所有模型">🔄 同步模型</button>
       </div>
@@ -3282,8 +3283,12 @@ $("aiGoalSetCountSelect").addEventListener("change", () => {
     const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
     if (savedKey) $("geminiApiKeyInput").value = savedKey;
     const savedModel = localStorage.getItem(GEMINI_MODEL_STORAGE) || "";
-    if (savedModel && [...$("geminiModelSelect").options].some(o => o.value === savedModel)) {
+    const isRetiredSaved = /^gemini-(?:1\.|2\.0-|2\.5-flash|3\.8-)/i.test(savedModel);
+    if (savedModel && !isRetiredSaved && [...$("geminiModelSelect").options].some(o => o.value === savedModel)) {
       $("geminiModelSelect").value = savedModel;
+    } else if (isRetiredSaved) {
+      $("geminiModelSelect").value = "gemini-3.5-flash-lite";
+      localStorage.setItem(GEMINI_MODEL_STORAGE, "gemini-3.5-flash-lite");
     }
     const savedClassGrp = localStorage.getItem("kahootLastClassGroupV1") || "";
     if (savedClassGrp) $("aiClassGroupInput").value = savedClassGrp;
@@ -4081,8 +4086,7 @@ async function extractStandaloneFiguresFromPagesViaGemini(apiKey, preferredModel
 3. 若某頁完全是純文字沒有任何插圖，不需為該頁輸出項目。`
   });
 
-  const modelsToTry = [preferredModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
-    .filter((v, i, a) => v && a.indexOf(v) === i);
+  const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
 
   let detected = [];
   for (const modelName of modelsToTry) {
@@ -4383,8 +4387,7 @@ ${questionText ? `- 搭配的題目：「${questionText}」` : ""}
 3. 視覺焦點單純，不會讓特教學生產生混淆誤解。
 ${leakInstruction}`;
 
-  const modelsToTry = [preferredModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
-    .filter((v, i, a) => v && a.indexOf(v) === i);
+  const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
 
   for (const modelName of modelsToTry) {
     try {
@@ -4451,8 +4454,7 @@ async function planRealisticVisualViaGemini(apiKey, preferredModel, questionText
 2. 若題目是抽象對話禮儀（如問「別人幫你時要說什麼？謝謝」）、抽象概念、語法詞性或純數字算式，強行配圖會造成文不對題，請務必將 isConcreteObject 設為 false！
 3. 若為「看圖指認／命名題」，subjectZh 請填正確答案的具體物品；若為「具體情境應用題」（如「下雨天出門要帶什麼？」或「刷牙要用什麼？」），請填題幹或正解對應的明確單一實物。`;
 
-  const modelsToTry = [preferredModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
-    .filter((v, i, a) => v && a.indexOf(v) === i);
+  const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
 
   for (const modelName of modelsToTry) {
     try {
@@ -4911,8 +4913,7 @@ async function searchOpenversePhotos(query, limit = 12) {
 async function translateQueryToEnglishViaGemini(query) {
   const apiKey = $("geminiApiKeyInput").value.trim();
   if (!apiKey || !/[\u4e00-\u9fff]/.test(query)) return "";
-  const modelsToTry = [$("geminiModelSelect").value, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash"]
-    .filter((v, i, a) => v && a.indexOf(v) === i);
+  const modelsToTry = buildActiveGeminiFallbackChain($("geminiModelSelect").value);
 
   for (const modelName of modelsToTry.slice(0, 2)) {
     try {
@@ -5479,7 +5480,7 @@ async function resolveAiImageSpecToDriveId(imgSpec, candidateImages, uploadCache
 }
 
 async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, candidateImages, uploadCache, user, version, autoGenOpts = {}, onImgProgress = null) {
-  const { enableAutoIllustration = false, apiKey = "", modelName = "gemini-3.8-flash" } = autoGenOpts;
+  const { enableAutoIllustration = false, apiKey = "", modelName = "gemini-3.5-flash-lite" } = autoGenOpts;
   const list = Array.isArray(rawQuestions) ? rawQuestions : [];
   const cleaned = [];
   let attachedImgCount = 0;
@@ -5570,6 +5571,47 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
 
 const sleepMs = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+function isRetiredGeminiTextModel(modelId) {
+  const id = String(modelId || "").trim().replace(/^models\//i, "");
+  if (!id) return true;
+  // 排除 Google 已對新用戶停用或已下架之舊版文字模型（如 gemini-1.x、gemini-2.0-*、gemini-2.5-flash*、不存在的 3.8）
+  if (/^gemini-(?:1\.|2\.0-|2\.5-flash|3\.8-)/i.test(id)) return true;
+  if (/exp-0|preview-04|preview-05|tuning/i.test(id)) return true;
+  return false;
+}
+
+function buildActiveGeminiFallbackChain(preferredModel = "") {
+  const pref = String(preferredModel || "").trim().replace(/^models\//i, "");
+  const defaults = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.1-flash-lite-preview",
+    "gemini-3-flash-preview"
+  ];
+  const merged = (pref && !isRetiredGeminiTextModel(pref)) ? [pref, ...defaults] : defaults;
+  return merged.filter((v, i, a) => v && a.indexOf(v) === i);
+}
+
+function extractSuggestedGeminiModelsFromError(detailText, failedModelName = "") {
+  const text = String(detailText || "");
+  const failed = String(failedModelName || "").trim().replace(/^models\//i, "").toLowerCase();
+  const found = [];
+  // 優先抓取錯誤訊息內明確建議改用的模型（例如 "Please update your code to use models/gemini-3.5-flash-lite"）
+  for (const m of text.matchAll(/(?:use|try|switch to)\s+models\/(gemini-[a-z0-9.-]+)/gi)) {
+    const clean = m[1].replace(/[.,;)]+$/, "");
+    if (clean && clean.toLowerCase() !== failed && !isRetiredGeminiTextModel(clean) && !found.includes(clean)) {
+      found.push(clean);
+    }
+  }
+  for (const m of text.matchAll(/models\/(gemini-[a-z0-9.-]+)/gi)) {
+    const clean = m[1].replace(/[.,;)]+$/, "");
+    if (clean && clean.toLowerCase() !== failed && !isRetiredGeminiTextModel(clean) && !found.includes(clean)) {
+      found.push(clean);
+    }
+  }
+  return found;
+}
+
 async function fetchAvailableGeminiModels(apiKey) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
   if (!res.ok) return [];
@@ -5585,13 +5627,18 @@ async function fetchAvailableGeminiModels(apiKey) {
     .map(m => ({
       id: m.name.replace(/^models\//, ""),
       displayName: m.displayName || m.name.replace(/^models\//, "")
-    }));
+    }))
+    .filter(m => !isRetiredGeminiTextModel(m.id));
 
+  // 優先排序：Gemini 3.5 Flash-Lite / 3.5 Flash -> 其他 Gemini 3.x Flash -> Pro 模型（自動將新世代模型排在最前面）
   const tierRank = id => {
-    if (/flash-lite/i.test(id)) return 1;
-    if (/flash/i.test(id) && !/preview-04|exp/i.test(id)) return 0;
-    if (/flash/i.test(id)) return 2;
-    return 3;
+    if (/^gemini-3\.5-flash-lite$/i.test(id)) return 0;
+    if (/^gemini-3\.5-flash$/i.test(id)) return 1;
+    if (/^gemini-3\.[0-9]+-flash-lite/i.test(id)) return 2;
+    if (/^gemini-3(?:\.[0-9]+)?-flash/i.test(id)) return 3;
+    if (/flash-lite/i.test(id)) return 4;
+    if (/flash/i.test(id)) return 5;
+    return 6;
   };
   candidates.sort((a, b) => {
     const tDiff = tierRank(a.id) - tierRank(b.id);
@@ -5750,11 +5797,20 @@ ${combinedText ? "\n以下為教材文字與原位圖片對照說明：\n" + com
     }
   };
 
-  const modelsToTry = [preferredModel, "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
-    .filter((v, i, a) => v && a.indexOf(v) === i);
+  return await executeGeminiJsonRequestWithFallback({
+    apiKey,
+    preferredModel,
+    requestBody,
+    onProgress
+  });
+}
+
+async function executeGeminiJsonRequestWithFallback({ apiKey, preferredModel, requestBody, onProgress }) {
+  const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
   const triedSet = new Set();
   let autoListed = false;
   let lastError = null;
+  let primaryBusyError = null;
 
   const ensureDiscoveredModels = async () => {
     if (autoListed) return;
@@ -5762,7 +5818,7 @@ ${combinedText ? "\n以下為教材文字與原位圖片對照說明：\n" + com
     try {
       const discovered = await fetchAvailableGeminiModels(apiKey);
       for (const item of discovered.slice(0, 6)) {
-        if (!triedSet.has(item.id) && !modelsToTry.includes(item.id)) {
+        if (!isRetiredGeminiTextModel(item.id) && !triedSet.has(item.id) && !modelsToTry.includes(item.id)) {
           modelsToTry.push(item.id);
         }
       }
@@ -5771,15 +5827,15 @@ ${combinedText ? "\n以下為教材文字與原位圖片對照說明：\n" + com
 
   for (let idxModel = 0; idxModel < modelsToTry.length; idxModel++) {
     const modelName = modelsToTry[idxModel];
-    if (!modelName || triedSet.has(modelName)) continue;
+    if (!modelName || triedSet.has(modelName) || isRetiredGeminiTextModel(modelName)) continue;
     triedSet.add(modelName);
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const maxAttempts = idxModel === 0 ? 2 : 1;
+    const maxAttempts = idxModel <= 1 ? 2 : 1;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       if (idxModel > 0 || attempt > 1) {
-        onProgress?.(`⏳ 主模型尖峰忙碌中，正在透過「${modelName}」${attempt > 1 ? `第 ${attempt} 次重試` : "備援模型"}分析教材…`);
+        onProgress?.(`⏳ 正在透過可用模型「${modelName}」${attempt > 1 ? `第 ${attempt} 次重試` : "自動接手"}分析教材…`);
       }
 
       let res;
@@ -5813,6 +5869,20 @@ ${combinedText ? "\n以下為教材文字與原位圖片對照說明：\n" + com
           parsed = JSON.parse(cleanedJson);
         }
         parsed._usedModel = modelName;
+        // 若原先下拉選單停留在已停用模型，自動更新為本次成功連線的模型
+        const selEl = $("geminiModelSelect");
+        if (selEl && selEl.value !== modelName) {
+          if (![...selEl.options].some(o => o.value === modelName)) {
+            const opt = document.createElement("option");
+            opt.value = modelName;
+            opt.textContent = `${modelName}（自動偵測可用）`;
+            selEl.prepend(opt);
+          }
+          if (isRetiredGeminiTextModel(selEl.value)) {
+            selEl.value = modelName;
+            try { localStorage.setItem(GEMINI_MODEL_STORAGE, modelName); } catch {}
+          }
+        }
         return parsed;
       }
 
@@ -5828,24 +5898,31 @@ ${combinedText ? "\n以下為教材文字與原位圖片對照說明：\n" + com
       if (res.status === 403) {
         throw new Error(`Gemini API 權限拒絕 (403)：${detail || "請確認此 API Key 所屬專案已開通免費或付費額度"}`);
       }
-      if (res.status === 404) {
-        const suggested = detail.match(/models\/(gemini-[a-z0-9.-]+)/i)?.[1];
-        if (suggested && !triedSet.has(suggested) && !modelsToTry.includes(suggested)) {
-          modelsToTry.splice(idxModel + 1, 0, suggested);
+      // 處理 404 或 Google 停用舊模型回傳的 "no longer available to new users" 訊息，精準提取官方建議的新模型接手！
+      if (res.status === 404 || /no longer available|is not found|deprecated/i.test(detail)) {
+        const suggestedList = extractSuggestedGeminiModelsFromError(detail, modelName);
+        for (let sIdx = suggestedList.length - 1; sIdx >= 0; sIdx--) {
+          const sug = suggestedList[sIdx];
+          if (!triedSet.has(sug) && !modelsToTry.includes(sug)) {
+            modelsToTry.splice(idxModel + 1, 0, sug);
+          }
         }
         await ensureDiscoveredModels();
-        lastError = new Error(`模型 ${modelName} 已停用或不存在 (${detail})`);
+        if (!primaryBusyError) {
+          lastError = new Error(`模型 ${modelName} 已停用或不存在 (${detail})`);
+        }
         break;
       }
       if ([429, 500, 502, 503, 504].includes(res.status)) {
-        lastError = res.status === 503
+        primaryBusyError = res.status === 503
           ? new Error("目前 Google 伺服器尖峰流量擁塞 (503 High Demand)，所有備援模型皆暫時忙碌，請等 15～30 秒後再按一次。")
           : res.status === 429
             ? new Error("Gemini API 呼叫頻率達免費上限 (429)，請稍候約 30～60 秒再試。")
             : new Error(`Gemini 伺服器暫時忙碌 (${res.status})：${detail}`);
+        lastError = primaryBusyError;
 
         if (attempt < maxAttempts && [500, 502, 503, 504].includes(res.status)) {
-          onProgress?.(`⏳ 模型「${modelName}」目前流量尖峰忙碌 (503)，等待 2 秒後自動重試…`);
+          onProgress?.(`⏳ 模型「${modelName}」目前流量尖峰忙碌 (${res.status})，等待 2 秒後自動重試…`);
           await sleepMs(2000);
           continue;
         }
@@ -5856,7 +5933,40 @@ ${combinedText ? "\n以下為教材文字與原位圖片對照說明：\n" + com
       throw new Error(`Gemini API 呼叫失敗 (${res.status})：${detail || "請檢查網路與 API Key"}`);
     }
   }
-  throw lastError || new Error("無法連線至 Gemini 模型，請稍後再試。");
+  throw primaryBusyError || lastError || new Error("無法連線至 Gemini 模型，請點「🔄 同步模型」或稍後再試。");
+}
+
+async function callGeminiWithFallback({ apiKey, preferredModel = "gemini-3.5-flash-lite", parts = [], responseSchema = null, temperature = 0.3, onProgress = null }) {
+  const generationConfig = {
+    temperature,
+    responseMimeType: "application/json"
+  };
+  if (responseSchema) generationConfig.responseSchema = responseSchema;
+  const requestBody = {
+    contents: [{ role: "user", parts }],
+    generationConfig
+  };
+  return await executeGeminiJsonRequestWithFallback({
+    apiKey,
+    preferredModel,
+    requestBody,
+    onProgress
+  });
+}
+
+async function searchAndVerifyConcreteIllustration(keywordZh, contextDesc, apiKey, modelName = "gemini-3.5-flash-lite") {
+  const cleanKw = String(keywordZh || "").trim();
+  if (!cleanKw || !apiKey) return "";
+  try {
+    const plan = await planRealisticVisualViaGemini(apiKey, modelName, contextDesc || cleanKw, [cleanKw], 0, cleanKw, false);
+    if (!plan || plan.isConcreteObject === false) return "";
+    return await acquireVerifiedRealisticObjectJpeg(apiKey, modelName, plan, {
+      questionText: contextDesc || cleanKw,
+      correctOptionText: cleanKw
+    });
+  } catch {
+    return "";
+  }
 }
 
 
@@ -6534,7 +6644,7 @@ async function generateIllustratedUnitHandoutData({
   materialText = "",
   candidateImages = [],
   apiKey = "",
-  modelName = "gemini-3.8-flash",
+  modelName = "gemini-3.5-flash-lite",
   enableIllustration = true
 }) {
   const visualPool = collectHandoutVisualPoolFromQuizzes(
@@ -6805,7 +6915,7 @@ async function generateIllustratedHandoutForSubject(subjName) {
   }
 
   const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
-  const modelName = $("geminiModelSelect")?.value || "gemini-3.8-flash";
+  const modelName = $("geminiModelSelect")?.value || "gemini-3.5-flash-lite";
   const extraMatText = $("aiMaterialText")?.value?.trim() || "";
 
   const initialHandout = buildFallbackHandoutFromQuizzes({
