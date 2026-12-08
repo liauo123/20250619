@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>AI建立IEP目標評量與講義雲端平台</title>
+<title>AiEP平台</title>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
@@ -70,8 +70,11 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .aiKeyRow select{flex:1;min-width:190px}
 .aiDropZone{border:2px dashed #8b5cf6;border-radius:12px;padding:14px;text-align:center;background:rgba(255,255,255,.86);cursor:pointer;transition:.15s;margin-top:8px}
 .aiDropZone:hover,.aiDropZone.dragover,.aiDropZone:focus{background:#f5f3ff;border-color:var(--purple-dark);outline:none}
-.aiFileChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.aiFileChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .aiFileChip{background:#ede9fe;color:var(--purple-dark);border:1px solid #c4b5fd;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
+.aiFileChip.imgChip{border-radius:11px;padding:5px 9px 5px 6px;background:#fff;border:1.5px solid #a78bfa;box-shadow:0 2px 7px rgba(70,23,143,.07)}
+.aiFileChipThumb{width:48px;height:32px;object-fit:cover;border-radius:6px;border:1px solid #ddd6fe;background:#0f172a;flex:none}
+.aiFileHintInput{width:172px!important;padding:4px 8px!important;font-size:11.5px!important;border-radius:7px!important;border:1px solid #c4b5fd!important;background:#faf5ff!important;font-weight:700}
 .aiFileChip button{background:transparent;color:var(--red);padding:0 3px;font-size:13px;border-radius:50%}
 .aiYoutubeBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 11px;background:rgba(255,255,255,.9);border:1.5px solid #fecdd3;border-radius:11px}
 .aiYoutubeBar .ytIconLabel{font-size:13px;font-weight:900;color:#be123c;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
@@ -282,7 +285,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     <div class="brand">
       <div class="brandLogo">特</div>
       <div>
-        <h1>AI建立IEP目標評量與講義雲端平台</h1>
+        <h1>AiEP平台</h1>
         <div class="sub">IEP 起點與學期目標評量・圖文單元講義・即時大螢幕互動</div>
       </div>
     </div>
@@ -577,8 +580,9 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <button id="addQuestionBtn" class="btnBlue" type="button" style="width:100%;padding:12px;margin-top:6px">＋ 新增一題選擇題</button>
 
       <div class="row" style="margin-top:16px">
-        <button id="saveQuizBtn" class="btnBlue" type="button" style="padding:13px;font-size:15.5px">💾 儲存題庫到雲端</button>
-        <button id="saveAndHostBtn" class="btnGreen" type="button" style="padding:13px;font-size:15.5px">▶ 儲存並立即讓學生作答（記錄至 Word）</button>
+        <button id="saveQuizBtn" class="btnBlue" type="button" style="padding:13px;font-size:15px">💾 儲存題庫到雲端</button>
+        <button id="saveAndBuildHandoutBtn" class="btnPrimary" type="button" style="padding:13px;font-size:15px" title="將修改後的題目與新加入的圖片儲存至雲端，並立即同步更新此科目的單元講義 Word">📖 儲存並同步更新單元講義</button>
+        <button id="saveAndHostBtn" class="btnGreen" type="button" style="padding:13px;font-size:15px">▶ 儲存並立即讓學生作答（記錄至 Word）</button>
       </div>
       <div id="editorStatus" class="status">編輯內容會自動暫存於本機瀏覽器，防止誤關分頁遺失。</div>
     </section>
@@ -644,6 +648,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <div id="unitHandoutModalSub" style="font-size:12px;opacity:.92;margin-top:2px">整合核心概念、分步驟操作圖解、情境引導與隨堂檢核</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="rebuildUnitHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px" title="依據目前最新修改的題目文字與新加入的題目圖片，重新同步編製本科目單元講義">🔄 同步最新題庫與圖片</button>
           <button id="uploadUnitHandoutDriveBtn" class="btnBlue" type="button" style="padding:7px 13px;font-size:13px" title="將此單元講義 Word (.docx) 直接上傳儲存至您指定的 Google 雲端硬碟資料夾">☁️ 存至 Google 雲端硬碟</button>
           <button id="exportUnitHandoutDocxBtn" class="btnGreen" type="button" style="padding:7px 14px;font-size:13px">📄 下載單元講義 Word (.docx)</button>
           <button id="unitHandoutCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
@@ -2100,10 +2105,17 @@ document.addEventListener("paste", async e => {
   const activeEl = document.activeElement;
   const targetEl = (e.target instanceof Element ? e.target : null) || (activeEl instanceof Element ? activeEl : null);
   const aiBox = targetEl?.closest?.("#aiGenBox");
-  if (aiBox) {
+  const isAiPanelOpenAndOutsideEditor = !$("aiGenBox")?.classList.contains("collapsed") && !targetEl?.closest?.(".qCard, .optBox, #editorMainCard");
+  if (aiBox || isAiPanelOpenAndOutsideEditor) {
     e.preventDefault();
-    const namedFile = new File([imageFile], imageFile.name && imageFile.name !== "image.png" ? imageFile.name : `貼上教材圖片_${Date.now()}.png`, { type: imageFile.type || "image/png" });
+    const seq = (window._pastedShotSeq = (window._pastedShotSeq || 0) + 1);
+    const rawName = (imageFile.name && !/^image\.(png|jpe?g|webp)$/i.test(imageFile.name))
+      ? imageFile.name
+      : `影片或教材截圖_${seq}.png`;
+    const namedFile = new File([imageFile], rawName, { type: imageFile.type || "image/png" });
+    namedFile._isPastedScreenshot = true;
     addAiMaterialFiles([namedFile]);
+    setAiStatus(`🎬 已貼上截圖「${rawName}」！可於縮圖旁選填畫面重點（或留白由 AI 兩階段視覺辨識對齊）。`, "ok");
     return;
   }
   const optBox = targetEl?.closest?.(".optBox");
@@ -2679,6 +2691,7 @@ async function performSaveEditorQuiz(openHostWindow = null) {
   const pending = questions.filter(q => q.imageBase64);
   $("saveQuizBtn").disabled = true;
   $("saveAndHostBtn").disabled = true;
+  if ($("saveAndBuildHandoutBtn")) $("saveAndBuildHandoutBtn").disabled = true;
   if (pending.length && isDriveReady()) {
     try {
       for (const q of pending) {
@@ -2788,10 +2801,12 @@ async function performSaveEditorQuiz(openHostWindow = null) {
     if (openHostWindow) { try { openHostWindow.close(); } catch {} }
     $("saveQuizBtn").disabled = false;
     $("saveAndHostBtn").disabled = false;
+    if ($("saveAndBuildHandoutBtn")) $("saveAndBuildHandoutBtn").disabled = false;
     return setStatus("editorStatus", "題庫文字資料太大，請拆成兩份再儲存。", "err");
   }
   $("saveQuizBtn").disabled = true;
   $("saveAndHostBtn").disabled = true;
+  if ($("saveAndBuildHandoutBtn")) $("saveAndBuildHandoutBtn").disabled = true;
   setStatus("editorStatus", "正在儲存題庫與學習目標設定至雲端…");
 
   let finalSavedQuizId = "";
@@ -2823,10 +2838,17 @@ async function performSaveEditorQuiz(openHostWindow = null) {
   } finally {
     $("saveQuizBtn").disabled = false;
     $("saveAndHostBtn").disabled = false;
+    if ($("saveAndBuildHandoutBtn")) $("saveAndBuildHandoutBtn").disabled = false;
   }
 }
 
 $("saveQuizBtn").onclick = () => performSaveEditorQuiz(null);
+$("saveAndBuildHandoutBtn").onclick = async () => {
+  const savedId = await performSaveEditorQuiz(null);
+  if (!savedId) return;
+  const subj = String($("iepSubjectInput")?.value || "").trim() || "未分類科目";
+  await generateIllustratedHandoutForSubject(subj);
+};
 $("saveAndHostBtn").onclick = () => {
   // 同步於使用者點擊當下開啟主持分頁（避免瀏覽器阻擋彈出視窗），儲存完成後立即導向新題庫房間！
   const hostWin = window.open("about:blank", "_blank");
@@ -2963,6 +2985,7 @@ function renderSingleQuizCardHtml(item) {
         </div>
         <div class="quizActions">
           <button type="button" class="btnPrimary" data-handout-action="preview" data-quiz-id="${esc(id)}">👁️ 預覽講義</button>
+          <button type="button" class="btnLight" data-handout-action="rebuild" data-quiz-id="${esc(id)}" title="將下方題庫最新修改的題目與新加入的圖片同步更新至此講義">🔄 同步題庫更新</button>
           <button type="button" class="btnGreen" data-handout-action="download" data-quiz-id="${esc(id)}">📄 下載 Word</button>
           ${driveLinkBtn}
           <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(id)}">刪除</button>
@@ -3668,6 +3691,13 @@ function formatBytes(bytes) {
   return (bytes / (1024 * 1024)).toFixed(1) + " MB";
 }
 
+function revokeAiFileThumb(f) {
+  if (f && f._thumbObjectUrl) {
+    try { URL.revokeObjectURL(f._thumbObjectUrl); } catch {}
+    f._thumbObjectUrl = "";
+  }
+}
+
 function renderAiFileChips() {
   const box = $("aiFileChips");
   if (!aiMaterialFiles.length) {
@@ -3676,17 +3706,49 @@ function renderAiFileChips() {
     return;
   }
   box.classList.remove("hidden");
-  box.innerHTML = aiMaterialFiles.map((f, i) => `
-    <span class="aiFileChip">
-      <span>📎 ${esc(f.name)}（${esc(formatBytes(f.size))}）</span>
-      <button type="button" data-rm-ai-file="${i}" aria-label="移除檔案">✕</button>
-    </span>
-  `).join("") + `<button type="button" id="clearAiFilesBtn" class="btnDanger" style="padding:3px 10px;font-size:12px;border-radius:999px">清空檔案</button>`;
+  let imgSeq = 0;
+  box.innerHTML = aiMaterialFiles.map((f, i) => {
+    const isImg = f.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name || "");
+    if (isImg) {
+      imgSeq++;
+      if (!f._thumbObjectUrl) {
+        try { f._thumbObjectUrl = URL.createObjectURL(f); } catch {}
+      }
+      return `
+        <span class="aiFileChip imgChip">
+          ${f._thumbObjectUrl ? `<img class="aiFileChipThumb" src="${esc(f._thumbObjectUrl)}" alt="">` : ""}
+          <span title="${esc(f.name)}">🖼️ #${imgSeq} ${esc(f.name.length > 18 ? f.name.slice(0, 16) + "…" : f.name)}</span>
+          <input type="text" class="aiFileHintInput" data-hint-ai-file="${i}" value="${esc(f._userHint || "")}" placeholder="選填畫面重點(留白AI辨識)" title="可選填此截圖對應的工具、動作或步驟（例如：步驟1吸塵器、拔插梢），AI 將 100% 優先錨定配對">
+          <button type="button" data-rm-ai-file="${i}" aria-label="移除檔案">✕</button>
+        </span>
+      `;
+    }
+    return `
+      <span class="aiFileChip">
+        <span>📎 ${esc(f.name)}（${esc(formatBytes(f.size))}）</span>
+        <button type="button" data-rm-ai-file="${i}" aria-label="移除檔案">✕</button>
+      </span>
+    `;
+  }).join("") + `<button type="button" id="clearAiFilesBtn" class="btnDanger" style="padding:3px 10px;font-size:12px;border-radius:999px">清空檔案</button>`;
 }
+
+$("aiFileChips").addEventListener("input", e => {
+  const inp = e.target.closest("input[data-hint-ai-file]");
+  if (!inp) return;
+  const idx = Number(inp.dataset.hintAiFile);
+  if (aiMaterialFiles[idx]) {
+    aiMaterialFiles[idx]._userHint = inp.value;
+  }
+});
 
 $("aiFileChips").addEventListener("click", e => {
   if (aiGenerating) return;
+  if (e.target.closest("input[data-hint-ai-file]")) {
+    e.stopPropagation();
+    return;
+  }
   if (e.target.closest("#clearAiFilesBtn")) {
+    aiMaterialFiles.forEach(revokeAiFileThumb);
     aiMaterialFiles = [];
     renderAiFileChips();
     return;
@@ -3694,6 +3756,7 @@ $("aiFileChips").addEventListener("click", e => {
   const rmBtn = e.target.closest("button[data-rm-ai-file]");
   if (rmBtn) {
     const idx = Number(rmBtn.dataset.rmAiFile);
+    revokeAiFileThumb(aiMaterialFiles[idx]);
     aiMaterialFiles.splice(idx, 1);
     renderAiFileChips();
   }
@@ -4012,6 +4075,7 @@ function blobOrFileToCanvasCandidate(blob, label, maxSide = 1600, extraProps = {
       resolve({
         label,
         canvas,
+        previewDataUrl: dataUrl,
         geminiPart: { inlineData: { mimeType: "image/jpeg", data: dataUrl.split(",")[1] } },
         ...extraProps
       });
@@ -4416,27 +4480,30 @@ async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages,
       fallbackMediaParts.push({ inlineData: { mimeType: "application/pdf", data: b64 } });
       extractedTexts.push(`【已附加 PDF 教材檔：${file.name}】`);
     } else if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(lower)) {
-      const cand = await blobOrFileToCanvasCandidate(file, `教材圖片「${file.name}」`, 1600);
+      const userHint = String(file._userHint || "").trim();
+      const labelText = userHint ? `圖片「${file.name}」（教師標註重點：${userHint}）` : `圖片「${file.name}」`;
+      const cand = await blobOrFileToCanvasCandidate(file, labelText, 1600);
       if (cand) {
+        cand.userHint = userHint;
         if (wantExtractImages) {
-          // 單張正方形或小圖視為獨立圖卡，長條形大圖（如整頁學習單拍照）同時納入第一階段視覺抓圖偵測
+          const isScreenshot = Boolean(file._isPastedScreenshot) || /screenshot|截圖|剪貼簿|貼上|paste|螢幕|capture|snap|frame|yt|youtube/i.test(file.name);
           const ratio = cand.canvas.width / Math.max(1, cand.canvas.height);
-          const looksLikeFullWorksheet = Math.max(cand.canvas.width, cand.canvas.height) >= 950 && (ratio < 0.82 || ratio > 1.28);
+          // 修正：16:9／4:3 橫向影片截圖 (ratio >= 0.80) 或已標註提示之圖片一律保留 100% 完整畫面不切碎；僅直立長幅掃描學習單才做局部插圖偵測
+          const looksLikeFullWorksheet = !isScreenshot && !userHint && ratio < 0.80 && cand.canvas.height >= 1150;
           if (looksLikeFullWorksheet) {
             cand.sourceType = "pdf_page";
             cand.isStandalone = false;
             rawPageCandidates.push(cand);
           } else {
-            const isScreenshot = /screenshot|截圖|剪貼簿|paste|螢幕|capture|snap/i.test(file.name);
-            cand.sourceType = isScreenshot ? "video_screenshot" : "single_image";
+            cand.sourceType = isScreenshot || ratio >= 1.2 ? "video_screenshot" : "single_image";
             cand.isStandalone = true;
-            cand.isScreenshot = isScreenshot;
+            cand.isScreenshot = isScreenshot || ratio >= 1.2;
             pushCandidate(cand);
           }
         } else {
           fallbackMediaParts.push(cand.geminiPart);
         }
-        extractedTexts.push(`【已附加教材圖片：${file.name}】`);
+        extractedTexts.push(`【已附加${cand.isScreenshot ? "影片／教材截圖" : "教材圖片"}：${file.name}${userHint ? `｜教師指定畫面重點：${userHint}` : ""}】`);
       }
     } else if (lower.endsWith(".docx") || file.type.includes("wordprocessingml")) {
       const { text, images } = await extractDocxTextAndImages(file, wantExtractImages);
@@ -4659,6 +4726,199 @@ async function extractStandaloneFiguresFromPagesViaGemini(apiKey, preferredModel
       candidateImages.push(pc);
     }
   }
+}
+
+// 第 1 階段視覺語意建檔：在出題與編製講義前，先逐張辨識影片截圖／教材圖片的「核心工具物品、示範動作步驟、畫面內嵌字幕與適用向度」
+async function analyzeCandidateImagesSemanticsViaGemini(apiKey, preferredModel, candidateImages, onProgress) {
+  if (!apiKey || !Array.isArray(candidateImages) || !candidateImages.length) return;
+  const targets = candidateImages.slice(0, 16);
+  onProgress?.(`🔍 第 1/2 階段：正在逐張辨識 ${targets.length} 張影片截圖／教材圖片的畫面動作、工具與字幕語意…`);
+
+  const profileSchema = {
+    type: "OBJECT",
+    properties: {
+      items: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            imageIndex: { type: "INTEGER", description: "對應上方圖片編號 imageIndex" },
+            coreObjects: { type: "STRING", description: "畫面中最核心的具體物品、工具、器材或主角（18字內，如：手持吸塵器與地毯、滅火器安全插梢）" },
+            actionOrStep: { type: "STRING", description: "畫面正在示範的具體動作、操作步驟或情境狀態（28字內）" },
+            visibleCaption: { type: "STRING", description: "畫面上出現的影片字幕、標題或文字標籤（原字摘錄，若無文字填空字串）" },
+            domainFit: { type: "STRING", enum: ["認知", "技能", "情意", "通用"], description: "此畫面最適合對應的教學向度" }
+          },
+          required: ["imageIndex", "coreObjects", "actionOrStep", "visibleCaption", "domainFit"]
+        }
+      }
+    },
+    required: ["items"]
+  };
+
+  const parts = [];
+  for (const cand of targets) {
+    const hintNote = cand.userHint ? `｜教師預先標註：「${cand.userHint}」` : "";
+    parts.push({ text: `[待辨識圖片 imageIndex=${cand.index}｜${cand.label}${hintNote}]` });
+    parts.push(cand.geminiPart);
+  }
+  parts.push({
+    text: `請逐張仔細觀看上方每一張影片截圖或教材圖片，精準提取每張圖的「核心物品／工具 (coreObjects)」、「正在示範的動作步驟或情境 (actionOrStep)」以及「畫面上看得到的字幕或標示文字 (visibleCaption)」，供後續出題與單元講義進行 1 對 1 精準圖文對齊。切勿憑空猜測畫面上沒有的東西。`
+  });
+
+  try {
+    const parsed = await callGeminiWithFallback({
+      apiKey,
+      preferredModel,
+      parts,
+      responseSchema: profileSchema,
+      temperature: 0.1
+    });
+    const list = Array.isArray(parsed?.items) ? parsed.items : [];
+    for (const prof of list) {
+      const idx = Number(prof?.imageIndex);
+      const cand = candidateImages.find(c => c.index === idx);
+      if (!cand) continue;
+      cand.semanticProfile = {
+        coreObjects: String(prof.coreObjects || "").trim(),
+        actionOrStep: String(prof.actionOrStep || "").trim(),
+        visibleCaption: String(prof.visibleCaption || "").trim(),
+        domainFit: String(prof.domainFit || "通用").trim()
+      };
+      const segs = [];
+      if (cand.userHint) segs.push(`教師指定重點：「${cand.userHint}」`);
+      if (cand.semanticProfile.coreObjects) segs.push(`核心主體：${cand.semanticProfile.coreObjects}`);
+      if (cand.semanticProfile.actionOrStep) segs.push(`示範動作／狀態：${cand.semanticProfile.actionOrStep}`);
+      if (cand.semanticProfile.visibleCaption) segs.push(`畫面字幕：「${cand.semanticProfile.visibleCaption}」`);
+      segs.push(`建議向度：${cand.semanticProfile.domainFit}`);
+      cand.richSemanticLabel = segs.join("｜");
+    }
+  } catch (err) {
+    console.warn("Stage 1 image semantic profiling fallback:", err);
+  }
+
+  for (const cand of candidateImages) {
+    if (!cand.richSemanticLabel) {
+      cand.richSemanticLabel = cand.userHint
+        ? `教師指定重點：「${cand.userHint}」｜${cand.label}`
+        : cand.label;
+    }
+  }
+}
+
+function buildCandidateSemanticDirectoryText(candidateImages) {
+  if (!Array.isArray(candidateImages) || !candidateImages.length) return "";
+  const lines = candidateImages.map(c =>
+    `- [imageIndex=${c.index}]（${c.isScreenshot ? "完整影片／畫面截圖" : "教材插圖"}）${c.richSemanticLabel || c.label}`
+  );
+  return `【上傳圖片／影片截圖之視覺語意索引表（請嚴格依此表進行 1 對 1 精準配圖）】\n${lines.join("\n")}`;
+}
+
+// 第 2 階段配對後多模態雙重複核：一次批次檢驗所有被指派的「圖片 vs 題目／講義圖卡文字」是否真正切題相符，不符者自動撤除！
+async function verifyBatchImageAssignmentsViaGemini(apiKey, preferredModel, assignments, visualItems) {
+  const approvedSet = new Set();
+  if (!Array.isArray(assignments) || !assignments.length) return approvedSet;
+
+  const toVerify = [];
+  for (const a of assignments) {
+    if (a.autoTrusted) {
+      approvedSet.add(a.pairId);
+      continue;
+    }
+    const vis = visualItems[a.imageIndex];
+    if (!vis) continue;
+    const hint = String(vis.userHint || "").trim();
+    if (hint && a.targetText && a.targetText.includes(hint)) {
+      approvedSet.add(a.pairId);
+      continue;
+    }
+    toVerify.push(a);
+  }
+
+  if (!toVerify.length) return approvedSet;
+  if (!apiKey) {
+    toVerify.forEach(a => approvedSet.add(a.pairId));
+    return approvedSet;
+  }
+
+  const uniqueIndices = [...new Set(toVerify.map(a => a.imageIndex))];
+  const parts = [];
+  const validIndices = new Set();
+
+  for (const idx of uniqueIndices) {
+    const vis = visualItems[idx];
+    let part = vis?.geminiPart || null;
+    if (!part && vis?.dataUrl) {
+      const m = /^data:image\/(jpeg|jpg|png|webp);base64,([a-z0-9+/=\s]+)$/i.exec(vis.dataUrl);
+      if (m) {
+        part = { inlineData: { mimeType: `image/${m[1].toLowerCase() === "jpg" ? "jpeg" : m[1].toLowerCase()}`, data: m[2].replace(/\s+/g, "") } };
+      }
+    }
+    if (part) {
+      validIndices.add(idx);
+      parts.push({ text: `[候選圖片 imageIndex=${idx}｜${vis.richSemanticLabel || vis.caption || vis.label || ""}]` });
+      parts.push(part);
+    }
+  }
+
+  const checkList = toVerify.filter(a => validIndices.has(a.imageIndex));
+  if (!checkList.length) {
+    toVerify.forEach(a => approvedSet.add(a.pairId));
+    return approvedSet;
+  }
+
+  const verifyBatchSchema = {
+    type: "OBJECT",
+    properties: {
+      decisions: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            pairId: { type: "STRING" },
+            approved: { type: "BOOLEAN", description: "圖片畫面是否與該題目或講義卡片的核心物品、動作步驟或概念直接切題相符" },
+            reason: { type: "STRING", description: "簡短判定理由（20字內）" }
+          },
+          required: ["pairId", "approved", "reason"]
+        }
+      }
+    },
+    required: ["decisions"]
+  };
+
+  const pairsDesc = checkList.map(a =>
+    `- pairId="${a.pairId}"：指派圖片 imageIndex=${a.imageIndex} → 搭配內容：「${a.targetText}」`
+  ).join("\n");
+
+  parts.push({
+    text: `請擔任最嚴格的特教教材圖文一致性審核員，逐一檢查以下每一組「圖片 vs 題目／講義圖卡」配對是否真正切題：
+${pairsDesc}
+
+審核標準：
+1. approved = true：圖片畫面中的物品、工具、操作動作、情境或畫面字幕，與搭配內容的核心重點**直接相關且能幫助學生理解**。
+2. approved = false：圖片與文字講的是不同步驟、不同工具、毫不相干的畫面（張冠李戴／文不對題），或同一張特定步驟截圖被硬塞給無關的態度／概念文字。寧可嚴格退回（false），絕不放行文不對題的配圖！`
+  });
+
+  try {
+    const res = await callGeminiWithFallback({
+      apiKey,
+      preferredModel,
+      parts,
+      responseSchema: verifyBatchSchema,
+      temperature: 0.05
+    });
+    const decisions = Array.isArray(res?.decisions) ? res.decisions : [];
+    const decidedMap = new Map(decisions.map(d => [String(d.pairId), Boolean(d.approved)]));
+    for (const a of toVerify) {
+      if (!validIndices.has(a.imageIndex)) {
+        approvedSet.add(a.pairId);
+      } else if (decidedMap.get(String(a.pairId)) === true) {
+        approvedSet.add(a.pairId);
+      }
+    }
+  } catch {
+    toVerify.forEach(a => approvedSet.add(a.pairId));
+  }
+  return approvedSet;
 }
 
 /* ============================================================================
@@ -5817,7 +6077,11 @@ function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations =
   if (hasCandidateImages) {
     props.screenshotIndex = {
       type: "INTEGER",
-      description: "若本題對應上方上傳之某張影片截圖或教材圖片（imageIndex 0 起算），請直接填寫最相符的那一張圖片編號；若無對應圖片請填 -1"
+      description: "若本題考點直接對應上方【視覺語意索引表】中的某張影片截圖或教材圖片（imageIndex 0 起算），填寫最相符的編號；若無切題圖片請務必填 -1"
+    };
+    props.imageMatchReason = {
+      type: "STRING",
+      description: "若 screenshotIndex >= 0，請具體寫出該截圖的哪個物品／動作與本題相符（20字內）；若為 -1 填空字串"
     };
     props.questionImage = {
       ...imageRefSchema,
@@ -6042,6 +6306,31 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
   let skippedUnverifiedCount = 0;
   let inlineStoredCount = 0;
 
+  // 先對本份題庫所有選用的影片截圖／講義圖片執行第 2 階段「圖文一致性批次複核」，自動剔除張冠李戴的錯配圖
+  const preVerifyAssignments = [];
+  if (candidateImages.length && apiKey) {
+    list.forEach((it, idx) => {
+      const qTxt = stripQuestionModeTag(it?.text || "");
+      if (!qTxt) return;
+      const cI = Number.isInteger(Number(it?.correctIndex)) && Number(it.correctIndex) >= 0 && Number(it.correctIndex) <= 3 ? Number(it.correctIndex) : 0;
+      const cAns = String(it?.options?.[cI] || "").trim();
+      let sIdx = Number(it?.screenshotIndex);
+      if ((!Number.isInteger(sIdx) || sIdx < 0) && it?.questionImage?.useImage === true) {
+        sIdx = Number(it.questionImage.imageIndex);
+      }
+      if (Number.isInteger(sIdx) && sIdx >= 0 && sIdx < candidateImages.length) {
+        preVerifyAssignments.push({
+          pairId: `q_${idx}`,
+          imageIndex: sIdx,
+          targetText: `題目：${qTxt}｜正確答案：${cAns}`
+        });
+      }
+    });
+  }
+  const verifiedPairIds = preVerifyAssignments.length
+    ? await verifyBatchImageAssignmentsViaGemini(apiKey, modelName, preVerifyAssignments, candidateImages)
+    : null;
+
   for (let qi = 0; qi < list.length; qi++) {
     const item = list[qi];
     const qText = stripQuestionModeTag(item?.text || "");
@@ -6076,6 +6365,10 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
         imageIndex: explicitShotIdx,
         box2d: [0, 0, 1000, 1000]
       };
+    }
+    if (verifiedPairIds && effectiveQImgSpec?.useImage === true && !verifiedPairIds.has(`q_${qi}`)) {
+      effectiveQImgSpec = null;
+      skippedUnverifiedCount++;
     }
     if (candidateImages.length && effectiveQImgSpec?.useImage === true) {
       const targetCand = candidateImages[Number(effectiveQImgSpec.imageIndex)];
@@ -6356,10 +6649,14 @@ ${imageInstruction}
 
 ${combinedText ? "\n以下為教材文字與原位圖片對照說明：\n" + combinedText : ""}`;
 
+  const semanticDirText = buildCandidateSemanticDirectoryText(candidateImages);
   const userParts = [];
+  if (semanticDirText) {
+    userParts.push({ text: semanticDirText });
+  }
   for (const cand of candidateImages) {
-    const tagType = cand.isStandalone ? "完整獨立原圖（免裁切）" : "整頁講義畫面";
-    userParts.push({ text: `[講義圖片來源 imageIndex=${cand.index}｜${tagType}｜${cand.label}]` });
+    const tagType = cand.isScreenshot ? "完整影片／畫面截圖（免裁切）" : cand.isStandalone ? "完整獨立原圖（免裁切）" : "整頁講義畫面";
+    userParts.push({ text: `[圖片來源 imageIndex=${cand.index}｜${tagType}｜${cand.richSemanticLabel || cand.label}]` });
     userParts.push(cand.geminiPart);
   }
   for (const rawPart of fallbackMediaParts) {
@@ -6684,12 +6981,22 @@ $("aiGenerateBtn").onclick = async () => {
       aiYoutubeItems
     );
 
-    // 若上傳的是 PDF 或整頁學習單照片，先執行第 1 階段「刻度尺輔助獨立插圖定位」，切出乾淨小圖再交給第 2 階段出題！
+    // 若上傳的是 PDF 或直立整頁學習單照片，先執行「刻度尺輔助獨立插圖定位」，切出乾淨小圖
     if (canAttachImages && rawPageCandidates.length) {
       await extractStandaloneFiguresFromPagesViaGemini(
         apiKey,
         $("geminiModelSelect").value,
         rawPageCandidates,
+        candidateImages,
+        progressMsg => setAiStatus(progressMsg)
+      );
+    }
+
+    // 執行第 1 階段「影片截圖／教材圖片視覺語意建檔」，逐張提取核心器材、動作步驟與畫面字幕，大幅提高圖文配合準確率！
+    if (canAttachImages && candidateImages.length) {
+      await analyzeCandidateImagesSemanticsViaGemini(
+        apiKey,
+        $("geminiModelSelect").value,
         candidateImages,
         progressMsg => setAiStatus(progressMsg)
       );
@@ -7125,41 +7432,137 @@ function driveImageThumbnailUrl(driveId, widthPx = 480) {
   return id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${widthPx}` : "";
 }
 
+async function hydrateDriveOrInlineImageToDataUrl(driveId, inlineB64 = "", maxDim = 920) {
+  if (inlineB64 && /^data:image\//i.test(inlineB64)) {
+    return inlineB64;
+  }
+  const cleanId = validDriveId(driveId);
+  if (!cleanId) return "";
+  const localCached = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(cleanId) : "";
+  if (localCached && /^data:image\//i.test(localCached)) {
+    return localCached;
+  }
+  if (typeof isDriveReady === "function" && isDriveReady() && driveToken) {
+    try {
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cleanId)}?alt=media`, {
+        headers: { Authorization: `Bearer ${driveToken}` }
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const converted = await convertAnyImageSourceToJpegDataUrl(objUrl, maxDim);
+        URL.revokeObjectURL(objUrl);
+        if (converted) {
+          saveLocalDriveImgCache?.(cleanId, converted);
+          return converted;
+        }
+      }
+    } catch {}
+  }
+  const thumbUrl = driveImageThumbnailUrl(cleanId, 720);
+  if (thumbUrl && typeof fetchUrlAsStandardJpeg === "function") {
+    try {
+      const fetched = await fetchUrlAsStandardJpeg(thumbUrl, 6000);
+      if (fetched) {
+        saveLocalDriveImgCache?.(cleanId, fetched);
+        return fetched;
+      }
+    } catch {}
+  }
+  if (thumbUrl) {
+    const fallbackData = await convertAnyImageSourceToJpegDataUrl(thumbUrl, 720);
+    if (fallbackData) {
+      saveLocalDriveImgCache?.(cleanId, fallbackData);
+      return fallbackData;
+    }
+  }
+  return "";
+}
+
 function collectHandoutVisualPoolFromQuizzes(quizList, candidateImages = []) {
   const pool = [];
   const seen = new Set();
 
   for (const qz of (quizList || [])) {
+    const dispTitle = cleanQuizTitleText(qz?.title || "");
+    const qzInfo = classifyQuizStageAndDomain(qz, dispTitle);
+    const domain = qzInfo.domain || (qzInfo.isBase ? "起點先備" : "通用");
     const qs = Array.isArray(qz?.questions) ? qz.questions : [];
     for (const q of qs) {
       const stem = stripQuestionModeTag(q?.text || "");
       const opts = Array.isArray(q?.options) ? q.options : [];
-      const ansText = String(opts[Number(q?.correctIndex || 0)] || "").trim();
-      const label = ansText || stem.slice(0, 18);
-      if (q?.imageBase64 && !seen.has(q.imageBase64.slice(0, 80))) {
-        seen.add(q.imageBase64.slice(0, 80));
-        pool.push({ dataUrl: q.imageBase64, driveId: "", caption: label });
+      const cIdx = Number(q?.correctIndex || 0);
+      const ansText = String(opts[cIdx] || "").trim();
+      const label = ansText || stem.slice(0, 22);
+      const optIds = Array.isArray(q?.optionImageDriveIds) ? q.optionImageDriveIds : [];
+
+      if (q?.imageBase64 && !seen.has(q.imageBase64.slice(0, 96))) {
+        seen.add(q.imageBase64.slice(0, 96));
+        pool.push({
+          dataUrl: q.imageBase64,
+          driveId: "",
+          caption: label,
+          pairedQuestionStem: stem,
+          pairedAnswer: ansText,
+          pairedDomain: domain,
+          sourceKind: "quiz_question",
+          richSemanticLabel: `題庫已綁定配圖（向度：${domain}）｜對應題目：「${stem}」｜正解：「${ansText}」`
+        });
       } else if (validDriveId(q?.imageDriveId) && !seen.has(q.imageDriveId)) {
         seen.add(q.imageDriveId);
-        pool.push({ dataUrl: "", driveId: q.imageDriveId, caption: label });
+        const cached = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(q.imageDriveId) : "";
+        pool.push({
+          dataUrl: cached || "",
+          driveId: q.imageDriveId,
+          caption: label,
+          pairedQuestionStem: stem,
+          pairedAnswer: ansText,
+          pairedDomain: domain,
+          sourceKind: "quiz_question",
+          richSemanticLabel: `題庫已綁定配圖（向度：${domain}）｜對應題目：「${stem}」｜正解：「${ansText}」`
+        });
       }
-      const optIds = Array.isArray(q?.optionImageDriveIds) ? q.optionImageDriveIds : [];
-      const cIdx = Number(q?.correctIndex || 0);
+
       if (validDriveId(optIds[cIdx]) && !seen.has(optIds[cIdx])) {
         seen.add(optIds[cIdx]);
-        pool.push({ dataUrl: "", driveId: optIds[cIdx], caption: String(opts[cIdx] || label).trim() });
+        const cachedOpt = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(optIds[cIdx]) : "";
+        pool.push({
+          dataUrl: cachedOpt || "",
+          driveId: optIds[cIdx],
+          caption: String(opts[cIdx] || label).trim(),
+          pairedQuestionStem: stem,
+          pairedAnswer: ansText,
+          pairedDomain: domain,
+          sourceKind: "quiz_question",
+          richSemanticLabel: `題庫正解選項配圖（向度：${domain}）｜對應題目：「${stem}」｜正解：「${ansText}」`
+        });
       }
     }
   }
 
   for (const cand of (candidateImages || [])) {
-    if (cand?.previewDataUrl && !seen.has(cand.previewDataUrl.slice(0, 80))) {
-      seen.add(cand.previewDataUrl.slice(0, 80));
+    const shotUrl = cand?.previewDataUrl || (cand?.canvas ? cand.canvas.toDataURL("image/jpeg", 0.86) : "");
+    if (shotUrl && !seen.has(shotUrl.slice(0, 96))) {
+      seen.add(shotUrl.slice(0, 96));
       pool.push({
-        dataUrl: cand.previewDataUrl,
+        dataUrl: shotUrl,
         driveId: "",
-        caption: String(cand.label || "教材插圖").replace(/\.[^.]+$/, "")
+        caption: String(cand.userHint || cand.semanticProfile?.coreObjects || cand.label || "教材截圖").replace(/\.[^.]+$/, ""),
+        userHint: cand.userHint || "",
+        isScreenshot: Boolean(cand.isScreenshot),
+        sourceKind: "candidate_image",
+        richSemanticLabel: cand.richSemanticLabel || cand.label || "教材截圖"
       });
+    }
+  }
+  return pool;
+}
+
+async function hydrateHandoutVisualPoolAsync(pool) {
+  if (!Array.isArray(pool)) return [];
+  for (const item of pool) {
+    if (!item.dataUrl && item.driveId) {
+      item.dataUrl = await hydrateDriveOrInlineImageToDataUrl(item.driveId, "", 920);
     }
   }
   return pool;
@@ -7176,20 +7579,27 @@ function buildFallbackHandoutFromQuizzes({ subjectName, classGroup, annualGoal, 
     byDomain[key].push(qz);
   }
 
-  const buildDomainCards = (qzArr, fallbackLabel, startImgIdx) => {
+  const buildDomainCards = (qzArr, fallbackLabel) => {
     const cards = [];
-    let imgCursor = startImgIdx;
     for (const qz of qzArr) {
       const qs = Array.isArray(qz?.questions) ? qz.questions : [];
       for (const q of qs) {
         const stem = stripQuestionModeTag(q?.text || "");
         const opts = Array.isArray(q?.options) ? q.options : [];
-        const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
+        const cIdx = Number(q?.correctIndex || 0);
+        const ans = String(opts[cIdx] || "").trim();
         if (!stem && !ans) continue;
         let vis = null;
-        if (q?.imageBase64) vis = { dataUrl: q.imageBase64, driveId: "", caption: ans || stem.slice(0, 14) };
-        else if (validDriveId(q?.imageDriveId)) vis = { dataUrl: "", driveId: q.imageDriveId, caption: ans || stem.slice(0, 14) };
-        else if (visualPool[imgCursor]) { vis = visualPool[imgCursor]; imgCursor++; }
+        const optIds = Array.isArray(q?.optionImageDriveIds) ? q.optionImageDriveIds : [];
+        if (q?.imageBase64) {
+          vis = { dataUrl: q.imageBase64, driveId: "", caption: ans || stem.slice(0, 14) };
+        } else if (validDriveId(q?.imageDriveId)) {
+          const cached = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(q.imageDriveId) : "";
+          vis = { dataUrl: cached || "", driveId: q.imageDriveId, caption: ans || stem.slice(0, 14) };
+        } else if (validDriveId(optIds[cIdx])) {
+          const cachedOpt = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(optIds[cIdx]) : "";
+          vis = { dataUrl: cachedOpt || "", driveId: optIds[cIdx], caption: ans || stem.slice(0, 14) };
+        }
 
         cards.push({
           heading: ans || `${fallbackLabel}重點 ${cards.length + 1}`,
@@ -7197,16 +7607,16 @@ function buildFallbackHandoutFromQuizzes({ subjectName, classGroup, annualGoal, 
           tip: ans ? `記住關鍵：「${ans}」` : "",
           visual: vis
         });
-        if (cards.length >= 4) break;
+        if (cards.length >= 5) break;
       }
-      if (cards.length >= 4) break;
+      if (cards.length >= 5) break;
     }
     return cards;
   };
 
-  const cogCards = buildDomainCards(byDomain["認知"].length ? byDomain["認知"] : byDomain["其他"], "認知概念", 0);
-  const skillCards = buildDomainCards(byDomain["技能"], "操作步驟", 2);
-  const affCards = buildDomainCards(byDomain["情意"], "生活態度", 4);
+  const cogCards = buildDomainCards(byDomain["認知"].length ? byDomain["認知"] : byDomain["其他"], "認知概念");
+  const skillCards = buildDomainCards(byDomain["技能"], "操作步驟");
+  const affCards = buildDomainCards(byDomain["情意"], "生活態度");
 
   const practiceItems = [];
   for (const qz of (goalPayloads || [])) {
@@ -7221,7 +7631,7 @@ function buildFallbackHandoutFromQuizzes({ subjectName, classGroup, annualGoal, 
   }
 
   return {
-    unitTitle: `${subjectName || "單元"}｜圖文並茂學習講義`,
+    unitTitle: `${subjectName || "單元"}｜單元學習講義`,
     classGroup: classGroup || "",
     subjectName: subjectName || "未命名科目",
     annualGoal: "",
@@ -7264,20 +7674,8 @@ async function generateIllustratedUnitHandoutData({
     [...(goalPayloads || []), ...(baselinePayload ? [baselinePayload] : [])],
     candidateImages
   );
-  // 將教師上傳的影片截圖／教材圖片納入視覺配圖候選池，供各圖卡依畫面內容精準逐張對齊
-  for (const cand of (candidateImages || [])) {
-    try {
-      const shotUrl = cand?.previewDataUrl || (cand?.canvas ? cand.canvas.toDataURL("image/jpeg", 0.86) : "");
-      if (shotUrl) {
-        visualPool.push({
-          dataUrl: shotUrl,
-          driveId: "",
-          caption: String(cand.label || "教學截圖").replace(/\.[^.]+$/, ""),
-          isScreenshot: Boolean(cand.isScreenshot)
-        });
-      }
-    } catch {}
-  }
+  await hydrateHandoutVisualPoolAsync(visualPool);
+
   const fallbackHandout = buildFallbackHandoutFromQuizzes({
     subjectName,
     classGroup,
@@ -7290,35 +7688,55 @@ async function generateIllustratedUnitHandoutData({
 
   if (!apiKey) return fallbackHandout;
 
+  // 為每題標註其已綁定在 visualPool 中的圖片編號，讓題庫中老師修改或新加入的題目與圖片 100% 直通講義圖卡！
+  const findPairedPoolIdxForQuestion = (q) => {
+    const cIdx = Number(q?.correctIndex || 0);
+    const optId = validDriveId(q?.optionImageDriveIds?.[cIdx]);
+    const qId = validDriveId(q?.imageDriveId);
+    const b64Head = q?.imageBase64 ? q.imageBase64.slice(0, 96) : "";
+    return visualPool.findIndex(vp =>
+      (qId && vp.driveId === qId) ||
+      (optId && vp.driveId === optId) ||
+      (b64Head && vp.dataUrl && vp.dataUrl.slice(0, 96) === b64Head)
+    );
+  };
+
   const groupedDigest = { "認知": [], "技能": [], "情意": [], "其他": [] };
-  for (const qz of (goalPayloads || [])) {
+  const allDigestPayloads = [...(goalPayloads || []), ...(baselinePayload ? [baselinePayload] : [])];
+  for (const qz of allDigestPayloads) {
     const disp = cleanQuizTitleText(qz?.title || "");
     const info = classifyQuizStageAndDomain(qz, disp);
-    const bucket = info.domain && groupedDigest[info.domain] ? info.domain : "其他";
+    const bucket = info.domain && groupedDigest[info.domain] ? info.domain : (info.isBase ? "認知" : "其他");
     const qsSummary = (qz?.questions || []).map((q, idx) => {
       const stem = stripQuestionModeTag(q?.text || "");
       const opts = Array.isArray(q?.options) ? q.options : [];
       const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
-      return `Q${idx + 1}: ${stem}（正解：${ans}）`;
+      const pairedIdx = findPairedPoolIdxForQuestion(q);
+      const imgTag = pairedIdx >= 0 ? `【★已綁定題目專屬配圖 screenshotIndex=${pairedIdx}】` : "";
+      return `Q${idx + 1}: ${stem}（正解：${ans}）${imgTag}`;
     }).join("；");
-    if (qsSummary) groupedDigest[bucket].push(`單元主題：${stripQuizStagePrefix(disp)}\n考點題目：${qsSummary}`);
+    if (qsSummary) groupedDigest[bucket].push(`單元主題：${stripQuizStagePrefix(disp)}\n最新考點題目：${qsSummary}`);
   }
 
   const cardItemSchema = {
     type: "OBJECT",
     properties: {
       heading: { type: "STRING", description: "圖卡小標題（6～14字，簡潔醒目）" },
-      summary: { type: "STRING", description: "白話易懂的圖文重點解說（30～65字，適合特教與融合教學閱讀）" },
+      summary: { type: "STRING", description: "白話易懂的重點解說（30～65字，適合特教與融合教學閱讀）" },
       tip: { type: "STRING", description: "記憶口訣或行為提醒（15字內）" },
       screenshotIndex: {
         type: "INTEGER",
         description: visualPool.length
-          ? `若上方附有對應此圖卡的影片截圖或教材圖片（0 到 ${visualPool.length - 1}），請填寫最相符的編號；若無對應圖片請填 -1`
+          ? `若此圖卡對應上方配圖候選池中的題庫綁定圖片或影片截圖（0 到 ${visualPool.length - 1}），請填寫最相符的編號；若無切題圖片請填 -1`
           : "若無對應圖片請填 -1"
       },
-      imageKeyword: { type: "STRING", description: "僅當此圖卡有明確對應的單一具體實物／工具時填寫精確名詞（如：吸塵器、地毯、牙刷）；若無明確實物或已選用影片截圖請留空字串" }
+      imageMatchReason: {
+        type: "STRING",
+        description: "若 screenshotIndex >= 0，說明此圖如何對應本圖卡內容（20字內）；若為 -1 填空字串"
+      },
+      imageKeyword: { type: "STRING", description: "僅當 screenshotIndex 為 -1 且本圖卡對應明確單一具體實物／工具時填寫名詞（如：吸塵器、滅火器）；否則留空字串" }
     },
-    required: ["heading", "summary", "tip", "screenshotIndex", "imageKeyword"]
+    required: ["heading", "summary", "tip", "screenshotIndex", "imageMatchReason", "imageKeyword"]
   };
 
   const handoutSchema = {
@@ -7360,15 +7778,23 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
 1. 每一張圖卡（cognitiveCards / skillCards / affectiveCards）都必須精準呼應題庫考點與教材內容，語句具體、條理分明，方便特教與普通班學生閱讀。
 2. 請直接呈現給學生看的教學知識與操作內容，不要把 IEP 的「學年教育目標」、「學期目標」或百分比評量標準語句寫進講義裡。
 3. 技能向度卡片請以「步驟一、步驟二…」方式拆解具體動作。
-4. ${visualPool.length ? `上方已依序提供 ${visualPool.length} 張截圖／配圖（編號 0 ～ ${visualPool.length - 1}）。請**逐張比對截圖畫面**，將最符合該圖卡教學重點的編號填入 screenshotIndex；不同圖卡盡量對應各自最相符的截圖，若某張圖卡與任何截圖都不符請填 -1，切勿張冠李戴！` : "若圖卡無明確單一實物請將 imageKeyword 留空，避免硬湊不相關圖片。"}`;
+4. ${visualPool.length ? `上方已提供 ${visualPool.length} 張配圖候選（編號 0 ～ ${visualPool.length - 1}）：
+   - 凡標有「【★已綁定題目專屬配圖 screenshotIndex=X】」的題目，代表老師已在題庫中為該題設定專屬圖片！編寫涵蓋該題觀念或步驟的圖卡時，請**優先將該題最新內容納入圖卡並填入對應的 screenshotIndex=X**，確保題庫修改與講義 Word 完全同步！
+   - 若為上傳之影片截圖，請嚴格對照各圖的視覺語意說明進行 1 對 1 對齊；若某張圖卡與所有候選圖片皆不相符，screenshotIndex 必須填 -1，嚴禁張冠李戴！` : "若圖卡無明確單一實物請將 imageKeyword 留空，避免硬湊不相關圖片。"}`;
 
   const handoutParts = [];
+  if (visualPool.length) {
+    const dirLines = visualPool.map((vp, vi) =>
+      `- [screenshotIndex=${vi}] ${vp.richSemanticLabel || vp.caption || "教學配圖"}`
+    );
+    handoutParts.push({ text: `【講義配圖候選索引表】\n${dirLines.join("\n")}` });
+  }
   for (let vi = 0; vi < visualPool.length; vi++) {
     const vp = visualPool[vi];
-    const m = /^data:image\/(jpeg|jpg|png|webp);base64,([a-z0-9+/=]+)$/i.exec(vp?.dataUrl || "");
+    const m = /^data:image\/(jpeg|jpg|png|webp);base64,([a-z0-9+/=\s]+)$/i.exec(vp?.dataUrl || "");
     if (m) {
-      handoutParts.push({ text: `[講義配圖候選 #${vi}｜${vp.caption || "畫面"}]` });
-      handoutParts.push({ inlineData: { mimeType: `image/${m[1].toLowerCase() === "jpg" ? "jpeg" : m[1].toLowerCase()}`, data: m[2] } });
+      handoutParts.push({ text: `[講義配圖候選 screenshotIndex=${vi}｜${vp.richSemanticLabel || vp.caption || "畫面"}]` });
+      handoutParts.push({ inlineData: { mimeType: `image/${m[1].toLowerCase() === "jpg" ? "jpeg" : m[1].toLowerCase()}`, data: m[2].replace(/\s+/g, "") } });
     }
   }
   if (Array.isArray(youtubeMediaParts)) {
@@ -7382,24 +7808,72 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
       preferredModel: modelName,
       parts: handoutParts,
       responseSchema: handoutSchema,
-      temperature: 0.35
+      temperature: 0.25
     });
 
+    // 收集所有講義圖卡被指派的 screenshotIndex，若非「題庫直接綁定且文字吻合」則執行第 2 階段多模態圖文一致性複核！
+    const allSectionsRaw = [
+      { key: "cog", list: (Array.isArray(aiOut.cognitiveCards) ? aiOut.cognitiveCards : []).slice(0, 5) },
+      { key: "skill", list: (Array.isArray(aiOut.skillCards) ? aiOut.skillCards : []).slice(0, 5) },
+      { key: "aff", list: (Array.isArray(aiOut.affectiveCards) ? aiOut.affectiveCards : []).slice(0, 4) }
+    ];
+
+    const cardVerifyJobs = [];
+    for (const secObj of allSectionsRaw) {
+      secObj.list.forEach((rc, ci) => {
+        const sIdx = Number(rc?.screenshotIndex);
+        if (Number.isInteger(sIdx) && sIdx >= 0 && sIdx < visualPool.length) {
+          const vp = visualPool[sIdx];
+          const cardFullText = `${rc?.heading || ""} ${rc?.summary || ""} ${rc?.tip || ""}`;
+          const isDirectQuizPair = vp.sourceKind === "quiz_question" && (
+            (vp.pairedAnswer && cardFullText.includes(vp.pairedAnswer)) ||
+            (vp.caption && cardFullText.includes(vp.caption))
+          );
+          cardVerifyJobs.push({
+            pairId: `${secObj.key}_${ci}`,
+            imageIndex: sIdx,
+            targetText: `講義小標題：${rc?.heading || ""}｜重點解說：${rc?.summary || ""}`,
+            autoTrusted: isDirectQuizPair
+          });
+        }
+      });
+    }
+    const approvedCardPairs = cardVerifyJobs.length
+      ? await verifyBatchImageAssignmentsViaGemini(apiKey, modelName, cardVerifyJobs, visualPool)
+      : new Set();
+
     const usedPoolIndices = new Set();
-    const attachVisualsToCards = async (rawCards) => {
+    const attachVisualsToCards = async (rawCards, secKey) => {
       const out = [];
-      for (const rc of (Array.isArray(rawCards) ? rawCards : []).slice(0, 4)) {
+      for (let ci = 0; ci < rawCards.length; ci++) {
+        const rc = rawCards[ci];
         let vis = null;
         const shotIdx = Number(rc?.screenshotIndex);
         const kw = String(rc?.imageKeyword || "").trim();
+        const cardText = `${rc?.heading || ""} ${rc?.summary || ""} ${rc?.tip || ""}`;
 
-        // 1. 優先採用 AI 明確對齊的影片截圖／教材圖片編號（screenshotIndex），避免同一張截圖重複灌給所有卡片
+        // 1. 優先採用通過第 2 階段圖文一致性複核的 screenshotIndex
         if (Number.isInteger(shotIdx) && shotIdx >= 0 && shotIdx < visualPool.length && !usedPoolIndices.has(shotIdx)) {
-          usedPoolIndices.add(shotIdx);
-          vis = visualPool[shotIdx];
+          if (approvedCardPairs.has(`${secKey}_${ci}`)) {
+            usedPoolIndices.add(shotIdx);
+            vis = visualPool[shotIdx];
+          }
         }
 
-        // 2. 若未指定截圖編號且有明確物品關鍵字 (imageKeyword)，檢索並經 Gemini 視覺審圖把關後配入
+        // 2. 補漏機制：若教師在題庫某題新加了圖片（sourceKind === "quiz_question"），而本張圖卡正好在講該題的正解名詞且尚未被用走，自動精準配入！
+        if (!vis && visualPool.length) {
+          for (let pi = 0; pi < visualPool.length; pi++) {
+            if (usedPoolIndices.has(pi)) continue;
+            const vp = visualPool[pi];
+            if (vp.sourceKind === "quiz_question" && vp.pairedAnswer && vp.pairedAnswer.length >= 2 && cardText.includes(vp.pairedAnswer)) {
+              usedPoolIndices.add(pi);
+              vis = vp;
+              break;
+            }
+          }
+        }
+
+        // 3. 若仍未配圖且有明確具體實物關鍵字 (imageKeyword)，檢索實物圖並經 Gemini 視覺審圖把關後配入
         if (!vis && enableIllustration && kw && typeof searchAndVerifyConcreteIllustration === "function") {
           try {
             const foundJpeg = await searchAndVerifyConcreteIllustration(kw, rc.summary || rc.heading, apiKey, modelName);
@@ -7409,7 +7883,6 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
           } catch {}
         }
 
-        // 3. 寧缺勿濫：未找到切題截圖或審圖未通過時保持留白，絕不硬塞無關圖片
         out.push({
           heading: String(rc?.heading || "學習重點").trim(),
           summary: String(rc?.summary || "").trim(),
@@ -7420,9 +7893,9 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
       return out;
     };
 
-    const cogCards = await attachVisualsToCards(aiOut.cognitiveCards);
-    const skillCards = await attachVisualsToCards(aiOut.skillCards);
-    const affCards = await attachVisualsToCards(aiOut.affectiveCards);
+    const cogCards = await attachVisualsToCards(allSectionsRaw[0].list, "cog");
+    const skillCards = await attachVisualsToCards(allSectionsRaw[1].list, "skill");
+    const affCards = await attachVisualsToCards(allSectionsRaw[2].list, "aff");
 
     return {
       unitTitle: String(aiOut.unitTitle || fallbackHandout.unitTitle).trim(),
@@ -7463,7 +7936,8 @@ function renderHandoutSectionPreviewHtml(sec, secClass) {
       ${sec.intro ? `<div style="font-size:13px;color:var(--muted);font-weight:700">${esc(sec.intro)}</div>` : ""}
       <div class="handoutCardGrid">
         ${sec.cards.map((c, idx) => {
-          const imgSrc = c.visual?.dataUrl || (c.visual?.driveId ? driveImageThumbnailUrl(c.visual.driveId, 480) : "");
+          const cachedDriveUrl = (!c.visual?.dataUrl && c.visual?.driveId && typeof readLocalDriveImgCache === "function") ? readLocalDriveImgCache(c.visual.driveId) : "";
+          const imgSrc = c.visual?.dataUrl || cachedDriveUrl || (c.visual?.driveId ? driveImageThumbnailUrl(c.visual.driveId, 640) : "");
           return `
             <div class="handoutIllusCard">
               <div style="font-size:14.5px;font-weight:900;color:var(--purple-dark)">${idx + 1}. ${esc(c.heading)}</div>
@@ -7530,15 +8004,126 @@ $("unitHandoutModal").addEventListener("click", e => {
   if (e.target === $("unitHandoutModal")) closeUnitHandoutModal();
 });
 
-async function generateIllustratedHandoutForSubject(subjName) {
+function buildLiveEditorQuizOverlayIfActive() {
+  const titleVal = String($("quizTitle")?.value || "").trim();
+  const subjVal = String($("iepSubjectInput")?.value || "").trim();
+  const validQs = (Array.isArray(questions) ? questions : []).filter(q =>
+    String(q?.text || "").trim() || q?.imageBase64 || validDriveId(q?.imageDriveId)
+  );
+  if (!validQs.length || (!titleVal && !subjVal)) return null;
+  return {
+    _liveEditorId: editingQuizId || "__LIVE_EDITOR__",
+    title: titleVal || `${subjVal || "單元"}評量題庫`,
+    classGroup: String($("iepClassGroupInput")?.value || "").trim(),
+    subjectName: subjVal || "未分類科目",
+    iepStage: (/^\[起點評量\]/.test(titleVal) || (editingIepStage === "baseline" && !$("iepSemesterGoalInput")?.value?.trim())) ? "baseline" : "goal",
+    annualGoal: String($("iepAnnualGoalInput")?.value || "").trim(),
+    semesterGoal: String($("iepSemesterGoalInput")?.value || "").trim(),
+    baselineItems: Array.isArray(editingBaselineItems) ? editingBaselineItems : [],
+    questions: validQs.map(q => ({
+      text: encodeQuestionModeInText(q.text || "", q),
+      imageBase64: validImage(q.imageBase64) || (q.imageBase64 && /^data:image\//i.test(q.imageBase64) ? q.imageBase64 : ""),
+      imageDriveId: validDriveId(q.imageDriveId),
+      videoDriveId: validDriveId(q.videoDriveId),
+      optionImageDriveIds: Array.from({ length: 4 }, (_, i) => validDriveId(q.optionImageDriveIds?.[i])),
+      options: Array.from({ length: 4 }, (_, i) => String(q.options?.[i] || "").trim()),
+      correctIndex: Number(q.correctIndex || 0)
+    }))
+  };
+}
+
+// 將科目最新題庫中老師新加入／更換的題目圖片，自動同步補入既有雲端單元講義對應圖卡中
+async function patchHandoutVisualsFromSubjectQuizzes(handout, targetSubj) {
+  if (!handout) return false;
+  const subj = String(targetSubj || handout.subjectName || "").trim() || "未分類科目";
   const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
-  const targetSubj = String(subjName || "").trim();
-  const matchedQuizzes = docs
-    .map(doc => unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id)))
-    .filter(d => (String(d.subjectName || "").trim() || "未分類科目") === targetSubj);
+  const matched = [];
+  for (const doc of docs) {
+    const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    const inf = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
+    if (!inf.isHandout && (String(d.subjectName || "").trim() || "未分類科目") === subj) {
+      d._docId = doc.id;
+      matched.push(d);
+    }
+  }
+  const liveOverlay = buildLiveEditorQuizOverlayIfActive();
+  if (liveOverlay && (liveOverlay.subjectName || "未分類科目") === subj) {
+    const idx = matched.findIndex(m => m._docId && m._docId === liveOverlay._liveEditorId);
+    if (idx >= 0) matched[idx] = liveOverlay;
+    else matched.unshift(liveOverlay);
+  }
+  if (!matched.length) return false;
+
+  const pool = collectHandoutVisualPoolFromQuizzes(matched, []);
+  await hydrateHandoutVisualPoolAsync(pool);
+  if (!pool.length) return false;
+
+  let changed = false;
+  const usedKeys = new Set();
+  const secs = [handout.cognitiveSection, handout.skillSection, handout.affectiveSection];
+
+  for (const sec of secs) {
+    for (const c of (sec?.cards || [])) {
+      if (c?.visual?.driveId && !c.visual.dataUrl) {
+        const hydrated = await hydrateDriveOrInlineImageToDataUrl(c.visual.driveId, "", 920);
+        if (hydrated) c.visual.dataUrl = hydrated;
+      }
+      if (c?.visual?.driveId) usedKeys.add(c.visual.driveId);
+      else if (c?.visual?.dataUrl) usedKeys.add(c.visual.dataUrl.slice(0, 96));
+    }
+  }
+
+  for (const sec of secs) {
+    for (const c of (sec?.cards || [])) {
+      const cardText = `${c?.heading || ""} ${c?.summary || ""} ${c?.tip || ""}`;
+      for (const vp of pool) {
+        const key = vp.driveId || (vp.dataUrl ? vp.dataUrl.slice(0, 96) : "");
+        if (!key) continue;
+        const ans = String(vp.pairedAnswer || "").trim();
+        const ansMatched = ans.length >= 2 && cardText.includes(ans);
+        if (ansMatched) {
+          const curKey = c.visual?.driveId || (c.visual?.dataUrl ? c.visual.dataUrl.slice(0, 96) : "");
+          if (!curKey || (!usedKeys.has(key) && curKey !== key)) {
+            c.visual = { dataUrl: vp.dataUrl || "", driveId: vp.driveId || "", caption: vp.caption || ans };
+            usedKeys.add(key);
+            changed = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+  return changed;
+}
+
+async function generateIllustratedHandoutForSubject(subjName, forceExistingHandoutDocId = "") {
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+  const targetSubj = String(subjName || "").trim() || "未分類科目";
+  const matchedQuizzes = [];
+  let existingHandoutDocId = String(forceExistingHandoutDocId || "").trim();
+
+  for (const doc of docs) {
+    const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    d._docId = doc.id;
+    const sKey = String(d.subjectName || "").trim() || "未分類科目";
+    if (sKey !== targetSubj) continue;
+    const info = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
+    if (info.isHandout) {
+      if (!existingHandoutDocId) existingHandoutDocId = doc.id;
+      continue;
+    }
+    matchedQuizzes.push(d);
+  }
+
+  const liveOverlay = buildLiveEditorQuizOverlayIfActive();
+  if (liveOverlay && (liveOverlay.subjectName || "未分類科目") === targetSubj) {
+    const replaceIdx = matchedQuizzes.findIndex(q => q._docId && q._docId === liveOverlay._liveEditorId);
+    if (replaceIdx >= 0) matchedQuizzes[replaceIdx] = liveOverlay;
+    else matchedQuizzes.unshift(liveOverlay);
+  }
 
   if (!matchedQuizzes.length) {
-    return setStatus("editorStatus", "找不到該科目的題庫資料，請先建立題庫。", "err");
+    return setStatus("editorStatus", "找不到該科目的題庫資料，請先建立或儲存題庫。", "err");
   }
 
   const goalPayloads = [];
@@ -7555,7 +8140,6 @@ async function generateIllustratedHandoutForSubject(subjName) {
     if (Array.isArray(qz.baselineItems) && qz.baselineItems.length) {
       baselineItems = [...new Set([...baselineItems, ...qz.baselineItems])];
     }
-    if (info.isHandout) continue;
     if (info.isBase && !baselinePayload) baselinePayload = qz;
     else goalPayloads.push(qz);
   }
@@ -7574,6 +8158,9 @@ async function generateIllustratedHandoutForSubject(subjName) {
   const modelName = $("geminiModelSelect")?.value || "gemini-3.5-flash-lite";
   const extraMatText = $("aiMaterialText")?.value?.trim() || "";
 
+  const hydratedPool = collectHandoutVisualPoolFromQuizzes(matchedQuizzes, []);
+  await hydrateHandoutVisualPoolAsync(hydratedPool);
+
   const initialHandout = buildFallbackHandoutFromQuizzes({
     subjectName: targetSubj,
     classGroup,
@@ -7581,15 +8168,16 @@ async function generateIllustratedHandoutForSubject(subjName) {
     baselineItems,
     goalPayloads,
     baselinePayload,
-    visualPool: collectHandoutVisualPoolFromQuizzes(matchedQuizzes, [])
+    visualPool: hydratedPool
   });
+  if (existingHandoutDocId) initialHandout.cloudDocId = existingHandoutDocId;
   openUnitHandoutModal(initialHandout);
 
   if (apiKey) {
     const st = $("unitHandoutStatus");
     if (st) {
       st.classList.remove("hidden", "err", "ok");
-      st.textContent = "⏳ 正在透過 Gemini AI 整合認知、技能、情意題目與教材重點並檢索配圖…";
+      st.textContent = `⏳ 正在依據最新修改的題庫與 ${hydratedPool.length} 張題目配圖，透過 Gemini AI 同步編製單元講義…`;
     }
     const enriched = await generateIllustratedUnitHandoutData({
       subjectName: targetSubj,
@@ -7605,6 +8193,7 @@ async function generateIllustratedHandoutForSubject(subjName) {
       enableIllustration: true
     });
     if (enriched && currentUser) {
+      if (existingHandoutDocId) enriched.cloudDocId = existingHandoutDocId;
       await saveUnitHandoutToCloud({
         handout: enriched,
         user: currentUser,
@@ -7619,7 +8208,7 @@ async function generateIllustratedHandoutForSubject(subjName) {
       if (st2) {
         st2.classList.remove("hidden", "err");
         st2.classList.add("ok");
-        st2.textContent = "✨ 已完成圖文並茂單元講義並自動存入「起點評量、學期目標與單元講義」資料庫！亦可點上方「☁️ 存至 Google 雲端硬碟」或下載 Word (.docx)。";
+        st2.textContent = "✨ 已同步最新題庫題目與配圖，並更新至「起點評量、學期目標與單元講義」資料庫！可直接點右上角下載單元講義 Word (.docx)。";
       }
     }
   } else if (currentUser) {
@@ -7637,7 +8226,7 @@ async function generateIllustratedHandoutForSubject(subjName) {
     if (st2) {
       st2.classList.remove("hidden", "err");
       st2.classList.add("ok");
-      st2.textContent = "☁️ 已將此科目的圖文單元講義存入「起點評量、學期目標與單元講義」資料庫！可隨時跨裝置開啟或下載 Word (.docx)。";
+      st2.textContent = "☁️ 已依最新題庫與圖片更新單元講義並存入雲端資料庫！可直接下載單元講義 Word (.docx)。";
     }
   }
 }
@@ -7691,31 +8280,9 @@ async function resolveVisualToJpegBytes(visual) {
   if (!visual) return null;
   let dataUrl = visual.dataUrl || "";
 
-  // 1. 若來自 Google Drive 題庫圖片，優先使用已授權 Drive API 讀取原始圖檔（免跨域限制），無授權再回退縮圖通道
+  // 1. 若來自題庫 Google Drive 圖片，依序從本機快取 (readLocalDriveImgCache) → 已授權 Drive API → 縮圖轉繪管線取得高解析圖檔
   if (!dataUrl && visual.driveId) {
-    const cleanId = validDriveId(visual.driveId);
-    if (cleanId && typeof isDriveReady === "function" && isDriveReady() && driveToken) {
-      try {
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cleanId)}?alt=media`, {
-          headers: { Authorization: `Bearer ${driveToken}` }
-        });
-        if (res.ok) {
-          const blob = await res.blob();
-          const objUrl = URL.createObjectURL(blob);
-          dataUrl = await convertAnyImageSourceToJpegDataUrl(objUrl, 960);
-          URL.revokeObjectURL(objUrl);
-        }
-      } catch {}
-    }
-    if (!dataUrl && cleanId) {
-      const thumbUrl = driveImageThumbnailUrl(cleanId, 520);
-      if (thumbUrl && typeof fetchUrlAsStandardJpeg === "function") {
-        try { dataUrl = await fetchUrlAsStandardJpeg(thumbUrl, 6000); } catch {}
-      }
-      if (!dataUrl && thumbUrl) {
-        dataUrl = await convertAnyImageSourceToJpegDataUrl(thumbUrl, 720);
-      }
-    }
+    dataUrl = await hydrateDriveOrInlineImageToDataUrl(visual.driveId, "", 960);
   }
 
   // 2. 若為 PNG / WEBP / GIF 等其他 Base64 格式（例如剪貼簿截圖），自動透過白底 Canvas 轉為標準 JPEG
@@ -7932,7 +8499,7 @@ async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
     const blob = buildZipStoreBlob(zipEntries);
     const safeSubj = sanitizeDownloadFileName(handout.subjectName, "單元講義");
     const safeClass = handout.classGroup ? `${sanitizeDownloadFileName(handout.classGroup, "")}_` : "";
-    const fileName = `${safeClass}${safeSubj}_圖文並茂單元講義.docx`;
+    const fileName = `${safeClass}${safeSubj}_單元講義.docx`;
 
     if (returnBlobOnly) {
       return { blob, fileName, mediaCount: mediaEntries.length };
@@ -8190,6 +8757,24 @@ async function handleCloudHandoutCardAction(quizId, action) {
   }
   handout.cloudDocId = quizId;
   if (unpacked.driveDocxId && !handout.driveDocxId) handout.driveDocxId = unpacked.driveDocxId;
+
+  if (action === "rebuild") {
+    const subj = String(unpacked?.subjectName || handout.subjectName || "").trim() || "未分類科目";
+    await generateIllustratedHandoutForSubject(subj, quizId);
+    return;
+  }
+
+  // 開啟預覽或匯出 Word 前，自動檢查同科目題庫是否有新加入／更換的題目圖片並即時補入
+  const patched = await patchHandoutVisualsFromSubjectQuizzes(handout, unpacked?.subjectName || handout.subjectName);
+  if (patched && currentUser) {
+    saveUnitHandoutToCloud({
+      handout,
+      user: currentUser,
+      versionSnapshot: editorVersion,
+      folderSpec: $("driveFolderInput")?.value?.trim() || "",
+      autoUploadToDrive: false
+    }).catch(() => {});
+  }
   window._latestUnitHandoutData = handout;
 
   if (action === "preview") {
@@ -8202,10 +8787,35 @@ async function handleCloudHandoutCardAction(quizId, action) {
   }
 }
 
-$("exportUnitHandoutDocxBtn").onclick = () => exportUnitHandoutToWordDocx(window._latestUnitHandoutData, false);
-$("exportUnitHandoutDocxBottomBtn").onclick = () => exportUnitHandoutToWordDocx(window._latestUnitHandoutData, false);
-$("uploadUnitHandoutDriveBtn").onclick = () => uploadUnitHandoutDocxToGoogleDrive(window._latestUnitHandoutData);
-$("uploadUnitHandoutDriveBottomBtn").onclick = () => uploadUnitHandoutDocxToGoogleDrive(window._latestUnitHandoutData);
+$("rebuildUnitHandoutBtn").onclick = async () => {
+  const cur = window._latestUnitHandoutData;
+  const subj = String(cur?.subjectName || $("iepSubjectInput")?.value || "").trim() || "未分類科目";
+  await generateIllustratedHandoutForSubject(subj, cur?.cloudDocId || "");
+};
+$("exportUnitHandoutDocxBtn").onclick = async () => {
+  if (window._latestUnitHandoutData) {
+    await patchHandoutVisualsFromSubjectQuizzes(window._latestUnitHandoutData, window._latestUnitHandoutData.subjectName);
+  }
+  await exportUnitHandoutToWordDocx(window._latestUnitHandoutData, false);
+};
+$("exportUnitHandoutDocxBottomBtn").onclick = async () => {
+  if (window._latestUnitHandoutData) {
+    await patchHandoutVisualsFromSubjectQuizzes(window._latestUnitHandoutData, window._latestUnitHandoutData.subjectName);
+  }
+  await exportUnitHandoutToWordDocx(window._latestUnitHandoutData, false);
+};
+$("uploadUnitHandoutDriveBtn").onclick = async () => {
+  if (window._latestUnitHandoutData) {
+    await patchHandoutVisualsFromSubjectQuizzes(window._latestUnitHandoutData, window._latestUnitHandoutData.subjectName);
+  }
+  await uploadUnitHandoutDocxToGoogleDrive(window._latestUnitHandoutData);
+};
+$("uploadUnitHandoutDriveBottomBtn").onclick = async () => {
+  if (window._latestUnitHandoutData) {
+    await patchHandoutVisualsFromSubjectQuizzes(window._latestUnitHandoutData, window._latestUnitHandoutData.subjectName);
+  }
+  await uploadUnitHandoutDocxToGoogleDrive(window._latestUnitHandoutData);
+};
 
 function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "", formatOpts = {}) {
   const minGoalSlots = Math.max(4, Number(formatOpts.minGoalSlots) || 4);
