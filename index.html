@@ -6857,8 +6857,8 @@ function buildFallbackHandoutFromQuizzes({ subjectName, classGroup, annualGoal, 
     unitTitle: `${subjectName || "單元"}｜圖文並茂學習講義`,
     classGroup: classGroup || "",
     subjectName: subjectName || "未命名科目",
-    annualGoal: annualGoal || "",
-    semesterGoals: (goalPayloads || []).map(g => String(g?.semesterGoal || "").trim()).filter(Boolean),
+    annualGoal: "",
+    semesterGoals: [],
     baselineItems: Array.isArray(baselineItems) ? baselineItems : [],
     cognitiveSection: {
       title: "一、概念理解（認知向度重點）",
@@ -6919,7 +6919,7 @@ async function generateIllustratedUnitHandoutData({
       const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
       return `Q${idx + 1}: ${stem}（正解：${ans}）`;
     }).join("；");
-    groupedDigest[bucket].push(`學期目標：${qz?.semesterGoal || disp}\n考點題目：${qsSummary}`);
+    if (qsSummary) groupedDigest[bucket].push(`單元主題：${stripQuizStagePrefix(disp)}\n考點題目：${qsSummary}`);
   }
 
   const cardItemSchema = {
@@ -6962,17 +6962,17 @@ async function generateIllustratedUnitHandoutData({
   const prompt = `你是一位台灣特殊教育與差異化教學設計專家。請以「認知、技能、情意」三向度評量題目為核心骨架，並參考教材內容，編製一份學生易讀、結構清晰、適合搭配圖片的「圖文並茂單元講義」（繁體中文）。
 
 【科目】${subjectName || "生活管理"}
-${annualGoal ? `【學年教育目標】${annualGoal}` : ""}
-${groupedDigest["認知"].length ? `【認知向度題庫與目標】\n${groupedDigest["認知"].join("\n")}` : ""}
-${groupedDigest["技能"].length ? `【技能向度題庫與目標】\n${groupedDigest["技能"].join("\n")}` : ""}
-${groupedDigest["情意"].length ? `【情意向度題庫與目標】\n${groupedDigest["情意"].join("\n")}` : ""}
-${groupedDigest["其他"].length ? `【其他學期目標與題目】\n${groupedDigest["其他"].join("\n")}` : ""}
+${groupedDigest["認知"].length ? `【認知向度題目】\n${groupedDigest["認知"].join("\n")}` : ""}
+${groupedDigest["技能"].length ? `【技能向度題目】\n${groupedDigest["技能"].join("\n")}` : ""}
+${groupedDigest["情意"].length ? `【情意向度題目】\n${groupedDigest["情意"].join("\n")}` : ""}
+${groupedDigest["其他"].length ? `【其他重點題目】\n${groupedDigest["其他"].join("\n")}` : ""}
 ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200)}` : ""}
 
 【編寫要求】
 1. 每一張圖卡（cognitiveCards / skillCards / affectiveCards）都必須精準呼應題庫考點與教材內容，語句具體、條理分明，方便特教與普通班學生閱讀。
-2. 技能向度卡片請以「步驟一、步驟二…」方式拆解具體動作。
-3. imageKeyword 僅在該卡片對應具體可拍照日常實物時填寫名詞，抽象概念請留空字串。`;
+2. 請直接呈現給學生看的教學知識與操作內容，不要把 IEP 的「學年教育目標」、「學期目標」或百分比評量標準語句寫進講義裡。
+3. 技能向度卡片請以「步驟一、步驟二…」方式拆解具體動作。
+4. imageKeyword 僅在該卡片對應具體可拍照日常實物時填寫名詞，抽象概念請留空字串。`;
 
   try {
     const aiOut = await callGeminiWithFallback({
@@ -7016,8 +7016,8 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
       unitTitle: String(aiOut.unitTitle || fallbackHandout.unitTitle).trim(),
       classGroup: classGroup || "",
       subjectName: subjectName || "未命名科目",
-      annualGoal: annualGoal || "",
-      semesterGoals: fallbackHandout.semesterGoals,
+      annualGoal: "",
+      semesterGoals: [],
       baselineItems: fallbackHandout.baselineItems,
       cognitiveSection: {
         title: "一、概念理解（認知向度重點）",
@@ -7084,8 +7084,6 @@ function openUnitHandoutModal(handout) {
     <div class="handoutBanner">
       <div style="font-size:12px;font-weight:900;color:var(--purple)">${handout.classGroup ? `🏫 ${esc(handout.classGroup)} ｜ ` : ""}📚 科目：${esc(handout.subjectName)}</div>
       <div style="font-size:21px;font-weight:900;color:var(--ink)">${esc(handout.unitTitle)}</div>
-      ${handout.annualGoal ? `<div style="font-size:13px;color:var(--muted);font-weight:800">🎯 學年教育目標：${esc(handout.annualGoal)}</div>` : ""}
-      ${handout.semesterGoals?.length ? `<div style="font-size:12.5px;color:var(--purple-dark);font-weight:800">📌 單元學習目標：<br>${handout.semesterGoals.map((g, i) => `${i + 1}. ${esc(g)}`).join("<br>")}</div>` : ""}
     </div>
 
     ${renderHandoutSectionPreviewHtml(handout.cognitiveSection, "cogSec")}
@@ -7467,9 +7465,7 @@ async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
   xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
   <w:body>
     <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="80"/></w:pPr>${iepRunXml(handout.unitTitle, { sz: 32, bold: true })}</w:p>
-    <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="100"/></w:pPr>${iepRunXml(headerMetaLine, { sz: 22, bold: true })}</w:p>
-    ${handout.annualGoal ? `<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="80"/></w:pPr>${iepRunXml(`🎯 學年教育目標：${handout.annualGoal}`, { sz: 21 })}</w:p>` : ""}
-    ${handout.semesterGoals?.length ? `<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="120"/></w:pPr>${iepRunXml(`📌 單元學習目標：\n${handout.semesterGoals.map((g, i) => `${i + 1}. ${g}`).join("\n")}`, { sz: 20 })}</w:p>` : ""}
+    <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="140"/></w:pPr>${iepRunXml(headerMetaLine, { sz: 22, bold: true })}</w:p>
     ${sectionXmlBlocks.join("")}
     ${practiceXml}
     <w:sectPr>
@@ -7695,9 +7691,9 @@ async function saveUnitHandoutToCloud({
       iepSemesterKey: "auto",
       classGroup: String(handout.classGroup || "").trim(),
       subjectName: String(handout.subjectName || "未命名科目").trim(),
-      annualGoal: String(handout.annualGoal || "").trim(),
+      annualGoal: "",
       semesterGoal: "",
-      baselineItems: Array.isArray(handout.baselineItems) ? handout.baselineItems : [],
+      baselineItems: [],
       ...(linkedBaselineQuizId ? { linkedBaselineQuizId } : {}),
       ...(Array.isArray(batchGoalPlans) && batchGoalPlans.length ? { batchGoalPlans } : {}),
       ...(driveDocxId ? { driveDocxId } : {}),
