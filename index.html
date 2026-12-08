@@ -73,6 +73,16 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .aiFileChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .aiFileChip{background:#ede9fe;color:var(--purple-dark);border:1px solid #c4b5fd;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
 .aiFileChip button{background:transparent;color:var(--red);padding:0 3px;font-size:13px;border-radius:50%}
+.aiYoutubeBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 11px;background:rgba(255,255,255,.9);border:1.5px solid #fecdd3;border-radius:11px}
+.aiYoutubeBar .ytIconLabel{font-size:13px;font-weight:900;color:#be123c;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.aiYoutubeBar input.ytUrlInput{flex:1.6;min-width:210px;padding:8px 11px;font-size:13.5px}
+.aiYoutubeBar input.ytTimeInput{width:92px;flex:none;padding:8px 9px;font-size:13px;text-align:center}
+.aiYtChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+.aiYtChip{background:#fff1f2;color:#9f1239;border:1px solid #fda4af;border-radius:10px;padding:4px 10px 4px 6px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:7px;box-shadow:0 2px 6px rgba(190,18,60,.06)}
+.aiYtChip img{width:46px;height:28px;object-fit:cover;border-radius:5px;border:1px solid #fecdd3;background:#0f172a;flex:none}
+.aiYtChip a{color:#9f1239;text-decoration:none}
+.aiYtChip a:hover{text-decoration:underline}
+.aiYtChip button{background:transparent;color:var(--red);padding:0 3px;font-size:13px;border-radius:50%}
 .aiOptionsRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:9px 12px;background:rgba(255,255,255,.82);border:1px solid #ddd6fe;border-radius:11px}
 .aiCtrlBar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
 .aiNumField{width:142px;flex:none}
@@ -337,11 +347,21 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <div id="aiMaterialDrop" class="aiDropZone" tabindex="0">
         <input id="aiMaterialInput" type="file" class="hidden" multiple accept=".pdf,application/pdf,image/*,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.csv">
         <div style="font-weight:900;color:var(--purple);font-size:15px">📄🖼️ 點擊選擇教材檔案、拖曳檔案至此，或在此區塊按 Ctrl+V 貼上教材截圖</div>
-        <div style="font-size:12px;color:var(--muted);margin-top:4px">支援多檔同時上傳：PDF 講義、課本拍照圖片（JPG/PNG/WEBP）、Word 教案（.docx）、純文字檔（.txt）</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">支援多檔同時上傳：PDF 講義、課本拍照圖片（JPG/PNG/WEBP）、Word 教案（.docx）、純文字檔（.txt），亦可搭配下方 YouTube 教學影片分析</div>
       </div>
       <div id="aiFileChips" class="aiFileChips hidden"></div>
 
-      <textarea id="aiMaterialText" rows="3" style="margin-top:8px" placeholder="選填：可直接貼上教材課文、單元教學目標或補充說明（若上方已上傳教材檔案，此欄可留白）"></textarea>
+      <div id="aiYoutubeBar" class="aiYoutubeBar" role="group" aria-label="YouTube 教學影片教材分析設定">
+        <span class="ytIconLabel">🎬 YouTube 影片教材：</span>
+        <input id="aiYoutubeUrlInput" class="ytUrlInput" type="url" placeholder="貼上公開 YouTube 教學影片網址（支援 watch?v=、youtu.be、shorts，可加入多支）">
+        <input id="aiYoutubeStartInput" class="ytTimeInput" type="text" placeholder="起點 00:00" title="選填：指定分析起始時間（例如 01:30 或 90，留白從頭分析）">
+        <span style="font-size:12px;color:var(--muted);font-weight:800">～</span>
+        <input id="aiYoutubeEndInput" class="ytTimeInput" type="text" placeholder="終點 選填" title="選填：指定分析結束時間（例如 04:30 或 270，留白分析至影片結束）">
+        <button id="addAiYoutubeBtn" class="btnLight" type="button" style="flex:none;padding:7px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2">＋ 加入影片</button>
+      </div>
+      <div id="aiYoutubeChips" class="aiYtChips hidden"></div>
+
+      <textarea id="aiMaterialText" rows="3" style="margin-top:8px" placeholder="選填：可直接貼上教材課文、單元教學目標、補充說明（若直接在此貼上 YouTube 網址也會自動偵測納入分析）"></textarea>
 
       <div id="aiIepProfileBar" class="aiRubricRow" role="group" aria-label="班級組別、科目名稱與學期連結設定" style="grid-template-columns:minmax(185px,1fr) minmax(265px,1.45fr) minmax(175px,0.85fr)">
         <div class="aiRubricField">
@@ -3538,6 +3558,7 @@ function updateAiCollapsedBadge() {
   if (sb) parts.push(`📚 ${sb}`);
   if (sm === "sem1") parts.push("上學期");
   else if (sm === "sem2") parts.push("下學期");
+  if (typeof aiYoutubeItems !== "undefined" && aiYoutubeItems.length) parts.push(`🎬 YouTube ${aiYoutubeItems.length} 支`);
   if (aiGenerating) parts.push("⏳ AI 建立中…");
   badge.textContent = parts.length ? parts.join(" ｜ ") : "上傳教材由 AI 自動建立起點評量、學期目標與單元講義";
 }
@@ -3671,6 +3692,251 @@ $("aiFileChips").addEventListener("click", e => {
     const idx = Number(rmBtn.dataset.rmAiFile);
     aiMaterialFiles.splice(idx, 1);
     renderAiFileChips();
+  }
+});
+
+let aiYoutubeItems = [];
+
+function parseFlexibleTimeToSeconds(rawStr) {
+  const s = String(rawStr || "").trim().toLowerCase();
+  if (!s) return null;
+  // 支援 1h2m3s / 2m30s / 90s 格式
+  const hmsUnit = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(s);
+  if (hmsUnit && (hmsUnit[1] || hmsUnit[2] || hmsUnit[3])) {
+    const hh = Number(hmsUnit[1] || 0);
+    const mm = Number(hmsUnit[2] || 0);
+    const ss = Number(hmsUnit[3] || 0);
+    return hh * 3600 + mm * 60 + ss;
+  }
+  // 支援 MM:SS 或 HH:MM:SS 格式
+  if (/^\d{1,2}:\d{1,2}(?::\d{1,2})?$/.test(s)) {
+    const parts = s.split(":").map(Number);
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  }
+  // 純秒數
+  if (/^\d+$/.test(s)) return Number(s);
+  return null;
+}
+
+function formatSecondsToMmSs(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return "";
+  const total = Math.floor(sec);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = n => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+function parseYoutubeUrlSpec(rawInput) {
+  const raw = String(rawInput || "").trim();
+  if (!raw) return null;
+  let u;
+  try {
+    u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.replace(/^www\./i, "").replace(/^m\./i, "").toLowerCase();
+  let videoId = "";
+  if (host === "youtu.be") {
+    videoId = (u.pathname.split("/").filter(Boolean)[0] || "").trim();
+  } else if (host === "youtube.com" || host === "youtube-nocookie.com" || host === "music.youtube.com") {
+    if (u.pathname === "/watch") {
+      videoId = (u.searchParams.get("v") || "").trim();
+    } else {
+      const segs = u.pathname.split("/").filter(Boolean);
+      if (["shorts", "embed", "live", "v"].includes(segs[0]) && segs[1]) {
+        videoId = segs[1].trim();
+      }
+    }
+  }
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+
+  const urlStartRaw = u.searchParams.get("t") || u.searchParams.get("start") || "";
+  const urlEndRaw = u.searchParams.get("end") || "";
+  const startSec = parseFlexibleTimeToSeconds(urlStartRaw);
+  const endSec = parseFlexibleTimeToSeconds(urlEndRaw);
+
+  return {
+    videoId,
+    canonicalUrl: `https://www.youtube.com/watch?v=${videoId}`,
+    thumbUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    startSec: Number.isFinite(startSec) && startSec > 0 ? Math.floor(startSec) : null,
+    endSec: Number.isFinite(endSec) && endSec > 0 ? Math.floor(endSec) : null
+  };
+}
+
+function extractYoutubeSpecsFromFreeText(text) {
+  const src = String(text || "");
+  if (!src) return [];
+  const urlRegex = /https?:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?[^\s"'<>]+|shorts\/[A-Za-z0-9_-]{11}[^\s"'<>]*|embed\/[A-Za-z0-9_-]{11}[^\s"'<>]*|live\/[A-Za-z0-9_-]{11}[^\s"'<>]*)|youtu\.be\/[A-Za-z0-9_-]{11}[^\s"'<>]*)/gi;
+  const out = [];
+  for (const m of src.matchAll(urlRegex)) {
+    const cleanedUrl = m[0].replace(/[),.;!?，。；！？】』）]+$/, "");
+    const spec = parseYoutubeUrlSpec(cleanedUrl);
+    if (spec) out.push(spec);
+  }
+  return out;
+}
+
+function buildGeminiYoutubePart(ytItem) {
+  const part = {
+    fileData: {
+      mimeType: "video/mp4",
+      fileUri: ytItem.canonicalUrl
+    }
+  };
+  const hasStart = Number.isFinite(ytItem.startSec) && ytItem.startSec >= 0;
+  const hasEnd = Number.isFinite(ytItem.endSec) && ytItem.endSec > 0 && (!hasStart || ytItem.endSec > ytItem.startSec);
+  if (hasStart || hasEnd) {
+    part.videoMetadata = {};
+    if (hasStart) part.videoMetadata.startOffset = `${Math.floor(ytItem.startSec)}s`;
+    if (hasEnd) part.videoMetadata.endOffset = `${Math.floor(ytItem.endSec)}s`;
+  }
+  return part;
+}
+
+function renderAiYoutubeChips() {
+  const box = $("aiYoutubeChips");
+  if (!box) return;
+  if (!aiYoutubeItems.length) {
+    box.classList.add("hidden");
+    box.replaceChildren();
+    updateAiCollapsedBadge();
+    return;
+  }
+  box.classList.remove("hidden");
+  box.innerHTML = aiYoutubeItems.map((yt, i) => {
+    const rangeParts = [];
+    if (Number.isFinite(yt.startSec) && yt.startSec >= 0) rangeParts.push(formatSecondsToMmSs(yt.startSec));
+    if (Number.isFinite(yt.endSec) && yt.endSec > 0) rangeParts.push(formatSecondsToMmSs(yt.endSec));
+    const rangeBadge = rangeParts.length
+      ? `（片段 ${Number.isFinite(yt.startSec) ? formatSecondsToMmSs(yt.startSec) : "00:00"}～${Number.isFinite(yt.endSec) ? formatSecondsToMmSs(yt.endSec) : "結束"}）`
+      : "（完整影片）";
+    const titleLabel = yt.title ? `${yt.title} ` : `YouTube 影片 (${yt.videoId}) `;
+    return `
+      <span class="aiYtChip">
+        <img src="${esc(yt.thumbUrl)}" alt="" loading="lazy">
+        <a href="${esc(yt.canonicalUrl)}" target="_blank" rel="noopener noreferrer" title="點擊在新分頁開啟此 YouTube 教學影片">🎬 ${esc(titleLabel)}${esc(rangeBadge)}</a>
+        <button type="button" data-rm-ai-yt="${i}" aria-label="移除影片">✕</button>
+      </span>
+    `;
+  }).join("") + `<button type="button" id="clearAiYoutubeBtn" class="btnDanger" style="padding:3px 10px;font-size:12px;border-radius:999px">清空影片</button>`;
+  updateAiCollapsedBadge();
+}
+
+async function fetchYoutubeOembedTitle(canonicalUrl) {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3200);
+    const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(canonicalUrl)}&format=json`, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return "";
+    const data = await res.json();
+    return String(data?.title || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+async function addYoutubeItemFromInputs(silentIfEmpty = false) {
+  const urlInp = $("aiYoutubeUrlInput");
+  const startInp = $("aiYoutubeStartInput");
+  const endInp = $("aiYoutubeEndInput");
+  const rawUrl = urlInp?.value?.trim() || "";
+  if (!rawUrl) {
+    if (!silentIfEmpty) {
+      urlInp?.focus();
+      setAiStatus("請先貼上 YouTube 教學影片網址（例如 https://www.youtube.com/watch?v=... 或 https://youtu.be/...）。", "err");
+    }
+    return false;
+  }
+  const parsed = parseYoutubeUrlSpec(rawUrl);
+  if (!parsed) {
+    setAiStatus("無法辨識此 YouTube 網址，請確認貼上的是有效的 YouTube 影片連結（watch?v=、youtu.be 或 shorts）。", "err");
+    urlInp?.focus();
+    return false;
+  }
+
+  const manualStart = parseFlexibleTimeToSeconds(startInp?.value || "");
+  const manualEnd = parseFlexibleTimeToSeconds(endInp?.value || "");
+  if (startInp?.value?.trim() && manualStart === null) {
+    setAiStatus("起始時間格式不正確，請輸入如 01:30 或秒數 90。", "err");
+    startInp?.focus();
+    return false;
+  }
+  if (endInp?.value?.trim() && manualEnd === null) {
+    setAiStatus("結束時間格式不正確，請輸入如 04:30 或秒數 270。", "err");
+    endInp?.focus();
+    return false;
+  }
+
+  const finalStart = manualStart !== null ? manualStart : parsed.startSec;
+  const finalEnd = manualEnd !== null ? manualEnd : parsed.endSec;
+  if (finalStart !== null && finalEnd !== null && finalEnd <= finalStart) {
+    setAiStatus("影片結束時間必須大於起始時間。", "err");
+    endInp?.focus();
+    return false;
+  }
+
+  if (aiYoutubeItems.length >= 4 && !aiYoutubeItems.some(x => x.videoId === parsed.videoId && x.startSec === finalStart && x.endSec === finalEnd)) {
+    setAiStatus("單次分析最多可加入 4 支 YouTube 教學影片（或片段）。", "err");
+    return false;
+  }
+
+  const existingIdx = aiYoutubeItems.findIndex(x => x.videoId === parsed.videoId && x.startSec === finalStart && x.endSec === finalEnd);
+  const item = {
+    videoId: parsed.videoId,
+    canonicalUrl: parsed.canonicalUrl,
+    thumbUrl: parsed.thumbUrl,
+    startSec: finalStart,
+    endSec: finalEnd,
+    title: ""
+  };
+  if (existingIdx >= 0) {
+    aiYoutubeItems[existingIdx] = { ...aiYoutubeItems[existingIdx], ...item };
+  } else {
+    aiYoutubeItems.push(item);
+  }
+
+  if (urlInp) urlInp.value = "";
+  if (startInp) startInp.value = "";
+  if (endInp) endInp.value = "";
+  renderAiYoutubeChips();
+
+  // 背景查詢影片標題方便教師辨識（不阻斷操作）
+  fetchYoutubeOembedTitle(item.canonicalUrl).then(title => {
+    if (title) {
+      item.title = title.length > 36 ? title.slice(0, 36) + "…" : title;
+      renderAiYoutubeChips();
+    }
+  });
+  return true;
+}
+
+$("addAiYoutubeBtn").addEventListener("click", () => {
+  if (!aiGenerating) addYoutubeItemFromInputs(false);
+});
+$("aiYoutubeUrlInput").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !aiGenerating) {
+    e.preventDefault();
+    addYoutubeItemFromInputs(false);
+  }
+});
+$("aiYoutubeChips").addEventListener("click", e => {
+  if (aiGenerating) return;
+  if (e.target.closest("#clearAiYoutubeBtn")) {
+    aiYoutubeItems = [];
+    renderAiYoutubeChips();
+    return;
+  }
+  const rmBtn = e.target.closest("button[data-rm-ai-yt]");
+  if (rmBtn) {
+    const idx = Number(rmBtn.dataset.rmAiYt);
+    aiYoutubeItems.splice(idx, 1);
+    renderAiYoutubeChips();
   }
 });
 
@@ -4112,10 +4378,11 @@ async function renderPdfPagesAsCandidates(file, maxPages = 10) {
   return { pageCandidates, totalPages: pdfDoc.numPages, rawBuffer: buf };
 }
 
-async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages) {
+async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages, youtubeItems = []) {
   const candidateImages = [];
   const rawPageCandidates = [];
   const fallbackMediaParts = [];
+  const youtubeMediaParts = [];
   const extractedTexts = [];
 
   const pushCandidate = cand => {
@@ -4192,10 +4459,30 @@ async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages)
     }
   }
 
+  // 合併顯式加入的 YouTube 影片與教師直接貼在文字框內的 YouTube 連結（自動去重）
+  const mergedYtList = [...(Array.isArray(youtubeItems) ? youtubeItems : [])];
+  for (const autoSpec of extractYoutubeSpecsFromFreeText(extraText)) {
+    if (mergedYtList.length >= 4) break;
+    if (!mergedYtList.some(x => x.videoId === autoSpec.videoId)) {
+      mergedYtList.push({ ...autoSpec, title: "" });
+    }
+  }
+
+  for (let yi = 0; yi < mergedYtList.length; yi++) {
+    const yt = mergedYtList[yi];
+    const ytPart = buildGeminiYoutubePart(yt);
+    youtubeMediaParts.push(ytPart);
+    fallbackMediaParts.push(ytPart);
+    const segDesc = (Number.isFinite(yt.startSec) || Number.isFinite(yt.endSec))
+      ? `（指定重點分析片段：${Number.isFinite(yt.startSec) ? formatSecondsToMmSs(yt.startSec) : "00:00"} ～ ${Number.isFinite(yt.endSec) ? formatSecondsToMmSs(yt.endSec) : "影片結束"}）`
+      : "";
+    extractedTexts.push(`【已附加 YouTube 教學影片教材 #${yi + 1}：${yt.title ? `「${yt.title}」` : ""}${yt.canonicalUrl}${segDesc} — 請仔細觀看影片畫面示範、字幕與語音口白解說，提煉核心教學重點與操作步驟進行出題與講義編製】`);
+  }
+
   if (extraText.trim()) {
     extractedTexts.push(`【教師輸入／貼上之教材內容】：\n${extraText.trim()}`);
   }
-  return { candidateImages, rawPageCandidates, fallbackMediaParts, combinedText: extractedTexts.join("\n\n") };
+  return { candidateImages, rawPageCandidates, fallbackMediaParts, youtubeMediaParts, combinedText: extractedTexts.join("\n\n") };
 }
 
 function cropCandidateToCanvas(srcCanvas, box2d, doAutoTrim = true) {
@@ -6121,6 +6408,9 @@ async function executeGeminiJsonRequestWithFallback({ apiKey, preferredModel, re
       if (res.status === 400 && /API_KEY_INVALID|API key not valid/i.test(detail)) {
         throw new Error("Gemini API Key 無效，請確認是否完整貼上正確的金鑰。");
       }
+      if (res.status === 400 && /youtube|video|fileUri|permission|private|unavailable/i.test(detail)) {
+        throw new Error(`無法讀取此 YouTube 影片（請確認影片設為「公開」或「不公開列出」，且未設年齡／地區限制）：${detail}`);
+      }
       if (res.status === 403) {
         throw new Error(`Gemini API 權限拒絕 (403)：${detail || "請確認此 API Key 所屬專案已開通免費或付費額度"}`);
       }
@@ -6284,9 +6574,13 @@ $("aiGenerateBtn").onclick = async () => {
     $("geminiApiKeyInput").focus();
     return setAiStatus("請先貼上你的 Gemini API Key（可點擊右上角免費取得）。", "err");
   }
+  if ($("aiYoutubeUrlInput")?.value?.trim()) {
+    const addedOk = await addYoutubeItemFromInputs(true);
+    if (!addedOk) return;
+  }
   const extraText = $("aiMaterialText").value.trim();
-  if (!aiMaterialFiles.length && !extraText) {
-    return setAiStatus("請至少上傳一份教材檔案（Word／PDF／圖片／文字檔），或在文字框貼上教材內容。", "err");
+  if (!aiMaterialFiles.length && !aiYoutubeItems.length && !extraText) {
+    return setAiStatus("請至少上傳教材檔案（Word／PDF／圖片／文字檔）、貼上 YouTube 教學影片網址，或在文字框輸入教材內容。", "err");
   }
 
   const wantAttachImagesPref = $("aiAutoAttachImages").checked;
@@ -6315,11 +6609,12 @@ $("aiGenerateBtn").onclick = async () => {
   $("aiResultBox").classList.add("hidden");
 
   try {
-    setAiStatus("📄 正在解析教材內容與原位提取講義圖片…");
-    const { candidateImages, rawPageCandidates, fallbackMediaParts, combinedText } = await buildGeminiPartsAndImagePool(
+    setAiStatus(aiYoutubeItems.length ? "🎬📄 正在準備 YouTube 教學影片與教材內容…" : "📄 正在解析教材內容與原位提取講義圖片…");
+    const { candidateImages, rawPageCandidates, fallbackMediaParts, youtubeMediaParts, combinedText } = await buildGeminiPartsAndImagePool(
       aiMaterialFiles,
       extraText,
-      canAttachImages
+      canAttachImages,
+      aiYoutubeItems
     );
 
     // 若上傳的是 PDF 或整頁學習單照片，先執行第 1 階段「刻度尺輔助獨立插圖定位」，切出乾淨小圖再交給第 2 階段出題！
@@ -6336,7 +6631,10 @@ $("aiGenerateBtn").onclick = async () => {
     const imgPoolHint = canAttachImages && candidateImages.length
       ? `（已就緒 ${candidateImages.length} 張講義原圖／分離插圖可供精準對齊）`
       : "";
-    setAiStatus(`🤖 正在連線 Gemini 分析教材${imgPoolHint}並設計勾選的雲端題庫（約需 10～25 秒）…`);
+    const ytHint = youtubeMediaParts.length
+      ? `（含觀看 ${youtubeMediaParts.length} 支 YouTube 教學影片畫面與語音，約需 20～45 秒）`
+      : "（約需 10～25 秒）";
+    setAiStatus(`🤖 正在連線 Gemini 分析教材${imgPoolHint}並設計勾選的雲端題庫${ytHint}…`);
 
     const aiClassGroup = $("aiClassGroupInput").value.trim();
     const aiManualSubject = $("aiSubjectInput").value.trim();
@@ -6673,6 +6971,7 @@ $("aiGenerateBtn").onclick = async () => {
         baselinePayload: baselineSavedPayload,
         materialText: combinedText,
         candidateImages,
+        youtubeMediaParts,
         apiKey,
         modelName: result?._usedModel || $("geminiModelSelect").value,
         enableIllustration: canAttachImages
@@ -6889,6 +7188,7 @@ async function generateIllustratedUnitHandoutData({
   baselinePayload = null,
   materialText = "",
   candidateImages = [],
+  youtubeMediaParts = [],
   apiKey = "",
   modelName = "gemini-3.5-flash-lite",
   enableIllustration = true
@@ -6976,10 +7276,11 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
 4. imageKeyword 僅在該卡片對應具體可拍照日常實物時填寫名詞，抽象概念請留空字串。`;
 
   try {
+    const handoutParts = [...(Array.isArray(youtubeMediaParts) ? youtubeMediaParts : []), { text: prompt }];
     const aiOut = await callGeminiWithFallback({
       apiKey,
       preferredModel: modelName,
-      parts: [{ text: prompt }],
+      parts: handoutParts,
       responseSchema: handoutSchema,
       temperature: 0.35
     });
