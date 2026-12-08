@@ -2677,27 +2677,30 @@ async function performSaveEditorQuiz(openHostWindow = null) {
   }
 
   const pending = questions.filter(q => q.imageBase64);
-  if (pending.length) {
-    try { requireDrive(); } catch(e) { return failValidation(e.message); }
-  }
   $("saveQuizBtn").disabled = true;
   $("saveAndHostBtn").disabled = true;
-  try {
-    for (const q of pending) {
-      const data = q.imageBase64;
-      setStatus("editorStatus", "正在上傳教材圖片至 Google Drive…");
-      const id = await uploadDriveImage(data, user, version);
-      if (currentUser !== user || editorVersion !== version || !questions.includes(q) || q.imageBase64 !== data) throw new Error("編輯內容已變更，請重新儲存。");
-      q.imageDriveId = id; q.imageBase64 = ""; saveDraft();
+  if (pending.length && isDriveReady()) {
+    try {
+      for (const q of pending) {
+        const data = q.imageBase64;
+        setStatus("editorStatus", "正在上傳教材圖片至 Google Drive…");
+        const id = await uploadDriveImage(data, user, version);
+        if (currentUser !== user || editorVersion !== version || !questions.includes(q) || q.imageBase64 !== data) throw new Error("編輯內容已變更，請重新儲存。");
+        q.imageDriveId = id; q.imageBase64 = ""; saveDraft();
+      }
+      renderQuestions();
+    } catch (e) {
+      // 若 Google Drive 上傳失敗，自動壓縮保留於雲端題庫內嵌圖片，不中斷老師儲存
+      console.warn("Drive upload fallback to inline imageBase64:", e);
     }
-    if (pending.length) renderQuestions();
-    if (questions.some(q => q.imageBase64)) throw new Error("有新圖片尚未上傳，請再次儲存。");
-  } catch(e) {
-    if (openHostWindow) { try { openHostWindow.close(); } catch {} }
-    setStatus("editorStatus", e.message, "err");
-    $("saveQuizBtn").disabled = false;
-    $("saveAndHostBtn").disabled = false;
-    return null;
+  }
+  if (questions.some(q => q.imageBase64)) {
+    for (const q of questions) {
+      if (q.imageBase64 && q.imageBase64.length > 65000) {
+        const compact = await convertAnyImageSourceToJpegDataUrl(q.imageBase64, 480);
+        if (compact) q.imageBase64 = compact;
+      }
+    }
   }
 
   // 先將目前輸入框的學習目標寫入／更新至評量庫，並彙整本班科所有目標列隨題庫同步上雲端（供 host 多目標計分使用！）
@@ -2769,7 +2772,7 @@ async function performSaveEditorQuiz(openHostWindow = null) {
     questionCount: questions.length,
     questions: questions.map(q => ({
       text: encodeQuestionModeInText(q.text, q),
-      imageBase64: "",
+      imageBase64: validDriveId(q.imageDriveId) ? "" : validImage(q.imageBase64),
       imageDriveId: validDriveId(q.imageDriveId),
       videoDriveId: validDriveId(q.videoDriveId),
       optionImageDriveIds: Array.from({length:4},(_,i)=>validDriveId(q.optionImageDriveIds?.[i])),
@@ -3366,7 +3369,7 @@ async function duplicateQuiz(id) {
     const snap = await db.collection("quizzes").doc(id).get();
     if (!snap.exists) return;
     const d = unpackQuizDocWithEmbeddedIepMeta(snap.data(), loadLocalQuizIepMeta(id));
-    if (d.questions?.some(q => q.imageBase64)) throw new Error("請先編輯並儲存舊題庫，將圖片移至 Google Drive 後再複製。");
+    // 允許含內嵌壓縮圖片 (imageBase64) 之題庫直接複製
     const copyPayload = {
       ...d,
       batchGoalPlans: [],
@@ -4814,11 +4817,12 @@ function isAcceptableRealObjectPhotoUrl(url, title = "") {
   return true;
 }
 
-// 通道 B：蒐集最多 3 張維基百科／Wikimedia Commons 候選實拍照片，交由 Gemini 視覺審圖嚴格篩選
-async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidates = 3) {
+// 通道 B：並聯檢索「中英維基百科 ＋ Wikimedia Commons ＋ Openverse 開放攝影圖庫」候選實拍照片，交由 Gemini 視覺審圖嚴格篩選
+async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidates = 6) {
   const results = [];
   const seenUrls = new Set();
-  const zhTitle = String(visualPlan?.wikiEntityZh || "").trim();
+  const subjectZh = String(visualPlan?.subjectZh || "").trim();
+  const zhTitle = String(visualPlan?.wikiEntityZh || subjectZh).trim();
   const enTitle = String(visualPlan?.wikiEntityEn || "").trim();
   const queries = Array.isArray(visualPlan?.wikiQueries)
     ? visualPlan.wikiQueries.map(q => String(q || "").trim()).filter(Boolean)
@@ -4828,18 +4832,25 @@ async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidate
     if (!thumbUrl || seenUrls.has(thumbUrl) || results.length >= maxCandidates) return;
     if (!isAcceptableRealObjectPhotoUrl(thumbUrl, labelHint)) return;
     seenUrls.add(thumbUrl);
-    const jpeg = await fitDataOrBlobUrlToStandardJpeg(thumbUrl, 6500, true);
+    let jpeg = "";
+    if (typeof fetchUrlAsStandardJpeg === "function") {
+      jpeg = await fetchUrlAsStandardJpeg(thumbUrl, 6000);
+    } else {
+      jpeg = await fitDataOrBlobUrlToStandardJpeg(thumbUrl, 6000, true);
+    }
     if (jpeg) results.push(jpeg);
   };
 
+  // 1. 中英文維基百科精確條目代表圖（含搜尋回退）
   const wikiLookups = [
     ...(enTitle ? [{ host: "en.wikipedia.org", title: enTitle }] : []),
-    ...(zhTitle ? [{ host: "zh.wikipedia.org", title: zhTitle }] : [])
+    ...(zhTitle ? [{ host: "zh.wikipedia.org", title: zhTitle }] : []),
+    ...(subjectZh && subjectZh !== zhTitle ? [{ host: "zh.wikipedia.org", title: subjectZh }] : [])
   ];
   for (const item of wikiLookups) {
     if (results.length >= maxCandidates) break;
     try {
-      const apiUrl = `https://${item.host}/w/api.php?action=query&titles=${encodeURIComponent(item.title)}&prop=pageimages&piprop=thumbnail|name&pithumbsize=900&redirects=1&format=json&origin=*`;
+      const apiUrl = `https://${item.host}/w/api.php?action=query&titles=${encodeURIComponent(item.title)}&prop=pageimages&piprop=thumbnail|name&pithumbsize=800&redirects=1&format=json&origin=*`;
       const res = await fetch(apiUrl);
       if (!res.ok) continue;
       const data = await res.json();
@@ -4849,12 +4860,13 @@ async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidate
     } catch {}
   }
 
-  const searchTerms = [...queries, enTitle, zhTitle].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 2);
+  // 2. Wikimedia Commons 全球實物圖庫
+  const searchTerms = [enTitle, ...queries, zhTitle, subjectZh].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 3);
   for (const term of searchTerms) {
     if (results.length >= maxCandidates) break;
     try {
       const qStr = `${term} filetype:bitmap -map -diagram -logo -icon -chart`;
-      const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(qStr)}&gsrlimit=5&prop=imageinfo&iiprop=url|mime&iiurlwidth=900&format=json&origin=*`;
+      const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(qStr)}&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=800&format=json&origin=*`;
       const res = await fetch(apiUrl);
       if (!res.ok) continue;
       const data = await res.json();
@@ -4866,6 +4878,20 @@ async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidate
       }
     } catch {}
   }
+
+  // 3. Openverse 開放授權攝影圖庫（提供原生 CORS 縮圖，對日常清潔工具、生活用品、實作器材命中率極高！）
+  if (results.length < maxCandidates && typeof searchOpenversePhotos === "function") {
+    const ovTerms = [enTitle, ...queries, subjectZh].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 2);
+    for (const ovTerm of ovTerms) {
+      if (results.length >= maxCandidates) break;
+      const ovItems = await searchOpenversePhotos(ovTerm, 6);
+      for (const ov of ovItems) {
+        if (results.length >= maxCandidates) break;
+        await tryAddUrl(ov.thumbUrl || ov.fullUrl, ov.title || "");
+      }
+    }
+  }
+
   return results;
 }
 
@@ -4889,14 +4915,13 @@ async function verifyImageMatchesTargetViaGemini(apiKey, preferredModel, jpegDat
     ? `4. 圖片中不可直接印出醒目的中文答案文字「${avoidAnswerLeak}」造成洩題。`
     : "";
 
-  const prompt = `請嚴格審核這張配圖是否適合用於以下特教／國小評量題目：
-- 預期呈現的真實物品主體：「${subjectZh}」
-${questionText ? `- 搭配的題目：「${questionText}」` : ""}
+  const prompt = `請審核這張教學配圖是否適合搭配以下特教／融合教育評量題目或講義圖卡：
+- 預期呈現的物品／工具／情境主體：「${subjectZh}」
+${questionText ? `- 搭配的題目或教學重點：「${questionText}」` : ""}
 
-請依下列標準判定 approved（必須全部符合才可給 true，只要有一項不符請果斷給 false）：
-1. 圖片主體必須清楚、明確、一眼就能認出是真實的「${subjectZh}」，不可文不對題或同名異義（例如要水果蘋果卻出現電腦標誌或人像）。
-2. 畫面必須自然清晰，不可是扭曲畸形的怪圖、地圖、統計圖表、徽章標誌、書頁掃描或雜亂無關的街景人物。
-3. 視覺焦點單純，不會讓特教學生產生混淆誤解。
+請依下列標準判定 approved：
+1. 只要圖片中有清楚呈現真實的「${subjectZh}」（包含該物品或工具的實物特寫，或在乾淨日常情境中使用該工具／物品的清晰照片），且沒有同名異義錯誤（例如要水果蘋果卻出現電腦商標），請給 true！
+2. 若畫面是地圖、統計折線圖、徽章標誌、純文字書頁掃描、扭曲怪圖或與「${subjectZh}」完全無關，請給 false。
 ${leakInstruction}`;
 
   const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
@@ -4961,10 +4986,10 @@ async function planRealisticVisualViaGemini(apiKey, preferredModel, questionText
 選項：${(optionsArr || []).filter(Boolean).join("、")}
 正確答案：${correctAns}
 
-嚴格判斷原則：
-1. 只有當題目能夠用「單一、具體、真實存在的可拍照實體物品／動植物／交通工具／日常用品」清楚輔助理解時，isConcreteObject 才設為 true！
-2. 若題目是抽象對話禮儀（如問「別人幫你時要說什麼？謝謝」）、抽象概念、語法詞性或純數字算式，強行配圖會造成文不對題，請務必將 isConcreteObject 設為 false！
-3. 若為「看圖指認／命名題」，subjectZh 請填正確答案的具體物品；若為「具體情境應用題」（如「下雨天出門要帶什麼？」或「刷牙要用什麼？」），請填題幹或正解對應的明確單一實物。`;
+判斷原則：
+1. 只要內容涉及任何「具體可見的實體物品、工具、器材、設備、動植物、食物或場所」（包含操作步驟中的核心工具，如：吸塵器、地毯、刷子、牙刷、滅火器），請將 isConcreteObject 設為 true，並提煉出最核心的單一具體物品名稱填入 subjectZh 與英文 wikiEntityEn／wikiQueries！
+2. 僅純數字算式或完全無實體物品的純抽象語詞才將 isConcreteObject 設為 false。
+3. wikiEntityEn 與 wikiQueries 請務必填寫常見、好搜尋的英文實物名詞（如 "Vacuum cleaner"、"Carpet"、"Toothbrush"）。`;
 
   const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
 
@@ -5023,7 +5048,7 @@ async function acquireVerifiedRealisticObjectJpeg(apiKey, preferredModel, visual
   }
 
   // 2. 檢索維基百科／Wikimedia Commons 候選實物照，逐張送交 Gemini 視覺審圖，第一張通過審核者採用
-  const wikiCandidates = await collectRealObjectPhotoCandidatesFromWiki(visualPlan, 3);
+  const wikiCandidates = await collectRealObjectPhotoCandidatesFromWiki(visualPlan, 5);
   for (const candJpeg of wikiCandidates) {
     const ok = await verifyImageMatchesTargetViaGemini(apiKey, preferredModel, candJpeg, {
       subjectZh: subjectZh || promptEn,
@@ -5802,15 +5827,15 @@ function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations =
   if (wantGenerateIllustrations) {
     props.visualPlan = {
       type: "OBJECT",
-      description: "當本題未使用講義圖片時，評估是否適合搭配單一具體真實物品照片（抽象題或算式題請將 isConcreteObject 設為 false）",
+      description: "當本題未使用講義原圖時，提煉本題涉及的具體實物／工具／器材／場所照片關鍵字（僅純算式或純抽象語詞才將 isConcreteObject 設為 false）",
       properties: {
         isConcreteObject: {
           type: "BOOLEAN",
-          description: "只有當此題對應明確、單一、可拍照的實體日常物品／動植物／交通工具時才填 true；抽象概念、對話禮貌語、純算式一律填 false"
+          description: "只要本題涉及任何具體可見的實體物品、清潔／工作器材、生活工具、食材、動植物、交通工具或場所（包含操作步驟題中的核心工具，如：吸塵器、地毯、牙刷、滅火器），請一律設為 true！僅純數學算式或純抽象禮貌語才填 false"
         },
-        subjectZh: { type: "STRING", description: "單一具體真實物品名稱（繁體中文，如：香蕉、牙刷）；若 isConcreteObject 為 false 填空字串" },
-        wikiEntityZh: { type: "STRING", description: "對應的中文維基百科精確條目名（如：香蕉、牙刷）；無則填空字串" },
-        wikiEntityEn: { type: "STRING", description: "對應的英文維基百科精確條目名（如：Banana、Toothbrush）；無則填空字串" },
+        subjectZh: { type: "STRING", description: "提煉出最核心的 1 個具體實體物品或工具名稱（繁體中文，如：吸塵器、地毯、小蘇打粉、牙刷）；若 isConcreteObject 為 false 填空字串" },
+        wikiEntityZh: { type: "STRING", description: "對應的中文維基百科常見單一名詞條目（如：吸塵器、地毯、牙刷）；無則填空字串" },
+        wikiEntityEn: { type: "STRING", description: "必填：對應的英文常見單一名詞（如：Vacuum cleaner、Carpet、Toothbrush），供英文攝影圖庫精準檢索" },
         wikiQueries: {
           type: "ARRAY",
           items: { type: "STRING" },
@@ -5965,26 +5990,38 @@ function modeFlagsFromAiEnum(mode) {
   }
 }
 
-async function resolveAiImageSpecToDriveId(imgSpec, candidateImages, uploadCache, user, version) {
-  if (!imgSpec || imgSpec.useImage !== true || !candidateImages.length || !isDriveReady()) return "";
+async function storeJpegToDriveOrCompactInline(jpegDataUrl, user, version, maxInlineDim = 460) {
+  if (!jpegDataUrl) return { driveId: "", inlineB64: "" };
+  if (typeof isDriveReady === "function" && isDriveReady()) {
+    try {
+      const id = await uploadDriveImage(jpegDataUrl, user, version);
+      if (id) return { driveId: id, inlineB64: "" };
+    } catch {}
+  }
+  const compact = await convertAnyImageSourceToJpegDataUrl(jpegDataUrl, maxInlineDim);
+  return { driveId: "", inlineB64: validImage(compact || jpegDataUrl) };
+}
+
+async function resolveAiImageSpecToMedia(imgSpec, candidateImages, uploadCache, user, version) {
+  if (!imgSpec || imgSpec.useImage !== true || !candidateImages.length) return { driveId: "", inlineB64: "" };
   const idx = Number(imgSpec.imageIndex);
-  if (!Number.isInteger(idx) || idx < 0 || idx >= candidateImages.length) return "";
+  if (!Number.isInteger(idx) || idx < 0 || idx >= candidateImages.length) return { driveId: "", inlineB64: "" };
   const cand = candidateImages[idx];
   const rawBox = cand.isStandalone
     ? [0, 0, 1000, 1000]
     : (Array.isArray(imgSpec.box2d) && imgSpec.box2d.length === 4
         ? imgSpec.box2d.map(v => Math.round(Number(v) / 10) * 10)
         : [0, 0, 1000, 1000]);
-  const cacheKey = `${idx}:${rawBox.join(",")}`;
+  const cacheKey = `${isDriveReady() ? "D" : "L"}:${idx}:${rawBox.join(",")}`;
   if (uploadCache.has(cacheKey)) return uploadCache.get(cacheKey);
 
   const task = (async () => {
     try {
       const jpegDataUrl = cropCandidateToJpegDataUrl(cand, rawBox);
-      if (!jpegDataUrl) return "";
-      return await uploadDriveImage(jpegDataUrl, user, version);
+      if (!jpegDataUrl) return { driveId: "", inlineB64: "" };
+      return await storeJpegToDriveOrCompactInline(jpegDataUrl, user, version, 460);
     } catch {
-      return "";
+      return { driveId: "", inlineB64: "" };
     }
   })();
   uploadCache.set(cacheKey, task);
@@ -5997,6 +6034,7 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
   const cleaned = [];
   let attachedImgCount = 0;
   let skippedUnverifiedCount = 0;
+  let inlineStoredCount = 0;
 
   for (let qi = 0; qi < list.length; qi++) {
     const item = list[qi];
@@ -6020,52 +6058,65 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
     }
 
     let qDriveId = "";
+    let qInlineB64 = "";
     const optDriveIds = ["", "", "", ""];
 
-    if (isDriveReady()) {
-      if (candidateImages.length && item?.questionImage?.useImage === true) {
-        onImgProgress?.(`🖼️ 正在對齊並上傳講義原圖至雲端硬碟（第 ${qi + 1} 題）…`);
-        qDriveId = await resolveAiImageSpecToDriveId(item.questionImage, candidateImages, uploadCache, user, version);
-        if (qDriveId) attachedImgCount++;
+    // 1. 優先對齊並採用教師上傳講義／PDF／截圖內的原圖（支援雲端硬碟或直接壓縮內嵌）
+    if (candidateImages.length && item?.questionImage?.useImage === true) {
+      onImgProgress?.(`🖼️ 正在對齊並處理講義原圖（第 ${qi + 1} 題）…`);
+      const media = await resolveAiImageSpecToMedia(item.questionImage, candidateImages, uploadCache, user, version);
+      if (media.driveId) {
+        qDriveId = media.driveId;
+        attachedImgCount++;
+      } else if (media.inlineB64 && inlineStoredCount < 10) {
+        qInlineB64 = media.inlineB64;
+        inlineStoredCount++;
+        attachedImgCount++;
       }
-      if (candidateImages.length && Array.isArray(item?.optionImages)) {
-        for (let oi = 0; oi < 4; oi++) {
-          const oSpec = item.optionImages[oi];
-          if (oSpec?.useImage === true) {
-            onImgProgress?.(`🖼️ 正在對齊並上傳選項講義圖至雲端硬碟（第 ${qi + 1} 題）…`);
-            const oid = await resolveAiImageSpecToDriveId(oSpec, candidateImages, uploadCache, user, version);
-            if (oid) {
-              optDriveIds[oi] = oid;
-              attachedImgCount++;
-            }
+    }
+    if (isDriveReady() && candidateImages.length && Array.isArray(item?.optionImages)) {
+      for (let oi = 0; oi < 4; oi++) {
+        const oSpec = item.optionImages[oi];
+        if (oSpec?.useImage === true) {
+          onImgProgress?.(`🖼️ 正在對齊並上傳選項講義圖（第 ${qi + 1} 題）…`);
+          const media = await resolveAiImageSpecToMedia(oSpec, candidateImages, uploadCache, user, version);
+          if (media.driveId) {
+            optDriveIds[oi] = media.driveId;
+            attachedImgCount++;
           }
         }
       }
+    }
 
-      // 若本題未配到講義原圖，且該題屬於「具體可拍照實物 (isConcreteObject === true)」，才啟動外部實物檢索／生圖並經 Gemini 視覺審圖把關！
-      const hasAnyOptImg = optDriveIds.some(Boolean);
-      const plan = item?.visualPlan;
-      if (!qDriveId && !hasAnyOptImg && enableAutoIllustration && plan?.isConcreteObject === true && plan.subjectZh) {
-        onImgProgress?.(`📷 正在檢索「${plan.subjectZh}」實物照片並進行 Gemini 視覺審圖驗證（第 ${qi + 1} 題）…`);
-        const isVoiceOrHw = Boolean(qFlags.voiceAnswer || qFlags.handwritingInput);
-        const verifiedJpeg = await acquireVerifiedRealisticObjectJpeg(apiKey, modelName, plan, {
-          questionText: qText,
-          avoidAnswerLeak: isVoiceOrHw ? opts[cIdx] : ""
-        });
-        if (verifiedJpeg) {
-          try {
-            qDriveId = await uploadDriveImage(verifiedJpeg, user, version);
-            if (qDriveId) attachedImgCount++;
-          } catch {}
-        } else {
-          skippedUnverifiedCount++;
+    // 2. 若本題無講義原圖，且勾選自動配圖，針對涉及具體物品／工具／器材／場所之題目檢索實物照並經 Gemini 視覺審圖把關！
+    const hasAnyOptImg = optDriveIds.some(Boolean);
+    const plan = item?.visualPlan;
+    if (!qDriveId && !qInlineB64 && !hasAnyOptImg && enableAutoIllustration && plan?.isConcreteObject === true && (plan.subjectZh || plan.wikiEntityEn)) {
+      const dispSubj = plan.subjectZh || plan.wikiEntityEn;
+      onImgProgress?.(`📷 正在檢索「${dispSubj}」實物照片並進行 Gemini 視覺審圖驗證（第 ${qi + 1} 題）…`);
+      const isVoiceOrHw = Boolean(qFlags.voiceAnswer || qFlags.handwritingInput);
+      const verifiedJpeg = await acquireVerifiedRealisticObjectJpeg(apiKey, modelName, plan, {
+        questionText: qText,
+        avoidAnswerLeak: isVoiceOrHw ? opts[cIdx] : ""
+      });
+      if (verifiedJpeg) {
+        const stored = await storeJpegToDriveOrCompactInline(verifiedJpeg, user, version, 440);
+        if (stored.driveId) {
+          qDriveId = stored.driveId;
+          attachedImgCount++;
+        } else if (stored.inlineB64 && inlineStoredCount < 10) {
+          qInlineB64 = stored.inlineB64;
+          inlineStoredCount++;
+          attachedImgCount++;
         }
+      } else {
+        skippedUnverifiedCount++;
       }
     }
 
     cleaned.push({
       text: encodeQuestionModeInText(qText, qFlags),
-      imageBase64: "",
+      imageBase64: qInlineB64,
       imageDriveId: qDriveId,
       videoDriveId: "",
       optionImageDriveIds: optDriveIds,
@@ -6257,10 +6308,11 @@ async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgr
 3. 切勿張冠李戴把無關的圖片配給不相關的題目；若該題沒有對應的講義圖片，請將 useImage 設為 false。`
       : "",
     wantGenerateIllustrations
-      ? `【任務：無講義原圖時之具體實物評估 (visualPlan)】
-對於沒有對應講義原圖的題目：
-- 只有當該題明確測驗「單一、具體、真實可拍照的日常實體物品／動植物／交通工具」（如：蘋果、雨傘、牙刷、消防車）時，才將 visualPlan.isConcreteObject 設為 true 並填寫精確中英文名稱。
-- 若該題為抽象概念、社會技巧對話語句、語詞填空或數學算式，請務必將 visualPlan.isConcreteObject 設為 false（保持純文字題目，絕不硬湊圖片）！`
+      ? `【任務：無講義原圖時之具體實物與工具配圖規劃 (visualPlan)】
+對於沒有對應講義原圖的題目（例如純文字教材或 YouTube 教學影片出題）：
+- 只要題目或選項涉及任何「具體可見的日常物品、操作工具、清潔器材、設備、動植物、食物或場所」（例如地毯清潔題可提煉出「吸塵器 / Vacuum cleaner」、「地毯 / Carpet」、「刷子 / Scrub brush」、「噴霧瓶 / Spray bottle」），請務必將 visualPlan.isConcreteObject 設為 true，並填寫最核心的單一具體物品中英文名稱（wikiEntityEn 與 wikiQueries 必填準確英文名詞）！
+- 各題請盡量挑選該題對應的不同具體工具或物品，避免整份題庫重複同一張圖。
+- 只有純數字算式、純語法填空或完全無具體物品之抽象態度題，才將 visualPlan.isConcreteObject 設為 false。`
       : ""
   ].filter(Boolean).join("\n\n");
 
@@ -6473,7 +6525,7 @@ async function searchAndVerifyConcreteIllustration(keywordZh, contextDesc, apiKe
   const cleanKw = String(keywordZh || "").trim();
   if (!cleanKw || !apiKey) return "";
   try {
-    const plan = await planRealisticVisualViaGemini(apiKey, modelName, contextDesc || cleanKw, [cleanKw], 0, cleanKw, false);
+    const plan = await planRealisticVisualViaGemini(apiKey, modelName, contextDesc || cleanKw, [cleanKw], 0, cleanKw, true);
     if (!plan || plan.isConcreteObject === false) return "";
     return await acquireVerifiedRealisticObjectJpeg(apiKey, modelName, plan, {
       questionText: contextDesc || cleanKw,
@@ -6585,13 +6637,14 @@ $("aiGenerateBtn").onclick = async () => {
   const wantAttachImagesPref = $("aiAutoAttachImages").checked;
   let driveAuthSkippedNote = "";
   if (wantAttachImagesPref && !isDriveReady()) {
-    setAiStatus("🔗 正在開啟 Google 雲端硬碟授權，以便自動儲存講義圖片與實物配圖…");
+    setAiStatus("🔗 正在嘗試連結 Google 雲端硬碟（若未連結將自動改以雲端壓縮內嵌圖儲存，確保題目與講義皆有配圖）…");
     const connected = await requestDriveTokenInteractive();
     if (!connected) {
-      driveAuthSkippedNote = "（尚未連結 Google 雲端硬碟，本次僅建立純文字題目）";
+      driveAuthSkippedNote = "（圖片已直接內嵌於雲端題庫與講義）";
     }
   }
-  const canAttachImages = wantAttachImagesPref && isDriveReady();
+  // 即使未完成 Google Drive 授權，仍照常擷取教材圖片、檢索實物配圖並壓縮內嵌，確保題目與講義皆有圖片！
+  const canAttachImages = Boolean(wantAttachImagesPref);
 
   const baseCount = Math.min(10, Math.max(2, Number($("aiBaselineCount").value) || 4));
   const goalCount = Math.min(15, Math.max(2, Math.floor(Number($("aiGoalCount").value) || 5)));
@@ -7196,6 +7249,18 @@ async function generateIllustratedUnitHandoutData({
     [...(goalPayloads || []), ...(baselinePayload ? [baselinePayload] : [])],
     candidateImages
   );
+  if (enableIllustration && Array.isArray(youtubeMediaParts) && youtubeMediaParts.length) {
+    for (const yp of youtubeMediaParts) {
+      const uri = String(yp?.fileData?.fileUri || "");
+      const m = /[?&]v=([A-Za-z0-9_-]{11})/.exec(uri);
+      if (m) {
+        try {
+          const ytJpeg = await fetchUrlAsStandardJpeg(`https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`, 4500);
+          if (ytJpeg) visualPool.push({ dataUrl: ytJpeg, driveId: "", caption: "教學影片示範畫面" });
+        } catch {}
+      }
+    }
+  }
   const fallbackHandout = buildFallbackHandoutFromQuizzes({
     subjectName,
     classGroup,
@@ -7228,7 +7293,7 @@ async function generateIllustratedUnitHandoutData({
       heading: { type: "STRING", description: "圖卡小標題（6～14字，簡潔醒目）" },
       summary: { type: "STRING", description: "白話易懂的圖文重點解說（30～65字，適合特教與融合教學閱讀）" },
       tip: { type: "STRING", description: "記憶口訣或行為提醒（15字內）" },
-      imageKeyword: { type: "STRING", description: "若本卡片適合搭配具體日常實物照片，填寫精確物品名稱（如：牙刷、滅火器、紅綠燈）；否則留空字串" }
+      imageKeyword: { type: "STRING", description: "本卡片對應的單一具體實體物品／工具／器材名稱（如：吸塵器、地毯、清潔刷、噴霧瓶、牙刷、滅火器）；請優先填寫明確可拍照的單一物品名詞，僅純抽象概念才留空字串" }
     },
     required: ["heading", "summary", "tip", "imageKeyword"]
   };
@@ -7272,7 +7337,7 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
 1. 每一張圖卡（cognitiveCards / skillCards / affectiveCards）都必須精準呼應題庫考點與教材內容，語句具體、條理分明，方便特教與普通班學生閱讀。
 2. 請直接呈現給學生看的教學知識與操作內容，不要把 IEP 的「學年教育目標」、「學期目標」或百分比評量標準語句寫進講義裡。
 3. 技能向度卡片請以「步驟一、步驟二…」方式拆解具體動作。
-4. imageKeyword 僅在該卡片對應具體可拍照日常實物時填寫名詞，抽象概念請留空字串。`;
+4. 為了製作圖文並茂的講義，請在認知向度與技能向度的每張圖卡盡量提煉出 1 個最核心的「具體實體工具／物品／器材」填入 imageKeyword（例如：吸塵器、地毯、刷子、抹布、手套），且不同圖卡請填寫不同的具體物品名詞以利配入多樣化教學圖片！`;
 
   try {
     const handoutParts = [...(Array.isArray(youtubeMediaParts) ? youtubeMediaParts : []), { text: prompt }];
@@ -7284,21 +7349,52 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
       temperature: 0.35
     });
 
-    let poolIdx = 0;
+    const usedPoolIndices = new Set();
     const attachVisualsToCards = async (rawCards) => {
       const out = [];
       for (const rc of (Array.isArray(rawCards) ? rawCards : []).slice(0, 4)) {
         let vis = null;
-        if (visualPool[poolIdx]) {
-          vis = visualPool[poolIdx++];
-        } else if (enableIllustration && rc?.imageKeyword && typeof searchAndVerifyConcreteIllustration === "function") {
+        const kw = String(rc?.imageKeyword || "").trim();
+        const cardText = `${rc?.heading || ""} ${rc?.summary || ""} ${kw}`;
+
+        // 1. 優先從本單元已通過審核的題庫圖片／講義原圖池中，尋找標題最契合且尚未重複使用的配圖
+        if (visualPool.length) {
+          let bestIdx = -1;
+          for (let pi = 0; pi < visualPool.length; pi++) {
+            if (usedPoolIndices.has(pi)) continue;
+            const cap = String(visualPool[pi]?.caption || "").trim();
+            if (cap && (cardText.includes(cap) || (kw && cap.includes(kw)))) {
+              bestIdx = pi;
+              break;
+            }
+          }
+          if (bestIdx >= 0) {
+            usedPoolIndices.add(bestIdx);
+            vis = visualPool[bestIdx];
+          }
+        }
+
+        // 2. 若圖池尚無契合配圖，依據本卡片的具體物品關鍵字 (imageKeyword) 獨立檢索並經 Gemini 視覺審圖配圖
+        if (!vis && enableIllustration && kw && typeof searchAndVerifyConcreteIllustration === "function") {
           try {
-            const foundJpeg = await searchAndVerifyConcreteIllustration(rc.imageKeyword, rc.summary || rc.heading, apiKey, modelName);
+            const foundJpeg = await searchAndVerifyConcreteIllustration(kw, rc.summary || rc.heading, apiKey, modelName);
             if (foundJpeg) {
-              vis = { dataUrl: foundJpeg, driveId: "", caption: rc.imageKeyword };
+              vis = { dataUrl: foundJpeg, driveId: "", caption: kw };
             }
           } catch {}
         }
+
+        // 3. 若仍未配到圖且圖池還有未使用的講義原圖／題庫圖，依序補入
+        if (!vis && visualPool.length) {
+          for (let pi = 0; pi < visualPool.length; pi++) {
+            if (!usedPoolIndices.has(pi)) {
+              usedPoolIndices.add(pi);
+              vis = visualPool[pi];
+              break;
+            }
+          }
+        }
+
         out.push({
           heading: String(rc?.heading || "學習重點").trim(),
           summary: String(rc?.summary || "").trim(),

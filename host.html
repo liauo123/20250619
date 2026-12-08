@@ -1208,23 +1208,27 @@ async function createRoom(quizId) {
     const quiz = quizSnapshot.data();
     if (!quiz || quiz.teacherId !== teacher.uid) throw new Error("找不到可主持的題庫。");
     if (!Array.isArray(quiz.questions) || !quiz.questions.length) throw new Error("題庫至少需要一題。");
-    if (quiz.questions.some(q => q.imageBase64)) throw new Error("請先回題庫管理頁連結 Google Drive 並重新儲存舊題庫，移轉圖片後再開始主持。");
-
     const keys = quiz.questions.map(q => Number(q.correctIndex));
     if (keys.some(key => !Number.isInteger(key) || key < 0 || key > 3) ||
         quiz.questions.some(q => !Array.isArray(q.options) || q.options.length !== 4 || !String(q.text || "").trim())) {
       throw new Error("題庫含有不完整的題目或正解，請回題庫管理頁修正。");
     }
-    const questions = quiz.questions.map(q => ({
-      text: q.text,
-      imageBase64: "",
-      imageDriveId: /^[A-Za-z0-9_-]{10,150}$/.test(q.imageDriveId || "") ? q.imageDriveId : "",
-      videoDriveId: mediaId(q.videoDriveId),
+    const questions = quiz.questions.map(q => {
+      const cleanDriveId = /^[A-Za-z0-9_-]{10,150}$/.test(q.imageDriveId || "") ? q.imageDriveId : "";
+      const safeInlineB64 = (!cleanDriveId && typeof q.imageBase64 === "string" && /^data:image\/(?:jpeg|jpg);base64,[A-Za-z0-9+/=]+$/i.test(q.imageBase64) && q.imageBase64.length < 180000)
+        ? q.imageBase64
+        : "";
+      return {
+        text: q.text,
+        imageBase64: safeInlineB64,
+        imageDriveId: cleanDriveId,
+        videoDriveId: mediaId(q.videoDriveId),
       optionImageDriveIds: Array.from({length:4},(_,i)=>mediaId(q.optionImageDriveIds?.[i])),
-      options: q.options,
-      timeLimit: STANDARD_SCORING_MS / 1000,
-      pointsMode: "standard"
-    }));
+        options: q.options,
+        timeLimit: STANDARD_SCORING_MS / 1000,
+        pointsMode: "standard"
+      };
+    });
     const fuzzyVoice = isFuzzyVoiceObj(quiz, quizId);
     const voiceAnswer = quiz.voiceAnswer === true || quiz.voiceOnly === true || fuzzyVoice;
     const handwritingInput = !voiceAnswer && quiz.handwritingInput === true;
