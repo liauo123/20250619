@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>簡易互動搶答平台｜教師題庫管理</title>
+<title>AI建立IEP目標評量與講義雲端平台</title>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
@@ -26,7 +26,7 @@ header{background:var(--purple);color:#fff;padding:14px 20px;position:sticky;top
 h1{margin:0;font-size:21px;letter-spacing:.03em}
 .sub{font-size:12px;opacity:.88}
 main{max-width:1200px;margin:auto;padding:20px 16px 48px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 6px 20px rgba(15,23,42,.05);margin-bottom:16px}
+.card{background:var(--surface);border:2px solid #c4b5fd;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(70,23,143,.07);margin-bottom:16px}
 .workspace{display:grid;gap:18px}
 @media(min-width:960px){.workspace{grid-template-columns:minmax(0,1.55fr) minmax(330px,.85fr);align-items:start}}
 input,select,textarea{width:100%;padding:11px 13px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink);outline:none;transition:.16s}
@@ -49,16 +49,16 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .modeChecks{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;padding:6px 12px;border-radius:10px}
 .modeCheckLabel{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:var(--purple);cursor:pointer;user-select:none}
 .modeCheckLabel input[type="checkbox"]{width:16px;height:16px;margin:0;accent-color:var(--purple);cursor:pointer}
-.driveConfigBox{background:linear-gradient(180deg,#faf5ff,#f8fafc);border:1.5px solid #d8b4fe;border-radius:16px;padding:12px 18px;box-shadow:0 6px 20px rgba(70,23,143,.06);grid-column:1/-1;margin-bottom:2px}
-.driveConfigHead{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:900;color:var(--purple);margin-bottom:6px}
+.driveConfigBox{background:linear-gradient(180deg,#faf5ff,#f8fafc);border:2px solid #c4b5fd;border-radius:16px;padding:14px 20px;box-shadow:0 8px 24px rgba(70,23,143,.07);grid-column:1/-1;margin-bottom:2px}
+.driveConfigHead{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);margin-bottom:8px}
 .driveConfigRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .driveConfigRow input{flex:1;min-width:220px}
 .aiGenBox{background:linear-gradient(135deg,#eef2ff 0%,#faf5ff 55%,#f0fdf4 100%);border:2px solid #a78bfa;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(70,23,143,.08);grid-column:1/-1;margin-bottom:2px;transition:padding .16s ease}
-.aiGenBox.collapsed{padding:11px 18px}
+.aiGenBox.collapsed{padding:13px 20px}
 .aiGenBox.collapsed #aiGenBody{display:none}
-.aiGenHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;margin-bottom:6px;cursor:pointer;user-select:none}
+.aiGenHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;margin-bottom:8px;cursor:pointer;user-select:none}
 .aiGenBox.collapsed .aiGenHead{margin-bottom:0}
-.aiGenTitle{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:900;color:var(--purple);flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}
+.aiGenTitle{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}
 .aiGenTitle>span:first-child{white-space:nowrap;flex-shrink:0}
 .aiHeadActions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;flex-shrink:0;margin-left:auto}
 .aiCollapsedBadge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.92);color:var(--purple-dark);border:1px solid #c4b5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
@@ -102,22 +102,23 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .ledgerStuDetails summary{cursor:pointer;font-weight:800;color:var(--purple);user-select:none}
 .ledgerStuLine{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed #e2e8f0;line-height:1.45;color:var(--ink)}
 .ledgerStuLine:last-child{border-bottom:0}
-.iepGoalLinkCard{background:linear-gradient(180deg,#faf5ff 0%,#f8fafc 100%);border:2px solid #c4b5fd;border-radius:16px;padding:16px 20px;box-shadow:0 8px 24px rgba(70,23,143,.07);grid-column:1/-1;margin-bottom:2px;transition:padding .16s ease}
-.iepGoalLinkCard.collapsed{padding:11px 18px}
+.iepGoalLinkCard{background:linear-gradient(180deg,#faf5ff 0%,#f8fafc 100%);border:2px solid #c4b5fd;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(70,23,143,.07);grid-column:1/-1;margin-bottom:2px;transition:padding .16s ease}
+.iepGoalLinkCard.collapsed{padding:13px 20px}
 .iepGoalLinkCard.collapsed #iepGoalLinkBody{display:none}
-.iepGoalLinkHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;margin-bottom:10px;cursor:pointer;user-select:none}
+.iepGoalLinkHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;margin-bottom:12px;cursor:pointer;user-select:none}
 .iepGoalLinkCard.collapsed .iepGoalLinkHead{margin-bottom:0}
-.iepGoalLinkTitle{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:900;color:var(--purple);flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}
+.iepGoalLinkTitle{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}
 .iepGoalLinkTitle>span:first-child{white-space:nowrap;flex-shrink:0}
 .iepGoalLinkCard:not(.collapsed) .aiCollapsedBadge{display:none}
+.sectionTitleUnified{margin:0;font-size:17px;font-weight:900;color:var(--purple);display:flex;align-items:center;gap:8px}
 .dbHandoutLibraryBox{grid-column:1/-1;background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);border:1.5px solid #5eead4;border-radius:12px;padding:12px 14px;display:grid;gap:10px}
 .dbHandoutSubjGroup{border:1px solid #99f6e4;border-radius:10px;background:#fff;overflow:hidden}
 .dbHandoutSubjSummary{padding:9px 12px;font-size:14px;font-weight:900;color:#0f766e;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f0fdfa;user-select:none;list-style:none}
 .dbHandoutSubjSummary::-webkit-details-marker{display:none}
 .dbHandoutSubjBody{padding:10px 12px;display:grid;gap:8px;border-top:1px dashed #99f6e4}
-.editorClassSubjGrid{display:grid;grid-template-columns:1fr;gap:10px;margin:0}
+.editorClassSubjGrid{display:grid;grid-template-columns:1fr;gap:12px;margin:0}
 @media(min-width:640px){.editorClassSubjGrid{grid-template-columns:1fr 1fr}}
-.editorLinkedExportBar{grid-column:1/-1;background:#fff;border:1px solid #ddd6fe;border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.editorLinkedExportBar{grid-column:1/-1;background:#fff;border:1.5px solid #c4b5fd;border-radius:12px;padding:12px 14px;display:grid;gap:8px}
 .editorLinkedControls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .editorLinkedControls select{flex:1;min-width:170px;padding:7px 10px;font-size:13px;font-weight:800}
 .stuQuickExportRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -271,8 +272,8 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     <div class="brand">
       <div class="brandLogo">特</div>
       <div>
-        <h1>簡易互動搶答平台</h1>
-        <div class="sub">教師題庫編輯器・即時大螢幕問答</div>
+        <h1>AI建立IEP目標評量與講義雲端平台</h1>
+        <div class="sub">IEP 起點與學期目標評量・圖文單元講義・即時大螢幕互動</div>
       </div>
     </div>
     <div id="userBar" class="hidden" style="display:flex;align-items:center;gap:10px">
@@ -299,7 +300,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
   <div id="appArea" class="workspace hidden">
     <!-- 頂部：連結 Google 雲端硬碟區域（說明簡化後直接放置於欄位內） -->
     <section class="driveConfigBox" aria-label="Google 雲端硬碟連結設定">
-      <div class="driveConfigHead">☁️ 連結 Google 雲端硬碟（教材圖片／影片儲存區）</div>
+      <div class="driveConfigHead">☁️ Google 雲端硬碟連結（教材圖片／影片與講義儲存區）</div>
       <div class="driveConfigRow">
         <input id="driveFolderInput" type="text" aria-label="指定雲端硬碟資料夾" placeholder="選填：輸入資料夾名稱／網址（留白預設「互動教學平台-題目圖片」；僅存教材圖片影片，請勿上傳個資）">
         <button id="driveConnectBtn" class="btnPrimary" type="button" style="white-space:nowrap">🔗 連結 Google 雲端硬碟</button>
@@ -311,7 +312,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     <section class="aiGenBox collapsed" id="aiGenBox" aria-label="自動建立起點評量、學期目標與單元講義選單">
       <div class="aiGenHead" id="aiGenHeadBar" title="點擊展開或縮小自動建立選單">
         <div class="aiGenTitle">
-          <span>✨ 自動建立「起點評量、學期目標與單元講義」選單</span>
+          <span>✨ AI 教材分析｜自動建立「起點評量、學期目標與單元講義」</span>
           <span id="aiCollapsedSummaryBadge" class="aiCollapsedBadge">上傳教材由 AI 自動分析建立・點選放大</span>
         </div>
         <div class="aiHeadActions">
@@ -405,7 +406,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     <section class="iepGoalLinkCard collapsed" id="iepGoalLinkCard" aria-label="起點評量、學期目標與單元講義資料庫">
       <div class="iepGoalLinkHead" id="iepGoalLinkHeadBar" title="點擊展開或縮小「起點評量、學期目標與單元講義」資料庫">
         <div class="iepGoalLinkTitle">
-          <span>✨ 「起點評量、學期目標與單元講義」資料庫</span>
+          <span>🗂️ 「起點評量、學期目標與單元講義」資料庫（含 IEP 評量表匯出）</span>
           <span id="iepGoalLinkCollapsedBadge" class="aiCollapsedBadge">管理起點評量、學期目標、單元講義與匯出 Word・點選放大</span>
         </div>
         <div class="aiHeadActions">
@@ -475,7 +476,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
         <div id="editorIepStudentLinkBox" class="editorLinkedExportBar">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-size:16px;font-weight:900;color:var(--purple)">IEP 評量庫</span>
+            <span style="font-size:15.5px;font-weight:900;color:var(--purple)">📊 IEP 學生評量紀錄與 Word 報表匯出</span>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
               <button id="exportIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12px" title="下載累計評量進度備份檔，可攜至其他電腦接續施測">💾 備份</button>
               <button id="importIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12px" title="匯入先前備份的累計評量進度檔">📂 匯入</button>
@@ -518,7 +519,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     <section id="editorMainCard" class="card">
       <div class="editorTitleRow">
         <div class="editorTitleLeft">
-          <h2 id="editorHeading" style="margin:0;color:var(--purple)">編輯雲端題庫</h2>
+          <h2 id="editorHeading" class="sectionTitleUnified">📝 編輯評量題庫（手動建立／修改題目與作答模式）</h2>
           <div class="modeChecks" role="group" aria-label="作答顯示模式">
             <label class="modeCheckLabel"><input id="modeClassroom" type="checkbox" checked> 教室內使用</label>
             <label class="modeCheckLabel"><input id="modeRemote" type="checkbox"> 遠端使用</label>
@@ -565,8 +566,8 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
     <!-- 右側：已儲存雲端題庫列表（點選科目即於「編輯雲端題庫」上緣展開，每一份題庫佔一排） -->
     <aside id="cloudQuizzesAside" style="display:grid;gap:16px;align-content:start">
       <section id="myCloudQuizzesCard" class="card" style="margin-bottom:0">
-        <h2 style="margin-top:0;color:var(--purple)">我的雲端題庫</h2>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">依<b>科目名稱</b>自動分類；點選任一科目即於<b>編輯雲端題庫上緣</b>展開（依單元循環 <b>起點評量 → 認知 → 技能 → 情意</b> 排列，每份題庫佔一排）。</div>
+        <h2 class="sectionTitleUnified" style="margin-bottom:8px">📚 我的雲端評量題庫（依科目分類・點選展開主持測驗）</h2>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">點選任一科目即於左側<b>編輯評量題庫上緣</b>展開（依單元循環 <b>起點評量 → 認知 → 技能 → 情意</b> 排列，每份題庫佔一排）。</div>
         <div id="quizList">
           <div class="status">正在載入雲端題庫…</div>
         </div>
@@ -1866,7 +1867,7 @@ function restoreDraft() {
     editingBatchGoalPlans = Array.isArray(data.editingBatchGoalPlans) ? data.editingBatchGoalPlans : [];
     renderIepGoalRubricHint();
     questions = data.questions.map(q => normalizeQuestion(q, data));
-    $("editorHeading").textContent = "編輯雲端題庫";
+    $("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
     return true;
   } catch (e) {
     return false;
@@ -2463,7 +2464,7 @@ $("newQuizBtn").onclick = () => {
   setFuzzyVoice(false);
   setHandwritingInput(false);
   setPhotoCapture(false);
-  $("editorHeading").textContent = "編輯雲端題庫";
+  $("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
   $("quizTitle").value = "";
   $("quizTitle").dataset.linkedFromGoal = "1";
   $("iepSemesterGoalInput").dataset.autoFromTitle = "";
@@ -2783,7 +2784,7 @@ async function performSaveEditorQuiz(openHostWindow = null) {
       editingQuizId = createdId;
       finalSavedQuizId = createdId;
       syncEditorGoalIntoLedgerGroup(false, false);
-      $("editorHeading").textContent = "編輯雲端題庫";
+      $("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
       setStatus("editorStatus", `✅ 新題庫「${cleanQuizTitleText(title)}」與學期目標建立成功！`, "ok");
     }
     renderQuestions();
@@ -3309,7 +3310,7 @@ async function loadQuizToEditor(id) {
     setPhotoCapture(!loadedVoice && !loadedHw && Boolean(d.photoCapture));
     $("driveFolderInput").value = d.driveFolderSpec || "";
     driveFolder = ""; driveFolderCacheKey = "";
-    $("editorHeading").textContent = "編輯雲端題庫";
+    $("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
     $("quizTitle").value = dispTitle;
     $("quizTitle").dataset.linkedFromGoal = (!d.semesterGoal || normalizeGoalCompareKey(d.semesterGoal) === normalizeGoalCompareKey(dispTitle)) ? "1" : "";
     editingIepStage = (d.iepStage === "goal" && !/^\[起點評量\]/.test(dispTitle)) ? "goal" : "baseline";
@@ -3405,7 +3406,7 @@ auth.onAuthStateChanged(user => {
       $("iepAnnualGoalInput").value = "";
       $("iepSemesterGoalInput").value = "";
       renderIepGoalRubricHint();
-      $("editorHeading").textContent = "編輯雲端題庫";
+      $("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
       questions = [createEmptyQuestion()];
     }
     renderQuestions();
@@ -7390,14 +7391,14 @@ async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
       if (sec.intro) {
         rowsXml.push(`<w:tr>
           <w:trPr><w:cantSplit/></w:trPr>
-          ${iepCellXml(9638, sec.intro, { gridSpan: 2, jc: "left", sz: 20, bLeft: 12, bRight: 12, bBottom: 8 })}
+          ${iepCellXml(9638, sec.intro, { gridSpan: 2, jc: "left", sz: 24, bLeft: 12, bRight: 12, bBottom: 8 })}
         </w:tr>`);
       }
 
       for (let idx = 0; idx < sec.cards.length; idx++) {
         const c = sec.cards[idx];
         const imgBytes = await resolveVisualToJpegBytes(c.visual);
-        let imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${iepRunXml("（重點圖卡）", { sz: 18 })}</w:p>`;
+        let imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${iepRunXml("（重點圖卡）", { sz: 24 })}</w:p>`;
         if (imgBytes) {
           mediaSeq++;
           const rId = `rIdImg${mediaSeq}`;
@@ -7408,9 +7409,9 @@ async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
         }
 
         const textParas = [
-          `<w:p><w:pPr><w:spacing w:before="40" w:after="60"/></w:pPr>${iepRunXml(`${idx + 1}. ${c.heading}`, { sz: 23, bold: true })}</w:p>`,
-          `<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr>${iepRunXml(c.summary, { sz: 21 })}</w:p>`,
-          c.tip ? `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`💡 重點提醒：${c.tip}`, { sz: 20, bold: true })}</w:p>` : ""
+          `<w:p><w:pPr><w:spacing w:before="40" w:after="60"/></w:pPr>${iepRunXml(`${idx + 1}. ${c.heading}`, { sz: 24, bold: true })}</w:p>`,
+          `<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr>${iepRunXml(c.summary, { sz: 24 })}</w:p>`,
+          c.tip ? `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`💡 重點提醒：${c.tip}`, { sz: 24, bold: true })}</w:p>` : ""
         ].filter(Boolean).join("");
 
         const bBot = idx === sec.cards.length - 1 ? 12 : 6;
@@ -7450,7 +7451,7 @@ async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
             ${iepCellXml(
               9638,
               handout.practiceItems.map((p, i) => `${i + 1}. ${p.question}${p.answer ? `\n   ✓ 參考解答：${p.answer}` : ""}`).join("\n"),
-              { jc: "left", sz: 21, bLeft: 12, bRight: 12, bBottom: 12 }
+              { jc: "left", sz: 24, bLeft: 12, bRight: 12, bBottom: 12 }
             )}
           </w:tr>
         </w:tbl>`
@@ -7464,8 +7465,8 @@ async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
   xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
   xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
   <w:body>
-    <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="80"/></w:pPr>${iepRunXml(handout.unitTitle, { sz: 32, bold: true })}</w:p>
-    <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="140"/></w:pPr>${iepRunXml(headerMetaLine, { sz: 22, bold: true })}</w:p>
+    <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="100"/></w:pPr>${iepRunXml(handout.unitTitle, { sz: 32, bold: true })}</w:p>
+    <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="140"/></w:pPr>${iepRunXml(headerMetaLine, { sz: 24, bold: true })}</w:p>
     ${sectionXmlBlocks.join("")}
     ${practiceXml}
     <w:sectPr>
@@ -7481,8 +7482,8 @@ async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
     <w:rPrDefault>
       <w:rPr>
         <w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體" w:cs="標楷體"/>
-        <w:sz w:val="22"/>
-        <w:szCs w:val="22"/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
         <w:lang w:val="en-US" w:eastAsia="zh-TW"/>
       </w:rPr>
     </w:rPrDefault>
