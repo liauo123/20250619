@@ -4427,8 +4427,10 @@ async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages,
             cand.isStandalone = false;
             rawPageCandidates.push(cand);
           } else {
-            cand.sourceType = "single_image";
+            const isScreenshot = /screenshot|截圖|剪貼簿|paste|螢幕|capture|snap/i.test(file.name);
+            cand.sourceType = isScreenshot ? "video_screenshot" : "single_image";
             cand.isStandalone = true;
+            cand.isScreenshot = isScreenshot;
             pushCandidate(cand);
           }
         } else {
@@ -5813,9 +5815,13 @@ function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations =
   };
 
   if (hasCandidateImages) {
+    props.screenshotIndex = {
+      type: "INTEGER",
+      description: "若本題對應上方上傳之某張影片截圖或教材圖片（imageIndex 0 起算），請直接填寫最相符的那一張圖片編號；若無對應圖片請填 -1"
+    };
     props.questionImage = {
       ...imageRefSchema,
-      description: "題目圖片設定（若本題適合搭配講義內的插圖／原圖則 useImage 設為 true）"
+      description: "題目圖片設定（若本題適合搭配影片截圖／講義內的插圖／原圖則 useImage 設為 true，並填寫完整 [0,0,1000,1000]）"
     };
     props.optionImages = {
       type: "ARRAY",
@@ -6061,10 +6067,20 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
     let qInlineB64 = "";
     const optDriveIds = ["", "", "", ""];
 
-    // 1. 優先對齊並採用教師上傳講義／PDF／截圖內的原圖（支援雲端硬碟或直接壓縮內嵌）
-    if (candidateImages.length && item?.questionImage?.useImage === true) {
-      onImgProgress?.(`🖼️ 正在對齊並處理講義原圖（第 ${qi + 1} 題）…`);
-      const media = await resolveAiImageSpecToMedia(item.questionImage, candidateImages, uploadCache, user, version);
+    // 1. 優先對齊並採用教師上傳之影片截圖／講義原圖（支援 screenshotIndex 精準逐張對齊）
+    let effectiveQImgSpec = item?.questionImage;
+    const explicitShotIdx = Number(item?.screenshotIndex);
+    if (candidateImages.length && (!effectiveQImgSpec || effectiveQImgSpec.useImage !== true) && Number.isInteger(explicitShotIdx) && explicitShotIdx >= 0 && explicitShotIdx < candidateImages.length) {
+      effectiveQImgSpec = {
+        useImage: true,
+        imageIndex: explicitShotIdx,
+        box2d: [0, 0, 1000, 1000]
+      };
+    }
+    if (candidateImages.length && effectiveQImgSpec?.useImage === true) {
+      const targetCand = candidateImages[Number(effectiveQImgSpec.imageIndex)];
+      onImgProgress?.(targetCand?.isScreenshot ? `🎬 正在精準對齊影片截圖至第 ${qi + 1} 題…` : `🖼️ 正在對齊並處理講義原圖（第 ${qi + 1} 題）…`);
+      const media = await resolveAiImageSpecToMedia(effectiveQImgSpec, candidateImages, uploadCache, user, version);
       if (media.driveId) {
         qDriveId = media.driveId;
         attachedImgCount++;
@@ -6302,17 +6318,16 @@ async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgr
 
   const imageInstruction = [
     hasCandidateImages
-      ? `【任務：優先使用上方講義圖片庫 (imageIndex = 0 到 ${candidateImages.length - 1})】
-1. 若教材內文標有「〖此處原位插入講義獨立原圖 imageIndex=X（免裁切完整原圖）〗」或上方提供了已分離的講義插圖，請務必根據圖文對應關係，優先將對應的 imageIndex 配入該題的 questionImage 或 4 個選項的 optionImages！
-2. 對於標示為「獨立原圖／擷取插圖」的來源，box2d 請一律填 [0, 0, 1000, 1000] 保持完整原圖不裁切！
-3. 切勿張冠李戴把無關的圖片配給不相關的題目；若該題沒有對應的講義圖片，請將 useImage 設為 false。`
+      ? `【任務：逐張精準對齊上方影片截圖／講義圖片庫 (imageIndex = 0 到 ${candidateImages.length - 1})】
+1. 上方已依序提供 ${candidateImages.length} 張圖片／影片截圖（編號 imageIndex = 0 ～ ${candidateImages.length - 1}）。若老師上傳了多張影片截圖（例如示範不同工具、步驟或畫面），請**逐張檢視每一張截圖的畫面內容**，將最對應的那一張截圖編號填入該題的 screenshotIndex，並將 questionImage.useImage 設為 true、imageIndex 設為該編號、box2d 填 [0, 0, 1000, 1000]（保留完整截圖不裁切）！
+2. 若教材內文標有「〖此處原位插入講義獨立原圖 imageIndex=X（免裁切完整原圖）〗」或提供了已分離的講義插圖，亦請依圖文對應關係配入對應的 imageIndex。
+3. **嚴格禁止張冠李戴／文不對題**：若某題與任何一張截圖或圖片都不符，請將 questionImage.useImage 設為 false 且 screenshotIndex 填 -1，絕不可把無關的截圖硬配給該題！`
       : "",
     wantGenerateIllustrations
-      ? `【任務：無講義原圖時之具體實物與工具配圖規劃 (visualPlan)】
-對於沒有對應講義原圖的題目（例如純文字教材或 YouTube 教學影片出題）：
-- 只要題目或選項涉及任何「具體可見的日常物品、操作工具、清潔器材、設備、動植物、食物或場所」（例如地毯清潔題可提煉出「吸塵器 / Vacuum cleaner」、「地毯 / Carpet」、「刷子 / Scrub brush」、「噴霧瓶 / Spray bottle」），請務必將 visualPlan.isConcreteObject 設為 true，並填寫最核心的單一具體物品中英文名稱（wikiEntityEn 與 wikiQueries 必填準確英文名詞）！
-- 各題請盡量挑選該題對應的不同具體工具或物品，避免整份題庫重複同一張圖。
-- 只有純數字算式、純語法填空或完全無具體物品之抽象態度題，才將 visualPlan.isConcreteObject 設為 false。`
+      ? `【任務：無對應截圖／原圖時之審慎實物配圖規劃 (visualPlan)】
+對於沒有對應截圖或講義原圖的題目：
+- 只有當題目明確聚焦於「單一、具體、真實可拍照的日常物品或核心工具」（例如：吸塵器、地毯、牙刷、滅火器、紅綠燈）且與題意高度相符時，才將 visualPlan.isConcreteObject 設為 true。
+- 若題目為情境判斷、態度選擇、抽象概念、算式或與特定物品無直接對應，請將 visualPlan.isConcreteObject 設為 false，寧可保持純文字題目也不要放入文不對題的圖片！`
       : ""
   ].filter(Boolean).join("\n\n");
 
@@ -7249,17 +7264,19 @@ async function generateIllustratedUnitHandoutData({
     [...(goalPayloads || []), ...(baselinePayload ? [baselinePayload] : [])],
     candidateImages
   );
-  if (enableIllustration && Array.isArray(youtubeMediaParts) && youtubeMediaParts.length) {
-    for (const yp of youtubeMediaParts) {
-      const uri = String(yp?.fileData?.fileUri || "");
-      const m = /[?&]v=([A-Za-z0-9_-]{11})/.exec(uri);
-      if (m) {
-        try {
-          const ytJpeg = await fetchUrlAsStandardJpeg(`https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`, 4500);
-          if (ytJpeg) visualPool.push({ dataUrl: ytJpeg, driveId: "", caption: "教學影片示範畫面" });
-        } catch {}
+  // 將教師上傳的影片截圖／教材圖片納入視覺配圖候選池，供各圖卡依畫面內容精準逐張對齊
+  for (const cand of (candidateImages || [])) {
+    try {
+      const shotUrl = cand?.previewDataUrl || (cand?.canvas ? cand.canvas.toDataURL("image/jpeg", 0.86) : "");
+      if (shotUrl) {
+        visualPool.push({
+          dataUrl: shotUrl,
+          driveId: "",
+          caption: String(cand.label || "教學截圖").replace(/\.[^.]+$/, ""),
+          isScreenshot: Boolean(cand.isScreenshot)
+        });
       }
-    }
+    } catch {}
   }
   const fallbackHandout = buildFallbackHandoutFromQuizzes({
     subjectName,
@@ -7293,9 +7310,15 @@ async function generateIllustratedUnitHandoutData({
       heading: { type: "STRING", description: "圖卡小標題（6～14字，簡潔醒目）" },
       summary: { type: "STRING", description: "白話易懂的圖文重點解說（30～65字，適合特教與融合教學閱讀）" },
       tip: { type: "STRING", description: "記憶口訣或行為提醒（15字內）" },
-      imageKeyword: { type: "STRING", description: "本卡片對應的單一具體實體物品／工具／器材名稱（如：吸塵器、地毯、清潔刷、噴霧瓶、牙刷、滅火器）；請優先填寫明確可拍照的單一物品名詞，僅純抽象概念才留空字串" }
+      screenshotIndex: {
+        type: "INTEGER",
+        description: visualPool.length
+          ? `若上方附有對應此圖卡的影片截圖或教材圖片（0 到 ${visualPool.length - 1}），請填寫最相符的編號；若無對應圖片請填 -1`
+          : "若無對應圖片請填 -1"
+      },
+      imageKeyword: { type: "STRING", description: "僅當此圖卡有明確對應的單一具體實物／工具時填寫精確名詞（如：吸塵器、地毯、牙刷）；若無明確實物或已選用影片截圖請留空字串" }
     },
-    required: ["heading", "summary", "tip", "imageKeyword"]
+    required: ["heading", "summary", "tip", "screenshotIndex", "imageKeyword"]
   };
 
   const handoutSchema = {
@@ -7337,10 +7360,23 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
 1. 每一張圖卡（cognitiveCards / skillCards / affectiveCards）都必須精準呼應題庫考點與教材內容，語句具體、條理分明，方便特教與普通班學生閱讀。
 2. 請直接呈現給學生看的教學知識與操作內容，不要把 IEP 的「學年教育目標」、「學期目標」或百分比評量標準語句寫進講義裡。
 3. 技能向度卡片請以「步驟一、步驟二…」方式拆解具體動作。
-4. 為了製作圖文並茂的講義，請在認知向度與技能向度的每張圖卡盡量提煉出 1 個最核心的「具體實體工具／物品／器材」填入 imageKeyword（例如：吸塵器、地毯、刷子、抹布、手套），且不同圖卡請填寫不同的具體物品名詞以利配入多樣化教學圖片！`;
+4. ${visualPool.length ? `上方已依序提供 ${visualPool.length} 張截圖／配圖（編號 0 ～ ${visualPool.length - 1}）。請**逐張比對截圖畫面**，將最符合該圖卡教學重點的編號填入 screenshotIndex；不同圖卡盡量對應各自最相符的截圖，若某張圖卡與任何截圖都不符請填 -1，切勿張冠李戴！` : "若圖卡無明確單一實物請將 imageKeyword 留空，避免硬湊不相關圖片。"}`;
+
+  const handoutParts = [];
+  for (let vi = 0; vi < visualPool.length; vi++) {
+    const vp = visualPool[vi];
+    const m = /^data:image\/(jpeg|jpg|png|webp);base64,([a-z0-9+/=]+)$/i.exec(vp?.dataUrl || "");
+    if (m) {
+      handoutParts.push({ text: `[講義配圖候選 #${vi}｜${vp.caption || "畫面"}]` });
+      handoutParts.push({ inlineData: { mimeType: `image/${m[1].toLowerCase() === "jpg" ? "jpeg" : m[1].toLowerCase()}`, data: m[2] } });
+    }
+  }
+  if (Array.isArray(youtubeMediaParts)) {
+    handoutParts.push(...youtubeMediaParts);
+  }
+  handoutParts.push({ text: prompt });
 
   try {
-    const handoutParts = [...(Array.isArray(youtubeMediaParts) ? youtubeMediaParts : []), { text: prompt }];
     const aiOut = await callGeminiWithFallback({
       apiKey,
       preferredModel: modelName,
@@ -7354,27 +7390,16 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
       const out = [];
       for (const rc of (Array.isArray(rawCards) ? rawCards : []).slice(0, 4)) {
         let vis = null;
+        const shotIdx = Number(rc?.screenshotIndex);
         const kw = String(rc?.imageKeyword || "").trim();
-        const cardText = `${rc?.heading || ""} ${rc?.summary || ""} ${kw}`;
 
-        // 1. 優先從本單元已通過審核的題庫圖片／講義原圖池中，尋找標題最契合且尚未重複使用的配圖
-        if (visualPool.length) {
-          let bestIdx = -1;
-          for (let pi = 0; pi < visualPool.length; pi++) {
-            if (usedPoolIndices.has(pi)) continue;
-            const cap = String(visualPool[pi]?.caption || "").trim();
-            if (cap && (cardText.includes(cap) || (kw && cap.includes(kw)))) {
-              bestIdx = pi;
-              break;
-            }
-          }
-          if (bestIdx >= 0) {
-            usedPoolIndices.add(bestIdx);
-            vis = visualPool[bestIdx];
-          }
+        // 1. 優先採用 AI 明確對齊的影片截圖／教材圖片編號（screenshotIndex），避免同一張截圖重複灌給所有卡片
+        if (Number.isInteger(shotIdx) && shotIdx >= 0 && shotIdx < visualPool.length && !usedPoolIndices.has(shotIdx)) {
+          usedPoolIndices.add(shotIdx);
+          vis = visualPool[shotIdx];
         }
 
-        // 2. 若圖池尚無契合配圖，依據本卡片的具體物品關鍵字 (imageKeyword) 獨立檢索並經 Gemini 視覺審圖配圖
+        // 2. 若未指定截圖編號且有明確物品關鍵字 (imageKeyword)，檢索並經 Gemini 視覺審圖把關後配入
         if (!vis && enableIllustration && kw && typeof searchAndVerifyConcreteIllustration === "function") {
           try {
             const foundJpeg = await searchAndVerifyConcreteIllustration(kw, rc.summary || rc.heading, apiKey, modelName);
@@ -7384,17 +7409,7 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
           } catch {}
         }
 
-        // 3. 若仍未配到圖且圖池還有未使用的講義原圖／題庫圖，依序補入
-        if (!vis && visualPool.length) {
-          for (let pi = 0; pi < visualPool.length; pi++) {
-            if (!usedPoolIndices.has(pi)) {
-              usedPoolIndices.add(pi);
-              vis = visualPool[pi];
-              break;
-            }
-          }
-        }
-
+        // 3. 寧缺勿濫：未找到切題截圖或審圖未通過時保持留白，絕不硬塞無關圖片
         out.push({
           heading: String(rc?.heading || "學習重點").trim(),
           summary: String(rc?.summary || "").trim(),
