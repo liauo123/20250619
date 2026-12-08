@@ -257,6 +257,41 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .handoutCardGrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .handoutIllusCard{border:1px solid #cbd5e1;border-radius:11px;padding:12px;background:#fff;display:grid;gap:8px;align-content:start}
 .handoutIllusCard img{width:100%;max-height:175px;object-fit:contain;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:4px}
+.handoutCardToolRow{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+
+/* 🎬 YouTube 關鍵畫面截圖工作台視窗樣式 */
+.ytStudioBackdrop{position:fixed;inset:0;z-index:130;background:rgba(15,23,42,.76);display:flex;align-items:center;justify-content:center;padding:12px}
+.ytStudioModalCard{background:#fff;border-radius:18px;width:min(1160px,100%);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.42);overflow:hidden;border:2px solid #fda4af}
+.ytStudioHeader{padding:13px 18px;background:linear-gradient(90deg,#9f1239 0%,#46178f 100%);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ytStudioBody{flex:1;overflow-y:auto;padding:14px 18px;background:#f8fafc;display:grid;gap:14px}
+@media(min-width:940px){.ytStudioBody{grid-template-columns:minmax(0,1.18fr) minmax(350px,.88fr);align-items:start}}
+.ytPlayerCol{display:grid;gap:9px;background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:12px}
+.ytSourceRow{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.ytSourceRow select{flex:1.1;min-width:170px;padding:7px 10px;font-size:13px;font-weight:800}
+.ytSourceRow input{flex:1.2;min-width:180px;padding:7px 10px;font-size:13px}
+.ytStageFrameWrap{background:#000;border:2px solid #1e293b;border-radius:10px;padding:0;overflow:hidden}
+#ytCaptureCropStage{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:0;margin:0;padding:0}
+#ytCaptureCropStage iframe,#ytStudioPlayerMount{width:100%;height:100%;border:0;display:block}
+#ytCaptureCropStage.capturingLock{pointer-events:none}
+.ytScrubRow{display:flex;gap:10px;align-items:center;padding:6px 10px;background:#f1f5f9;border-radius:9px;border:1px solid #cbd5e1}
+.ytScrubRow input[type="range"]{flex:1;padding:0;margin:0;accent-color:#be123c;cursor:pointer;height:6px}
+.ytTimeReadout{font-size:12.5px;font-weight:900;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ytFineTuneBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ytFineTuneBar button{padding:6px 10px;font-size:12.5px;flex:none}
+.ytManualActions{display:flex;gap:7px;flex-wrap:wrap;padding-top:4px;border-top:1px dashed #e2e8f0}
+.ytManualActions button{flex:1;min-width:165px;padding:8px 11px;font-size:12.5px}
+.ytQueueCol{display:grid;gap:10px;background:#fff;border:1.5px solid #ddd6fe;border-radius:14px;padding:12px;max-height:74vh;overflow-y:auto}
+.ytTargetList{display:grid;gap:8px}
+.ytTargetRow{border:1.5px solid #e2e8f0;border-radius:11px;padding:9px 10px;background:#f8fafc;display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:center;cursor:pointer;transition:.14s}
+.ytTargetRow:hover{border-color:#a78bfa;background:#faf5ff}
+.ytTargetRow.active{border:2px solid #be123c;background:#fff1f2;box-shadow:0 3px 10px rgba(190,18,60,.1)}
+.ytTargetThumbBox{width:88px;height:52px;border-radius:7px;background:#0f172a;border:1px solid #cbd5e1;overflow:hidden;display:grid;place-items:center;color:#94a3b8;font-size:11px;font-weight:800;text-align:center}
+.ytTargetThumbBox img{width:100%;height:100%;object-fit:cover;display:block}
+.ytTargetMeta{display:grid;gap:4px;min-width:0}
+.ytTargetTitle{font-size:12.5px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytTargetCtrlLine{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.ytTargetSecInput{width:64px!important;padding:3px 6px!important;font-size:12px!important;font-weight:900;text-align:center;border-radius:6px!important}
+.ytStudioFooter{padding:10px 18px;background:#fff;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 /* 線上即時預覽 IEP 評量表樣式（1:1 對齊匯出之 Word 評量表版面） */
 .iepPreviewBackdrop{position:fixed;inset:0;z-index:110;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}
 .iepPreviewModalCard{background:#fff;border-radius:18px;width:min(1120px,100%);max-height:93vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.38);overflow:hidden}
@@ -361,6 +396,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <span style="font-size:12px;color:var(--muted);font-weight:800">～</span>
         <input id="aiYoutubeEndInput" class="ytTimeInput" type="text" placeholder="終點 選填" title="選填：指定分析結束時間（例如 04:30 或 270，留白分析至影片結束）">
         <button id="addAiYoutubeBtn" class="btnLight" type="button" style="flex:none;padding:7px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2">＋ 加入影片</button>
+        <button id="openAiYoutubeStudioBtn" class="btnLight" type="button" style="flex:none;padding:7px 12px;font-size:12.5px;border-color:#c4b5fd;color:var(--purple);background:#f5f3ff" title="開啟內建 YouTube 播放器預覽畫面、自動跳秒連拍或手動擷取教學截圖">📸 影片截圖工作台</button>
       </div>
       <div id="aiYoutubeChips" class="aiYtChips hidden"></div>
 
@@ -648,6 +684,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           <div id="unitHandoutModalSub" style="font-size:12px;opacity:.92;margin-top:2px">整合核心概念、分步驟操作圖解、情境引導與隨堂檢核</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="openHandoutYtStudioBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2" title="開啟 YouTube 影片截圖工作台，一鍵自動跳秒連拍或手動擷取畫面配入本講義各張圖卡">🎬 YouTube 截圖配圖</button>
           <button id="rebuildUnitHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px" title="依據目前最新修改的題目文字與新加入的題目圖片，重新同步編製本科目單元講義">🔄 同步最新題庫與圖片</button>
           <button id="uploadUnitHandoutDriveBtn" class="btnBlue" type="button" style="padding:7px 13px;font-size:13px" title="將此單元講義 Word (.docx) 直接上傳儲存至您指定的 Google 雲端硬碟資料夾">☁️ 存至 Google 雲端硬碟</button>
           <button id="exportUnitHandoutDocxBtn" class="btnGreen" type="button" style="padding:7px 14px;font-size:13px">📄 下載單元講義 Word (.docx)</button>
@@ -669,6 +706,81 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- 🎬 YouTube 關鍵畫面截圖工作台（AI 秒數自動跳秒連拍 ＋ 手動微調擷取） -->
+  <div id="ytCaptureStudioModal" class="ytStudioBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ytStudioModalTitle">
+    <div class="ytStudioModalCard">
+      <div class="ytStudioHeader">
+        <div>
+          <div id="ytStudioModalTitle" style="font-size:17px;font-weight:900">🎬 YouTube 關鍵畫面截圖工作台（AI 秒數自動定位連拍 ＋ 手動微調）</div>
+          <div id="ytStudioModalSub" style="font-size:12px;opacity:.92;margin-top:2px">直接擷取影片示範畫面，一對一精準寫入評量題目與單元講義 Word</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="ytStudioAuthTabBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:12.5px;color:#9f1239;border-color:#fda4af" title="授權瀏覽器分享此分頁一次，即可自動裁切播放器區塊進行連拍截圖">🔗 啟用本分頁自動截圖</button>
+          <button id="ytStudioCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
+        </div>
+      </div>
+
+      <div class="ytStudioBody">
+        <!-- 左欄：16:9 內建播放器與秒數微調面板 -->
+        <div class="ytPlayerCol">
+          <div class="ytSourceRow">
+            <select id="ytStudioVideoSelect" aria-label="選擇已加入的 YouTube 影片"></select>
+            <input id="ytStudioUrlInput" type="url" placeholder="或直接貼上 YouTube 影片網址載入…">
+            <button id="ytStudioLoadUrlBtn" class="btnLight" type="button" style="flex:none;padding:7px 12px;font-size:12.5px">載入影片</button>
+          </div>
+
+          <div class="ytStageFrameWrap">
+            <div id="ytCaptureCropStage">
+              <div id="ytStudioPlayerMount"></div>
+            </div>
+          </div>
+
+          <div id="ytStudioEmbedErrorBox" class="status err hidden" style="margin-top:0"></div>
+
+          <div class="ytScrubRow">
+            <span id="ytTimeReadout" class="ytTimeReadout">00:00 / 00:00</span>
+            <input id="ytCustomScrubRange" type="range" min="0" max="100" step="0.2" value="0" aria-label="影片時間軸拖曳定位">
+            <label class="modeCheckLabel" style="font-size:12px;white-space:nowrap" title="勾選時隱藏播放器內建進度列，避免截圖拍到紅色進度條；若需開啟 YouTube 內建 CC 字幕可暫時取消勾選"><input id="ytCleanUiModeCheck" type="checkbox" checked> 淨空介面</label>
+          </div>
+
+          <div class="ytFineTuneBar">
+            <button id="ytSeekBack5Btn" class="btnLight" type="button">⏪ -5秒</button>
+            <button id="ytSeekBack1Btn" class="btnLight" type="button">◀ -1秒</button>
+            <button id="ytPlayPauseBtn" class="btnPrimary" type="button">⏯ 播放 / 暫停</button>
+            <button id="ytSeekFwd1Btn" class="btnLight" type="button">▶ +1秒</button>
+            <button id="ytSeekFwd5Btn" class="btnLight" type="button">⏩ +5秒</button>
+            <div style="display:flex;gap:4px;align-items:center;margin-left:auto">
+              <input id="ytJumpSecInput" type="text" placeholder="01:15" style="width:74px;padding:5px 8px;font-size:12.5px;text-align:center" title="輸入 MM:SS 或秒數">
+              <button id="ytJumpSecBtn" class="btnLight" type="button">跳轉</button>
+            </div>
+          </div>
+
+          <div class="ytManualActions">
+            <button id="ytCaptureToSelectedTargetBtn" class="btnGreen" type="button">📸 擷取目前畫面 → 套用至選取項目</button>
+            <button id="ytCaptureToAiMaterialBtn" class="btnLight" type="button" title="將目前播放器畫面加入 AI 待分析教材檔案區（附帶秒數標記）">➕ 擷取加入「AI 待分析教材」</button>
+            <button id="ytPasteToSelectedTargetBtn" class="btnLight" type="button" title="若使用系統截圖工具 (Win+Shift+S / Cmd+Shift+4)，可按 Ctrl+V 或點此直接套用至右側選取項目">📋 貼上剪貼簿圖 (Ctrl+V)</button>
+          </div>
+        </div>
+
+        <!-- 右欄：AI 秒數定位清單與一鍵自動跳秒連拍 -->
+        <div class="ytQueueCol">
+          <button id="ytRunBatchAutoCaptureBtn" class="btnPrimary" type="button" style="width:100%;padding:11px 14px;font-size:14px">⚡ 一鍵自動跳秒擷取全部關鍵畫面（寫入題目與講義）</button>
+          <div id="ytStudioStatus" class="status" style="margin-top:0">💡 點擊上方「⚡ 一鍵自動跳秒擷取」（彈出確認框時選擇「分享此分頁」一次），系統即自動依秒數跳轉、定格裁切播放器畫面並同步寫入雲端題庫與單元講義！</div>
+          <div id="ytStudioTargetList" class="ytTargetList"></div>
+        </div>
+      </div>
+
+      <div class="ytStudioFooter">
+        <div style="font-size:12px;font-weight:800;color:var(--muted)">💡 點選右側任一題目或講義圖卡可預覽對應秒數、微調前後秒數並單獨重拍；支援隨時按 Ctrl+V 貼圖替換。</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="ytStudioPreviewHandoutBtn" class="btnGreen hidden" type="button" style="padding:7px 14px;font-size:13px">📖 開啟單元講義預覽 / 下載 Word</button>
+          <button id="ytStudioCloseBottomBtn" class="btnLight" type="button">完成並關閉</button>
+        </div>
+      </div>
+    </div>
+    <video id="ytTabCaptureMirrorVideo" class="hidden" muted playsinline></video>
   </div>
 
   <!-- 👁️ 線上即時預覽 IEP 評量表視窗 -->
@@ -974,6 +1086,11 @@ function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload, extraLedgerGroup
   if (payload?.driveDocxId || prevEmbedded.dd) {
     compact.dd = String(payload?.driveDocxId ?? prevEmbedded.dd ?? "").trim();
   }
+  if (Array.isArray(payload?.ytQuestionRefs) && payload.ytQuestionRefs.some(Boolean)) {
+    compact.yq = payload.ytQuestionRefs;
+  } else if (Array.isArray(prevEmbedded.yq) && !Array.isArray(payload?.ytQuestionRefs)) {
+    compact.yq = prevEmbedded.yq;
+  }
   if (extraLedgerGroup && typeof extraLedgerGroup === "object") {
     compact.lg = extraLedgerGroup;
   }
@@ -1010,8 +1127,20 @@ function unpackQuizDocWithEmbeddedIepMeta(rawDoc, localMeta = null) {
       if ((!Array.isArray(d.batchGoalPlans) || !d.batchGoalPlans.length) && Array.isArray(parsed.bg)) d.batchGoalPlans = parsed.bg;
       if (parsed.hd && typeof parsed.hd === "object" && !d.handoutData) d.handoutData = parsed.hd;
       if (parsed.dd && !d.driveDocxId) d.driveDocxId = parsed.dd;
+      if (Array.isArray(parsed.yq) && !d.ytQuestionRefs) d.ytQuestionRefs = parsed.yq;
       if (parsed.lg && typeof parsed.lg === "object") d.embeddedLedgerGroup = parsed.lg;
     }
+  }
+  if (Array.isArray(d.ytQuestionRefs) && Array.isArray(d.questions)) {
+    d.questions = d.questions.map((q, idx) => {
+      const ref = d.ytQuestionRefs[idx];
+      if (!ref || !ref.v) return q;
+      return {
+        ...q,
+        ytVideoId: q.ytVideoId || ref.v,
+        ytTimestampSec: (Number.isFinite(Number(q.ytTimestampSec)) && Number(q.ytTimestampSec) >= 0) ? Number(q.ytTimestampSec) : (Number.isFinite(Number(ref.t)) ? Number(ref.t) : -1)
+      };
+    });
   }
   return d;
 }
@@ -1474,7 +1603,8 @@ function saveLocalQuizIepMeta(quizId, metaObj) {
       linkedBaselineQuizId: metaObj.linkedBaselineQuizId || "",
       aiModeReason: metaObj.aiModeReason || "",
       ...(metaObj.handoutData ? { handoutData: metaObj.handoutData } : {}),
-      ...(metaObj.driveDocxId ? { driveDocxId: metaObj.driveDocxId } : {})
+      ...(metaObj.driveDocxId ? { driveDocxId: metaObj.driveDocxId } : {}),
+      ...(Array.isArray(metaObj.ytQuestionRefs) ? { ytQuestionRefs: metaObj.ytQuestionRefs } : {})
     };
     localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify(record));
 
@@ -1694,7 +1824,9 @@ function createEmptyQuestion(explicitGoalSlot = null) {
     fuzzyVoice: fz,
     handwritingInput: hw,
     photoCapture: ph,
-    goalSlot: defaultGoalSlot
+    goalSlot: defaultGoalSlot,
+    ytVideoId: "",
+    ytTimestampSec: -1
   };
 }
 
@@ -1860,7 +1992,9 @@ function normalizeQuestion(q, fallbackQuiz = null) {
     fuzzyVoice: parsedMode.fuzzyVoice,
     handwritingInput: parsedMode.handwritingInput,
     photoCapture: parsedMode.photoCapture,
-    goalSlot: parsedMode.goalSlot
+    goalSlot: parsedMode.goalSlot,
+    ytVideoId: String(q.ytVideoId || "").trim(),
+    ytTimestampSec: (q.ytTimestampSec !== undefined && q.ytTimestampSec !== null && q.ytTimestampSec !== "" && Number.isFinite(Number(q.ytTimestampSec)) && Number(q.ytTimestampSec) >= 0) ? Math.floor(Number(q.ytTimestampSec)) : -1
   };
 }
 function restoreDraft() {
@@ -1971,6 +2105,7 @@ function renderQuestions() {
             }
             <div style="display:grid;gap:6px">
               <button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">更換圖片／影片</button>
+              <button type="button" class="btnLight qYtCaptureBtn" data-idx="${idx}" style="color:#be123c;border-color:#fda4af">🎬 YouTube 影片截圖${Number(q.ytTimestampSec) >= 0 ? ` (${formatSecondsToMmSs(q.ytTimestampSec)})` : ""}</button>
               <button type="button" class="btnLight qWebImgSearchBtn" data-idx="${idx}">🌐 網路蒐圖</button>
               <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">📷 AI 重新檢索／生成實物圖</button>
               <button type="button" class="btnDanger qDelMediaBtn" data-idx="${idx}">移除圖片／影片</button>
@@ -1978,6 +2113,7 @@ function renderQuestions() {
           </div>
         ` : `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
                <button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">🖼️🎬 加入圖片／影片（可拖曳或 Ctrl+V 貼上）</button>
+               <button type="button" class="btnLight qYtCaptureBtn" data-idx="${idx}" style="color:#be123c;border-color:#fda4af">🎬 YouTube 影片截圖${Number(q.ytTimestampSec) >= 0 ? ` (建議 ${formatSecondsToMmSs(q.ytTimestampSec)})` : ""}</button>
                <button type="button" class="btnLight qWebImgSearchBtn" data-idx="${idx}">🌐 網路蒐圖</button>
                <button type="button" class="btnLight qGenAiImgBtn" data-idx="${idx}">📷 AI 實物圖（經審圖把關）</button>
              </div>`}
@@ -2095,6 +2231,13 @@ document.addEventListener("paste", async e => {
   const imageFile = imageItem?.getAsFile() || [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/"));
   if (!imageFile) return;
 
+  // 若目前開啟「🎬 YouTube 關鍵畫面截圖工作台」，按 Ctrl+V 直接將複製的截圖套用至選取項目
+  if (!$("ytCaptureStudioModal").classList.contains("hidden")) {
+    e.preventDefault();
+    await applyClipboardImageBlobToYtStudio(imageFile);
+    return;
+  }
+
   // 若目前開啟「🌐 網路蒐圖」視窗，按 Ctrl+V 直接將複製的圖片套用至指定題目或選項
   if (!$("webImgSearchModal").classList.contains("hidden")) {
     e.preventDefault();
@@ -2143,6 +2286,12 @@ function bindQuestionEvents() {
   document.querySelectorAll(".qOptFile").forEach(el => el.onchange = async () => {
     const file = el.files?.[0], q = questions[el.dataset.idx], opt = Number(el.dataset.opt);
     await applyOptionImageFile(q, opt, file, el);
+  });
+  document.querySelectorAll(".qYtCaptureBtn").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      openYtStudioForEditorQuestion(Number(btn.dataset.idx));
+    });
   });
   document.querySelectorAll(".qWebImgSearchBtn").forEach(btn => {
     btn.addEventListener("click", e => {
@@ -2781,6 +2930,7 @@ async function performSaveEditorQuiz(openHostWindow = null) {
     ...(Array.isArray(effectiveBatchPlans) && effectiveBatchPlans.length ? { batchGoalPlans: effectiveBatchPlans } : {}),
     ...(editingLinkedBaselineId ? { linkedBaselineQuizId: editingLinkedBaselineId } : {}),
     ...(editingAiReason ? { aiModeReason: editingAiReason } : {}),
+    ytQuestionRefs: questions.map(q => (q.ytVideoId ? { v: String(q.ytVideoId).trim(), t: Number.isFinite(Number(q.ytTimestampSec)) ? Math.floor(Number(q.ytTimestampSec)) : -1 } : null)),
     hideOptionText: false,
     questionCount: questions.length,
     questions: questions.map(q => ({
@@ -3489,6 +3639,19 @@ let pdfJsLoadPromise = null;
 let aiMaterialFiles = [];
 let aiYoutubeItems = [];
 let aiGenerating = false;
+let ytApiLoadPromise = null;
+let ytStudioPlayer = null;
+let ytStudioPlayerReady = false;
+let ytStudioLoadedVideoId = "";
+let ytStudioCleanUiMode = true;
+let ytStudioEmbedBlockedCode = 0;
+let ytStudioScrubTimer = null;
+let ytTabStream = null;
+let ytStreamIsRegionCropped = false;
+let ytStudioTargets = [];
+let ytStudioSelectedTargetIdx = -1;
+let ytStudioVideosCatalog = [];
+let ytBatchCapturing = false;
 
 function ensurePdfJsLoaded() {
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
@@ -3885,6 +4048,7 @@ function renderAiYoutubeChips() {
       <span class="aiYtChip">
         <img src="${esc(yt.thumbUrl)}" alt="" loading="lazy">
         <a href="${esc(yt.canonicalUrl)}" target="_blank" rel="noopener noreferrer" title="點擊在新分頁開啟此 YouTube 教學影片">🎬 ${esc(titleLabel)}${esc(rangeBadge)}</a>
+        <button type="button" data-studio-ai-yt="${i}" style="background:#be123c;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:800" title="開啟內建播放器擷取此影片教學畫面">📸 截圖</button>
         <button type="button" data-rm-ai-yt="${i}" aria-label="移除影片">✕</button>
       </span>
     `;
@@ -3995,6 +4159,12 @@ $("aiYoutubeChips").addEventListener("click", e => {
   if (e.target.closest("#clearAiYoutubeBtn")) {
     aiYoutubeItems = [];
     renderAiYoutubeChips();
+    return;
+  }
+  const studioBtn = e.target.closest("button[data-studio-ai-yt]");
+  if (studioBtn) {
+    const idx = Number(studioBtn.dataset.studioAiYt);
+    openYtStudioForPreAiCapture(idx);
     return;
   }
   const rmBtn = e.target.closest("button[data-rm-ai-yt]");
@@ -4553,7 +4723,7 @@ async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages,
   if (extraText.trim()) {
     extractedTexts.push(`【教師輸入／貼上之教材內容】：\n${extraText.trim()}`);
   }
-  return { candidateImages, rawPageCandidates, fallbackMediaParts, youtubeMediaParts, combinedText: extractedTexts.join("\n\n") };
+  return { candidateImages, rawPageCandidates, fallbackMediaParts, youtubeMediaParts, youtubeSpecs: mergedYtList, combinedText: extractedTexts.join("\n\n") };
 }
 
 function cropCandidateToCanvas(srcCanvas, box2d, doAutoTrim = true) {
@@ -6044,7 +6214,7 @@ $("webImgApplyUrlBtn").onclick = async () => {
 /* ============================================================================
  * Gemini 出題結構 Schema 與自動配圖整合流程
  * ============================================================================ */
-function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations = false) {
+function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations = false, hasYoutubeVideos = false) {
   const imageRefSchema = {
     type: "OBJECT",
     properties: {
@@ -6094,6 +6264,17 @@ function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations =
     };
   }
 
+  if (hasYoutubeVideos) {
+    props.videoIndex = {
+      type: "INTEGER",
+      description: "若本題對應上方附加之 YouTube 教學影片（0 起算），填寫該支影片編號（如 0）；若與影片無關填 -1"
+    };
+    props.videoTimestampSec = {
+      type: "INTEGER",
+      description: "必填關鍵秒數：若本題源自 YouTube 教學影片，請填寫影片畫面最清楚呈現本題操作動作、核心工具或示範重點的精確秒數（整數秒，例如 01:18 填 78；請避開 0 秒片頭黑畫面與純講者大頭畫面）；若無對應影片畫面填 -1"
+    };
+  }
+
   if (wantGenerateIllustrations) {
     props.visualPlan = {
       type: "OBJECT",
@@ -6127,8 +6308,8 @@ function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations =
   };
 }
 
-function buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, wantGenerateIllustrations }) {
-  const questionSchema = buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations);
+function buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, wantGenerateIllustrations, hasYoutubeVideos = false }) {
+  const questionSchema = buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations, hasYoutubeVideos);
   const properties = {
     subjectName: {
       type: "STRING",
@@ -6299,12 +6480,14 @@ async function resolveAiImageSpecToMedia(imgSpec, candidateImages, uploadCache, 
 }
 
 async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, candidateImages, uploadCache, user, version, autoGenOpts = {}, onImgProgress = null) {
-  const { enableAutoIllustration = false, apiKey = "", modelName = "gemini-3.5-flash-lite" } = autoGenOpts;
+  const { enableAutoIllustration = false, apiKey = "", modelName = "gemini-3.5-flash-lite", youtubeSpecs = [] } = autoGenOpts;
   const list = Array.isArray(rawQuestions) ? rawQuestions : [];
   const cleaned = [];
+  const ytQuestionRefs = [];
   let attachedImgCount = 0;
   let skippedUnverifiedCount = 0;
   let inlineStoredCount = 0;
+  let queuedYtFrameCount = 0;
 
   // 先對本份題庫所有選用的影片截圖／講義圖片執行第 2 階段「圖文一致性批次複核」，自動剔除張冠李戴的錯配圖
   const preVerifyAssignments = [];
@@ -6397,10 +6580,31 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
       }
     }
 
-    // 2. 若本題無講義原圖，且勾選自動配圖，針對涉及具體物品／工具／器材／場所之題目檢索實物照並經 Gemini 視覺審圖把關！
+    // 解析本題是否已由 AI 定位出 YouTube 教學影片關鍵畫面秒數
+    let qYtVideoId = "";
+    let qYtTimestampSec = -1;
+    if (Array.isArray(youtubeSpecs) && youtubeSpecs.length) {
+      const rawVIdx = Number.isInteger(Number(item?.videoIndex)) && Number(item.videoIndex) >= 0 && Number(item.videoIndex) < youtubeSpecs.length
+        ? Number(item.videoIndex)
+        : 0;
+      const rawSec = Number(item?.videoTimestampSec);
+      if (Number.isFinite(rawSec) && rawSec >= 0) {
+        const ytSpec = youtubeSpecs[rawVIdx];
+        if (ytSpec?.videoId) {
+          qYtVideoId = ytSpec.videoId;
+          let clampedSec = Math.floor(rawSec);
+          if (Number.isFinite(ytSpec.startSec) && clampedSec < ytSpec.startSec) clampedSec = ytSpec.startSec;
+          if (Number.isFinite(ytSpec.endSec) && ytSpec.endSec > 0 && clampedSec > ytSpec.endSec) clampedSec = Math.max(0, ytSpec.endSec - 2);
+          qYtTimestampSec = clampedSec;
+          if (!qDriveId && !qInlineB64) queuedYtFrameCount++;
+        }
+      }
+    }
+
+    // 2. 若本題無講義原圖且「未排入 YouTube 影片專屬秒數截圖」，才針對具體物品檢索外部實物照並經 Gemini 視覺審圖把關（避免外部圖庫與影片畫面文不對題！）
     const hasAnyOptImg = optDriveIds.some(Boolean);
     const plan = item?.visualPlan;
-    if (!qDriveId && !qInlineB64 && !hasAnyOptImg && enableAutoIllustration && plan?.isConcreteObject === true && (plan.subjectZh || plan.wikiEntityEn)) {
+    if (!qDriveId && !qInlineB64 && !hasAnyOptImg && !(qYtVideoId && qYtTimestampSec >= 0) && enableAutoIllustration && plan?.isConcreteObject === true && (plan.subjectZh || plan.wikiEntityEn)) {
       const dispSubj = plan.subjectZh || plan.wikiEntityEn;
       onImgProgress?.(`📷 正在檢索「${dispSubj}」實物照片並進行 Gemini 視覺審圖驗證（第 ${qi + 1} 題）…`);
       const isVoiceOrHw = Boolean(qFlags.voiceAnswer || qFlags.handwritingInput);
@@ -6423,6 +6627,7 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
       }
     }
 
+    ytQuestionRefs.push(qYtVideoId ? { v: qYtVideoId, t: qYtTimestampSec } : null);
     cleaned.push({
       text: encodeQuestionModeInText(qText, qFlags),
       imageBase64: qInlineB64,
@@ -6438,7 +6643,7 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
   if (!cleaned.length) throw new Error("AI 未能從教材產生有效題目，請補充更明確的教材內容後重試。");
 
   randomizeQuizOptionsDistribution(cleaned);
-  return { questions: cleaned, attachedImgCount, skippedUnverifiedCount };
+  return { questions: cleaned, ytQuestionRefs, attachedImgCount, skippedUnverifiedCount, queuedYtFrameCount };
 }
 
 const sleepMs = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -6546,13 +6751,14 @@ $("syncGeminiModelsBtn").onclick = async () => {
 
 async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgress) {
   const {
-    candidateImages, fallbackMediaParts, combinedText,
+    candidateImages, fallbackMediaParts, youtubeSpecs = [], combinedText,
     wantBaseline, wantGoal, goalSetMode, baseCount, goalCount, attachImagesEnabled,
     studentStagePref = "auto", supportPref = "auto", stdPref = "４"
   } = config;
   const hasCandidateImages = Boolean(attachImagesEnabled && candidateImages.length > 0);
-  const wantGenerateIllustrations = Boolean(attachImagesEnabled);
-  const schema = buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, wantGenerateIllustrations });
+  const hasYoutubeVideos = Boolean(Array.isArray(youtubeSpecs) && youtubeSpecs.length > 0);
+  const wantGenerateIllustrations = Boolean(attachImagesEnabled && !hasYoutubeVideos);
+  const schema = buildDynamicAiQuizSchema({ wantBaseline, wantGoal, hasCandidateImages, wantGenerateIllustrations, hasYoutubeVideos });
 
   const studentStageDesc = studentStagePref === "auto"
     ? "請依教材詞彙深度與主題自動推估學生的生理年齡與學習階段，確保情境適齡不幼稚化（B3）且符合認知潛能（B2）"
@@ -6609,7 +6815,17 @@ async function callGeminiGenerateQuizzes(apiKey, preferredModel, config, onProgr
     : `【起點行為評量檢核項目 (baselineCheckItems)】
 - 本次不需建立起點評量題目，但請列出 2～3 項學習本教材所需的先備能力與舊有經驗檢核項目（B5）於 baselineCheckItems，一律使用行為能力肯定句（嚴禁疑問句或問號），供 IEP 報表填寫參考。`;
 
+  const youtubeTimestampInstruction = hasYoutubeVideos
+    ? `【任務：YouTube 教學影片關鍵示範畫面秒數定位 (videoIndex & videoTimestampSec)】
+上方已附加 ${youtubeSpecs.length} 支 YouTube 教學影片：
+${youtubeSpecs.map((yt, idx) => `- videoIndex=${idx}：${yt.title ? `「${yt.title}」` : yt.canonicalUrl}${Number.isFinite(yt.startSec) || Number.isFinite(yt.endSec) ? `（分析範圍 ${Number.isFinite(yt.startSec) ? formatSecondsToMmSs(yt.startSec) : "00:00"}～${Number.isFinite(yt.endSec) ? formatSecondsToMmSs(yt.endSec) : "結束"}）` : ""}`).join("\n")}
+1. 系統內建自動跳秒截圖引擎，會直接依據你回傳的秒數到影片中定格擷取教學圖片！
+2. 針對每一道與影片內容相關的題目，請務必填寫對應的 videoIndex（如 0）與 **videoTimestampSec（整數秒，例如 01:25 請填 85）**。
+3. **選秒黃金準則**：請挑選影片畫面中**最清楚特寫該題工具器材、操作手勢步驟、關鍵實物或清楚圖卡的秒數**；請務必避開 00:00～00:03 的片頭黑畫面／標題轉場，也避開只有講者臉部講話而無教學事物的秒數！不同題目請定位到各自對應的不同示範秒數。`
+    : "";
+
   const imageInstruction = [
+    youtubeTimestampInstruction,
     hasCandidateImages
       ? `【任務：逐張精準對齊上方影片截圖／講義圖片庫 (imageIndex = 0 到 ${candidateImages.length - 1})】
 1. 上方已依序提供 ${candidateImages.length} 張圖片／影片截圖（編號 imageIndex = 0 ～ ${candidateImages.length - 1}）。若老師上傳了多張影片截圖（例如示範不同工具、步驟或畫面），請**逐張檢視每一張截圖的畫面內容**，將最對應的那一張截圖編號填入該題的 screenshotIndex，並將 questionImage.useImage 設為 true、imageIndex 設為該編號、box2d 填 [0, 0, 1000, 1000]（保留完整截圖不裁切）！
@@ -6974,7 +7190,7 @@ $("aiGenerateBtn").onclick = async () => {
 
   try {
     setAiStatus(aiYoutubeItems.length ? "🎬📄 正在準備 YouTube 教學影片與教材內容…" : "📄 正在解析教材內容與原位提取講義圖片…");
-    const { candidateImages, rawPageCandidates, fallbackMediaParts, youtubeMediaParts, combinedText } = await buildGeminiPartsAndImagePool(
+    const { candidateImages, rawPageCandidates, fallbackMediaParts, youtubeMediaParts, youtubeSpecs, combinedText } = await buildGeminiPartsAndImagePool(
       aiMaterialFiles,
       extraText,
       canAttachImages,
@@ -7022,6 +7238,7 @@ $("aiGenerateBtn").onclick = async () => {
       {
         candidateImages,
         fallbackMediaParts,
+        youtubeSpecs,
         combinedText,
         wantBaseline,
         wantGoal,
@@ -7063,14 +7280,14 @@ $("aiGenerateBtn").onclick = async () => {
 
     if (wantBaseline && baseRaw && Array.isArray(baseRaw.questions) && baseRaw.questions.length) {
       const baseModeFlags = modeFlagsFromAiEnum(baseRaw.answerMode);
-      const { questions: baseQuestions, attachedImgCount, skippedUnverifiedCount } = await sanitizeAndUploadAiQuestions(
+      const { questions: baseQuestions, ytQuestionRefs: baseYtRefs, attachedImgCount, skippedUnverifiedCount } = await sanitizeAndUploadAiQuestions(
         baseRaw.questions,
         baseRaw.answerMode,
         candidateImages,
         uploadCache,
         user,
         versionSnapshot,
-        { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value },
+        { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value, youtubeSpecs },
         msg => setAiStatus(msg)
       );
       totalUploadedImgs += attachedImgCount;
@@ -7105,6 +7322,7 @@ $("aiGenerateBtn").onclick = async () => {
         semesterGoal: "",
         baselineItems,
         aiModeReason: String(baseRaw.modeReason || "").trim(),
+        ytQuestionRefs: baseYtRefs,
         hideOptionText: false,
         questionCount: baseQuestions.length,
         questions: baseQuestions,
@@ -7139,14 +7357,14 @@ $("aiGenerateBtn").onclick = async () => {
       for (let gi = 0; gi < rawGoals.length; gi++) {
         const gItem = rawGoals[gi] || {};
         const gModeFlags = modeFlagsFromAiEnum(gItem.answerMode);
-        const { questions: gQuestions, attachedImgCount, skippedUnverifiedCount } = await sanitizeAndUploadAiQuestions(
+        const { questions: gQuestions, ytQuestionRefs: gYtRefs, attachedImgCount, skippedUnverifiedCount } = await sanitizeAndUploadAiQuestions(
           gItem.questions,
           gItem.answerMode,
           candidateImages,
           uploadCache,
           user,
           versionSnapshot,
-          { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value },
+          { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value, youtubeSpecs },
           msg => setAiStatus(msg)
         );
         totalUploadedImgs += attachedImgCount;
@@ -7194,6 +7412,7 @@ $("aiGenerateBtn").onclick = async () => {
           gItem,
           gModeFlags,
           gQuestions,
+          gYtRefs,
           attachedImgCount,
           domain,
           relatedIssue,
@@ -7246,6 +7465,7 @@ $("aiGenerateBtn").onclick = async () => {
           baselineItems,
           ...(createdBaselineId ? { linkedBaselineQuizId: createdBaselineId } : {}),
           aiModeReason: String(pg.gItem.modeReason || "").trim(),
+          ytQuestionRefs: pg.gYtRefs,
           hideOptionText: false,
           questionCount: pg.gQuestions.length,
           questions: pg.gQuestions,
@@ -7346,6 +7566,7 @@ $("aiGenerateBtn").onclick = async () => {
         materialText: combinedText,
         candidateImages,
         youtubeMediaParts,
+        youtubeSpecs,
         apiKey,
         modelName: result?._usedModel || $("geminiModelSelect").value,
         enableIllustration: canAttachImages
@@ -7383,9 +7604,42 @@ $("aiGenerateBtn").onclick = async () => {
       }
     }
 
-    // 僅顯示圖一（AI 辨識摘要＋圖文單元講義卡片）於「自我建立或Gemini AI建立『起點評量+學期目標』」區內；
-    // 不再重複顯示圖二（已建立雲端題庫卡片），該題庫已直接歸類於右側「我的雲端題庫」中
-    resultBox.innerHTML = metaSummaryHtml + handoutCardHtml;
+    let ytCaptureBannerHtml = "";
+    let createdHandoutRef = window._latestUnitHandoutData || null;
+    if (canAttachImages && Array.isArray(youtubeSpecs) && youtubeSpecs.length) {
+      const batchTargets = buildYtCaptureTargetsFromAiBatch({
+        createdBaselineId,
+        baselineSavedPayload,
+        savedGoalPayloads,
+        handoutObj: wantHandout ? createdHandoutRef : null,
+        youtubeSpecs
+      });
+      if (batchTargets.length) {
+        window._latestAiYtTargets = batchTargets;
+        window._latestAiYtSpecs = youtubeSpecs;
+        ytCaptureBannerHtml = `
+          <div class="aiCreatedCard" style="border-color:#fda4af;background:linear-gradient(135deg,#fff1f2 0%,#faf5ff 100%)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div>
+                <div style="font-size:12.5px;font-weight:900;color:#be123c">🎬 AI 已從 YouTube 教學影片精準定位 ${batchTargets.length} 處關鍵示範畫面秒數（含題目與單元講義）</div>
+                <div style="font-size:13px;color:var(--ink);margin-top:3px">點擊右側按鈕開啟截圖工作台，按「⚡ 一鍵自動跳秒擷取」即可將影片真實畫面一對一寫入題目與單元講義 Word！</div>
+              </div>
+              <button type="button" class="btnPrimary" id="aiOpenYtBatchStudioBtn" style="background:#be123c;padding:9px 15px;font-size:13.5px">📸 開啟 YouTube 截圖工作台（一鍵連拍 ${batchTargets.length} 處）</button>
+            </div>
+          </div>
+        `;
+        // 若教師先前於本分頁已授權過自動截圖串流，直接自動跳秒擷取並寫入！否則自動彈出工作台供一鍵點擊開始
+        if (isYtTabCaptureReady()) {
+          openYtStudioWithTargets(batchTargets, youtubeSpecs, "AI 自動定位關鍵畫面連拍");
+          await runBatchYoutubeAutoCapture();
+        } else {
+          openYtStudioWithTargets(batchTargets, youtubeSpecs, `AI 已定位 ${batchTargets.length} 處關鍵教學秒數 — 點擊右側「⚡ 一鍵自動跳秒擷取」即可完成配圖`);
+        }
+      }
+    }
+
+    // 僅顯示圖一（AI 辨識摘要＋YouTube 截圖連拍卡＋圖文單元講義卡片）於資料庫區內
+    resultBox.innerHTML = metaSummaryHtml + ytCaptureBannerHtml + handoutCardHtml;
 
     const usedModelLabel = result?._usedModel ? `（模型：${result._usedModel}）` : "";
     const skipNote = totalSkippedImgs > 0 ? `（另有 ${totalSkippedImgs} 題因無相符實物圖已自動攔截留白，可點「🌐 網路蒐圖」補圖）` : "";
@@ -7406,6 +7660,10 @@ $("aiGenerateBtn").onclick = async () => {
 };
 
 $("aiResultBox").addEventListener("click", e => {
+  if (e.target.closest("#aiOpenYtBatchStudioBtn") && Array.isArray(window._latestAiYtTargets)) {
+    openYtStudioWithTargets(window._latestAiYtTargets, window._latestAiYtSpecs || aiYoutubeItems, "AI 自動定位關鍵畫面連拍");
+    return;
+  }
   if (e.target.closest("#aiPreviewHandoutBtn") && window._latestUnitHandoutData) {
     openUnitHandoutModal(window._latestUnitHandoutData);
     return;
@@ -7605,7 +7863,8 @@ function buildFallbackHandoutFromQuizzes({ subjectName, classGroup, annualGoal, 
           heading: ans || `${fallbackLabel}重點 ${cards.length + 1}`,
           summary: stem ? `【學習重點】${stem.replace(/[？?]+$/g, "")} → 正確做法／概念為「${ans}」。` : `重點概念：${ans}`,
           tip: ans ? `記住關鍵：「${ans}」` : "",
-          visual: vis
+          visual: vis,
+          ...(q?.ytVideoId ? { ytVideoId: q.ytVideoId, ytTimestampSec: Number.isFinite(Number(q.ytTimestampSec)) ? Number(q.ytTimestampSec) : -1 } : {})
         });
         if (cards.length >= 5) break;
       }
@@ -7666,6 +7925,7 @@ async function generateIllustratedUnitHandoutData({
   materialText = "",
   candidateImages = [],
   youtubeMediaParts = [],
+  youtubeSpecs = [],
   apiKey = "",
   modelName = "gemini-3.5-flash-lite",
   enableIllustration = true
@@ -7734,9 +7994,21 @@ async function generateIllustratedUnitHandoutData({
         type: "STRING",
         description: "若 screenshotIndex >= 0，說明此圖如何對應本圖卡內容（20字內）；若為 -1 填空字串"
       },
-      imageKeyword: { type: "STRING", description: "僅當 screenshotIndex 為 -1 且本圖卡對應明確單一具體實物／工具時填寫名詞（如：吸塵器、滅火器）；否則留空字串" }
+      ...(Array.isArray(youtubeSpecs) && youtubeSpecs.length ? {
+        videoIndex: {
+          type: "INTEGER",
+          description: "若本圖卡對應上方 YouTube 教學影片（0 起算），填寫影片編號（如 0）；否則填 -1"
+        },
+        videoTimestampSec: {
+          type: "INTEGER",
+          description: "必填關鍵秒數：若本圖卡對應 YouTube 教學影片中的概念、工具或操作步驟，請填寫影片畫面最清楚呈現該重點的精確秒數（整數秒，例如 01:18 填 78；避開 0 秒黑畫面與純講者臉部特寫）；無對應畫面填 -1"
+        }
+      } : {}),
+      imageKeyword: { type: "STRING", description: "僅當 screenshotIndex 為 -1、無 YouTube 對應畫面且本圖卡對應明確單一具體實物／工具時填寫名詞（如：吸塵器、滅火器）；否則留空字串" }
     },
-    required: ["heading", "summary", "tip", "screenshotIndex", "imageMatchReason", "imageKeyword"]
+    required: Array.isArray(youtubeSpecs) && youtubeSpecs.length
+      ? ["heading", "summary", "tip", "screenshotIndex", "imageMatchReason", "videoIndex", "videoTimestampSec", "imageKeyword"]
+      : ["heading", "summary", "tip", "screenshotIndex", "imageMatchReason", "imageKeyword"]
   };
 
   const handoutSchema = {
@@ -7778,7 +8050,8 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
 1. 每一張圖卡（cognitiveCards / skillCards / affectiveCards）都必須精準呼應題庫考點與教材內容，語句具體、條理分明，方便特教與普通班學生閱讀。
 2. 請直接呈現給學生看的教學知識與操作內容，不要把 IEP 的「學年教育目標」、「學期目標」或百分比評量標準語句寫進講義裡。
 3. 技能向度卡片請以「步驟一、步驟二…」方式拆解具體動作。
-4. ${visualPool.length ? `上方已提供 ${visualPool.length} 張配圖候選（編號 0 ～ ${visualPool.length - 1}）：
+${Array.isArray(youtubeSpecs) && youtubeSpecs.length ? `4. 上方已附加 ${youtubeSpecs.length} 支 YouTube 教學影片（${youtubeSpecs.map((y, i) => `videoIndex=${i}: ${y.title || y.canonicalUrl}`).join("；")}）。請為每一張與影片相關的圖卡填寫精確的 videoIndex 與 **videoTimestampSec（整數秒）**，鎖定影片中最清楚示範該步驟、工具或動作的畫面秒數（避開 0 秒黑畫面與純講者特寫），系統將自動跳秒截圖嵌入講義 Word！
+5. ` : "4. "}${visualPool.length ? `上方已提供 ${visualPool.length} 張配圖候選（編號 0 ～ ${visualPool.length - 1}）：
    - 凡標有「【★已綁定題目專屬配圖 screenshotIndex=X】」的題目，代表老師已在題庫中為該題設定專屬圖片！編寫涵蓋該題觀念或步驟的圖卡時，請**優先將該題最新內容納入圖卡並填入對應的 screenshotIndex=X**，確保題庫修改與講義 Word 完全同步！
    - 若為上傳之影片截圖，請嚴格對照各圖的視覺語意說明進行 1 對 1 對齊；若某張圖卡與所有候選圖片皆不相符，screenshotIndex 必須填 -1，嚴禁張冠李戴！` : "若圖卡無明確單一實物請將 imageKeyword 留空，避免硬湊不相關圖片。"}`;
 
@@ -7873,8 +8146,28 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
           }
         }
 
-        // 3. 若仍未配圖且有明確具體實物關鍵字 (imageKeyword)，檢索實物圖並經 Gemini 視覺審圖把關後配入
-        if (!vis && enableIllustration && kw && typeof searchAndVerifyConcreteIllustration === "function") {
+        // 解析本張講義圖卡是否已定位出 YouTube 關鍵畫面秒數
+        let cardYtVideoId = "";
+        let cardYtTimestampSec = -1;
+        if (Array.isArray(youtubeSpecs) && youtubeSpecs.length) {
+          const vIdx = Number.isInteger(Number(rc?.videoIndex)) && Number(rc.videoIndex) >= 0 && Number(rc.videoIndex) < youtubeSpecs.length
+            ? Number(rc.videoIndex)
+            : 0;
+          const vSec = Number(rc?.videoTimestampSec);
+          if (Number.isFinite(vSec) && vSec >= 0) {
+            const ytSpec = youtubeSpecs[vIdx];
+            if (ytSpec?.videoId) {
+              cardYtVideoId = ytSpec.videoId;
+              let clamped = Math.floor(vSec);
+              if (Number.isFinite(ytSpec.startSec) && clamped < ytSpec.startSec) clamped = ytSpec.startSec;
+              if (Number.isFinite(ytSpec.endSec) && ytSpec.endSec > 0 && clamped > ytSpec.endSec) clamped = Math.max(0, ytSpec.endSec - 2);
+              cardYtTimestampSec = clamped;
+            }
+          }
+        }
+
+        // 3. 若仍未配圖且「未排入 YouTube 影片專屬秒數截圖」，才依具體實物關鍵字檢索外部實物圖
+        if (!vis && !(cardYtVideoId && cardYtTimestampSec >= 0) && enableIllustration && kw && typeof searchAndVerifyConcreteIllustration === "function") {
           try {
             const foundJpeg = await searchAndVerifyConcreteIllustration(kw, rc.summary || rc.heading, apiKey, modelName);
             if (foundJpeg) {
@@ -7887,7 +8180,8 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
           heading: String(rc?.heading || "學習重點").trim(),
           summary: String(rc?.summary || "").trim(),
           tip: String(rc?.tip || "").trim(),
-          visual: vis
+          visual: vis,
+          ...(cardYtVideoId ? { ytVideoId: cardYtVideoId, ytTimestampSec: cardYtTimestampSec } : {})
         });
       }
       return out;
@@ -7928,7 +8222,7 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200
   }
 }
 
-function renderHandoutSectionPreviewHtml(sec, secClass) {
+function renderHandoutSectionPreviewHtml(sec, secClass, secKey = "") {
   if (!sec || !Array.isArray(sec.cards) || !sec.cards.length) return "";
   return `
     <div class="handoutSecCard ${secClass}">
@@ -7938,10 +8232,16 @@ function renderHandoutSectionPreviewHtml(sec, secClass) {
         ${sec.cards.map((c, idx) => {
           const cachedDriveUrl = (!c.visual?.dataUrl && c.visual?.driveId && typeof readLocalDriveImgCache === "function") ? readLocalDriveImgCache(c.visual.driveId) : "";
           const imgSrc = c.visual?.dataUrl || cachedDriveUrl || (c.visual?.driveId ? driveImageThumbnailUrl(c.visual.driveId, 640) : "");
+          const ytSecBadge = Number.isFinite(Number(c.ytTimestampSec)) && Number(c.ytTimestampSec) >= 0
+            ? ` (${formatSecondsToMmSs(c.ytTimestampSec)})`
+            : "";
           return `
             <div class="handoutIllusCard">
-              <div style="font-size:14.5px;font-weight:900;color:var(--purple-dark)">${idx + 1}. ${esc(c.heading)}</div>
-              ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(c.visual?.caption || c.heading)}" loading="lazy">` : ""}
+              <div class="handoutCardToolRow">
+                <div style="font-size:14.5px;font-weight:900;color:var(--purple-dark)">${idx + 1}. ${esc(c.heading)}</div>
+                ${secKey ? `<button type="button" class="btnLight" data-handout-yt-sec="${esc(secKey)}" data-handout-yt-idx="${idx}" style="padding:3px 8px;font-size:11.5px;color:#be123c;border-color:#fda4af" title="開啟 YouTube 影片截圖工作台擷取或微調此圖卡畫面">🎬 影片截圖${esc(ytSecBadge)}</button>` : ""}
+              </div>
+              ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(c.visual?.caption || c.heading)}" loading="lazy">` : `<div style="padding:18px 10px;text-align:center;font-size:12px;font-weight:800;color:#94a3b8;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px">${ytSecBadge ? `🎬 待擷取 YouTube ${esc(ytSecBadge)} 畫面` : "（尚無配圖，可點右上角🎬影片截圖補圖）"}</div>`}
               <div style="font-size:13.5px;line-height:1.55;color:var(--ink)">${esc(c.summary)}</div>
               ${c.tip ? `<div style="font-size:12px;font-weight:900;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:4px 8px">💡 ${esc(c.tip)}</div>` : ""}
             </div>
@@ -7972,9 +8272,9 @@ function openUnitHandoutModal(handout) {
       <div style="font-size:21px;font-weight:900;color:var(--ink)">${esc(handout.unitTitle)}</div>
     </div>
 
-    ${renderHandoutSectionPreviewHtml(handout.cognitiveSection, "cogSec")}
-    ${renderHandoutSectionPreviewHtml(handout.skillSection, "skillSec")}
-    ${renderHandoutSectionPreviewHtml(handout.affectiveSection, "affSec")}
+    ${renderHandoutSectionPreviewHtml(handout.cognitiveSection, "cogSec", "cognitiveSection")}
+    ${renderHandoutSectionPreviewHtml(handout.skillSection, "skillSec", "skillSection")}
+    ${renderHandoutSectionPreviewHtml(handout.affectiveSection, "affSec", "affectiveSection")}
 
     ${Array.isArray(handout.practiceItems) && handout.practiceItems.length ? `
       <div class="handoutSecCard checkSec">
@@ -8002,6 +8302,1109 @@ $("unitHandoutCloseTopBtn").onclick = closeUnitHandoutModal;
 $("unitHandoutCloseBottomBtn").onclick = closeUnitHandoutModal;
 $("unitHandoutModal").addEventListener("click", e => {
   if (e.target === $("unitHandoutModal")) closeUnitHandoutModal();
+});
+
+$("unitHandoutPreviewSheet").addEventListener("click", e => {
+  const ytBtn = e.target.closest("button[data-handout-yt-sec]");
+  if (!ytBtn || !window._latestUnitHandoutData) return;
+  const secKey = ytBtn.dataset.handoutYtSec;
+  const cardIdx = Number(ytBtn.dataset.handoutYtIdx);
+  openYtStudioForHandout(window._latestUnitHandoutData, secKey, cardIdx);
+});
+
+$("openHandoutYtStudioBtn").onclick = () => {
+  if (!window._latestUnitHandoutData) return;
+  openYtStudioForHandout(window._latestUnitHandoutData, "", -1);
+};
+
+$("openAiYoutubeStudioBtn").onclick = async () => {
+  if ($("aiYoutubeUrlInput")?.value?.trim()) {
+    await addYoutubeItemFromInputs(true);
+  }
+  openYtStudioForPreAiCapture(0);
+};
+
+/* ============================================================================
+ * 🎬 YouTube 關鍵畫面截圖工作台引擎（YouTube IFrame API + CropTarget 自動跳秒連拍）
+ * ============================================================================ */
+function ensureYoutubeIframeApiLoaded() {
+  if (window.YT && typeof window.YT.Player === "function") {
+    return Promise.resolve(window.YT);
+  }
+  if (ytApiLoadPromise) return ytApiLoadPromise;
+  ytApiLoadPromise = new Promise((resolve, reject) => {
+    const prevCb = window.onYouTubeIframeAPIReady;
+    const timeout = setTimeout(() => reject(new Error("YouTube 播放器 API 載入逾時，請檢查網路連線。")), 12000);
+    window.onYouTubeIframeAPIReady = () => {
+      clearTimeout(timeout);
+      if (typeof prevCb === "function") { try { prevCb(); } catch {} }
+      resolve(window.YT);
+    };
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    s.async = true;
+    s.onerror = () => {
+      clearTimeout(timeout);
+      ytApiLoadPromise = null;
+      reject(new Error("無法載入 YouTube IFrame API"));
+    };
+    document.head.appendChild(s);
+  });
+  return ytApiLoadPromise;
+}
+
+function setYtStudioStatus(msg, type = "") {
+  const el = $("ytStudioStatus");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = "status" + (type ? " " + type : "");
+}
+
+function isYtTabCaptureReady() {
+  if (!ytTabStream) return false;
+  const tracks = ytTabStream.getVideoTracks();
+  return Boolean(tracks.length && tracks[0].readyState === "live");
+}
+
+function updateYtAuthBtnUI() {
+  const btn = $("ytStudioAuthTabBtn");
+  if (!btn) return;
+  if (isYtTabCaptureReady()) {
+    btn.textContent = "✅ 本分頁自動截圖已就緒";
+    btn.style.background = "#dcfce7";
+    btn.style.color = "#166534";
+    btn.style.borderColor = "#86efac";
+  } else {
+    btn.textContent = "🔗 啟用本分頁自動截圖";
+    btn.style.background = "#fff";
+    btn.style.color = "#9f1239";
+    btn.style.borderColor = "#fda4af";
+  }
+}
+
+function cleanupYtTabStream() {
+  if (ytTabStream) {
+    try { ytTabStream.getTracks().forEach(t => t.stop()); } catch {}
+  }
+  ytTabStream = null;
+  ytStreamIsRegionCropped = false;
+  const mv = $("ytTabCaptureMirrorVideo");
+  if (mv) {
+    try { mv.pause(); mv.srcObject = null; } catch {}
+  }
+  updateYtAuthBtnUI();
+}
+
+async function requestYtTabCaptureStream() {
+  if (isYtTabCaptureReady()) return true;
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    setYtStudioStatus("⚠️ 此瀏覽器或行動裝置不支援自動分頁截圖，請在電腦版 Chrome / Edge / Safari / Firefox 開啟，或使用系統截圖＋Ctrl+V 貼上。", "err");
+    return false;
+  }
+  try {
+    setYtStudioStatus("🔗 請在瀏覽器彈出視窗中點選「分享此分頁（This Tab）」並按允許…");
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video: {
+        displaySurface: "browser",
+        frameRate: { ideal: 15, max: 30 }
+      },
+      audio: false,
+      preferCurrentTab: true,
+      selfBrowserSurface: "include",
+      surfaceSwitching: "exclude"
+    });
+    const [track] = stream.getVideoTracks();
+    if (!track) throw new Error("未取得畫面串流軌");
+
+    track.addEventListener("ended", () => {
+      cleanupYtTabStream();
+    });
+
+    const mv = $("ytTabCaptureMirrorVideo");
+    mv.srcObject = stream;
+    await mv.play();
+    for (let w = 0; w < 25; w++) {
+      if (mv.videoWidth > 0 && mv.videoHeight > 0) break;
+      await sleepMs(60);
+    }
+
+    ytStreamIsRegionCropped = false;
+    const stageEl = $("ytCaptureCropStage");
+    if (stageEl && window.CropTarget && typeof window.CropTarget.fromElement === "function" && typeof track.cropTo === "function") {
+      try {
+        const ct = await window.CropTarget.fromElement(stageEl);
+        await track.cropTo(ct);
+        ytStreamIsRegionCropped = true;
+        await sleepMs(160);
+      } catch (e) {
+        console.warn("CropTarget fallback to viewport coordinates:", e);
+        ytStreamIsRegionCropped = false;
+      }
+    }
+
+    ytTabStream = stream;
+    updateYtAuthBtnUI();
+    setYtStudioStatus("✅ 已啟用本分頁自動截圖！現在可一鍵自動跳秒連拍或隨時擷取目前播放器畫面。", "ok");
+    return true;
+  } catch (err) {
+    cleanupYtTabStream();
+    setYtStudioStatus("尚未完成分頁截圖授權（請在彈出視窗選擇「此分頁」並按分享；亦可使用系統截圖後按 Ctrl+V 貼上）。", "err");
+    return false;
+  }
+}
+
+function updateYtEmbedErrorBanner(code, videoId, sec = 0) {
+  const box = $("ytStudioEmbedErrorBox");
+  if (!box) return;
+  if (!code) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  const jumpUrl = videoId
+    ? `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}${sec > 0 ? `&t=${Math.floor(sec)}s` : ""}`
+    : "https://www.youtube.com";
+  const isLocalFile = window.location.protocol === "file:";
+  const reasonText = isLocalFile
+    ? "您目前以本機檔案 (file://) 直接開啟網頁，部分受保護的 YouTube 影片要求透過網址 (https:// 或 localhost) 才能內嵌播放。"
+    : `此影片創作者關閉了「允許在外部網站嵌入播放」權限（YouTube 錯誤碼 ${code}）。`;
+  box.classList.remove("hidden");
+  box.innerHTML = `⚠️ <b>無法在網頁內直接播放此影片：</b>${esc(reasonText)}<br>👉 您仍可點擊 <a href="${esc(jumpUrl)}" target="_blank" rel="noopener noreferrer" style="color:#991b1b;font-weight:900;text-decoration:underline">🔗 在新分頁開啟此影片指定秒數</a>，用系統截圖（Win+Shift+S / Cmd+Shift+4）後回到此視窗按 <b>Ctrl+V</b> 直接套用至選取項目！`;
+}
+
+function startYtScrubSyncLoop() {
+  clearInterval(ytStudioScrubTimer);
+  ytStudioScrubTimer = setInterval(() => {
+    if ($("ytCaptureStudioModal")?.classList.contains("hidden")) return;
+    if (!ytStudioPlayer || !ytStudioPlayerReady || typeof ytStudioPlayer.getCurrentTime !== "function") return;
+    try {
+      const cur = Number(ytStudioPlayer.getCurrentTime() || 0);
+      const dur = Number(ytStudioPlayer.getDuration() || 0);
+      const readout = $("ytTimeReadout");
+      if (readout) {
+        readout.textContent = `${formatSecondsToMmSs(cur) || "00:00"} / ${dur > 0 ? formatSecondsToMmSs(dur) : "00:00"}`;
+      }
+      const range = $("ytCustomScrubRange");
+      if (range && dur > 0 && document.activeElement !== range) {
+        range.max = String(Math.ceil(dur));
+        range.value = String(Math.min(dur, cur));
+      }
+    } catch {}
+  }, 300);
+}
+
+function destroyYtStudioPlayer() {
+  clearInterval(ytStudioScrubTimer);
+  ytStudioScrubTimer = null;
+  if (ytStudioPlayer) {
+    try { ytStudioPlayer.destroy(); } catch {}
+  }
+  ytStudioPlayer = null;
+  ytStudioPlayerReady = false;
+  ytStudioLoadedVideoId = "";
+  const stage = $("ytCaptureCropStage");
+  if (stage) {
+    stage.innerHTML = `<div id="ytStudioPlayerMount"></div>`;
+  }
+}
+
+async function loadVideoIntoYtStudioPlayer(videoId, startSeconds = 0, forceReload = false) {
+  const cleanVid = String(videoId || "").trim();
+  if (!/^[A-Za-z0-9_-]{11}$/.test(cleanVid)) return false;
+  ytStudioEmbedBlockedCode = 0;
+  updateYtEmbedErrorBanner(0, cleanVid, startSeconds);
+
+  const YT = await ensureYoutubeIframeApiLoaded();
+  const wantClean = Boolean($("ytCleanUiModeCheck")?.checked);
+
+  if (ytStudioPlayer && ytStudioPlayerReady && !forceReload && ytStudioCleanUiMode === wantClean) {
+    if (ytStudioLoadedVideoId !== cleanVid) {
+      ytStudioLoadedVideoId = cleanVid;
+      ytStudioPlayer.loadVideoById({ videoId: cleanVid, startSeconds: Math.max(0, Number(startSeconds) || 0) });
+    } else if (Number.isFinite(startSeconds) && startSeconds >= 0) {
+      ytStudioPlayer.seekTo(Math.max(0, startSeconds), true);
+    }
+    return true;
+  }
+
+  destroyYtStudioPlayer();
+  ytStudioCleanUiMode = wantClean;
+
+  return await new Promise(resolve => {
+    let settled = false;
+    const finish = ok => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), 10000);
+
+    const playerVars = {
+      controls: wantClean ? 0 : 1,
+      rel: 0,
+      modestbranding: 1,
+      iv_load_policy: 3,
+      playsinline: 1,
+      fs: 0,
+      disablekb: 1,
+      start: Math.max(0, Math.floor(Number(startSeconds) || 0))
+    };
+    if (/^https?:$/i.test(window.location.protocol) && window.location.origin && window.location.origin !== "null") {
+      playerVars.origin = window.location.origin;
+    }
+
+    ytStudioLoadedVideoId = cleanVid;
+    ytStudioPlayer = new YT.Player("ytStudioPlayerMount", {
+      width: "100%",
+      height: "100%",
+      videoId: cleanVid,
+      playerVars,
+      events: {
+        onReady: () => {
+          ytStudioPlayerReady = true;
+          startYtScrubSyncLoop();
+          finish(true);
+        },
+        onError: ev => {
+          const errCode = Number(ev?.data || 150);
+          ytStudioEmbedBlockedCode = errCode;
+          updateYtEmbedErrorBanner(errCode, cleanVid, startSeconds);
+          finish(false);
+        }
+      }
+    });
+  });
+}
+
+// 檢查擷取出的畫布是否為尚未解碼的全黑或純色空白幀
+function isCanvasNearlyBlankOrSolid(canvas) {
+  if (!canvas || canvas.width < 16 || canvas.height < 16) return true;
+  try {
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    const stepX = Math.max(1, Math.floor(w / 16));
+    const stepY = Math.max(1, Math.floor(h / 10));
+    let sum = 0, sumSq = 0, cnt = 0;
+    for (let y = Math.floor(h * 0.12); y < Math.floor(h * 0.88); y += stepY) {
+      for (let x = Math.floor(w * 0.08); x < Math.floor(w * 0.92); x += stepX) {
+        const px = ctx.getImageData(x, y, 1, 1).data;
+        const lum = 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2];
+        sum += lum;
+        sumSq += lum * lum;
+        cnt++;
+      }
+    }
+    if (!cnt) return true;
+    const mean = sum / cnt;
+    const variance = (sumSq / cnt) - (mean * mean);
+    return (mean < 9 && variance < 22) || variance < 8;
+  } catch {
+    return false;
+  }
+}
+
+async function captureRawFrameFromYtStageOnce() {
+  if (!isYtTabCaptureReady()) {
+    const ok = await requestYtTabCaptureStream();
+    if (!ok) return "";
+  }
+  const mv = $("ytTabCaptureMirrorVideo");
+  const stageEl = $("ytCaptureCropStage");
+  if (!mv || !stageEl || mv.videoWidth < 32 || mv.videoHeight < 32) return "";
+
+  stageEl.scrollIntoView({ block: "nearest" });
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+  let sx = 0, sy = 0, sw = mv.videoWidth, sh = mv.videoHeight;
+  if (!ytStreamIsRegionCropped) {
+    const rect = stageEl.getBoundingClientRect();
+    const scaleX = mv.videoWidth / Math.max(1, window.innerWidth);
+    const scaleY = mv.videoHeight / Math.max(1, window.innerHeight);
+    sx = Math.max(0, Math.round(rect.left * scaleX));
+    sy = Math.max(0, Math.round(rect.top * scaleY));
+    sw = Math.min(mv.videoWidth - sx, Math.max(16, Math.round(rect.width * scaleX)));
+    sh = Math.min(mv.videoHeight - sy, Math.max(16, Math.round(rect.height * scaleY)));
+  }
+
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = 960;
+  outCanvas.height = 540;
+  const ctx = outCanvas.getContext("2d");
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, 960, 540);
+  ctx.drawImage(mv, sx, sy, sw, sh, 0, 0, 960, 540);
+
+  if (isCanvasNearlyBlankOrSolid(outCanvas)) {
+    await sleepMs(480);
+    ctx.drawImage(mv, sx, sy, sw, sh, 0, 0, 960, 540);
+  }
+  return outCanvas.toDataURL("image/jpeg", 0.88);
+}
+
+// 自動跳轉至指定影片與秒數，等待緩衝完成與標題淡出後，在無暫停遮罩狀態下定格擷取清晰 16:9 畫面！
+async function seekAndCaptureCleanYoutubeFrame(videoId, targetSec, isFirstInBatch = false) {
+  const ready = await loadVideoIntoYtStudioPlayer(videoId, targetSec, false);
+  if (!ready || ytStudioEmbedBlockedCode || !ytStudioPlayer) return "";
+
+  const stageEl = $("ytCaptureCropStage");
+  if (stageEl) stageEl.classList.add("capturingLock");
+
+  try {
+    ytStudioPlayer.mute?.();
+    const dur = Number(ytStudioPlayer.getDuration?.() || 0);
+    let safeSec = Math.max(0, Number(targetSec) || 0);
+    if (safeSec === 0 && dur > 4) safeSec = 1.5;
+    if (dur > 2 && safeSec >= dur - 0.8) safeSec = Math.max(0, dur - 1.5);
+
+    // 若為新載入影片的第一張，先靜音暖機播放約 2.5 秒讓 YouTube 頂部預設標題列自然完全淡出
+    if (isFirstInBatch) {
+      ytStudioPlayer.seekTo(safeSec, true);
+      ytStudioPlayer.playVideo();
+      for (let w = 0; w < 24; w++) {
+        if (ytStudioPlayer.getPlayerState?.() === 1) break;
+        await sleepMs(120);
+      }
+      await sleepMs(2550);
+    }
+
+    try { ytStudioPlayer.setPlaybackRate?.(0.25); } catch {}
+    ytStudioPlayer.seekTo(safeSec, true);
+    ytStudioPlayer.playVideo();
+
+    // 等待進入 PLAYING (state === 1) 且時間軸抵達目標秒數附近
+    const deadline = Date.now() + 7500;
+    while (Date.now() < deadline) {
+      if (ytStudioEmbedBlockedCode) return "";
+      const st = ytStudioPlayer.getPlayerState?.();
+      const cur = Number(ytStudioPlayer.getCurrentTime?.() || 0);
+      if (st === 1 && Math.abs(cur - safeSec) < 2.2) break;
+      if (st === 2 || st === 5 || st === -1) {
+        ytStudioPlayer.playVideo?.();
+      }
+      await sleepMs(110);
+    }
+    // 給予硬體解碼器 460ms 穩定渲染清晰影格（0.25 倍速下僅前進 0.11 秒，無動態殘影且無暫停介面遮罩！）
+    await sleepMs(460);
+    const jpeg = await captureRawFrameFromYtStageOnce();
+    return jpeg;
+  } finally {
+    if (stageEl) stageEl.classList.remove("capturingLock");
+  }
+}
+
+function buildYtCaptureTargetsFromAiBatch({ createdBaselineId, baselineSavedPayload, savedGoalPayloads, handoutObj, youtubeSpecs }) {
+  const targets = [];
+  const defaultVid = youtubeSpecs?.[0]?.videoId || "";
+
+  if (createdBaselineId && baselineSavedPayload && Array.isArray(baselineSavedPayload.questions)) {
+    const refs = Array.isArray(baselineSavedPayload.ytQuestionRefs) ? baselineSavedPayload.ytQuestionRefs : [];
+    baselineSavedPayload.questions.forEach((q, qi) => {
+      const ref = refs[qi];
+      const vid = ref?.v || defaultVid;
+      const sec = Number(ref?.t);
+      if (vid && Number.isFinite(sec) && sec >= 0 && !q.imageDriveId && !q.imageBase64) {
+        targets.push({
+          id: `base_q_${qi}`,
+          kind: "cloud_quiz_question",
+          quizId: createdBaselineId,
+          quizPayload: baselineSavedPayload,
+          qIdx: qi,
+          badge: `起點評量 Q${qi + 1}`,
+          title: stripQuestionModeTag(q.text || ""),
+          videoId: vid,
+          timestampSec: sec,
+          capturedDataUrl: ""
+        });
+      }
+    });
+  }
+
+  for (const entry of (savedGoalPayloads || [])) {
+    const { gId, gPayload } = entry;
+    const refs = Array.isArray(gPayload?.ytQuestionRefs) ? gPayload.ytQuestionRefs : [];
+    const domLabel = gPayload?.iepDomain ? `${gPayload.iepDomain}目標` : "學期目標";
+    (gPayload?.questions || []).forEach((q, qi) => {
+      const ref = refs[qi];
+      const vid = ref?.v || defaultVid;
+      const sec = Number(ref?.t);
+      if (vid && Number.isFinite(sec) && sec >= 0 && !q.imageDriveId && !q.imageBase64) {
+        targets.push({
+          id: `goal_${gId}_q_${qi}`,
+          kind: "cloud_quiz_question",
+          quizId: gId,
+          quizPayload: gPayload,
+          qIdx: qi,
+          badge: `${domLabel} Q${qi + 1}`,
+          title: stripQuestionModeTag(q.text || ""),
+          videoId: vid,
+          timestampSec: sec,
+          capturedDataUrl: ""
+        });
+      }
+    });
+  }
+
+  if (handoutObj) {
+    const secDefs = [
+      { key: "cognitiveSection", label: "講義・認知卡" },
+      { key: "skillSection", label: "講義・技能卡" },
+      { key: "affectiveSection", label: "講義・情意卡" }
+    ];
+    for (const sd of secDefs) {
+      const cards = handoutObj[sd.key]?.cards || [];
+      cards.forEach((c, ci) => {
+        const vid = c.ytVideoId || defaultVid;
+        const sec = Number(c.ytTimestampSec);
+        const hasImg = Boolean(c.visual?.dataUrl || c.visual?.driveId);
+        if (vid && Number.isFinite(sec) && sec >= 0 && !hasImg) {
+          targets.push({
+            id: `hd_${sd.key}_${ci}`,
+            kind: "handout_card",
+            handoutRef: handoutObj,
+            secKey: sd.key,
+            cardIdx: ci,
+            badge: `📖 ${sd.label} ${ci + 1}`,
+            title: `${c.heading} — ${c.summary || ""}`,
+            videoId: vid,
+            timestampSec: sec,
+            capturedDataUrl: ""
+          });
+        }
+      });
+    }
+  }
+  return targets;
+}
+
+function collectAvailableYoutubeCatalog(extraSpecs = []) {
+  const map = new Map();
+  for (const s of [...(extraSpecs || []), ...(aiYoutubeItems || [])]) {
+    if (s?.videoId && !map.has(s.videoId)) {
+      map.set(s.videoId, {
+        videoId: s.videoId,
+        title: s.title || `YouTube (${s.videoId})`,
+        canonicalUrl: s.canonicalUrl || `https://www.youtube.com/watch?v=${s.videoId}`,
+        startSec: Number.isFinite(s.startSec) ? s.startSec : 0
+      });
+    }
+  }
+  for (const t of (ytStudioTargets || [])) {
+    if (t?.videoId && !map.has(t.videoId)) {
+      map.set(t.videoId, {
+        videoId: t.videoId,
+        title: `YouTube (${t.videoId})`,
+        canonicalUrl: `https://www.youtube.com/watch?v=${t.videoId}`,
+        startSec: 0
+      });
+    }
+  }
+  const typedSpec = parseYoutubeUrlSpec($("aiYoutubeUrlInput")?.value || "");
+  if (typedSpec && !map.has(typedSpec.videoId)) {
+    map.set(typedSpec.videoId, {
+      videoId: typedSpec.videoId,
+      title: `YouTube (${typedSpec.videoId})`,
+      canonicalUrl: typedSpec.canonicalUrl,
+      startSec: typedSpec.startSec || 0
+    });
+  }
+  for (const freeSpec of extractYoutubeSpecsFromFreeText($("aiMaterialText")?.value || "")) {
+    if (!map.has(freeSpec.videoId)) {
+      map.set(freeSpec.videoId, {
+        videoId: freeSpec.videoId,
+        title: `YouTube (${freeSpec.videoId})`,
+        canonicalUrl: freeSpec.canonicalUrl,
+        startSec: freeSpec.startSec || 0
+      });
+    }
+  }
+  return [...map.values()];
+}
+
+function renderYtStudioVideoSelect(preferredVid = "") {
+  const sel = $("ytStudioVideoSelect");
+  if (!sel) return;
+  if (!ytStudioVideosCatalog.length) {
+    sel.innerHTML = `<option value="">（請在右側貼上 YouTube 影片網址並點載入）</option>`;
+    return;
+  }
+  sel.innerHTML = ytStudioVideosCatalog.map(v =>
+    `<option value="${esc(v.videoId)}">🎬 ${esc(v.title)}</option>`
+  ).join("");
+  if (preferredVid && ytStudioVideosCatalog.some(v => v.videoId === preferredVid)) {
+    sel.value = preferredVid;
+  }
+}
+
+function renderYtStudioTargetList() {
+  const listEl = $("ytStudioTargetList");
+  const batchBtn = $("ytRunBatchAutoCaptureBtn");
+  const previewHdBtn = $("ytStudioPreviewHandoutBtn");
+  if (!listEl) return;
+
+  if (previewHdBtn) {
+    const hasHd = Boolean(window._latestUnitHandoutData || ytStudioTargets.some(t => t.kind === "handout_card"));
+    previewHdBtn.classList.toggle("hidden", !hasHd);
+  }
+
+  if (!ytStudioTargets.length) {
+    if (batchBtn) batchBtn.classList.add("hidden");
+    listEl.innerHTML = `
+      <div style="padding:18px 12px;text-align:center;color:var(--muted);font-size:13px;font-weight:800;line-height:1.65;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:11px">
+        🎬 <b>自由預覽與擷取教材模式</b><br>
+        可於左側播放或拖曳時間軸，點擊「<b>➕ 擷取加入 AI 待分析教材</b>」連拍多張關鍵步驟畫面（將自動附帶秒數標記供 AI 出題與編製講義）！
+      </div>
+    `;
+    return;
+  }
+
+  if (batchBtn) {
+    batchBtn.classList.remove("hidden");
+    batchBtn.textContent = `⚡ 一鍵自動跳秒擷取全部關鍵畫面（共 ${ytStudioTargets.length} 處）`;
+  }
+
+  if (ytStudioSelectedTargetIdx < 0 || ytStudioSelectedTargetIdx >= ytStudioTargets.length) {
+    ytStudioSelectedTargetIdx = 0;
+  }
+
+  listEl.innerHTML = ytStudioTargets.map((t, idx) => {
+    const isSel = idx === ytStudioSelectedTargetIdx;
+    const secLabel = Number.isFinite(t.timestampSec) && t.timestampSec >= 0 ? formatSecondsToMmSs(t.timestampSec) : "00:05";
+    const thumbHtml = t.capturedDataUrl
+      ? `<img src="${esc(t.capturedDataUrl)}" alt="">`
+      : `<span>待擷取<br>${esc(secLabel)}</span>`;
+    return `
+      <div class="ytTargetRow ${isSel ? "active" : ""}" data-yt-target-idx="${idx}">
+        <div class="ytTargetThumbBox">${thumbHtml}</div>
+        <div class="ytTargetMeta">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+            <span class="stageTag ${t.kind === "handout_card" ? "handoutTag" : "goal"}" style="margin:0">${esc(t.badge)}</span>
+            ${t.capturedDataUrl ? `<span style="font-size:11px;font-weight:900;color:#166534">✓ 已配圖</span>` : ""}
+          </div>
+          <div class="ytTargetTitle" title="${esc(t.title)}">${esc(t.title)}</div>
+          <div class="ytTargetCtrlLine">
+            <span style="font-size:11px;font-weight:800;color:var(--muted)">秒數</span>
+            <input type="text" class="ytTargetSecInput" data-yt-sec-idx="${idx}" value="${esc(secLabel)}" title="可修改此項目的擷取秒數 (如 01:20 或 80)">
+            <button type="button" class="btnLight" data-yt-preview-idx="${idx}" style="padding:3px 8px;font-size:11.5px">▶ 跳至此秒</button>
+            <button type="button" class="btnGreen" data-yt-snap-idx="${idx}" style="padding:3px 8px;font-size:11.5px">📸 擷取此項</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function persistSingleYtTargetCapture(target, jpegDataUrl, deferCloudSave = false) {
+  if (!target || !jpegDataUrl) return false;
+  target.capturedDataUrl = jpegDataUrl;
+  const user = currentUser;
+  const version = editorVersion;
+
+  if (target.kind === "editor_question") {
+    const q = questions[target.qIdx];
+    if (!q) return false;
+    const stored = await storeJpegToDriveOrCompactInline(jpegDataUrl, user, version, 520);
+    q.videoDriveId = "";
+    q.imageDriveId = stored.driveId || "";
+    q.imageBase64 = stored.driveId ? "" : (stored.inlineB64 || jpegDataUrl);
+    q.ytVideoId = target.videoId;
+    q.ytTimestampSec = target.timestampSec;
+    saveDraft();
+    renderQuestions();
+    setStatus("editorStatus", `🎬 已將 YouTube (${formatSecondsToMmSs(target.timestampSec)}) 畫面配入第 ${target.qIdx + 1} 題！請記得儲存題庫到雲端。`, "ok");
+    return true;
+  }
+
+  if (target.kind === "cloud_quiz_question") {
+    const payload = target.quizPayload;
+    const q = payload?.questions?.[target.qIdx];
+    if (!q || !user) return false;
+    const stored = await storeJpegToDriveOrCompactInline(jpegDataUrl, user, version, 520);
+    q.videoDriveId = "";
+    q.imageDriveId = stored.driveId || "";
+    q.imageBase64 = stored.driveId ? "" : (stored.inlineB64 || "");
+    if (!Array.isArray(payload.ytQuestionRefs)) payload.ytQuestionRefs = [];
+    payload.ytQuestionRefs[target.qIdx] = { v: target.videoId, t: target.timestampSec };
+
+    if (editingQuizId === target.quizId && questions[target.qIdx]) {
+      questions[target.qIdx].videoDriveId = "";
+      questions[target.qIdx].imageDriveId = q.imageDriveId;
+      questions[target.qIdx].imageBase64 = q.imageBase64;
+      questions[target.qIdx].ytVideoId = target.videoId;
+      questions[target.qIdx].ytTimestampSec = target.timestampSec;
+      saveDraft();
+      renderQuestions();
+    }
+
+    if (!deferCloudSave) {
+      await saveQuizDocSafe(target.quizId, payload, false);
+    }
+    return true;
+  }
+
+  if (target.kind === "handout_card") {
+    const hd = target.handoutRef;
+    const card = hd?.[target.secKey]?.cards?.[target.cardIdx];
+    if (!card) return false;
+    card.visual = {
+      dataUrl: jpegDataUrl,
+      driveId: "",
+      caption: `${card.heading}（影片 ${formatSecondsToMmSs(target.timestampSec)}）`
+    };
+    card.ytVideoId = target.videoId;
+    card.ytTimestampSec = target.timestampSec;
+    window._latestUnitHandoutData = hd;
+
+    if (!$("unitHandoutModal")?.classList.contains("hidden")) {
+      openUnitHandoutModal(hd);
+    }
+    if (!deferCloudSave && user) {
+      await saveUnitHandoutToCloud({
+        handout: hd,
+        user,
+        versionSnapshot: version,
+        folderSpec: $("driveFolderInput")?.value?.trim() || "",
+        autoUploadToDrive: false
+      });
+    }
+    return true;
+  }
+  return false;
+}
+
+async function openYtStudioWithTargets(targets, extraSpecs = [], subtitleText = "") {
+  ytStudioTargets = Array.isArray(targets) ? targets : [];
+  ytStudioSelectedTargetIdx = ytStudioTargets.length ? 0 : -1;
+  ytStudioVideosCatalog = collectAvailableYoutubeCatalog(extraSpecs);
+
+  const subEl = $("ytStudioModalSub");
+  if (subEl) {
+    subEl.textContent = subtitleText || "直接擷取影片示範畫面，一對一精準寫入評量題目與單元講義 Word";
+  }
+  updateYtAuthBtnUI();
+  renderYtStudioTargetList();
+
+  const firstTarget = ytStudioTargets[0] || null;
+  const initVid = firstTarget?.videoId || ytStudioVideosCatalog[0]?.videoId || "";
+  const initSec = firstTarget && Number.isFinite(firstTarget.timestampSec) && firstTarget.timestampSec >= 0
+    ? firstTarget.timestampSec
+    : (ytStudioVideosCatalog[0]?.startSec || 0);
+
+  renderYtStudioVideoSelect(initVid);
+  $("ytCaptureStudioModal").classList.remove("hidden");
+
+  if (initVid) {
+    if ($("ytJumpSecInput")) $("ytJumpSecInput").value = formatSecondsToMmSs(initSec) || "00:00";
+    await loadVideoIntoYtStudioPlayer(initVid, initSec, false);
+  }
+}
+
+function openYtStudioForPreAiCapture(ytIdx = 0) {
+  const chosen = aiYoutubeItems[ytIdx] || aiYoutubeItems[0] || null;
+  openYtStudioWithTargets([], chosen ? [chosen] : [], "預先瀏覽 YouTube 教學影片並擷取關鍵步驟畫面加入待分析教材");
+}
+
+function openYtStudioForEditorQuestion(qIdx) {
+  const q = questions[qIdx];
+  if (!q) return;
+  const catalog = collectAvailableYoutubeCatalog();
+  const vid = q.ytVideoId || catalog[0]?.videoId || "";
+  const sec = Number.isFinite(Number(q.ytTimestampSec)) && Number(q.ytTimestampSec) >= 0 ? Number(q.ytTimestampSec) : 5;
+  const existingImg = q.imageBase64 || (q.imageDriveId && typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(q.imageDriveId) : "");
+  const target = {
+    id: `editor_q_${qIdx}`,
+    kind: "editor_question",
+    qIdx,
+    badge: `編輯器 第 ${qIdx + 1} 題`,
+    title: q.text || `第 ${qIdx + 1} 題`,
+    videoId: vid,
+    timestampSec: sec,
+    capturedDataUrl: existingImg || ""
+  };
+  openYtStudioWithTargets([target], [], `套用目標：編輯器第 ${qIdx + 1} 題`);
+}
+
+function openYtStudioForHandout(handout, focusSecKey = "", focusCardIdx = -1) {
+  if (!handout) return;
+  const catalog = collectAvailableYoutubeCatalog();
+  const fallbackVid = catalog[0]?.videoId || "";
+  const secDefs = [
+    { key: "cognitiveSection", label: "講義・認知卡" },
+    { key: "skillSection", label: "講義・技能卡" },
+    { key: "affectiveSection", label: "講義・情意卡" }
+  ];
+  const targets = [];
+  let selectIdx = 0;
+
+  for (const sd of secDefs) {
+    const cards = handout[sd.key]?.cards || [];
+    cards.forEach((c, ci) => {
+      const vid = c.ytVideoId || fallbackVid;
+      const sec = Number.isFinite(Number(c.ytTimestampSec)) && Number(c.ytTimestampSec) >= 0
+        ? Number(c.ytTimestampSec)
+        : (targets.length + 1) * 15;
+      const cachedUrl = c.visual?.dataUrl || (c.visual?.driveId && typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(c.visual.driveId) : "");
+      if (sd.key === focusSecKey && ci === focusCardIdx) {
+        selectIdx = targets.length;
+      }
+      targets.push({
+        id: `hd_edit_${sd.key}_${ci}`,
+        kind: "handout_card",
+        handoutRef: handout,
+        secKey: sd.key,
+        cardIdx: ci,
+        badge: `📖 ${sd.label} ${ci + 1}`,
+        title: `${c.heading} — ${c.summary || ""}`,
+        videoId: vid,
+        timestampSec: sec,
+        capturedDataUrl: cachedUrl || ""
+      });
+    });
+  }
+
+  openYtStudioWithTargets(targets, [], `單元講義配圖：${handout.unitTitle}`).then(() => {
+    if (selectIdx > 0 && selectIdx < ytStudioTargets.length) {
+      ytStudioSelectedTargetIdx = selectIdx;
+      renderYtStudioTargetList();
+      const t = ytStudioTargets[selectIdx];
+      if (t?.videoId) loadVideoIntoYtStudioPlayer(t.videoId, t.timestampSec, false);
+    }
+  });
+}
+
+async function runBatchYoutubeAutoCapture() {
+  if (ytBatchCapturing || !ytStudioTargets.length) return;
+  const missingVid = ytStudioTargets.some(t => !t.videoId);
+  if (missingVid) {
+    const selVid = $("ytStudioVideoSelect")?.value || "";
+    if (!selVid) {
+      $("ytStudioUrlInput")?.focus();
+      return setYtStudioStatus("請先在左上方貼上 YouTube 影片網址並點「載入影片」，再開始自動跳秒擷取。", "err");
+    }
+    ytStudioTargets.forEach(t => { if (!t.videoId) t.videoId = selVid; });
+  }
+
+  const streamOk = await requestYtTabCaptureStream();
+  if (!streamOk) return;
+
+  ytBatchCapturing = true;
+  const batchBtn = $("ytRunBatchAutoCaptureBtn");
+  if (batchBtn) batchBtn.disabled = true;
+
+  try {
+    // 依影片分組並按秒數由小到大排序，順向跳秒速度最快且最穩定；相同影片與秒數僅擷取一次共用
+    const sortedJobs = ytStudioTargets
+      .map((t, origIdx) => ({ t, origIdx }))
+      .sort((a, b) => a.t.videoId.localeCompare(b.t.videoId) || (a.t.timestampSec - b.t.timestampSec));
+
+    const frameDedupCache = new Map();
+    const touchedQuizzes = new Map();
+    let touchedHandout = null;
+    let lastVideoId = "";
+    let successCount = 0;
+
+    for (let i = 0; i < sortedJobs.length; i++) {
+      const { t, origIdx } = sortedJobs[i];
+      ytStudioSelectedTargetIdx = origIdx;
+      renderYtStudioTargetList();
+
+      const dedupKey = `${t.videoId}:${Math.round(t.timestampSec)}`;
+      let jpeg = frameDedupCache.get(dedupKey) || "";
+      if (!jpeg) {
+        setYtStudioStatus(`⏳ (${i + 1} / ${sortedJobs.length}) 正在自動跳轉至 ${formatSecondsToMmSs(t.timestampSec)} 擷取「${t.badge}」畫面…`);
+        const isFirstForThisVideo = (t.videoId !== lastVideoId);
+        lastVideoId = t.videoId;
+        jpeg = await seekAndCaptureCleanYoutubeFrame(t.videoId, t.timestampSec, isFirstForThisVideo);
+        if (ytStudioEmbedBlockedCode) {
+          setYtStudioStatus("⚠️ 此影片禁止外部網頁嵌入播放，已停止自動連拍；請點擊左側秒數連結開啟原影片截圖後按 Ctrl+V 貼上。", "err");
+          break;
+        }
+        if (jpeg) frameDedupCache.set(dedupKey, jpeg);
+      }
+
+      if (jpeg) {
+        await persistSingleYtTargetCapture(t, jpeg, true);
+        if (t.kind === "cloud_quiz_question" && t.quizId && t.quizPayload) {
+          touchedQuizzes.set(t.quizId, t.quizPayload);
+        } else if (t.kind === "handout_card" && t.handoutRef) {
+          touchedHandout = t.handoutRef;
+        }
+        successCount++;
+        renderYtStudioTargetList();
+      }
+    }
+
+    try { ytStudioPlayer?.pauseVideo?.(); ytStudioPlayer?.setPlaybackRate?.(1); } catch {}
+
+    // 批次將所有已配入截圖的雲端題庫與單元講義一次同步回寫至 Firestore 雲端！
+    if (touchedQuizzes.size && currentUser) {
+      setYtStudioStatus(`☁️ 正在將擷取完成的題目截圖同步更新至 ${touchedQuizzes.size} 份雲端評量題庫…`);
+      for (const [qid, payload] of touchedQuizzes.entries()) {
+        await saveQuizDocSafe(qid, payload, false);
+      }
+    }
+    if (touchedHandout && currentUser) {
+      setYtStudioStatus("☁️ 正在將擷取完成的講義截圖同步更新至雲端單元講義資料庫…");
+      await saveUnitHandoutToCloud({
+        handout: touchedHandout,
+        user: currentUser,
+        versionSnapshot: editorVersion,
+        folderSpec: $("driveFolderInput")?.value?.trim() || "",
+        autoUploadToDrive: Boolean(touchedHandout.driveDocxId && isDriveReady())
+      });
+      if (!$("unitHandoutModal")?.classList.contains("hidden")) {
+        openUnitHandoutModal(touchedHandout);
+      }
+    }
+
+    if (successCount > 0) {
+      const doneMsg = `🎉 已成功自動擷取並寫入 ${successCount} 處 YouTube 關鍵教學畫面（雲端題庫與單元講義 Word 皆已同步更新）！`;
+      setYtStudioStatus(doneMsg, "ok");
+      setAiStatus?.(doneMsg, "ok");
+    }
+  } catch (err) {
+    setYtStudioStatus("自動跳秒擷取發生錯誤：" + (err?.message || err), "err");
+  } finally {
+    ytBatchCapturing = false;
+    if (batchBtn) batchBtn.disabled = false;
+  }
+}
+
+async function captureCurrentStudioFrameToSelectedTarget() {
+  if (!ytStudioTargets.length) {
+    return captureCurrentStudioFrameToAiMaterialPool();
+  }
+  const idx = (ytStudioSelectedTargetIdx >= 0 && ytStudioSelectedTargetIdx < ytStudioTargets.length) ? ytStudioSelectedTargetIdx : 0;
+  const target = ytStudioTargets[idx];
+  const jpeg = await captureRawFrameFromYtStageOnce();
+  if (!jpeg) return;
+  const curSec = Math.floor(Number(ytStudioPlayer?.getCurrentTime?.() || target.timestampSec || 0));
+  target.timestampSec = curSec;
+  if (ytStudioLoadedVideoId) target.videoId = ytStudioLoadedVideoId;
+  setYtStudioStatus(`⏳ 正在將目前畫面 (${formatSecondsToMmSs(curSec)}) 套用並同步至「${target.badge}」…`);
+  await persistSingleYtTargetCapture(target, jpeg, false);
+  renderYtStudioTargetList();
+  setYtStudioStatus(`✅ 已將 ${formatSecondsToMmSs(curSec)} 畫面套用至「${target.badge}」並同步更新！`, "ok");
+}
+
+async function captureCurrentStudioFrameToAiMaterialPool() {
+  const jpeg = await captureRawFrameFromYtStageOnce();
+  if (!jpeg) return;
+  const curSec = Math.floor(Number(ytStudioPlayer?.getCurrentTime?.() || 0));
+  const mmss = formatSecondsToMmSs(curSec) || "00:00";
+  const safeTimeTag = mmss.replace(/:/g, "m") + "s";
+  const res = await fetch(jpeg);
+  const blob = await res.blob();
+  const fileName = `YouTube截圖_${safeTimeTag}.jpg`;
+  const file = new File([blob], fileName, { type: "image/jpeg" });
+  file._isPastedScreenshot = true;
+  file._userHint = `影片 ${mmss} 教學示範畫面`;
+  addAiMaterialFiles([file]);
+  setYtStudioStatus(`➕ 已擷取 ${mmss} 畫面並加入「AI 待分析教材檔案區」（#${aiMaterialFiles.length}）！`, "ok");
+  setAiStatus?.(`🎬 已從影片擷取 ${mmss} 畫面加入待分析教材！`, "ok");
+}
+
+async function applyClipboardImageBlobToYtStudio(blob) {
+  if (!blob) return;
+  const jpeg = await blobToStandardJpegDataUrl(blob);
+  if (!jpeg) {
+    return setYtStudioStatus("⚠️ 無法解析剪貼簿圖片，請重新複製截圖後再試。", "err");
+  }
+  if (!ytStudioTargets.length) {
+    const res = await fetch(jpeg);
+    const b = await res.blob();
+    const seq = (window._pastedShotSeq = (window._pastedShotSeq || 0) + 1);
+    const file = new File([b], `YouTube貼上截圖_${seq}.jpg`, { type: "image/jpeg" });
+    file._isPastedScreenshot = true;
+    addAiMaterialFiles([file]);
+    return setYtStudioStatus("✅ 已將剪貼簿截圖加入「AI 待分析教材檔案區」！", "ok");
+  }
+  const idx = (ytStudioSelectedTargetIdx >= 0 && ytStudioSelectedTargetIdx < ytStudioTargets.length) ? ytStudioSelectedTargetIdx : 0;
+  const target = ytStudioTargets[idx];
+  await persistSingleYtTargetCapture(target, jpeg, false);
+  renderYtStudioTargetList();
+  setYtStudioStatus(`✅ 已將剪貼簿截圖直接套用至「${target.badge}」並同步儲存！`, "ok");
+}
+
+function closeYtCaptureStudioModal() {
+  try { ytStudioPlayer?.pauseVideo?.(); } catch {}
+  $("ytCaptureStudioModal")?.classList.add("hidden");
+}
+
+$("ytStudioCloseTopBtn").onclick = closeYtCaptureStudioModal;
+$("ytStudioCloseBottomBtn").onclick = closeYtCaptureStudioModal;
+$("ytStudioAuthTabBtn").onclick = () => requestYtTabCaptureStream();
+$("ytRunBatchAutoCaptureBtn").onclick = () => runBatchYoutubeAutoCapture();
+$("ytCaptureToSelectedTargetBtn").onclick = () => captureCurrentStudioFrameToSelectedTarget();
+$("ytCaptureToAiMaterialBtn").onclick = () => captureCurrentStudioFrameToAiMaterialPool();
+
+$("ytPasteToSelectedTargetBtn").onclick = async () => {
+  if (!navigator.clipboard?.read) {
+    return setYtStudioStatus("💡 請直接在鍵盤按下 Ctrl+V（Mac 按 Cmd+V）貼上剛擷取的圖片！", "ok");
+  }
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const imgType = item.types.find(t => t.startsWith("image/"));
+      if (imgType) {
+        const blob = await item.getType(imgType);
+        await applyClipboardImageBlobToYtStudio(blob);
+        return;
+      }
+    }
+    setYtStudioStatus("⚠️ 剪貼簿內目前沒有圖片！請先按 Win+Shift+S（或 Cmd+Shift+4）截圖後再貼上。", "err");
+  } catch {
+    setYtStudioStatus("💡 請直接在鍵盤按下 Ctrl+V（Mac 按 Cmd+V）即可貼上剪貼簿截圖！", "ok");
+  }
+};
+
+$("ytStudioPreviewHandoutBtn").onclick = () => {
+  closeYtCaptureStudioModal();
+  if (window._latestUnitHandoutData) {
+    openUnitHandoutModal(window._latestUnitHandoutData);
+  }
+};
+
+$("ytStudioVideoSelect").addEventListener("change", () => {
+  const vid = $("ytStudioVideoSelect").value;
+  if (vid) loadVideoIntoYtStudioPlayer(vid, 0, false);
+});
+
+$("ytStudioLoadUrlBtn").onclick = async () => {
+  const raw = $("ytStudioUrlInput").value.trim();
+  const spec = parseYoutubeUrlSpec(raw);
+  if (!spec) {
+    $("ytStudioUrlInput").focus();
+    return setYtStudioStatus("請貼上有效的 YouTube 影片網址（支援 watch?v=、youtu.be 或 shorts）。", "err");
+  }
+  if (!ytStudioVideosCatalog.some(v => v.videoId === spec.videoId)) {
+    ytStudioVideosCatalog.unshift({
+      videoId: spec.videoId,
+      title: `YouTube (${spec.videoId})`,
+      canonicalUrl: spec.canonicalUrl,
+      startSec: spec.startSec || 0
+    });
+  }
+  ytStudioTargets.forEach(t => { if (!t.videoId) t.videoId = spec.videoId; });
+  renderYtStudioVideoSelect(spec.videoId);
+  $("ytStudioUrlInput").value = "";
+  await loadVideoIntoYtStudioPlayer(spec.videoId, spec.startSec || 0, false);
+  fetchYoutubeOembedTitle(spec.canonicalUrl).then(title => {
+    if (title) {
+      const item = ytStudioVideosCatalog.find(v => v.videoId === spec.videoId);
+      if (item) item.title = title.length > 34 ? title.slice(0, 34) + "…" : title;
+      renderYtStudioVideoSelect(spec.videoId);
+    }
+  });
+};
+
+$("ytCleanUiModeCheck").addEventListener("change", () => {
+  if (!ytStudioLoadedVideoId) return;
+  const cur = Math.floor(Number(ytStudioPlayer?.getCurrentTime?.() || 0));
+  loadVideoIntoYtStudioPlayer(ytStudioLoadedVideoId, cur, true);
+});
+
+$("ytCustomScrubRange").addEventListener("input", e => {
+  const val = Number(e.target.value);
+  if (ytStudioPlayer && ytStudioPlayerReady && Number.isFinite(val)) {
+    ytStudioPlayer.seekTo(val, true);
+  }
+});
+
+function stepYtStudioTime(deltaSec) {
+  if (!ytStudioPlayer || !ytStudioPlayerReady) return;
+  const cur = Number(ytStudioPlayer.getCurrentTime?.() || 0);
+  const dur = Number(ytStudioPlayer.getDuration?.() || 0);
+  let next = Math.max(0, cur + deltaSec);
+  if (dur > 0) next = Math.min(dur, next);
+  ytStudioPlayer.seekTo(next, true);
+  if ($("ytJumpSecInput")) $("ytJumpSecInput").value = formatSecondsToMmSs(next) || "00:00";
+}
+
+$("ytSeekBack5Btn").onclick = () => stepYtStudioTime(-5);
+$("ytSeekBack1Btn").onclick = () => stepYtStudioTime(-1);
+$("ytSeekFwd1Btn").onclick = () => stepYtStudioTime(1);
+$("ytSeekFwd5Btn").onclick = () => stepYtStudioTime(5);
+$("ytPlayPauseBtn").onclick = () => {
+  if (!ytStudioPlayer || !ytStudioPlayerReady) return;
+  const st = ytStudioPlayer.getPlayerState?.();
+  if (st === 1) ytStudioPlayer.pauseVideo();
+  else {
+    try { ytStudioPlayer.setPlaybackRate?.(1); } catch {}
+    ytStudioPlayer.playVideo();
+  }
+};
+$("ytJumpSecBtn").onclick = () => {
+  const sec = parseFlexibleTimeToSeconds($("ytJumpSecInput")?.value || "");
+  if (sec === null) return setYtStudioStatus("請輸入正確的時間格式（例如 01:18 或 78）。", "err");
+  if (ytStudioPlayer && ytStudioPlayerReady) {
+    ytStudioPlayer.seekTo(Math.max(0, sec), true);
+  }
+};
+
+$("ytStudioTargetList").addEventListener("change", e => {
+  const secInp = e.target.closest("input[data-yt-sec-idx]");
+  if (!secInp) return;
+  const idx = Number(secInp.dataset.ytSecIdx);
+  const parsed = parseFlexibleTimeToSeconds(secInp.value);
+  if (parsed !== null && ytStudioTargets[idx]) {
+    ytStudioTargets[idx].timestampSec = parsed;
+    secInp.value = formatSecondsToMmSs(parsed) || "00:00";
+  }
+});
+
+$("ytStudioTargetList").addEventListener("click", async e => {
+  if (e.target.closest("input[data-yt-sec-idx]")) return;
+  const previewBtn = e.target.closest("button[data-yt-preview-idx]");
+  if (previewBtn) {
+    e.stopPropagation();
+    const idx = Number(previewBtn.dataset.ytPreviewIdx);
+    const t = ytStudioTargets[idx];
+    if (!t) return;
+    ytStudioSelectedTargetIdx = idx;
+    renderYtStudioTargetList();
+    if (t.videoId) {
+      renderYtStudioVideoSelect(t.videoId);
+      await loadVideoIntoYtStudioPlayer(t.videoId, t.timestampSec, false);
+      ytStudioPlayer?.playVideo?.();
+    }
+    return;
+  }
+  const snapBtn = e.target.closest("button[data-yt-snap-idx]");
+  if (snapBtn) {
+    e.stopPropagation();
+    const idx = Number(snapBtn.dataset.ytSnapIdx);
+    const t = ytStudioTargets[idx];
+    if (!t) return;
+    ytStudioSelectedTargetIdx = idx;
+    renderYtStudioTargetList();
+    const vid = t.videoId || $("ytStudioVideoSelect")?.value || "";
+    if (!vid) return setYtStudioStatus("請先在左上方載入 YouTube 影片網址。", "err");
+    t.videoId = vid;
+    const streamOk = await requestYtTabCaptureStream();
+    if (!streamOk) return;
+    setYtStudioStatus(`⏳ 正在跳轉至 ${formatSecondsToMmSs(t.timestampSec)} 並定格擷取「${t.badge}」…`);
+    const jpeg = await seekAndCaptureCleanYoutubeFrame(vid, t.timestampSec, false);
+    try { ytStudioPlayer?.pauseVideo?.(); ytStudioPlayer?.setPlaybackRate?.(1); } catch {}
+    if (jpeg) {
+      await persistSingleYtTargetCapture(t, jpeg, false);
+      renderYtStudioTargetList();
+      setYtStudioStatus(`✅ 已完成「${t.badge}」（${formatSecondsToMmSs(t.timestampSec)}）畫面擷取並同步儲存！`, "ok");
+    }
+    return;
+  }
+  const row = e.target.closest("[data-yt-target-idx]");
+  if (row) {
+    const idx = Number(row.dataset.ytTargetIdx);
+    ytStudioSelectedTargetIdx = idx;
+    renderYtStudioTargetList();
+    const t = ytStudioTargets[idx];
+    if (t?.videoId) {
+      renderYtStudioVideoSelect(t.videoId);
+      if ($("ytJumpSecInput")) $("ytJumpSecInput").value = formatSecondsToMmSs(t.timestampSec) || "00:00";
+      await loadVideoIntoYtStudioPlayer(t.videoId, t.timestampSec, false);
+    }
+  }
 });
 
 function buildLiveEditorQuizOverlayIfActive() {
