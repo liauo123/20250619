@@ -3461,6 +3461,7 @@ const PDFJS_CDN_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pd
 const PDFJS_WORKER_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 let pdfJsLoadPromise = null;
 let aiMaterialFiles = [];
+let aiYoutubeItems = [];
 let aiGenerating = false;
 
 function ensurePdfJsLoaded() {
@@ -3558,7 +3559,7 @@ function updateAiCollapsedBadge() {
   if (sb) parts.push(`📚 ${sb}`);
   if (sm === "sem1") parts.push("上學期");
   else if (sm === "sem2") parts.push("下學期");
-  if (typeof aiYoutubeItems !== "undefined" && aiYoutubeItems.length) parts.push(`🎬 YouTube ${aiYoutubeItems.length} 支`);
+  if (Array.isArray(aiYoutubeItems) && aiYoutubeItems.length) parts.push(`🎬 YouTube ${aiYoutubeItems.length} 支`);
   if (aiGenerating) parts.push("⏳ AI 建立中…");
   badge.textContent = parts.length ? parts.join(" ｜ ") : "上傳教材由 AI 自動建立起點評量、學期目標與單元講義";
 }
@@ -3694,8 +3695,6 @@ $("aiFileChips").addEventListener("click", e => {
     renderAiFileChips();
   }
 });
-
-let aiYoutubeItems = [];
 
 function parseFlexibleTimeToSeconds(rawStr) {
   const s = String(rawStr || "").trim().toLowerCase();
