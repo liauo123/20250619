@@ -271,8 +271,11 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .ytSourceRow input{flex:1.2;min-width:180px;padding:7px 10px;font-size:13px}
 .ytStageFrameWrap{background:#000;border:2px solid #1e293b;border-radius:10px;padding:0;overflow:hidden}
 #ytCaptureCropStage{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:0;margin:0;padding:0}
-#ytCaptureCropStage iframe,#ytStudioPlayerMount{width:100%;height:100%;border:0;display:block}
-#ytCaptureCropStage.capturingLock{pointer-events:none}
+#ytStudioPlayerHost,#ytCaptureCropStage iframe,#ytStudioPlayerMount{width:100%;height:100%;border:0;display:block}
+.ytMouseShield{position:absolute;inset:0;z-index:6;background:transparent;cursor:pointer}
+#ytCaptureCropStage.cleanShield iframe{pointer-events:none!important}
+#ytCaptureCropStage:not(.cleanShield) .ytMouseShield{display:none}
+#ytCaptureCropStage.capturingLock,#ytCaptureCropStage.capturingLock *{pointer-events:none!important;cursor:none!important}
 .ytScrubRow{display:flex;gap:10px;align-items:center;padding:6px 10px;background:#f1f5f9;border-radius:9px;border:1px solid #cbd5e1}
 .ytScrubRow input[type="range"]{flex:1;padding:0;margin:0;accent-color:#be123c;cursor:pointer;height:6px}
 .ytTimeReadout{font-size:12.5px;font-weight:900;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -732,8 +735,9 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           </div>
 
           <div class="ytStageFrameWrap">
-            <div id="ytCaptureCropStage">
-              <div id="ytStudioPlayerMount"></div>
+            <div id="ytCaptureCropStage" class="cleanShield">
+              <div id="ytStudioPlayerHost"><div id="ytStudioPlayerMount"></div></div>
+              <div id="ytMouseShieldOverlay" class="ytMouseShield" title="無痕防喚醒保護層：點擊可播放／暫停，且不會喚醒 YouTube 畫面中央的播放或暫停符號"></div>
             </div>
           </div>
 
@@ -766,8 +770,11 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
         <!-- 右欄：AI 秒數定位清單與一鍵自動跳秒連拍 -->
         <div class="ytQueueCol">
-          <button id="ytRunBatchAutoCaptureBtn" class="btnPrimary" type="button" style="width:100%;padding:11px 14px;font-size:14px">⚡ 一鍵自動跳秒擷取全部關鍵畫面（寫入題目與講義）</button>
-          <div id="ytStudioStatus" class="status" style="margin-top:0">💡 點擊上方「⚡ 一鍵自動跳秒擷取」（彈出確認框時選擇「分享此分頁」一次），系統即自動依秒數跳轉、定格裁切播放器畫面並同步寫入雲端題庫與單元講義！</div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button id="ytRunBatchAutoCaptureBtn" class="btnPrimary" type="button" style="flex:1.5;min-width:210px;padding:11px 13px;font-size:13.5px">⚡ 一鍵無痕跳秒擷取全部畫面</button>
+            <button id="ytLoadSubjectAllTargetsBtn" class="btnLight" type="button" style="flex:1;min-width:150px;padding:9px 10px;font-size:12px" title="載入目前科目的全部雲端題目與單元講義圖卡，一鍵重拍並替換為無播放／暫停符號的乾淨畫面">🔄 載入同科目題目＋講義重拍</button>
+          </div>
+          <div id="ytStudioStatus" class="status" style="margin-top:0">💡 已啟用「無痕淨空快門」（自動消除播放 ▶ 與暫停 ⏸ 符號）！點擊上方按鈕並選擇「分享此分頁」一次，即自動跳秒擷取乾淨畫面寫入題目與單元講義。</div>
           <div id="ytStudioTargetList" class="ytTargetList"></div>
         </div>
       </div>
@@ -3643,6 +3650,8 @@ let ytApiLoadPromise = null;
 let ytStudioPlayer = null;
 let ytStudioPlayerReady = false;
 let ytStudioLoadedVideoId = "";
+let ytStudioWarmedVideoId = "";
+let ytStudioPlayingSinceMs = 0;
 let ytStudioCleanUiMode = true;
 let ytStudioEmbedBlockedCode = 0;
 let ytStudioScrubTimer = null;
@@ -8493,6 +8502,13 @@ function startYtScrubSyncLoop() {
   }, 300);
 }
 
+function syncYtMouseShieldMode() {
+  const stage = $("ytCaptureCropStage");
+  if (!stage) return;
+  const wantClean = Boolean($("ytCleanUiModeCheck")?.checked);
+  stage.classList.toggle("cleanShield", wantClean);
+}
+
 function destroyYtStudioPlayer() {
   clearInterval(ytStudioScrubTimer);
   ytStudioScrubTimer = null;
@@ -8502,10 +8518,13 @@ function destroyYtStudioPlayer() {
   ytStudioPlayer = null;
   ytStudioPlayerReady = false;
   ytStudioLoadedVideoId = "";
-  const stage = $("ytCaptureCropStage");
-  if (stage) {
-    stage.innerHTML = `<div id="ytStudioPlayerMount"></div>`;
+  ytStudioWarmedVideoId = "";
+  ytStudioPlayingSinceMs = 0;
+  const hostEl = $("ytStudioPlayerHost");
+  if (hostEl) {
+    hostEl.innerHTML = `<div id="ytStudioPlayerMount"></div>`;
   }
+  syncYtMouseShieldMode();
 }
 
 async function loadVideoIntoYtStudioPlayer(videoId, startSeconds = 0, forceReload = false) {
@@ -8513,6 +8532,7 @@ async function loadVideoIntoYtStudioPlayer(videoId, startSeconds = 0, forceReloa
   if (!/^[A-Za-z0-9_-]{11}$/.test(cleanVid)) return false;
   ytStudioEmbedBlockedCode = 0;
   updateYtEmbedErrorBanner(0, cleanVid, startSeconds);
+  syncYtMouseShieldMode();
 
   const YT = await ensureYoutubeIframeApiLoaded();
   const wantClean = Boolean($("ytCleanUiModeCheck")?.checked);
@@ -8520,6 +8540,8 @@ async function loadVideoIntoYtStudioPlayer(videoId, startSeconds = 0, forceReloa
   if (ytStudioPlayer && ytStudioPlayerReady && !forceReload && ytStudioCleanUiMode === wantClean) {
     if (ytStudioLoadedVideoId !== cleanVid) {
       ytStudioLoadedVideoId = cleanVid;
+      ytStudioWarmedVideoId = "";
+      ytStudioPlayingSinceMs = 0;
       ytStudioPlayer.loadVideoById({ videoId: cleanVid, startSeconds: Math.max(0, Number(startSeconds) || 0) });
     } else if (Number.isFinite(startSeconds) && startSeconds >= 0) {
       ytStudioPlayer.seekTo(Math.max(0, startSeconds), true);
@@ -8545,6 +8567,8 @@ async function loadVideoIntoYtStudioPlayer(videoId, startSeconds = 0, forceReloa
       rel: 0,
       modestbranding: 1,
       iv_load_policy: 3,
+      cc_load_policy: 0,
+      autohide: 1,
       playsinline: 1,
       fs: 0,
       disablekb: 1,
@@ -8563,8 +8587,17 @@ async function loadVideoIntoYtStudioPlayer(videoId, startSeconds = 0, forceReloa
       events: {
         onReady: () => {
           ytStudioPlayerReady = true;
+          syncYtMouseShieldMode();
           startYtScrubSyncLoop();
           finish(true);
+        },
+        onStateChange: ev => {
+          const st = Number(ev?.data);
+          if (st === 1) {
+            if (!ytStudioPlayingSinceMs) ytStudioPlayingSinceMs = Date.now();
+          } else {
+            ytStudioPlayingSinceMs = 0;
+          }
         },
         onError: ev => {
           const errCode = Number(ev?.data || 150);
@@ -8604,6 +8637,104 @@ function isCanvasNearlyBlankOrSolid(canvas) {
   }
 }
 
+// 視覺偵測畫面正中央是否殘留 YouTube 紅色大播放鈕 (.ytp-large-play-button) 或中央圓形暫停/播放閃爍圖示 (.ytp-bezel)
+function hasYoutubeCenterPlayPauseOverlay(canvas) {
+  if (!canvas || canvas.width < 320 || canvas.height < 180) return false;
+  try {
+    const ctx = canvas.getContext("2d");
+    const cx = Math.round(canvas.width / 2);   // 480
+    const cy = Math.round(canvas.height / 2);  // 270
+    const boxW = 112, boxH = 80;
+    const x0 = Math.max(0, cx - Math.floor(boxW / 2));
+    const y0 = Math.max(0, cy - Math.floor(boxH / 2));
+    const imgData = ctx.getImageData(x0, y0, boxW, boxH).data;
+
+    const pxAt = (dx, dy) => {
+      const ix = Math.max(0, Math.min(boxW - 1, Math.round(boxW / 2 + dx)));
+      const iy = Math.max(0, Math.min(boxH - 1, Math.round(boxH / 2 + dy)));
+      const base = (iy * boxW + ix) * 4;
+      return [imgData[base], imgData[base + 1], imgData[base + 2]];
+    };
+
+    // 1) 檢測 YouTube 中央紅色圓角播放按鈕：正中央白色三角形 + 左右兩側高飽和純紅 (#FF0000)
+    let centerWhite = 0, centerTotal = 0;
+    for (let dy = -11; dy <= 11; dy += 2) {
+      for (let dx = -9; dx <= 11; dx += 2) {
+        const [r, g, b] = pxAt(dx, dy);
+        centerTotal++;
+        if (r > 215 && g > 215 && b > 215) centerWhite++;
+      }
+    }
+    let leftRed = 0, leftTotal = 0, rightRed = 0, rightTotal = 0;
+    for (let dy = -16; dy <= 16; dy += 3) {
+      for (let dx = -42; dx <= -16; dx += 3) {
+        const [r, g, b] = pxAt(dx, dy);
+        leftTotal++;
+        if (r > 180 && g < 52 && b < 52 && (r - g) > 140 && (r - b) > 140) leftRed++;
+      }
+      for (let dx = 17; dx <= 42; dx += 3) {
+        const [r, g, b] = pxAt(dx, dy);
+        rightTotal++;
+        if (r > 180 && g < 52 && b < 52 && (r - g) > 140 && (r - b) > 140) rightRed++;
+      }
+    }
+    if (
+      centerTotal > 0 && leftTotal > 0 && rightTotal > 0 &&
+      (centerWhite / centerTotal) >= 0.18 &&
+      (leftRed / leftTotal) >= 0.36 &&
+      (rightRed / rightTotal) >= 0.36
+    ) {
+      return true;
+    }
+
+    // 2) 檢測 YouTube 中央深色半透明圓形暫停／播放圖示 (.ytp-bezel)：外圈均勻深灰黑圓環包圍正中央純白符號
+    let ringDarkUniform = 0, ringTotal = 0;
+    for (let deg = 0; deg < 360; deg += 20) {
+      const rad = (deg * Math.PI) / 180;
+      for (const radius of [22, 30]) {
+        const [r, g, b] = pxAt(Math.cos(rad) * radius, Math.sin(rad) * radius);
+        ringTotal++;
+        const maxDiff = Math.max(Math.abs(r - g), Math.abs(g - b), Math.abs(r - b));
+        if (r >= 8 && r <= 78 && maxDiff <= 14) ringDarkUniform++;
+      }
+    }
+    if (
+      centerTotal > 0 && ringTotal > 0 &&
+      (centerWhite / centerTotal) >= 0.16 &&
+      (centerWhite / centerTotal) <= 0.62 &&
+      (ringDarkUniform / ringTotal) >= 0.82
+    ) {
+      return true;
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function drawYtMirrorFrameToCanvas(mv, stageEl) {
+  let sx = 0, sy = 0, sw = mv.videoWidth, sh = mv.videoHeight;
+  if (!ytStreamIsRegionCropped) {
+    const rect = stageEl.getBoundingClientRect();
+    const scaleX = mv.videoWidth / Math.max(1, window.innerWidth);
+    const scaleY = mv.videoHeight / Math.max(1, window.innerHeight);
+    // 內縮 2px 避免視窗備援裁切拍到外框線
+    sx = Math.max(0, Math.round((rect.left + 2) * scaleX));
+    sy = Math.max(0, Math.round((rect.top + 2) * scaleY));
+    sw = Math.min(mv.videoWidth - sx, Math.max(16, Math.round((rect.width - 4) * scaleX)));
+    sh = Math.min(mv.videoHeight - sy, Math.max(16, Math.round((rect.height - 4) * scaleY)));
+  }
+  const outCanvas = document.createElement("canvas");
+  outCanvas.width = 960;
+  outCanvas.height = 540;
+  const ctx = outCanvas.getContext("2d");
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, 960, 540);
+  ctx.drawImage(mv, sx, sy, sw, sh, 0, 0, 960, 540);
+  return outCanvas;
+}
+
 async function captureRawFrameFromYtStageOnce() {
   if (!isYtTabCaptureReady()) {
     const ok = await requestYtTabCaptureStream();
@@ -8616,81 +8747,167 @@ async function captureRawFrameFromYtStageOnce() {
   stageEl.scrollIntoView({ block: "nearest" });
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-  let sx = 0, sy = 0, sw = mv.videoWidth, sh = mv.videoHeight;
-  if (!ytStreamIsRegionCropped) {
-    const rect = stageEl.getBoundingClientRect();
-    const scaleX = mv.videoWidth / Math.max(1, window.innerWidth);
-    const scaleY = mv.videoHeight / Math.max(1, window.innerHeight);
-    sx = Math.max(0, Math.round(rect.left * scaleX));
-    sy = Math.max(0, Math.round(rect.top * scaleY));
-    sw = Math.min(mv.videoWidth - sx, Math.max(16, Math.round(rect.width * scaleX)));
-    sh = Math.min(mv.videoHeight - sy, Math.max(16, Math.round(rect.height * scaleY)));
+  let outCanvas = drawYtMirrorFrameToCanvas(mv, stageEl);
+  if (isCanvasNearlyBlankOrSolid(outCanvas) || hasYoutubeCenterPlayPauseOverlay(outCanvas)) {
+    // 若偵測到黑畫面或殘留中央播放／暫停圖示，確保處於播放狀態等待圖示完全淡出後自動重抓
+    try { ytStudioPlayer?.mute?.(); ytStudioPlayer?.playVideo?.(); } catch {}
+    await sleepMs(1050);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    outCanvas = drawYtMirrorFrameToCanvas(mv, stageEl);
   }
-
-  const outCanvas = document.createElement("canvas");
-  outCanvas.width = 960;
-  outCanvas.height = 540;
-  const ctx = outCanvas.getContext("2d");
-  ctx.fillStyle = "#000000";
-  ctx.fillRect(0, 0, 960, 540);
-  ctx.drawImage(mv, sx, sy, sw, sh, 0, 0, 960, 540);
-
-  if (isCanvasNearlyBlankOrSolid(outCanvas)) {
-    await sleepMs(480);
-    ctx.drawImage(mv, sx, sy, sw, sh, 0, 0, 960, 540);
-  }
-  return outCanvas.toDataURL("image/jpeg", 0.88);
+  return outCanvas.toDataURL("image/jpeg", 0.89);
 }
 
-// 自動跳轉至指定影片與秒數，等待緩衝完成與標題淡出後，在無暫停遮罩狀態下定格擷取清晰 16:9 畫面！
-async function seekAndCaptureCleanYoutubeFrame(videoId, targetSec, isFirstInBatch = false) {
+async function waitContinuousCleanPlayingMs(minCleanMs, maxTimeoutMs = 7500, targetReachSec = null) {
+  const deadline = Date.now() + maxTimeoutMs;
+  while (Date.now() < deadline) {
+    if (ytStudioEmbedBlockedCode) return false;
+    const st = ytStudioPlayer?.getPlayerState?.();
+    if (st === 1) {
+      if (!ytStudioPlayingSinceMs) ytStudioPlayingSinceMs = Date.now();
+      const elapsedClean = Date.now() - ytStudioPlayingSinceMs;
+      const cur = Number(ytStudioPlayer?.getCurrentTime?.() || 0);
+      const reachedSec = (targetReachSec === null) || (cur >= targetReachSec - 0.06);
+      if (elapsedClean >= minCleanMs && reachedSec) {
+        return true;
+      }
+      // 若預捲動起點離目標過遠或影片已接近尾聲，避免無止境等待
+      if (targetReachSec !== null && elapsedClean >= minCleanMs + 1400) {
+        return true;
+      }
+    } else {
+      ytStudioPlayingSinceMs = 0;
+      if (st === 2 || st === 5 || st === -1) {
+        try { ytStudioPlayer?.playVideo?.(); } catch {}
+      }
+    }
+    await sleepMs(90);
+  }
+  return true;
+}
+
+// 無痕淨空快門（Pre-Roll Continuous Glide Shutter）：
+// 提早微幅預捲動並維持連續靜音 PLAYING 狀態讓所有播放 ▶ / 暫停 ⏸ / 標題列 100% 自然隱藏，滑行抵達目標秒數瞬間無縫抓圖（中途絕不暫停或二次跳秒喚醒介面）！
+async function seekAndCaptureCleanYoutubeFrame(videoId, targetSec, opts = {}) {
+  const isManual = (typeof opts === "object" && opts !== null) ? Boolean(opts.manual) : false;
+  const useCurrentLive = (typeof opts === "object" && opts !== null) ? Boolean(opts.useCurrentLive) : false;
+
   const ready = await loadVideoIntoYtStudioPlayer(videoId, targetSec, false);
   if (!ready || ytStudioEmbedBlockedCode || !ytStudioPlayer) return "";
 
   const stageEl = $("ytCaptureCropStage");
-  if (stageEl) stageEl.classList.add("capturingLock");
+  if (stageEl) stageEl.classList.add("capturingLock", "cleanShield");
 
   try {
     ytStudioPlayer.mute?.();
+    const prevState = Number(ytStudioPlayer.getPlayerState?.() ?? -1);
+    const alreadyCleanMs = (prevState === 1 && ytStudioPlayingSinceMs > 0) ? (Date.now() - ytStudioPlayingSinceMs) : 0;
+
+    // 快速通道：若教師正在連續播放中（已超過 2.3 秒無任何暫停或滑鼠移入），直接瞬間無痕抓圖！
+    if (useCurrentLive && ytStudioWarmedVideoId === videoId && prevState === 1 && alreadyCleanMs >= 2300) {
+      return await captureRawFrameFromYtStageOnce();
+    }
+
     const dur = Number(ytStudioPlayer.getDuration?.() || 0);
     let safeSec = Math.max(0, Number(targetSec) || 0);
-    if (safeSec === 0 && dur > 4) safeSec = 1.5;
-    if (dur > 2 && safeSec >= dur - 0.8) safeSec = Math.max(0, dur - 1.5);
+    if (!isManual && safeSec === 0 && dur > 4) safeSec = 1.5;
+    if (dur > 2 && safeSec >= dur - 0.5) safeSec = Math.max(0, dur - 1.2);
 
-    // 若為新載入影片的第一張，先靜音暖機播放約 2.5 秒讓 YouTube 頂部預設標題列自然完全淡出
-    if (isFirstInBatch) {
-      ytStudioPlayer.seekTo(safeSec, true);
+    const needsColdWarmup = (ytStudioWarmedVideoId !== videoId) || prevState === -1 || prevState === 5;
+
+    if (needsColdWarmup) {
+      // 首次載入影片或處於待播狀態（畫面中央有紅色大播放鈕與頂部標題）：
+      // 若目標秒數 >= 3.1 秒，直接從 safeSec - 2.9 秒以 1x 連續播放滑入，一氣呵成褪去所有初始圖示！
+      if (safeSec >= 3.1) {
+        try { ytStudioPlayer.setPlaybackRate?.(1); } catch {}
+        ytStudioPlayingSinceMs = 0;
+        ytStudioPlayer.seekTo(Math.max(0, safeSec - 2.9), true);
+        ytStudioPlayer.playVideo();
+        await waitContinuousCleanPlayingMs(2450, 8000, safeSec - 0.42);
+        ytStudioWarmedVideoId = videoId;
+        try { ytStudioPlayer.setPlaybackRate?.(0.25); } catch {}
+        await waitContinuousCleanPlayingMs(2600, 3500, safeSec);
+        return await captureRawFrameFromYtStageOnce();
+      } else {
+        // 目標秒數靠近片頭 (< 3.1s)：先暖機播放 2.75 秒徹底消除紅色大播放鈕與標題列，再微速滑入片頭目標秒數
+        try { ytStudioPlayer.setPlaybackRate?.(1); } catch {}
+        ytStudioPlayingSinceMs = 0;
+        ytStudioPlayer.seekTo(0, true);
+        ytStudioPlayer.playVideo();
+        await waitContinuousCleanPlayingMs(2750, 8000, null);
+        ytStudioWarmedVideoId = videoId;
+      }
+    }
+
+    // 已暖機狀態：若先前處於「暫停 (state === 2)」，需連續播放約 1.85 秒讓暫停圖示與推薦列徹底淡出；若已在連續播放中僅需 1.05 秒清除跳秒過渡
+    const requiredCleanMs = (prevState === 1 && alreadyCleanMs >= 900) ? 1050 : 1850;
+    const leadVideoSec = (requiredCleanMs / 1000) * 0.25; // 0.26s ~ 0.46s
+
+    if (safeSec < leadVideoSec && prevState !== 1) {
+      // 極靠近 00:00 且剛從暫停恢復：先以 1x 播放 1.85s 褪去暫停遮罩，再切 0.25x 回到 0s 滑至 safeSec
+      try { ytStudioPlayer.setPlaybackRate?.(1); } catch {}
+      ytStudioPlayingSinceMs = 0;
       ytStudioPlayer.playVideo();
-      for (let w = 0; w < 24; w++) {
-        if (ytStudioPlayer.getPlayerState?.() === 1) break;
-        await sleepMs(120);
-      }
-      await sleepMs(2550);
+      await waitContinuousCleanPlayingMs(1850, 5500, null);
+      try { ytStudioPlayer.setPlaybackRate?.(0.25); } catch {}
+      ytStudioPlayingSinceMs = 0;
+      ytStudioPlayer.seekTo(0, true);
+      ytStudioPlayer.playVideo();
+      await waitContinuousCleanPlayingMs(950, 4500, safeSec);
+    } else {
+      const preRollSec = Math.max(0, safeSec - leadVideoSec);
+      try { ytStudioPlayer.setPlaybackRate?.(0.25); } catch {}
+      ytStudioPlayingSinceMs = 0;
+      ytStudioPlayer.seekTo(preRollSec, true);
+      ytStudioPlayer.playVideo();
+      await waitContinuousCleanPlayingMs(requiredCleanMs, 7500, safeSec);
     }
 
-    try { ytStudioPlayer.setPlaybackRate?.(0.25); } catch {}
-    ytStudioPlayer.seekTo(safeSec, true);
-    ytStudioPlayer.playVideo();
-
-    // 等待進入 PLAYING (state === 1) 且時間軸抵達目標秒數附近
-    const deadline = Date.now() + 7500;
-    while (Date.now() < deadline) {
-      if (ytStudioEmbedBlockedCode) return "";
-      const st = ytStudioPlayer.getPlayerState?.();
-      const cur = Number(ytStudioPlayer.getCurrentTime?.() || 0);
-      if (st === 1 && Math.abs(cur - safeSec) < 2.2) break;
-      if (st === 2 || st === 5 || st === -1) {
-        ytStudioPlayer.playVideo?.();
-      }
-      await sleepMs(110);
-    }
-    // 給予硬體解碼器 460ms 穩定渲染清晰影格（0.25 倍速下僅前進 0.11 秒，無動態殘影且無暫停介面遮罩！）
-    await sleepMs(460);
     const jpeg = await captureRawFrameFromYtStageOnce();
     return jpeg;
   } finally {
-    if (stageEl) stageEl.classList.remove("capturingLock");
+    if (stageEl) {
+      stageEl.classList.remove("capturingLock");
+      syncYtMouseShieldMode();
+    }
   }
+}
+
+// 手動點擊「📸 擷取目前畫面」專用：即使老師先按了暫停選畫面，亦自動透過無痕淨空快門褪去暫停／播放符號後精準拍下該秒畫面，拍完自動停回原秒數！
+async function captureCleanManualFrameAtCurrentPosition() {
+  if (!isYtTabCaptureReady()) {
+    const ok = await requestYtTabCaptureStream();
+    if (!ok) return null;
+  }
+  const vid = ytStudioLoadedVideoId || $("ytStudioVideoSelect")?.value || "";
+  if (!vid || !ytStudioPlayer || !ytStudioPlayerReady) {
+    const rawJpeg = await captureRawFrameFromYtStageOnce();
+    return rawJpeg ? { jpeg: rawJpeg, curSec: 0, vid } : null;
+  }
+  const stBefore = Number(ytStudioPlayer.getPlayerState?.() ?? -1);
+  const wasPlaying = (stBefore === 1);
+  const exactSec = Math.max(0, Number(ytStudioPlayer.getCurrentTime?.() || 0));
+  const wasMuted = Boolean(ytStudioPlayer.isMuted?.());
+
+  if (!wasPlaying || ytStudioWarmedVideoId !== vid) {
+    setYtStudioStatus(`📸 正在啟動無痕淨空快門（自動消除畫面上的播放／暫停符號）擷取 ${formatSecondsToMmSs(exactSec) || "00:00"} 畫面…`);
+  }
+
+  const jpeg = await seekAndCaptureCleanYoutubeFrame(vid, exactSec, {
+    manual: true,
+    useCurrentLive: wasPlaying
+  });
+
+  try {
+    ytStudioPlayer.setPlaybackRate?.(1);
+    if (!wasPlaying) {
+      ytStudioPlayer.seekTo(exactSec, true);
+      ytStudioPlayer.pauseVideo?.();
+    }
+    if (!wasMuted) ytStudioPlayer.unMute?.();
+  } catch {}
+
+  return jpeg ? { jpeg, curSec: Math.floor(exactSec), vid } : null;
 }
 
 function buildYtCaptureTargetsFromAiBatch({ createdBaselineId, baselineSavedPayload, savedGoalPayloads, handoutObj, youtubeSpecs }) {
@@ -8860,7 +9077,7 @@ function renderYtStudioTargetList() {
 
   if (batchBtn) {
     batchBtn.classList.remove("hidden");
-    batchBtn.textContent = `⚡ 一鍵自動跳秒擷取全部關鍵畫面（共 ${ytStudioTargets.length} 處）`;
+    batchBtn.textContent = `⚡ 一鍵無痕跳秒擷取全部畫面（共 ${ytStudioTargets.length} 處）`;
   }
 
   if (ytStudioSelectedTargetIdx < 0 || ytStudioSelectedTargetIdx >= ytStudioTargets.length) {
@@ -9112,9 +9329,8 @@ async function runBatchYoutubeAutoCapture() {
       let jpeg = frameDedupCache.get(dedupKey) || "";
       if (!jpeg) {
         setYtStudioStatus(`⏳ (${i + 1} / ${sortedJobs.length}) 正在自動跳轉至 ${formatSecondsToMmSs(t.timestampSec)} 擷取「${t.badge}」畫面…`);
-        const isFirstForThisVideo = (t.videoId !== lastVideoId);
         lastVideoId = t.videoId;
-        jpeg = await seekAndCaptureCleanYoutubeFrame(t.videoId, t.timestampSec, isFirstForThisVideo);
+        jpeg = await seekAndCaptureCleanYoutubeFrame(t.videoId, t.timestampSec, { manual: false });
         if (ytStudioEmbedBlockedCode) {
           setYtStudioStatus("⚠️ 此影片禁止外部網頁嵌入播放，已停止自動連拍；請點擊左側秒數連結開啟原影片截圖後按 Ctrl+V 貼上。", "err");
           break;
@@ -9176,32 +9392,128 @@ async function captureCurrentStudioFrameToSelectedTarget() {
   }
   const idx = (ytStudioSelectedTargetIdx >= 0 && ytStudioSelectedTargetIdx < ytStudioTargets.length) ? ytStudioSelectedTargetIdx : 0;
   const target = ytStudioTargets[idx];
-  const jpeg = await captureRawFrameFromYtStageOnce();
-  if (!jpeg) return;
-  const curSec = Math.floor(Number(ytStudioPlayer?.getCurrentTime?.() || target.timestampSec || 0));
+  const snapped = await captureCleanManualFrameAtCurrentPosition();
+  if (!snapped?.jpeg) return;
+  const curSec = snapped.curSec;
   target.timestampSec = curSec;
-  if (ytStudioLoadedVideoId) target.videoId = ytStudioLoadedVideoId;
-  setYtStudioStatus(`⏳ 正在將目前畫面 (${formatSecondsToMmSs(curSec)}) 套用並同步至「${target.badge}」…`);
-  await persistSingleYtTargetCapture(target, jpeg, false);
+  if (snapped.vid) target.videoId = snapped.vid;
+  setYtStudioStatus(`⏳ 正在將無符號乾淨畫面 (${formatSecondsToMmSs(curSec)}) 套用並同步至「${target.badge}」…`);
+  await persistSingleYtTargetCapture(target, snapped.jpeg, false);
   renderYtStudioTargetList();
-  setYtStudioStatus(`✅ 已將 ${formatSecondsToMmSs(curSec)} 畫面套用至「${target.badge}」並同步更新！`, "ok");
+  setYtStudioStatus(`✅ 已將 ${formatSecondsToMmSs(curSec)} 無符號乾淨畫面套用至「${target.badge}」並同步更新！`, "ok");
 }
 
 async function captureCurrentStudioFrameToAiMaterialPool() {
-  const jpeg = await captureRawFrameFromYtStageOnce();
-  if (!jpeg) return;
-  const curSec = Math.floor(Number(ytStudioPlayer?.getCurrentTime?.() || 0));
+  const snapped = await captureCleanManualFrameAtCurrentPosition();
+  if (!snapped?.jpeg) return;
+  const curSec = snapped.curSec;
   const mmss = formatSecondsToMmSs(curSec) || "00:00";
   const safeTimeTag = mmss.replace(/:/g, "m") + "s";
-  const res = await fetch(jpeg);
+  const res = await fetch(snapped.jpeg);
   const blob = await res.blob();
   const fileName = `YouTube截圖_${safeTimeTag}.jpg`;
   const file = new File([blob], fileName, { type: "image/jpeg" });
   file._isPastedScreenshot = true;
   file._userHint = `影片 ${mmss} 教學示範畫面`;
   addAiMaterialFiles([file]);
-  setYtStudioStatus(`➕ 已擷取 ${mmss} 畫面並加入「AI 待分析教材檔案區」（#${aiMaterialFiles.length}）！`, "ok");
-  setAiStatus?.(`🎬 已從影片擷取 ${mmss} 畫面加入待分析教材！`, "ok");
+  setYtStudioStatus(`➕ 已無痕擷取 ${mmss} 乾淨畫面並加入「AI 待分析教材檔案區」（#${aiMaterialFiles.length}）！`, "ok");
+  setAiStatus?.(`🎬 已從影片無痕擷取 ${mmss} 畫面加入待分析教材！`, "ok");
+}
+
+// 載入目前科目（或最近一次生成科目）的全部雲端題目與單元講義圖卡，方便老師一鍵重拍替換所有畫面
+function loadAllSubjectQuizzesAndHandoutTargetsToStudio() {
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+  const activeSubj = String(
+    window._latestUnitHandoutData?.subjectName ||
+    activeExpandedQuizSubject ||
+    $("iepSubjectInput")?.value ||
+    $("aiSubjectInput")?.value ||
+    ""
+  ).trim();
+
+  const catalog = collectAvailableYoutubeCatalog();
+  let fallbackVid = $("ytStudioVideoSelect")?.value || ytStudioLoadedVideoId || catalog[0]?.videoId || "";
+  const targets = [];
+  let autoSecCursor = 12;
+
+  for (const doc of docs) {
+    const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    const subj = String(d.subjectName || "").trim();
+    if (activeSubj && subj && subj !== activeSubj) continue;
+    const dispTitle = cleanQuizTitleText(d.title || "");
+    const info = classifyQuizStageAndDomain(d, dispTitle);
+
+    if (info.isHandout && d.handoutData) {
+      const hd = d.handoutData;
+      hd.cloudDocId = doc.id;
+      const secDefs = [
+        { key: "cognitiveSection", label: "講義・認知卡" },
+        { key: "skillSection", label: "講義・技能卡" },
+        { key: "affectiveSection", label: "講義・情意卡" }
+      ];
+      for (const sd of secDefs) {
+        const cards = hd[sd.key]?.cards || [];
+        cards.forEach((c, ci) => {
+          const vid = c.ytVideoId || fallbackVid;
+          if (vid && !fallbackVid) fallbackVid = vid;
+          const sec = (Number.isFinite(Number(c.ytTimestampSec)) && Number(c.ytTimestampSec) >= 0)
+            ? Number(c.ytTimestampSec)
+            : (autoSecCursor += 15);
+          const curImg = c.visual?.dataUrl || (c.visual?.driveId && typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(c.visual.driveId) : "");
+          targets.push({
+            id: `subj_hd_${doc.id}_${sd.key}_${ci}`,
+            kind: "handout_card",
+            handoutRef: hd,
+            secKey: sd.key,
+            cardIdx: ci,
+            badge: `📖 ${sd.label} ${ci + 1}`,
+            title: `${c.heading} — ${c.summary || ""}`,
+            videoId: vid,
+            timestampSec: sec,
+            capturedDataUrl: curImg || ""
+          });
+        });
+      }
+      continue;
+    }
+
+    const qs = Array.isArray(d.questions) ? d.questions : [];
+    const refs = Array.isArray(d.ytQuestionRefs) ? d.ytQuestionRefs : [];
+    const qzBadgePrefix = info.isBase ? "起點評量" : (info.domain ? `${info.domain}目標` : "評量題庫");
+    qs.forEach((q, qi) => {
+      const ref = refs[qi];
+      const vid = q.ytVideoId || ref?.v || fallbackVid;
+      if (vid && !fallbackVid) fallbackVid = vid;
+      const rawT = Number.isFinite(Number(q.ytTimestampSec)) && Number(q.ytTimestampSec) >= 0 ? Number(q.ytTimestampSec) : Number(ref?.t);
+      const sec = (Number.isFinite(rawT) && rawT >= 0) ? rawT : (autoSecCursor += 15);
+      const curImg = q.imageBase64 || (q.imageDriveId && typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(q.imageDriveId) : "");
+      targets.push({
+        id: `subj_qz_${doc.id}_q_${qi}`,
+        kind: "cloud_quiz_question",
+        quizId: doc.id,
+        quizPayload: d,
+        qIdx: qi,
+        badge: `${qzBadgePrefix} Q${qi + 1}`,
+        title: stripQuestionModeTag(q.text || ""),
+        videoId: vid,
+        timestampSec: sec,
+        capturedDataUrl: curImg || ""
+      });
+    });
+  }
+
+  if (!targets.length) {
+    return setYtStudioStatus("⚠️ 找不到可載入的雲端題目或講義，請先選擇科目或建立題庫。", "err");
+  }
+  if (fallbackVid) {
+    targets.forEach(t => { if (!t.videoId) t.videoId = fallbackVid; });
+  }
+  openYtStudioWithTargets(
+    targets,
+    fallbackVid ? [{ videoId: fallbackVid, canonicalUrl: `https://www.youtube.com/watch?v=${fallbackVid}` }] : [],
+    `已載入${activeSubj ? `「${activeSubj}」` : "本科目"}共 ${targets.length} 個題目與講義項目（點擊一鍵無痕擷取即可全部覆蓋為無播放／暫停符號的乾淨畫面）`
+  );
+  setYtStudioStatus(`🔄 已載入共 ${targets.length} 個題目與講義圖卡！點擊上方「⚡ 一鍵無痕跳秒擷取全部畫面」即可全部重拍並覆蓋舊圖。`, "ok");
 }
 
 async function applyClipboardImageBlobToYtStudio(blob) {
@@ -9235,8 +9547,18 @@ $("ytStudioCloseTopBtn").onclick = closeYtCaptureStudioModal;
 $("ytStudioCloseBottomBtn").onclick = closeYtCaptureStudioModal;
 $("ytStudioAuthTabBtn").onclick = () => requestYtTabCaptureStream();
 $("ytRunBatchAutoCaptureBtn").onclick = () => runBatchYoutubeAutoCapture();
+$("ytLoadSubjectAllTargetsBtn").onclick = () => loadAllSubjectQuizzesAndHandoutTargetsToStudio();
 $("ytCaptureToSelectedTargetBtn").onclick = () => captureCurrentStudioFrameToSelectedTarget();
 $("ytCaptureToAiMaterialBtn").onclick = () => captureCurrentStudioFrameToAiMaterialPool();
+$("ytMouseShieldOverlay").onclick = () => {
+  if (!ytStudioPlayer || !ytStudioPlayerReady) return;
+  const st = ytStudioPlayer.getPlayerState?.();
+  if (st === 1) ytStudioPlayer.pauseVideo();
+  else {
+    try { ytStudioPlayer.setPlaybackRate?.(1); } catch {}
+    ytStudioPlayer.playVideo();
+  }
+};
 
 $("ytPasteToSelectedTargetBtn").onclick = async () => {
   if (!navigator.clipboard?.read) {
@@ -9299,6 +9621,7 @@ $("ytStudioLoadUrlBtn").onclick = async () => {
 };
 
 $("ytCleanUiModeCheck").addEventListener("change", () => {
+  syncYtMouseShieldMode();
   if (!ytStudioLoadedVideoId) return;
   const cur = Math.floor(Number(ytStudioPlayer?.getCurrentTime?.() || 0));
   loadVideoIntoYtStudioPlayer(ytStudioLoadedVideoId, cur, true);
@@ -9383,8 +9706,8 @@ $("ytStudioTargetList").addEventListener("click", async e => {
     t.videoId = vid;
     const streamOk = await requestYtTabCaptureStream();
     if (!streamOk) return;
-    setYtStudioStatus(`⏳ 正在跳轉至 ${formatSecondsToMmSs(t.timestampSec)} 並定格擷取「${t.badge}」…`);
-    const jpeg = await seekAndCaptureCleanYoutubeFrame(vid, t.timestampSec, false);
+    setYtStudioStatus(`⏳ 正在啟動無痕淨空快門（自動消除播放／暫停符號）擷取 ${formatSecondsToMmSs(t.timestampSec)}「${t.badge}」…`);
+    const jpeg = await seekAndCaptureCleanYoutubeFrame(vid, t.timestampSec, { manual: true });
     try { ytStudioPlayer?.pauseVideo?.(); ytStudioPlayer?.setPlaybackRate?.(1); } catch {}
     if (jpeg) {
       await persistSingleYtTargetCapture(t, jpeg, false);
