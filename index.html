@@ -49,19 +49,21 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .modeChecks{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;padding:6px 12px;border-radius:10px}
 .modeCheckLabel{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:var(--purple);cursor:pointer;user-select:none}
 .modeCheckLabel input[type="checkbox"]{width:16px;height:16px;margin:0;accent-color:var(--purple);cursor:pointer}
-.driveConfigBox{background:linear-gradient(180deg,#faf5ff,#f8fafc);border:1.5px solid #d8b4fe;border-radius:16px;padding:16px 20px;box-shadow:0 6px 20px rgba(70,23,143,.06);grid-column:1/-1;margin-bottom:2px}
-.driveConfigHead{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;color:var(--purple);margin-bottom:4px}
-.driveConfigRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.driveConfigBox{background:linear-gradient(180deg,#faf5ff,#f8fafc);border:1.5px solid #d8b4fe;border-radius:16px;padding:12px 18px;box-shadow:0 6px 20px rgba(70,23,143,.06);grid-column:1/-1;margin-bottom:2px}
+.driveConfigHead{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:900;color:var(--purple);margin-bottom:6px}
+.driveConfigRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .driveConfigRow input{flex:1;min-width:220px}
 .aiGenBox{background:linear-gradient(135deg,#eef2ff 0%,#faf5ff 55%,#f0fdf4 100%);border:2px solid #a78bfa;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(70,23,143,.08);grid-column:1/-1;margin-bottom:2px;transition:padding .16s ease}
 .aiGenBox.collapsed{padding:11px 18px}
 .aiGenBox.collapsed #aiGenBody{display:none}
-.aiGenHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;cursor:pointer;user-select:none}
+.aiGenHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;margin-bottom:6px;cursor:pointer;user-select:none}
 .aiGenBox.collapsed .aiGenHead{margin-bottom:0}
-.aiGenTitle{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);flex-wrap:wrap}
-.aiCollapsedBadge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.92);color:var(--purple-dark);border:1px solid #c4b5fd}
+.aiGenTitle{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:900;color:var(--purple);flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}
+.aiGenTitle>span:first-child{white-space:nowrap;flex-shrink:0}
+.aiHeadActions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;flex-shrink:0;margin-left:auto}
+.aiCollapsedBadge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.92);color:var(--purple-dark);border:1px solid #c4b5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
 .aiGenBox:not(.collapsed) .aiCollapsedBadge{display:none}
-.aiToggleZoomBtn{background:var(--purple);color:#fff;padding:6px 13px;font-size:12.5px;border-radius:999px;box-shadow:0 3px 8px rgba(70,23,143,.22)}
+.aiToggleZoomBtn{background:var(--purple);color:#fff;padding:6px 13px;font-size:12.5px;border-radius:999px;box-shadow:0 3px 8px rgba(70,23,143,.22);white-space:nowrap;flex-shrink:0}
 .aiBadgeAuto{background:var(--purple);color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}
 .aiKeyRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .aiKeyRow input[type="password"],.aiKeyRow input[type="text"]{flex:1.4;min-width:210px}
@@ -103,10 +105,16 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .iepGoalLinkCard{background:linear-gradient(180deg,#faf5ff 0%,#f8fafc 100%);border:2px solid #c4b5fd;border-radius:16px;padding:16px 20px;box-shadow:0 8px 24px rgba(70,23,143,.07);grid-column:1/-1;margin-bottom:2px;transition:padding .16s ease}
 .iepGoalLinkCard.collapsed{padding:11px 18px}
 .iepGoalLinkCard.collapsed #iepGoalLinkBody{display:none}
-.iepGoalLinkHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;cursor:pointer;user-select:none}
+.iepGoalLinkHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;margin-bottom:10px;cursor:pointer;user-select:none}
 .iepGoalLinkCard.collapsed .iepGoalLinkHead{margin-bottom:0}
-.iepGoalLinkTitle{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);flex-wrap:wrap}
+.iepGoalLinkTitle{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:900;color:var(--purple);flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}
+.iepGoalLinkTitle>span:first-child{white-space:nowrap;flex-shrink:0}
 .iepGoalLinkCard:not(.collapsed) .aiCollapsedBadge{display:none}
+.dbHandoutLibraryBox{grid-column:1/-1;background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);border:1.5px solid #5eead4;border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.dbHandoutSubjGroup{border:1px solid #99f6e4;border-radius:10px;background:#fff;overflow:hidden}
+.dbHandoutSubjSummary{padding:9px 12px;font-size:14px;font-weight:900;color:#0f766e;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f0fdfa;user-select:none;list-style:none}
+.dbHandoutSubjSummary::-webkit-details-marker{display:none}
+.dbHandoutSubjBody{padding:10px 12px;display:grid;gap:8px;border-top:1px dashed #99f6e4}
 .editorClassSubjGrid{display:grid;grid-template-columns:1fr;gap:10px;margin:0}
 @media(min-width:640px){.editorClassSubjGrid{grid-template-columns:1fr 1fr}}
 .editorLinkedExportBar{grid-column:1/-1;background:#fff;border:1px solid #ddd6fe;border-radius:10px;padding:10px 12px;display:grid;gap:8px}
@@ -176,10 +184,8 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .quizSubjectCountPill{background:var(--purple);color:#fff;font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;white-space:nowrap}
 .quizSubjectSubCounts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 
-/* 點選「我的雲端題庫」科目時，橫向展開為全幅寬度並縱向依題庫數量自動延伸，每一份題庫佔一排 */
-#cloudQuizzesAside.expandedFullWidth{grid-column:1/-1}
-#cloudQuizzesAside.expandedFullWidth .quizSubjectFolderList{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
-.quizExpandedDrawer{background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);border:2px solid var(--purple);border-radius:14px;padding:14px 16px;box-shadow:0 10px 28px rgba(70,23,143,.14);margin-bottom:14px;animation:fadeSlideIn .16s ease}
+/* 點選「我的雲端題庫」科目時，放置於「編輯雲端題庫」上緣橫向全幅＋縱向展開，每一份題庫佔一排 */
+.quizExpandedDrawer{grid-column:1/-1;background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);border:2px solid var(--purple);border-radius:16px;padding:14px 18px;box-shadow:0 10px 28px rgba(70,23,143,.14);margin-bottom:2px;animation:fadeSlideIn .16s ease}
 @keyframes fadeSlideIn{from{opacity:.4;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .quizExpandedHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1.5px dashed #ddd6fe}
 .quizExpandedTitle{font-size:16.5px;font-weight:900;color:var(--purple);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -188,11 +194,11 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
 .quizItem{border:1.5px solid var(--line);border-radius:13px;padding:13px 16px;margin-bottom:0;background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
 @media(min-width:720px){
-  .quizExpandedGrid .quizItem{flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
-  .quizExpandedGrid .quizItemMain{flex:1;min-width:0}
-  .quizExpandedGrid .quizMeta{margin-bottom:4px}
-  .quizExpandedGrid .quizActions{flex:none;margin-top:0;flex-wrap:nowrap}
-  .quizExpandedGrid .quizActions button,.quizExpandedGrid .quizActions a{flex:none;min-width:74px;padding:8px 12px}
+  .quizExpandedGrid .quizItem,.dbHandoutSubjBody .quizItem{flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
+  .quizExpandedGrid .quizItemMain,.dbHandoutSubjBody .quizItemMain{flex:1;min-width:0}
+  .quizExpandedGrid .quizMeta,.dbHandoutSubjBody .quizMeta{margin-bottom:4px}
+  .quizExpandedGrid .quizActions,.dbHandoutSubjBody .quizActions{flex:none;margin-top:0;flex-wrap:nowrap}
+  .quizExpandedGrid .quizActions button,.quizExpandedGrid .quizActions a,.dbHandoutSubjBody .quizActions button,.dbHandoutSubjBody .quizActions a{flex:none;min-width:74px;padding:8px 12px}
 }
 .quizItem.stageBaseline{border-color:#86efac;background:#f0fdf4}
 .quizItem.stageHandout{border-color:#5eead4;background:linear-gradient(90deg,#f0fdfa 0%,#ffffff 100%)}
@@ -291,26 +297,25 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
   <!-- 主工作區 -->
   <div id="appArea" class="workspace hidden">
-    <!-- 頂部：連結 Google 雲端硬碟區域（移至編輯雲端題庫上方） -->
+    <!-- 頂部：連結 Google 雲端硬碟區域（說明簡化後直接放置於欄位內） -->
     <section class="driveConfigBox" aria-label="Google 雲端硬碟連結設定">
       <div class="driveConfigHead">☁️ 連結 Google 雲端硬碟（教材圖片／影片儲存區）</div>
-      <label for="driveFolderInput" style="font-size:13px;font-weight:800;color:var(--muted)">指定雲端硬碟資料夾（選填：可輸入資料夾名稱自動建立，或貼上資料夾網址／ID；留白則使用預設「互動教學平台-題目圖片」）</label>
       <div class="driveConfigRow">
-        <input id="driveFolderInput" type="text" placeholder="留白使用預設資料夾，或輸入資料夾名稱／貼上雲端資料夾網址">
-        <button id="driveConnectBtn" class="btnPrimary" type="button">🔗 連結 Google 雲端硬碟</button>
+        <input id="driveFolderInput" type="text" aria-label="指定雲端硬碟資料夾" placeholder="選填：輸入資料夾名稱／網址（留白預設「互動教學平台-題目圖片」；僅存教材圖片影片，請勿上傳個資）">
+        <button id="driveConnectBtn" class="btnPrimary" type="button" style="white-space:nowrap">🔗 連結 Google 雲端硬碟</button>
       </div>
-      <div id="driveStatus" class="status" role="status">題目圖片、選項圖片與影片皆儲存在指定的 Google Drive 資料夾；僅教材開放知道連結的人讀取，請勿上傳學生個資。</div>
+      <div id="driveStatus" class="status hidden" role="status"></div>
     </section>
 
-    <!-- 頂部二：Gemini AI 教材智慧分析（內定縮小為單行工具列，點選放大展開） -->
-    <section class="aiGenBox collapsed" id="aiGenBox" aria-label="AI 教材自動出題與起點評量產生器">
-      <div class="aiGenHead" id="aiGenHeadBar" title="點擊展開或縮小 Gemini AI 教材智慧分析面板">
+    <!-- 頂部二：自動建立「起點評量、學期目標與單元講義」選單（內定縮小收合，標題、說明、按鈕同一排呈現） -->
+    <section class="aiGenBox collapsed" id="aiGenBox" aria-label="自動建立起點評量、學期目標與單元講義選單">
+      <div class="aiGenHead" id="aiGenHeadBar" title="點擊展開或縮小自動建立選單">
         <div class="aiGenTitle">
-          <span>✨ Gemini AI 教材智慧分析｜自動建立「起點評量」與「學期目標」雲端題庫</span>
-          <span id="aiCollapsedSummaryBadge" class="aiCollapsedBadge">內定縮小・點選放大展開</span>
+          <span>✨ 自動建立「起點評量、學期目標與單元講義」選單</span>
+          <span id="aiCollapsedSummaryBadge" class="aiCollapsedBadge">上傳教材由 AI 自動分析建立・點選放大</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto">
-          <a id="aiGetKeyLink" class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px">🔑 取得免費 Gemini API Key</a>
+        <div class="aiHeadActions">
+          <a id="aiGetKeyLink" class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px;white-space:nowrap">🔑 取得免費 Gemini API Key</a>
           <button id="toggleAiGenZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="false">🔽 點選放大</button>
         </div>
       </div>
@@ -396,14 +401,16 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       </div>
     </section>
 
-    <!-- 頂部三：自我建立或Gemini AI建立「起點評量+學期目標」（獨立置於編輯雲端題庫上方，預設展開並可點選縮放） -->
-    <section class="iepGoalLinkCard" id="iepGoalLinkCard" aria-label="自我建立或Gemini AI建立起點評量與學期目標設定區">
-      <div class="iepGoalLinkHead" id="iepGoalLinkHeadBar" title="點擊縮小或展開此區塊">
+    <!-- 頂部三：「起點評量、學期目標與單元講義」資料庫（內定縮小收合，標題、說明、按鈕同一排呈現） -->
+    <section class="iepGoalLinkCard collapsed" id="iepGoalLinkCard" aria-label="起點評量、學期目標與單元講義資料庫">
+      <div class="iepGoalLinkHead" id="iepGoalLinkHeadBar" title="點擊展開或縮小「起點評量、學期目標與單元講義」資料庫">
         <div class="iepGoalLinkTitle">
-          <span>✨ 自我建立或Gemini AI建立「起點評量+學期目標」</span>
-          <span id="iepGoalLinkCollapsedBadge" class="aiCollapsedBadge">已連結評量表・點選放大</span>
+          <span>✨ 「起點評量、學期目標與單元講義」資料庫</span>
+          <span id="iepGoalLinkCollapsedBadge" class="aiCollapsedBadge">管理起點評量、學期目標、單元講義與匯出 Word・點選放大</span>
         </div>
-        <button id="toggleIepGoalLinkZoomBtn" type="button" class="aiToggleZoomBtn" style="margin-left:auto" aria-expanded="true">🔼 縮小收合</button>
+        <div class="aiHeadActions">
+          <button id="toggleIepGoalLinkZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="false">🔽 點選放大</button>
+        </div>
       </div>
 
       <div id="iepGoalLinkBody">
@@ -489,12 +496,26 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           </div>
           <div id="editorQuickStudentChips" class="stuQuickExportRow hidden"></div>
         </div>
+
+        <!-- 📖 單元講義資料庫（依科目名稱分類） -->
+        <div id="dbHandoutLibraryBox" class="dbHandoutLibraryBox">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:15.5px;font-weight:900;color:#0f766e">📖 單元講義資料庫（依科目名稱分類）</span>
+            <span id="dbHandoutCountHint" style="font-size:12px;font-weight:800;color:#0f766e">自動彙整所有已建立之圖文單元講義</span>
+          </div>
+          <div id="dbHandoutSubjectList" style="display:grid;gap:8px">
+            <div style="font-size:12.5px;color:var(--muted);font-weight:700">尚無單元講義。可由上方 AI 選單勾選「📖 單元講義」或展開科目點選製作講義。</div>
+          </div>
+        </div>
       </div>
       </div>
     </section>
 
+    <!-- 點選右側「我的雲端題庫」科目後，於「編輯雲端題庫」上緣展開之檢視區 -->
+    <section id="quizSubjectExpandedDrawer" class="quizExpandedDrawer hidden" aria-label="科目雲端題庫展開檢視區"></section>
+
     <!-- 左側：題庫編輯器 -->
-    <section class="card">
+    <section id="editorMainCard" class="card">
       <div class="editorTitleRow">
         <div class="editorTitleLeft">
           <h2 id="editorHeading" style="margin:0;color:var(--purple)">編輯雲端題庫</h2>
@@ -524,7 +545,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
         <label for="quizTitle" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">題庫標題 / IEP 學期目標</label>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
           <span id="titleGoalLinkHint" style="font-size:11.5px;font-weight:900;color:var(--purple);background:#f5f3ff;border:1px solid #ddd6fe;padding:2px 9px;border-radius:999px">🔗 已連結：自動排入下一空列</span>
-          <select id="titleExistingGoalPickSelect" class="hidden" style="width:auto;max-width:255px;margin:0;padding:3px 8px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid #c4b5fd" title="快速選取上方「自我建立或Gemini AI建立『起點評量+學期目標』」中的學期目標"></select>
+          <select id="titleExistingGoalPickSelect" class="hidden" style="width:auto;max-width:255px;margin:0;padding:3px 8px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid #c4b5fd" title="快速選取上方「起點評量、學期目標與單元講義」資料庫中的學期目標"></select>
           <button id="linkTitleToIepGoalBtn" type="button" class="btnLight" style="padding:3px 9px;font-size:11.5px;border:1px solid #c4b5fd" title="將此欄文字同步寫入上方 IEP 學期目標列並鎖定連結">🔗 同步寫入學期目標</button>
         </div>
       </div>
@@ -541,12 +562,11 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
       <div id="editorStatus" class="status">編輯內容會自動暫存於本機瀏覽器，防止誤關分頁遺失。</div>
     </section>
 
-    <!-- 右側：已儲存雲端題庫列表（點選科目可橫向全幅＋縱向展開，每一份題庫佔一排） -->
+    <!-- 右側：已儲存雲端題庫列表（點選科目即於「編輯雲端題庫」上緣展開，每一份題庫佔一排） -->
     <aside id="cloudQuizzesAside" style="display:grid;gap:16px;align-content:start">
       <section id="myCloudQuizzesCard" class="card" style="margin-bottom:0">
         <h2 style="margin-top:0;color:var(--purple)">我的雲端題庫</h2>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">依<b>科目名稱</b>自動分類；點選任一科目即橫向與縱向展開（依單元循環 <b>起點評量 → 認知 → 技能 → 情意</b> 排列，無起點評量自動跳過，每份題庫佔一排）。</div>
-        <div id="quizSubjectExpandedDrawer" class="quizExpandedDrawer hidden" aria-label="科目雲端題庫展開檢視區"></div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">依<b>科目名稱</b>自動分類；點選任一科目即於<b>編輯雲端題庫上緣</b>展開（依單元循環 <b>起點評量 → 認知 → 技能 → 情意</b> 排列，每份題庫佔一排）。</div>
         <div id="quizList">
           <div class="status">正在載入雲端題庫…</div>
         </div>
@@ -1043,7 +1063,8 @@ function attachSmartVideo(videoEl, iframeEl, id, forceMode = "") {
 function resetDrive() {
   driveToken = ""; driveExpires = 0; driveFolder = ""; driveFolderCacheKey = "";
   $("driveConnectBtn").disabled = false;
-  setStatus("driveStatus", "尚未連結 Google Drive；題目圖片與影片上傳後將自動存入指定雲端資料夾。");
+  const ds = $("driveStatus");
+  if (ds) { ds.textContent = ""; ds.classList.add("hidden"); }
 }
 $("driveFolderInput").addEventListener("input", () => {
   driveFolder = ""; driveFolderCacheKey = "";
@@ -2805,6 +2826,12 @@ function listenMyQuizzes() {
         return tb - ta;
       });
       if (!docs.length) {
+        window._latestCloudQuizDocs = [];
+        renderDatabaseHandoutList([]);
+        if ($("quizSubjectExpandedDrawer")) {
+          $("quizSubjectExpandedDrawer").classList.add("hidden");
+          $("quizSubjectExpandedDrawer").innerHTML = "";
+        }
         $("quizList").textContent = snap.metadata.fromCache
           ? "正在等待 Firestore 連線並讀取雲端題庫…"
           : "尚未建立任何題庫，請在左側建立並儲存。";
@@ -2962,6 +2989,45 @@ function renderSingleQuizCardHtml(item) {
   `;
 }
 
+function renderDatabaseHandoutList(handoutItems = []) {
+  const boxEl = $("dbHandoutSubjectList");
+  const hintEl = $("dbHandoutCountHint");
+  if (!boxEl) return;
+  window._totalCloudHandoutsCount = handoutItems.length;
+  updateIepGoalLinkCollapsedBadge();
+
+  if (!handoutItems.length) {
+    if (hintEl) hintEl.textContent = "目前共 0 份雲端單元講義";
+    boxEl.innerHTML = `<div style="font-size:12.5px;color:var(--muted);font-weight:700">尚無單元講義。可於上方選單勾選「📖 單元講義」自動建立，或點選右側科目展開區「📖 依認知／技能／情意題目製作單元講義」。</div>`;
+    return;
+  }
+
+  const bySubj = new Map();
+  for (const item of handoutItems) {
+    const subj = String(item.d?.subjectName || "").trim() || "未分類科目";
+    if (!bySubj.has(subj)) bySubj.set(subj, []);
+    bySubj.get(subj).push(item);
+  }
+
+  if (hintEl) hintEl.textContent = `共 ${bySubj.size} 個科目・${handoutItems.length} 份雲端單元講義`;
+  const curEditorSubj = String($("iepSubjectInput")?.value || "").trim();
+
+  boxEl.innerHTML = [...bySubj.entries()].map(([subjName, list], idx) => {
+    const isOpen = (curEditorSubj && curEditorSubj === subjName) || bySubj.size === 1 || idx === 0;
+    return `
+      <details class="dbHandoutSubjGroup" ${isOpen ? "open" : ""}>
+        <summary class="dbHandoutSubjSummary">
+          <span>📚 ${esc(subjName)}</span>
+          <span class="stageTag handoutTag" style="margin:0">📖 ${list.length} 份講義</span>
+        </summary>
+        <div class="dbHandoutSubjBody">
+          ${list.map(renderSingleQuizCardHtml).join("")}
+        </div>
+      </details>
+    `;
+  }).join("");
+}
+
 function renderCategorizedCloudQuizList() {
   const listEl = $("quizList");
   const drawerEl = $("quizSubjectExpandedDrawer");
@@ -2969,12 +3035,17 @@ function renderCategorizedCloudQuizList() {
   const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
   const cachedNotice = window._latestCloudQuizCacheNotice || "";
   if (!docs.length) {
+    renderDatabaseHandoutList([]);
     if (drawerEl) { drawerEl.classList.add("hidden"); drawerEl.innerHTML = ""; }
     return;
   }
 
-  // 依「科目名稱」分組
+  // 分流：
+  // 1) 「單元講義」歸入上方「『起點評量、學期目標與單元講義』資料庫」並依科目名稱分類
+  // 2) 「我的雲端題庫」僅顯示可主持作答之測驗題庫（起點評量／認知／技能／情意）
   const subjectMap = new Map();
+  const handoutItems = [];
+
   docs.forEach((doc, origIdx) => {
     const rawData = doc.data();
     const d = unpackQuizDocWithEmbeddedIepMeta(rawData, loadLocalQuizIepMeta(doc.id));
@@ -2996,11 +3067,17 @@ function renderCategorizedCloudQuizList() {
       origIdx,
       createdMs
     };
+    if (info.isHandout) {
+      handoutItems.push(item);
+      return;
+    }
     if (!subjectMap.has(subjKey)) subjectMap.set(subjKey, []);
     subjectMap.get(subjKey).push(item);
   });
 
-  // 每個科目內部依單元／批次循環排列：起點評量 → 認知 → 技能 → 情意 → 起點評量 → 認知 → 技能 → 情意（該單元無起點評量則自動跳過）
+  renderDatabaseHandoutList(handoutItems);
+
+  // 每個科目內部依單元／批次循環排列：起點評量 → 認知 → 技能 → 情意 → 起點評量 → 認知 → 技能 → 情意（無起點評量自動跳過）
   for (const [subjKey, items] of subjectMap.entries()) {
     const idToItem = new Map(items.map(it => [it.id, it]));
     const parent = new Map(items.map(it => [it.id, it.id]));
@@ -3020,7 +3097,6 @@ function renderCategorizedCloudQuizList() {
       if (ra !== rb) parent.set(rb, ra);
     };
 
-    // 1. 先將同一批次建立的題庫（透過 linkedBaselineQuizId 與 batchGoalPlans）歸為同一單元群組
     for (const it of items) {
       const linkedBase = String(it.d?.linkedBaselineQuizId || "").trim();
       if (linkedBase) unionIds(it.id, linkedBase);
@@ -3032,7 +3108,6 @@ function renderCategorizedCloudQuizList() {
       }
     }
 
-    // 2. 將同一單元群組內的題庫整理為一組，並依建立時間先後排序各單元
     const clustersMap = new Map();
     for (const it of items) {
       const root = findRoot(it.id);
@@ -3053,17 +3128,15 @@ function renderCategorizedCloudQuizList() {
 
     clusters.sort((a, b) => (a.minTime - b.minTime) || (a.minSlot - b.minSlot));
 
-    // 3. 依序展開各單元，若同一群組內有多輪同向度題庫（例如多份獨立手動建立的題庫），亦自動依輪次展開為：
-    //    起點評量 → 認知 → 技能 → 情意 → 起點評量 → 認知 → 技能 → 情意（沒有起點評量就跳過）
     const orderedResult = [];
     for (const cl of clusters) {
-      const queues = [[], [], [], [], [], []]; // 0:起點評量, 1:認知, 2:技能, 3:情意, 4:其他學期目標, 5:單元講義
+      const queues = [[], [], [], [], []]; // 0:起點評量, 1:認知, 2:技能, 3:情意, 4:其他學期目標
       for (const it of cl.group) {
-        const r = Math.max(0, Math.min(5, Number(it.info.rank ?? 4)));
+        const r = Math.max(0, Math.min(4, Number(it.info.rank ?? 4)));
         queues[r].push(it);
       }
       while (queues.some(q => q.length > 0)) {
-        for (let r = 0; r <= 5; r++) {
+        for (let r = 0; r <= 4; r++) {
           if (queues[r].length > 0) {
             orderedResult.push(queues[r].shift());
           }
@@ -3078,14 +3151,19 @@ function renderCategorizedCloudQuizList() {
   }
 
   const subjectEntries = [...subjectMap.entries()];
+  if (!subjectEntries.length) {
+    listEl.innerHTML = cachedNotice + `<div class="status" style="margin-top:0">目前尚無測驗題庫（已建立之單元講義已歸入上方「起點評量、學期目標與單元講義」資料庫）。</div>`;
+    if (drawerEl) { drawerEl.classList.add("hidden"); drawerEl.innerHTML = ""; }
+    return;
+  }
+
   listEl.innerHTML = cachedNotice + `<div class="quizSubjectFolderList">` + subjectEntries.map(([subjName, items]) => {
     const isSelected = activeExpandedQuizSubject === subjName;
     const baseCnt = items.filter(it => it.info.isBase).length;
     const cogCnt = items.filter(it => it.info.domain === "認知").length;
     const skillCnt = items.filter(it => it.info.domain === "技能").length;
     const affCnt = items.filter(it => it.info.domain === "情意").length;
-    const handoutCnt = items.filter(it => it.info.isHandout).length;
-    const otherGoalCnt = items.filter(it => !it.info.isBase && !it.info.isHandout && !it.info.domain).length;
+    const otherGoalCnt = items.filter(it => !it.info.isBase && !it.info.domain).length;
 
     const tags = [];
     if (baseCnt) tags.push(`<span class="stageTag baseline">起點評量 ${baseCnt}</span>`);
@@ -3093,7 +3171,6 @@ function renderCategorizedCloudQuizList() {
     if (skillCnt) tags.push(`<span class="stageTag domainSkill">技能 ${skillCnt}</span>`);
     if (affCnt) tags.push(`<span class="stageTag domainAff">情意 ${affCnt}</span>`);
     if (otherGoalCnt) tags.push(`<span class="stageTag goal">學期目標 ${otherGoalCnt}</span>`);
-    if (handoutCnt) tags.push(`<span class="stageTag handoutTag">📖 講義 ${handoutCnt}</span>`);
 
     return `
       <div class="quizSubjectFolderCard ${isSelected ? "active" : ""}" data-select-quiz-subject="${esc(subjName)}" role="button" tabindex="0" aria-expanded="${isSelected ? "true" : "false"}">
@@ -3109,11 +3186,7 @@ function renderCategorizedCloudQuizList() {
     `;
   }).join("") + `</div>`;
 
-  // 若已點選某科目，於「我的雲端題庫」上緣橫向全幅＋縱向展開，依 起點評量 → 認知 → 技能 → 情意 排列，每一份題庫佔一排
-  const asideEl = $("cloudQuizzesAside");
-  if (asideEl) {
-    asideEl.classList.toggle("expandedFullWidth", Boolean(activeExpandedQuizSubject));
-  }
+  // 若已點選某科目，於「編輯雲端題庫」上緣橫向全幅＋縱向展開，依 起點評量 → 認知 → 技能 → 情意 排列，每一份題庫佔一排
   if (drawerEl) {
     if (!activeExpandedQuizSubject) {
       drawerEl.classList.add("hidden");
@@ -3179,7 +3252,7 @@ async function handleQuizContainerActionClick(event) {
     activeExpandedQuizSubject = (activeExpandedQuizSubject === subj) ? "" : subj;
     renderCategorizedCloudQuizList();
     if (activeExpandedQuizSubject) {
-      $("myCloudQuizzesCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      $("quizSubjectExpandedDrawer")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     return;
   }
@@ -3208,6 +3281,7 @@ $("quizList").onkeydown = e => {
   }
 };
 $("quizSubjectExpandedDrawer").onclick = handleQuizContainerActionClick;
+$("dbHandoutSubjectList").onclick = handleQuizContainerActionClick;
 
 async function loadQuizToEditor(id) {
   const version = ++editorVersion;
@@ -3458,13 +3532,13 @@ function updateAiCollapsedBadge() {
   const sb = $("aiSubjectInput")?.value?.trim() || "";
   const sm = $("aiSemesterSelect")?.value || "auto";
   const parts = [];
-  if (hasKey) parts.push("🔑 已就緒金鑰");
+  if (hasKey) parts.push("🔑 金鑰就緒");
   if (cg) parts.push(`🏫 ${cg}`);
   if (sb) parts.push(`📚 ${sb}`);
-  if (sm === "sem1") parts.push("📅 上學期");
-  else if (sm === "sem2") parts.push("📅 下學期");
-  if (aiGenerating) parts.push("⏳ AI 分析中…");
-  badge.textContent = parts.length ? `${parts.join(" ｜ ")}（點選放大）` : "內定縮小・點選放大展開";
+  if (sm === "sem1") parts.push("上學期");
+  else if (sm === "sem2") parts.push("下學期");
+  if (aiGenerating) parts.push("⏳ AI 建立中…");
+  badge.textContent = parts.length ? parts.join(" ｜ ") : "上傳教材由 AI 自動建立起點評量、學期目標與單元講義";
 }
 
 function setAiGenExpanded(expanded) {
@@ -3500,11 +3574,13 @@ function updateIepGoalLinkCollapsedBadge() {
   const cg = $("iepClassGroupInput")?.value?.trim() || "";
   const sb = $("iepSubjectInput")?.value?.trim() || "";
   const goalTxt = $("iepSemesterGoalInput")?.value?.trim() || stripQuizStagePrefix($("quizTitle")?.value || "");
+  const hCnt = Number(window._totalCloudHandoutsCount || 0);
   const parts = [];
   if (cg) parts.push(`🏫 ${cg}`);
   if (sb) parts.push(`📚 ${sb}`);
-  if (goalTxt) parts.push(`🎯 ${goalTxt.length > 18 ? goalTxt.slice(0, 18) + "…" : goalTxt}`);
-  badge.textContent = parts.length ? `${parts.join(" ｜ ")}（點選放大）` : "已連結評量表・點選放大";
+  if (goalTxt) parts.push(`🎯 ${goalTxt.length > 16 ? goalTxt.slice(0, 16) + "…" : goalTxt}`);
+  if (hCnt > 0) parts.push(`📖 講義 ${hCnt} 份`);
+  badge.textContent = parts.length ? parts.join(" ｜ ") : "管理起點評量、學期目標、單元講義與匯出 Word";
 }
 
 function setIepGoalLinkExpanded(expanded) {
@@ -6619,7 +6695,7 @@ $("aiGenerateBtn").onclick = async () => {
           <div class="aiCreatedCard" style="border-color:#34d399;background:linear-gradient(135deg,#ecfdf5 0%,#f5f3ff 100%)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <div>
-                <div style="font-size:12px;font-weight:900;color:#047857">📖 已製作並儲存至「我的雲端題庫」（整合認知・技能・情意重點與配圖）${driveSavedBadge}</div>
+                <div style="font-size:12px;font-weight:900;color:#047857">📖 已製作並儲存至「起點評量、學期目標與單元講義」資料庫（依科目名稱分類）${driveSavedBadge}</div>
                 <div style="font-size:16px;font-weight:900;margin-top:3px">${esc(handoutObj.unitTitle)}</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -7133,7 +7209,7 @@ async function generateIllustratedHandoutForSubject(subjName) {
       if (st2) {
         st2.classList.remove("hidden", "err");
         st2.classList.add("ok");
-        st2.textContent = "✨ 已完成圖文並茂單元講義並自動存入「我的雲端題庫」！亦可點上方「☁️ 存至 Google 雲端硬碟」或下載 Word (.docx)。";
+        st2.textContent = "✨ 已完成圖文並茂單元講義並自動存入「起點評量、學期目標與單元講義」資料庫！亦可點上方「☁️ 存至 Google 雲端硬碟」或下載 Word (.docx)。";
       }
     }
   } else if (currentUser) {
@@ -7151,7 +7227,7 @@ async function generateIllustratedHandoutForSubject(subjName) {
     if (st2) {
       st2.classList.remove("hidden", "err");
       st2.classList.add("ok");
-      st2.textContent = "☁️ 已將此科目的圖文單元講義存入「我的雲端題庫」！可隨時跨裝置開啟或下載 Word (.docx)。";
+      st2.textContent = "☁️ 已將此科目的圖文單元講義存入「起點評量、學期目標與單元講義」資料庫！可隨時跨裝置開啟或下載 Word (.docx)。";
     }
   }
 }
