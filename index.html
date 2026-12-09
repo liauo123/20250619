@@ -317,15 +317,15 @@ img{image-orientation:from-image}
 .iepPreviewBody{padding:18px 20px;overflow:auto;background:#e2e8f0;display:grid;gap:22px}
 .iepPaperSheet{background:#fff;border:1px solid #94a3b8;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:22px 24px;border-radius:4px;font-family:"BiauKai","DFKai-SB","標楷體","Noto Serif TC",serif;color:#000;overflow-x:auto}
 .iepPaperBanner{font-size:15.5px;font-weight:900;margin-bottom:8px;text-align:left;color:#0f172a}
-.iepDocTable{width:100%;min-width:860px;border-collapse:collapse;border:2px solid #000;font-size:13.5px;line-height:1.45}
-.iepDocTable th,.iepDocTable td{border:1px solid #000;padding:5px 6px;vertical-align:middle;word-break:break-word}
-.iepDocTable .shdGray{background:#d9d9d9;font-weight:900;text-align:center}
+.iepDocTable{width:100%;min-width:860px;table-layout:fixed;border-collapse:collapse;border:2px solid #000;font-size:13.5px;line-height:1.45}
+.iepDocTable th,.iepDocTable td{border:1px solid #000;padding:5px 6px;vertical-align:middle;word-break:break-word;overflow-wrap:anywhere}
+.iepDocTable .shdGray{background:#d9d9d9;font-weight:900;text-align:center;padding:5px 3px}
 .iepDocTable .semBannerCell{font-size:16px;font-weight:900;text-align:center;background:#fafafa;letter-spacing:4px}
 .iepDocTable .goalTextCell{text-align:left;line-height:1.45}
 .iepDocTable .leftTextCell{text-align:left;white-space:pre-line;line-height:1.5}
-.iepDocTable .centerCell{text-align:center}
-.iepDocTable .dateRowCell{text-align:center;font-size:12px;color:#1e293b;background:#fcfcfd}
-.iepDocTable .scoreRowCell{text-align:center;font-weight:900;font-size:14px}
+.iepDocTable .centerCell{text-align:center;padding:5px 3px}
+.iepDocTable .dateRowCell{text-align:center;font-size:12px;color:#1e293b;background:#fcfcfd;padding:4px 2px;white-space:nowrap}
+.iepDocTable .scoreRowCell{text-align:center;font-weight:900;font-size:14px;padding:4px 2px}
 .iepDocFootnote{font-size:12px;line-height:1.5;margin-top:8px;color:#1e293b;white-space:pre-line}
 .iepPreviewFooter{padding:11px 18px;background:#fff;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 
@@ -12839,8 +12839,12 @@ function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fall
     }
   }
   const effectiveFormCols = Math.max(minFormativeCols, Math.min(8, maxStuAttempts - 1));
-  const F = Math.max(2, Math.min(8, Math.floor(Number(effectiveFormCols) || 2)));
-  const totalCols = F + 8;
+  const layout = computeIepGridLayout(effectiveFormCols);
+  const F = layout.F;
+  const totalCols = layout.totalCols;
+  const totalGridDxa = layout.grid.reduce((sum, w) => sum + w, 0) || 10206;
+  const colgroupHtml = `<colgroup>${layout.grid.map(w => `<col style="width:${((w / totalGridDxa) * 100).toFixed(4)}%">`).join("")}</colgroup>`;
+  const tableMinWidthPx = Math.max(860, 740 + F * 58);
 
   const classGroup = normalizeLedgerToken(grp?.classGroup);
   const subjectText = normalizeLedgerToken(grp?.subjectName) || "未命名科目";
@@ -12962,17 +12966,17 @@ function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fall
   const baselineSummary = baselineLines.join("\n");
 
   const renderSemHeaderHtml = () => {
-    const formSubHeaders = Array.from({ length: F }, (_, i) => `<th class="shdGray" style="width:52px">${i + 1}</th>`).join("");
+    const formSubHeaders = Array.from({ length: F }, (_, i) => `<th class="shdGray">${i + 1}</th>`).join("");
     return `
       <tr>
-        <th rowspan="2" colspan="2" class="shdGray" style="min-width:250px">學習目標／學期目標</th>
-        <th rowspan="2" colspan="2" class="shdGray" style="width:74px">評量<br>期程</th>
-        <th rowspan="2" colspan="2" class="shdGray" style="width:54px">評量<br>方式</th>
-        <th rowspan="2" colspan="2" class="shdGray" style="width:54px">評量<br>標準</th>
-        <th rowspan="2" colspan="2" class="shdGray" style="width:68px">支持<br>程度</th>
+        <th rowspan="2" colspan="2" class="shdGray">學習目標／學期目標</th>
+        <th rowspan="2" colspan="3" class="shdGray">評量<br>期程</th>
+        <th rowspan="2" class="shdGray">評量<br>方式</th>
+        <th rowspan="2" class="shdGray">評量<br>標準</th>
+        <th rowspan="2" colspan="2" class="shdGray">支持<br>程度</th>
         <th colspan="${F}" class="shdGray">形成性評量</th>
-        <th rowspan="2" colspan="2" class="shdGray" style="width:58px">總結<br>評量</th>
-        <th rowspan="2" colspan="2" class="shdGray" style="width:46px">決定</th>
+        <th rowspan="2" class="shdGray">總結<br>評量</th>
+        <th rowspan="2" class="shdGray">決定</th>
       </tr>
       <tr>
         ${formSubHeaders}
@@ -12996,13 +13000,13 @@ function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fall
     return `
       <tr>
         <td rowspan="2" colspan="2" class="goalTextCell">${gTxt}</td>
-        <td rowspan="2" colspan="2" class="centerCell">${pTxt}</td>
-        <td rowspan="2" colspan="2" class="centerCell">${mTxt}</td>
-        <td rowspan="2" colspan="2" class="centerCell">${stdTxt}</td>
+        <td rowspan="2" colspan="3" class="centerCell">${pTxt}</td>
+        <td rowspan="2" class="centerCell">${mTxt}</td>
+        <td rowspan="2" class="centerCell">${stdTxt}</td>
         <td rowspan="2" colspan="2" class="centerCell">${supTxt}</td>
         ${formCells.map(fc => `<td class="dateRowCell">${esc(fc.date || "/")}</td>`).join("")}
         <td class="dateRowCell">${sumDate}</td>
-        <td rowspan="2" colspan="2" class="scoreRowCell">${decTxt}</td>
+        <td rowspan="2" class="scoreRowCell">${decTxt}</td>
       </tr>
       <tr>
         ${formCells.map(fc => `<td class="scoreRowCell">${fc.score ? esc(fc.score) : "&nbsp;"}</td>`).join("")}
@@ -13014,12 +13018,13 @@ function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fall
   return `
     <div class="iepPaperSheet">
       <div class="iepPaperBanner">${esc(headerTitle)}</div>
-      <table class="iepDocTable">
+      <table class="iepDocTable" style="min-width:${tableMinWidthPx}px">
+        ${colgroupHtml}
         <tbody>
           <tr>
-            <td class="centerCell" style="width:88px;font-weight:800">科目名稱</td>
+            <td class="centerCell" style="font-weight:800">科目名稱</td>
             <td colspan="3" class="leftTextCell">${esc(subjectText)}</td>
-            <td colspan="4" class="centerCell" style="width:140px;font-weight:800">教學者</td>
+            <td colspan="4" class="centerCell" style="font-weight:800">教學者</td>
             <td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td>
           </tr>
           <tr>
@@ -13027,8 +13032,8 @@ function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fall
           </tr>
           <tr>
             <td class="centerCell" style="font-weight:800">評量者</td>
-            <td colspan="2" class="leftTextCell">${esc(teacherName)}</td>
-            <td colspan="5" class="centerCell" style="font-weight:800">評量日期</td>
+            <td colspan="3" class="leftTextCell">${esc(teacherName)}</td>
+            <td colspan="4" class="centerCell" style="font-weight:800">評量日期</td>
             <td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td>
           </tr>
           <tr>
@@ -13052,9 +13057,9 @@ function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fall
           ${sem2SlotArray.map(renderGoalRowsHtml).join("")}
         </tbody>
       </table>
-      <div class="iepDocFootnote">※評量方式：A.紙筆測驗 B.口頭問答 C.指認 D.實作評量 E.觀察評量 F.其他（可複選）
-※評量標準：５.完全達成（90%以上） ４.大多達成（80%～89%） ３.部分達成（60%～79%） ２.少部分達成（59%以下） １.未達成
-※支持程度：✓獨立完成 △部份協助 ◎高度協助　　　※決定：P（通過，進入下一目標） C（繼續練習此目標）</div>
+      <div class="iepDocFootnote">※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他
+※評量標準/結果：５達成100~90% ４達成90~80% ３達成80~70% ２達成70~60% １達成60%以下
+※評量支持：✓獨立完成 △部份協助 ◎高度協助　　　※教學決定：P.通過 C.依原目標繼續教學 A.調整目標繼續教學</div>
     </div>
   `;
 }
