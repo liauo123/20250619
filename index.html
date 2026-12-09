@@ -11,6 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{
   --purple:#46178f;--purple-dark:#2f0e63;--blue:#1368ce;--green:#26890c;
@@ -328,6 +329,31 @@ img{image-orientation:from-image}
 .iepDocTable .scoreRowCell{text-align:center;font-weight:900;font-size:14px;padding:4px 2px}
 .iepDocFootnote{font-size:12px;line-height:1.5;margin-top:8px;color:#1e293b;white-space:pre-line}
 .iepPreviewFooter{padding:11px 18px;background:#fff;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
+/* 🏠 回家作業 QR 派發與學生重複練習紀錄看板樣式 */
+.hwModalBackdrop{position:fixed;inset:0;z-index:125;background:rgba(15,23,42,.74);display:flex;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(3px)}
+.hwModalCard{background:#fff;border-radius:18px;width:min(1140px,100%);max-height:93vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(15,23,42,.42);overflow:hidden;border:2px solid #c4b5fd}
+.hwModalHeader{padding:13px 18px;background:linear-gradient(90deg,#46178f 0%,#0f766e 100%);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hwModalBody{flex:1;overflow-y:auto;padding:16px 18px;background:#f8fafc;display:grid;gap:16px}
+@media(min-width:920px){.hwModalBody{grid-template-columns:340px minmax(0,1fr);align-items:start}}
+.hwQrLeftCol{background:#fff;border:1.5px solid #ddd6fe;border-radius:15px;padding:14px;display:grid;gap:10px;justify-items:center;text-align:center}
+.hwQrCanvasBox{background:#fff;padding:12px;border-radius:14px;border:2px solid #e2e8f0;display:inline-flex;align-items:center;justify-content:center;min-width:224px;min-height:224px;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+.hwPinPill{font-size:22px;font-weight:1000;color:var(--purple-dark);background:#f5f3ff;border:1.5px solid #c4b5fd;padding:5px 18px;border-radius:999px;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.hwStatsRightCol{background:#fff;border:1.5px solid #cbd5e1;border-radius:15px;padding:14px;display:grid;gap:12px;min-width:0}
+.hwKpiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.hwKpiBox{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;text-align:center}
+.hwKpiVal{font-size:22px;font-weight:1000;color:var(--purple)}
+.hwKpiLbl{font-size:12px;font-weight:800;color:var(--muted);margin-top:2px}
+.hwStuTableWrap{overflow-x:auto;border:1px solid #cbd5e1;border-radius:11px}
+.hwStuTable{width:100%;min-width:580px;border-collapse:collapse;font-size:13px}
+.hwStuTable th,.hwStuTable td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:middle}
+.hwStuTable th{background:#f1f5f9;font-weight:900;color:#334155;white-space:nowrap}
+.hwStuTable tr:last-child td{border-bottom:0}
+.hwTagActive{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.hwTagPaused{background:#fef3c7;color:#b45309;border:1px solid #fcd34d}
+.handoutHwQrGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.handoutHwQrItem{border:1.5px solid #99f6e4;background:#f0fdfa;border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center}
+.handoutHwQrItem img{width:88px;height:88px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;flex-shrink:0;padding:3px}
 
 </style>
 </head>
@@ -711,6 +737,7 @@ img{image-orientation:from-image}
           <div id="unitHandoutModalSub" style="font-size:12px;opacity:.92;margin-top:2px">整合核心概念、分步驟操作圖解、情境引導與隨堂檢核</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button id="attachHomeworkQrToHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px;border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="自動為本科目題庫派發回家作業 QR Code，並直接嵌入講義下方與匯出的 Word 檔中供學生掃碼重複練習">🏠 附入回家作業 QR</button>
           <button id="openHandoutYtStudioBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2" title="開啟 YouTube 影片截圖工作台，一鍵自動跳秒連拍或手動擷取畫面配入本講義各張圖卡">🎬 YouTube 截圖配圖</button>
           <button id="rebuildUnitHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px" title="依據目前最新修改的題目文字與新加入的題目圖片，重新同步編製本科目單元講義">🔄 同步最新題庫與圖片</button>
           <button id="uploadUnitHandoutDriveBtn" class="btnBlue" type="button" style="padding:7px 13px;font-size:13px" title="將此單元講義 Word (.docx) 直接上傳儲存至您指定的 Google 雲端硬碟資料夾">☁️ 存至 Google 雲端硬碟</button>
@@ -848,6 +875,93 @@ img{image-orientation:from-image}
       </div>
     </div>
   </div>
+
+  <!-- 🏠 回家作業 QR 派發與學生重複練習紀錄視窗 -->
+  <div id="homeworkQrModal" class="hwModalBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="homeworkQrModalTitle">
+    <div class="hwModalCard">
+      <div class="hwModalHeader">
+        <div>
+          <div id="homeworkQrModalTitle" style="font-size:17px;font-weight:900">🏠 回家作業 QR 派發與無限練習看板（24 小時免開機自主練習）</div>
+          <div id="homeworkQrModalSub" style="font-size:12px;opacity:.92;margin-top:2px">學生掃描 QR Code 即可選座號無限次重複練習、看即時訂正回饋並自動記錄最佳成績</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="hwQuizSwitcherSelect" aria-label="切換同科目其他回家作業題庫" style="width:auto;max-width:260px;padding:6px 10px;font-size:12.5px;font-weight:900;border-radius:9px;border:1px solid rgba(255,255,255,.4)"></select>
+          <button id="hwModalCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
+        </div>
+      </div>
+
+      <div class="hwModalBody">
+        <!-- 左側：QR Code 與作業控制 -->
+        <div class="hwQrLeftCol">
+          <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap">
+            <span id="hwStatusPill" class="stageTag hwTagActive" style="margin:0;font-size:12px">🟢 開放練習中</span>
+            <span id="hwModeSummaryTag" style="font-size:12px;font-weight:800;color:var(--muted)"></span>
+          </div>
+          <div id="hwActiveQuizTitle" style="font-size:15px;font-weight:900;color:var(--ink);line-height:1.35">題庫載入中…</div>
+          <div id="hwQrMountBox" class="hwQrCanvasBox"></div>
+          <div id="hwPinDisplay" class="hwPinPill">PIN: ------</div>
+          <input id="hwDirectUrlInput" type="text" readonly aria-label="學生回家作業練習網址" style="font-size:11.5px;padding:6px 9px;text-align:center;background:#f8fafc;color:#334155;margin:0">
+
+          <div style="display:grid;gap:7px;width:100%;margin-top:2px">
+            <button id="hwCopyLinkBtn" type="button" class="btnPrimary" style="padding:9px 12px;font-size:13px">📋 複製 LINE／聯絡簿作業連結</button>
+            <div style="display:flex;gap:6px">
+              <button id="hwDownloadQrCardBtn" type="button" class="btnGreen" style="flex:1;padding:8px 10px;font-size:12.5px">📥 下載 QR 圖卡</button>
+              <a id="hwOpenStudentPreviewLink" class="btnLink btnBlue" href="play.html" target="_blank" rel="noopener noreferrer" style="flex:1;padding:8px 10px;font-size:12.5px">📱 學生端試玩</a>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button id="hwSyncQuizContentBtn" type="button" class="btnLight" style="flex:1.2;padding:7px 9px;font-size:12px" title="修改題庫題目或圖片後，點此將最新內容同步更新至同一個作業 QR 代碼（免重印 QR）">🔄 同步最新題目</button>
+              <button id="hwToggleOpenStatusBtn" type="button" class="btnLight" style="flex:1;padding:7px 9px;font-size:12px">⏸ 暫停作業</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：全班重複練習歷程統計與匯入 IEP -->
+        <div class="hwStatsRightCol">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="font-size:15.5px;font-weight:900;color:var(--purple-dark)">📊 學生自主重複練習紀錄（自動跨裝置依座號歸戶）</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button id="hwRefreshStatsBtn" type="button" class="btnLight" style="padding:6px 11px;font-size:12px">🔄 重新整理</button>
+              <button id="hwImportBestToIepBtn" type="button" class="btnGreen" style="padding:6px 12px;font-size:12px" title="將每位已練習學生的「最佳正確率」回合匯入本班科 IEP 評量表">📥 匯入最佳成績至 IEP</button>
+              <button id="hwImportFirstToIepBtn" type="button" class="btnLight" style="padding:6px 11px;font-size:12px" title="將每位已練習學生的「第 1 次練習」成績匯入本班科 IEP 評量表">📥 匯入首次成績</button>
+            </div>
+          </div>
+
+          <div id="hwModalStatusBanner" class="status hidden" style="margin:0"></div>
+
+          <div class="hwKpiGrid">
+            <div class="hwKpiBox"><div id="hwKpiStudents" class="hwKpiVal">0 人</div><div class="hwKpiLbl">已練習學生數</div></div>
+            <div class="hwKpiBox"><div id="hwKpiTotalRounds" class="hwKpiVal">0 次</div><div class="hwKpiLbl">累計完成總回合數</div></div>
+            <div class="hwKpiBox"><div id="hwKpiAvgBest" class="hwKpiVal">--</div><div class="hwKpiLbl">全班平均最佳正確率</div></div>
+          </div>
+
+          <div class="hwStuTableWrap">
+            <table class="hwStuTable">
+              <thead>
+                <tr>
+                  <th>座號／學生</th>
+                  <th>完成次數</th>
+                  <th>首次 → 最佳正確率</th>
+                  <th>常錯題號／實拍照</th>
+                  <th>最近練習時間</th>
+                </tr>
+              </thead>
+              <tbody id="hwStuStatsTbody">
+                <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;font-weight:800">尚無學生練習紀錄，請將左側 QR Code 分享給學生掃碼練習！</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="font-size:12px;font-weight:800;color:var(--muted);line-height:1.55">
+            💡 <b>免開機運作說明：</b>此作業 QR 產生後已存於雲端，老師關閉電腦或離開網頁後，學生在家仍可 24 小時隨時掃碼無限次重複練習（支援語音、英語 <code>en-US</code>、手寫描紅與四色指認），並可針對錯題專項加強！
+          </div>
+        </div>
+      </div>
+
+      <div class="iepPreviewFooter">
+        <span style="font-size:12px;font-weight:800;color:var(--muted)">💡 提示：點選「📖 預覽單元講義 → 🏠 附入回家作業 QR」還可將作業 QR Code 直接印在紙本單元講義 Word 上發給學生！</span>
+        <button id="hwModalCloseBottomBtn" class="btnLight" type="button">完成並關閉</button>
+      </div>
+    </div>
+  </div>
 </main>
 
 <script>
@@ -870,12 +984,35 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
 /* --- 單題作答模式無痕編碼／解碼與 Google Drive 多重備援圖片載入器 --- */
+const HW_ROOM_MARKER = "\u200D\u2061\u200D";
 const QMODE_TAG_RE = /\u200D\u200C([\u200B\u200C]+)\u200D/g;
 const QGOAL_TAG_RE = /\u200D\u2062(\u200B+)\u200D/g;
 const QTRACE_TAG_RE = /\u200D\u2064(\u200B+)\u200D/g;
+const QHWKEY_TAG_RE = /\u200D\u2060(\u200B+)\u200D/g;
+
+function isHomeworkRoomObj(roomOrTitle) {
+  if (!roomOrTitle) return false;
+  const t = typeof roomOrTitle === "string" ? roomOrTitle : String(roomOrTitle.title || "");
+  return Boolean(roomOrTitle?.isHomework === true || t.includes(HW_ROOM_MARKER));
+}
+
+function parseQuestionHomeworkKeyIdx(q) {
+  const raw = String(q?.text ?? "");
+  const m = /\u200D\u2060(\u200B+)\u200D/.exec(raw);
+  if (!m) return -1;
+  const idx = m[1].length - 1;
+  return (idx >= 0 && idx <= 3) ? idx : -1;
+}
 
 function stripQuestionModeTag(rawText) {
-  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(QGOAL_TAG_RE, "").replace(QTRACE_TAG_RE, "").replace(/\u200B/g, "").trim();
+  return String(rawText ?? "")
+    .replace(QMODE_TAG_RE, "")
+    .replace(QGOAL_TAG_RE, "")
+    .replace(QTRACE_TAG_RE, "")
+    .replace(QHWKEY_TAG_RE, "")
+    .replace(/\u200D\u2061\u200D/g, "")
+    .replace(/\u200B/g, "")
+    .trim();
 }
 
 function parseQuestionGoalSlotFromObj(q) {
@@ -907,7 +1044,10 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   const traceTarget = (isHwTrace && Number.isInteger(Number(flags.traceChoiceIdx)) && Number(flags.traceChoiceIdx) >= 0 && Number(flags.traceChoiceIdx) <= 3)
     ? ("\u200D\u2064" + "\u200B".repeat(Number(flags.traceChoiceIdx) + 1) + "\u200D")
     : "";
-  return base + "\u200D\u200C" + code + "\u200D" + goalTag + traceTarget;
+  const hwKeyTag = (Number.isInteger(Number(flags.hwKeyIdx)) && Number(flags.hwKeyIdx) >= 0 && Number(flags.hwKeyIdx) <= 3)
+    ? ("\u200D\u2060" + "\u200B".repeat(Number(flags.hwKeyIdx) + 1) + "\u200D")
+    : "";
+  return base + "\u200D\u200C" + code + "\u200D" + goalTag + traceTarget + hwKeyTag;
 }
 
 function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
@@ -1057,6 +1197,7 @@ let editingLinkedBaselineId = "";
 let editingAiReason = "";
 let editingBatchGoalPlans = [];
 let editingYtSpecsMeta = [];
+let editingHomeworkPin = "";
 // 已移除進階屬性面板，改採內定規則：題庫評量定位內定為起點行為評量（前測自動保留於上方起點評量欄）、目標列次內定自動依序排入下一空列
 let editingIepStage = "baseline";
 let editingIepGoalSlotIndex = -1;
@@ -1130,6 +1271,9 @@ function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload, extraLedgerGroup
   if (payload?.driveDocxId || prevEmbedded.dd) {
     compact.dd = String(payload?.driveDocxId ?? prevEmbedded.dd ?? "").trim();
   }
+  if (payload?.homeworkPin || prevEmbedded.hp) {
+    compact.hp = String(payload?.homeworkPin ?? prevEmbedded.hp ?? "").trim();
+  }
   if (typeof payload?.handwritingTrace === "boolean") {
     compact.ht = payload.handwritingTrace;
   } else if (typeof prevEmbedded.ht === "boolean") {
@@ -1181,6 +1325,7 @@ function unpackQuizDocWithEmbeddedIepMeta(rawDoc, localMeta = null) {
       if ((!Array.isArray(d.batchGoalPlans) || !d.batchGoalPlans.length) && Array.isArray(parsed.bg)) d.batchGoalPlans = parsed.bg;
       if (parsed.hd && typeof parsed.hd === "object" && !d.handoutData) d.handoutData = parsed.hd;
       if (parsed.dd && !d.driveDocxId) d.driveDocxId = parsed.dd;
+      if (parsed.hp && !d.homeworkPin) d.homeworkPin = parsed.hp;
       if (typeof parsed.ht === "boolean" && d.handwritingTrace === undefined) d.handwritingTrace = parsed.ht;
       if (Array.isArray(parsed.yq) && !d.ytQuestionRefs) d.ytQuestionRefs = parsed.yq;
       if (Array.isArray(parsed.ys) && !d.ytSpecsMeta) d.ytSpecsMeta = parsed.ys;
@@ -1525,7 +1670,7 @@ function setPhotoCapture(value) {
 }
 
 function cleanQuizTitleText(raw) {
-  return String(raw ?? "").replace(/\u200B/g, "").trim();
+  return String(raw ?? "").replace(/\u200D\u2061\u200D/g, "").replace(/\u200B/g, "").trim();
 }
 
 const NON_OBSERVABLE_VERBS_RE = /認識|理解|了解|瞭解|體會|知道|明白|熟悉|培養|養成|建立|增進|提升|加強|啟發|領略/g;
@@ -1691,6 +1836,7 @@ function saveLocalQuizIepMeta(quizId, metaObj) {
       aiModeReason: metaObj.aiModeReason || "",
       ...(metaObj.handoutData ? { handoutData: metaObj.handoutData } : {}),
       ...(metaObj.driveDocxId ? { driveDocxId: metaObj.driveDocxId } : {}),
+      ...(metaObj.homeworkPin ? { homeworkPin: String(metaObj.homeworkPin).trim() } : {}),
       ...(Array.isArray(metaObj.ytQuestionRefs) ? { ytQuestionRefs: metaObj.ytQuestionRefs } : {}),
       ...(Array.isArray(metaObj.ytSpecsMeta) && metaObj.ytSpecsMeta.length ? { ytSpecsMeta: metaObj.ytSpecsMeta } : {})
     };
@@ -3072,6 +3218,7 @@ $("newQuizBtn").onclick = () => {
   refreshEditorLinkedStudentPanel();
   renderIepGoalRubricHint();
   editingYtSpecsMeta = [];
+  editingHomeworkPin = "";
   questions = [createEmptyQuestion()];
   renderQuestions();
   renderCategorizedCloudQuizList();
@@ -3354,6 +3501,7 @@ async function performSaveEditorQuiz(openHostWindow = null) {
       ...(q.ytExpectedVisual ? { ev: String(q.ytExpectedVisual).trim().slice(0, 40) } : {})
     } : null)),
     ...(Array.isArray(editingYtSpecsMeta) && editingYtSpecsMeta.length ? { ytSpecsMeta: editingYtSpecsMeta } : {}),
+    ...(editingHomeworkPin ? { homeworkPin: editingHomeworkPin } : {}),
     hideOptionText: false,
     questionCount: questions.length,
     questions: questions.map(q => ({
@@ -3596,15 +3744,20 @@ function renderSingleQuizCardHtml(item) {
   const editingBadge = isCurrentlyEditing
     ? `<span class="stageTag" style="background:#46178f;color:#fff;border:1px solid #25076b">✏️ 編輯中</span>`
     : "";
+  const hwPin = String(d.homeworkPin || (window._discoveredHwPinByQuizId?.get?.(id)) || "").trim();
+  const hwBadge = /^\d{6}$/.test(hwPin)
+    ? `<span class="stageTag" style="background:#ccfbf1;color:#0f766e;border:1px solid #5eead4" title="已派發回家作業 QR 代碼：${esc(hwPin)}">🏠 作業 ${esc(hwPin)}</span>`
+    : "";
   return `
     <div class="quizItem ${cardToneClass} ${isCurrentlyEditing ? "activeEditingCard" : ""}">
       <div class="quizItemMain">
-        <div class="quizTitle">${editingBadge}${classBadge}${stageBadge}${domainBadge}${issueBadge}${esc(dispTitle)}</div>
+        <div class="quizTitle">${editingBadge}${hwBadge}${classBadge}${stageBadge}${domainBadge}${issueBadge}${esc(dispTitle)}</div>
         <div class="quizMeta">共 ${count} 題・${modeText}</div>
         ${goalPreviewHtml}
       </div>
       <div class="quizActions">
         <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(id))}" target="_blank" data-open-host="1" data-host-quiz-id="${esc(id)}" title="開啟主持大螢幕並載入「${esc(dispTitle)}」（共 ${count} 題）">▶ 開始主持</a>
+        <button type="button" class="btnLight" data-quiz-action="openHomeworkQr" data-quiz-id="${esc(id)}" style="border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="產生或檢視學生回家作業 QR Code（支援無限次重複練習與練習紀錄看板）">🏠 作業 QR</button>
         <button type="button" class="${isCurrentlyEditing ? "btnPrimary" : "btnLight"}" data-quiz-action="loadQuizToEditor" data-quiz-id="${esc(id)}">${isCurrentlyEditing ? "✏️ 移至編輯區" : "編輯"}</button>
         <button type="button" class="btnLight" data-quiz-action="duplicateQuiz" data-quiz-id="${esc(id)}">複製</button>
         <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(id)}">刪除</button>
@@ -3826,6 +3979,7 @@ function renderCategorizedCloudQuizList() {
             <span class="quizSubjectCountPill">共 ${n} 份題庫（依 起點評量 → 認知 → 技能 → 情意 循環排列）</span>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btnLight" data-batch-subject-homework="${esc(activeExpandedQuizSubject)}" style="padding:5px 11px;font-size:12px;border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="一鍵為此科目的所有評量題庫派發回家作業 QR Code，方便學生掃碼重複練習並自動帶入單元講義">🏠 派發本科目作業 QR</button>
             <button type="button" class="btnGreen" data-build-subject-handout="${esc(activeExpandedQuizSubject)}" style="padding:5px 11px;font-size:12px">📖 依認知／技能／情意題目製作單元講義</button>
             <button type="button" class="btnLight" data-apply-subj-to-editor="${esc(activeExpandedQuizSubject)}" style="padding:5px 10px;font-size:12px">🔗 套用此科目至編輯器</button>
             <button type="button" class="aiToggleZoomBtn" data-close-quiz-drawer="1">🔼 收合</button>
@@ -3845,6 +3999,12 @@ async function handleQuizContainerActionClick(event) {
     const qid = handoutActBtn.dataset.quizId || "";
     const act = handoutActBtn.dataset.handoutAction || "";
     await handleCloudHandoutCardAction(qid, act);
+    return;
+  }
+  const batchHwBtn = event.target.closest("button[data-batch-subject-homework]");
+  if (batchHwBtn) {
+    const subj = batchHwBtn.dataset.batchSubjectHomework || "";
+    await batchAssignHomeworkForSubject(subj);
     return;
   }
   const buildHandoutBtn = event.target.closest("button[data-build-subject-handout]");
@@ -3893,7 +4053,7 @@ async function handleQuizContainerActionClick(event) {
   }
   const button = event.target.closest("button[data-quiz-action]");
   if (!button || $("saveQuizBtn").disabled) return;
-  const actions = { loadQuizToEditor, duplicateQuiz, deleteQuiz };
+  const actions = { loadQuizToEditor, duplicateQuiz, deleteQuiz, openHomeworkQr: openHomeworkQrModalForQuiz };
   actions[button.dataset.quizAction]?.(button.dataset.quizId);
 }
 
@@ -3966,6 +4126,7 @@ async function loadQuizToEditor(id, opts = {}) {
     editingAiReason = d.aiModeReason || "";
     editingBatchGoalPlans = Array.isArray(d.batchGoalPlans) ? d.batchGoalPlans : [];
     editingYtSpecsMeta = Array.isArray(d.ytSpecsMeta) ? d.ytSpecsMeta : [];
+    editingHomeworkPin = String(d.homeworkPin || "").trim();
     renderIepGoalRubricHint();
     questions = Array.isArray(d.questions) ? d.questions.map(q => normalizeQuestion(q, d)) : [];
     if (!questions.length) questions = [createEmptyQuestion()];
@@ -3991,6 +4152,7 @@ async function duplicateQuiz(id) {
     const copyPayload = {
       ...d,
       batchGoalPlans: [],
+      homeworkPin: "",
       questions: Array.isArray(d.questions) ? d.questions.map(q => ({ ...q, timeLimit: 20, pointsMode: "standard" })) : [],
       playMode: normalizePlayMode(d.playMode),
       title: cleanQuizTitleText(d.title || "未命名題庫") + " (副本)",
@@ -4053,6 +4215,7 @@ auth.onAuthStateChanged(user => {
     renderQuestions();
     renderIepLedgerPanel();
     listenMyQuizzes();
+    if (typeof discoverTeacherHomeworkRooms === "function") discoverTeacherHomeworkRooms();
   } else {
     $("authCard").classList.remove("hidden");
     $("appArea").classList.add("hidden");
@@ -9594,7 +9757,33 @@ function openUnitHandoutModal(handout) {
         </ol>
       </div>
     ` : ""}
+
+    ${Array.isArray(handout.homeworkQrItems) && handout.homeworkQrItems.length ? `
+      <div class="handoutSecCard" style="border-color:#5eead4;background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%)">
+        <div class="handoutSecTitle" style="color:#0f766e">📱 五、回家作業掃碼自主練習區（不限次數重複練習）</div>
+        <div style="font-size:12.5px;color:var(--muted);font-weight:800">請用手機或平板相機掃描下方 QR Code，選擇座號後即可無限次重複練習（每題皆有即時訂正回饋與語音朗讀）：</div>
+        <div class="handoutHwQrGrid">
+          ${handout.homeworkQrItems.map(hw => `
+            <div class="handoutHwQrItem">
+              <img data-hw-qr-url="${esc(hw.url)}" alt="作業 QR Code">
+              <div style="min-width:0;display:grid;gap:3px">
+                <div style="font-size:13.5px;font-weight:900;color:#0f172a;line-height:1.3">${esc(hw.title)}</div>
+                <div style="font-size:12px;font-weight:900;color:#0f766e">作業代碼：${esc(hw.pin)}</div>
+                <div style="font-size:11.5px;color:var(--muted);font-weight:700">共 ${Number(hw.qCount || 0)} 題${hw.modeText ? `・${esc(hw.modeText)}` : ""}</div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    ` : ""}
   `;
+
+  sheet.querySelectorAll("img[data-hw-qr-url]").forEach(async imgEl => {
+    const u = imgEl.dataset.hwQrUrl || "";
+    if (!u) return;
+    const dataUrl = await generateQrCodeDataUrl(u, 220, "image/png");
+    if (dataUrl) imgEl.src = dataUrl;
+  });
 
   modal.classList.remove("hidden");
 }
@@ -12443,6 +12632,58 @@ async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
         </w:tbl>`
       : "";
 
+    const effectiveHwQrList = (Array.isArray(handout.homeworkQrItems) && handout.homeworkQrItems.length)
+      ? handout.homeworkQrItems
+      : collectExistingSubjectHomeworkQrItems(handout.subjectName);
+    let homeworkDocxXml = "";
+    if (effectiveHwQrList.length) {
+      const hwRowsXml = [];
+      const secNumLabel = (Array.isArray(handout.practiceItems) && handout.practiceItems.length) ? "五" : "四";
+      hwRowsXml.push(`<w:tr>
+        <w:trPr><w:cantSplit/><w:trHeight w:val="420" w:hRule="atLeast"/></w:trPr>
+        ${iepCellXml(9638, `${secNumLabel}、回家作業掃碼自主練習區（手機／平板掃描 QR Code 即可無限次重複練習）`, { gridSpan: 2, shd: "CCFBF1", jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
+      </w:tr>`);
+
+      for (let hi = 0; hi < effectiveHwQrList.length; hi++) {
+        const hw = effectiveHwQrList[hi];
+        const qrJpegUrl = await generateQrCodeDataUrl(hw.url, 320, "image/jpeg");
+        const qrBytes = await resolveVisualToJpegBytes({ dataUrl: qrJpegUrl });
+        let qrCellXml = `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${iepRunXml(`PIN: ${hw.pin}`, { sz: 24, bold: true })}</w:p>`;
+        if (qrBytes) {
+          mediaSeq++;
+          const rId = `rIdImg${mediaSeq}`;
+          const mediaPath = `word/media/image${mediaSeq}.jpg`;
+          mediaEntries.push([mediaPath, qrBytes]);
+          relEntries.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${mediaSeq}.jpg"/>`);
+          qrCellXml = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r>${handoutDrawingXml(rId, mediaSeq, 1368000, 1368000)}</w:r></w:p>`;
+        }
+        const bBot = hi === effectiveHwQrList.length - 1 ? 12 : 6;
+        const hwInfoParas = [
+          `<w:p><w:pPr><w:spacing w:before="40" w:after="50"/></w:pPr>${iepRunXml(`${hi + 1}. ${hw.title}`, { sz: 24, bold: true })}</w:p>`,
+          `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`🏠 作業代碼（PIN）：${hw.pin}　｜　題數：共 ${Number(hw.qCount || 0)} 題${hw.modeText ? `（${hw.modeText}）` : ""}`, { sz: 22, bold: true })}</w:p>`,
+          `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`🔗 練習說明：用相機掃描左側 QR Code（或開啟網址輸入代碼 ${hw.pin}），點選座號即可重複練習並查看即時訂正回饋！`, { sz: 20 })}</w:p>`
+        ].join("");
+
+        hwRowsXml.push(`<w:tr>
+          <w:trPr><w:cantSplit/><w:trHeight w:val="1560" w:hRule="atLeast"/></w:trPr>
+          <w:tc>
+            <w:tcPr><w:tcW w:w="2200" w:type="dxa"/><w:vAlign w:val="center"/><w:tcBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="12" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="${bBot}" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="6" w:space="0" w:color="auto"/></w:tcBorders></w:tcPr>
+            ${qrCellXml}
+          </w:tc>
+          <w:tc>
+            <w:tcPr><w:tcW w:w="7438" w:type="dxa"/><w:vAlign w:val="center"/><w:tcBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="6" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="${bBot}" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="12" w:space="0" w:color="auto"/></w:tcBorders></w:tcPr>
+            ${hwInfoParas}
+          </w:tc>
+        </w:tr>`);
+      }
+
+      homeworkDocxXml = `<w:p><w:pPr><w:spacing w:before="100" w:after="0"/></w:pPr></w:p><w:tbl>
+        <w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr>
+        <w:tblGrid><w:gridCol w:w="2200"/><w:gridCol w:w="7438"/></w:tblGrid>
+        ${hwRowsXml.join("")}
+      </w:tbl>`;
+    }
+
     const headerMetaLine = `${handout.classGroup ? `班級／組別：${handout.classGroup}　　` : ""}科目名稱：${handout.subjectName}　　姓名：＿＿＿＿＿＿　座號：＿＿＿`;
     const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -12455,6 +12696,7 @@ async function exportUnitHandoutToWordDocx(handout, returnBlobOnly = false) {
     <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="140"/></w:pPr>${iepRunXml(headerMetaLine, { sz: 24, bold: true })}</w:p>
     ${sectionXmlBlocks.join("")}
     ${practiceXml}
+    ${homeworkDocxXml}
     <w:sectPr>
       <w:pgSz w:w="11906" w:h="16838"/>
       <w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="851" w:footer="992" w:gutter="0"/>
@@ -15802,6 +16044,855 @@ window.addEventListener("storage", e => {
 window.addEventListener("focus", () => {
   if (currentUser) renderIepLedgerPanel();
 });
+
+
+/* ============================================================================
+ * 🏠 回家作業 QR 無限重複練習系統（24 小時免開機自主練習 ＋ 跨裝置座號歸戶看板 ＋ 講義 QR 內嵌）
+ * ============================================================================ */
+let activeHwModalQuizId = "";
+let activeHwModalPin = "";
+let activeHwRoomDocData = null;
+let activeHwAggregatedStudents = [];
+
+function buildStudentHomeworkPlayUrl(pin) {
+  return new URL(`play.html?pin=${encodeURIComponent(pin)}`, location.href).href;
+}
+
+function generateQrCodeDataUrl(urlText, sizePx = 280, mimeType = "image/png") {
+  return new Promise(resolve => {
+    if (!urlText || typeof window.QRCode !== "function") return resolve("");
+    const hostDiv = document.createElement("div");
+    hostDiv.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:400px;height:400px;opacity:0;pointer-events:none";
+    document.body.appendChild(hostDiv);
+    const cleanup = val => {
+      try { hostDiv.remove(); } catch {}
+      resolve(val || "");
+    };
+    try {
+      const innerPx = Math.max(120, sizePx - 28);
+      new window.QRCode(hostDiv, {
+        text: urlText,
+        width: innerPx,
+        height: innerPx,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: window.QRCode.CorrectLevel.M
+      });
+      setTimeout(() => {
+        const qrCanvas = hostDiv.querySelector("canvas");
+        const qrImg = hostDiv.querySelector("img");
+        const drawOut = srcEl => {
+          try {
+            const out = document.createElement("canvas");
+            out.width = sizePx;
+            out.height = sizePx;
+            const ctx = out.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, sizePx, sizePx);
+            const pad = Math.round((sizePx - innerPx) / 2);
+            ctx.drawImage(srcEl, pad, pad, innerPx, innerPx);
+            cleanup(out.toDataURL(mimeType, 0.94));
+          } catch {
+            cleanup("");
+          }
+        };
+        if (qrCanvas && qrCanvas.width > 0) {
+          drawOut(qrCanvas);
+        } else if (qrImg && qrImg.src) {
+          if (qrImg.complete && qrImg.naturalWidth > 0) drawOut(qrImg);
+          else {
+            qrImg.onload = () => drawOut(qrImg);
+            qrImg.onerror = () => cleanup("");
+          }
+        } else {
+          cleanup("");
+        }
+      }, 45);
+    } catch {
+      cleanup("");
+    }
+  });
+}
+
+async function discoverTeacherHomeworkRooms() {
+  if (!currentUser) return;
+  try {
+    const snap = await db.collection("rooms").where("teacherId", "==", currentUser.uid).get();
+    const map = new Map();
+    for (const doc of snap.docs) {
+      const r = doc.data();
+      if (!isHomeworkRoomObj(r) || r.status === "closed") continue;
+      const qid = String(r.quizId || "").trim();
+      if (!qid) continue;
+      const prev = map.get(qid);
+      const ts = r.createdAt?.toMillis?.() || 0;
+      if (!prev || ts >= prev.ts) {
+        map.set(qid, { pin: doc.id, ts });
+      }
+    }
+    window._discoveredHwPinByQuizId = new Map([...map.entries()].map(([k, v]) => [k, v.pin]));
+    renderCategorizedCloudQuizList();
+  } catch {}
+}
+
+function getUnpackedQuizDocById(quizId) {
+  if (!quizId) return null;
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+  const found = docs.find(doc => doc.id === quizId);
+  if (!found) return null;
+  const d = unpackQuizDocWithEmbeddedIepMeta(found.data(), loadLocalQuizIepMeta(quizId));
+  d._docId = quizId;
+  return d;
+}
+
+function buildHomeworkRoomPayloadFromQuiz(quizId, quizObj, teacherUser, keepStatus = "question") {
+  const qsRaw = Array.isArray(quizObj?.questions) ? quizObj.questions : [];
+  if (!qsRaw.length) throw new Error("此題庫沒有題目，請先新增題目並儲存後再派發作業。");
+  const keys = qsRaw.map(q => {
+    const k = Number(q?.correctIndex ?? 0);
+    return (Number.isInteger(k) && k >= 0 && k <= 3) ? k : 0;
+  });
+
+  const hwQuestions = qsRaw.map((q, qIdx) => {
+    const cleanDriveId = validDriveId(q.imageDriveId);
+    const safeInlineB64 = (!cleanDriveId && typeof q.imageBase64 === "string" && /^data:image\/(?:jpeg|jpg);base64,[A-Za-z0-9+/=]+$/i.test(q.imageBase64) && q.imageBase64.length < 180000)
+      ? q.imageBase64
+      : "";
+    const qMode = parseQuestionModeFromObj(q, quizObj);
+    const encodedText = encodeQuestionModeInText(qMode.cleanText, {
+      ...qMode,
+      ...(qMode.handwritingInput && qMode.handwritingTrace ? { traceChoiceIdx: keys[qIdx] } : {}),
+      hwKeyIdx: keys[qIdx]
+    });
+    return {
+      text: encodedText,
+      imageBase64: safeInlineB64,
+      imageDriveId: cleanDriveId,
+      videoDriveId: validDriveId(q.videoDriveId),
+      optionImageDriveIds: Array.from({ length: 4 }, (_, i) => validDriveId(q.optionImageDriveIds?.[i])),
+      options: Array.from({ length: 4 }, (_, i) => String(q.options?.[i] || "").trim()),
+      timeLimit: 20,
+      pointsMode: "standard"
+    };
+  });
+
+  const hasFuzzy = Boolean(quizObj.fuzzyVoice || String(quizObj.title || "").includes("\u200B"));
+  const voiceAnswer = Boolean(quizObj.voiceAnswer || quizObj.voiceOnly || hasFuzzy);
+  const handwritingInput = Boolean(!voiceAnswer && (quizObj.handwritingInput || quizObj.handwritingTrace));
+  const baseTitle = cleanQuizTitleText(quizObj.title) || "回家作業練習";
+  const encodedTitle = baseTitle + HW_ROOM_MARKER + ((voiceAnswer && hasFuzzy) ? "\u200B" : "");
+
+  const roomPayload = {
+    teacherId: teacherUser.uid,
+    quizId,
+    title: encodedTitle,
+    playMode: "remote",
+    selfPaced: true,
+    ...(voiceAnswer ? { voiceAnswer: true, voiceOnly: true } : {}),
+    ...(handwritingInput ? { handwritingInput: true } : {}),
+    narrationDoneIndex: -1,
+    questions: hwQuestions,
+    status: keepStatus === "lobby" ? "lobby" : "question",
+    currentIndex: 0,
+    revealedAnswer: -1
+  };
+  if (new TextEncoder().encode(JSON.stringify(roomPayload)).length > 950000) {
+    throw new Error("題庫內嵌圖片總量較大，請先連結 Google 雲端硬碟儲存題庫後再派發作業。");
+  }
+  return { roomPayload, keys };
+}
+
+async function ensureHomeworkRoomForQuiz(quizId, forceSyncQuestions = false) {
+  if (!currentUser) throw new Error("請先登入教師帳號。");
+  if (editingQuizId === quizId && draftTimer) {
+    await performSaveEditorQuiz(null);
+  }
+  let quizObj = getUnpackedQuizDocById(quizId);
+  if (!quizObj) {
+    const snap = await db.collection("quizzes").doc(quizId).get();
+    if (!snap.exists) throw new Error("找不到此雲端題庫。");
+    quizObj = unpackQuizDocWithEmbeddedIepMeta(snap.data(), loadLocalQuizIepMeta(quizId));
+  }
+
+  let candidatePin = String(quizObj.homeworkPin || window._discoveredHwPinByQuizId?.get?.(quizId) || "").trim();
+  if (/^\d{6}$/.test(candidatePin)) {
+    try {
+      const existingRef = db.collection("rooms").doc(candidatePin);
+      const rSnap = await existingRef.get();
+      if (rSnap.exists && rSnap.data()?.teacherId === currentUser.uid && rSnap.data()?.status !== "closed") {
+        let rData = rSnap.data();
+        if (forceSyncQuestions || !isHomeworkRoomObj(rData)) {
+          const { roomPayload, keys } = buildHomeworkRoomPayloadFromQuiz(quizId, quizObj, currentUser, rData.status === "lobby" ? "lobby" : "question");
+          await existingRef.update(roomPayload);
+          await existingRef.collection("private").doc("key").set({ correctIndexes: keys }).catch(() => {});
+          rData = { ...rData, ...roomPayload };
+        }
+        await bindHomeworkPinToQuizRecord(quizId, quizObj, candidatePin);
+        return { pin: candidatePin, roomData: rData, quizObj };
+      }
+    } catch {}
+  }
+
+  const { roomPayload, keys } = buildHomeworkRoomPayloadFromQuiz(quizId, quizObj, currentUser, "question");
+  let createdPin = "";
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const pin = String(100000 + Math.floor(Math.random() * 900000));
+    const ref = db.collection("rooms").doc(pin);
+    const ok = await db.runTransaction(async tx => {
+      if ((await tx.get(ref)).exists) return false;
+      tx.set(ref, { ...roomPayload, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      tx.set(ref.collection("private").doc("key"), { correctIndexes: keys });
+      return true;
+    });
+    if (ok) {
+      createdPin = pin;
+      break;
+    }
+  }
+  if (!createdPin) throw new Error("暫時無法配發作業代碼，請再試一次。");
+
+  await bindHomeworkPinToQuizRecord(quizId, quizObj, createdPin);
+  return { pin: createdPin, roomData: roomPayload, quizObj };
+}
+
+async function bindHomeworkPinToQuizRecord(quizId, quizObj, pin) {
+  if (!quizId || !/^\d{6}$/.test(pin)) return;
+  if (!window._discoveredHwPinByQuizId) window._discoveredHwPinByQuizId = new Map();
+  window._discoveredHwPinByQuizId.set(quizId, pin);
+  quizObj.homeworkPin = pin;
+  if (editingQuizId === quizId) editingHomeworkPin = pin;
+  saveLocalQuizIepMeta(quizId, quizObj);
+  try {
+    const newFolderSpec = packIepMetaIntoDriveFolderSpec(quizObj.driveFolderSpec || "", quizObj);
+    await db.collection("quizzes").doc(quizId).update({ driveFolderSpec: newFolderSpec });
+  } catch {}
+  renderCategorizedCloudQuizList();
+}
+
+function setHwModalStatus(msg, type = "") {
+  const el = $("hwModalStatusBanner");
+  if (!el) return;
+  if (!msg) {
+    el.classList.add("hidden");
+    el.textContent = "";
+    return;
+  }
+  el.className = "status" + (type ? " " + type : "");
+  el.textContent = msg;
+}
+
+function populateHwQuizSwitcher(currentQuizId, subjectName) {
+  const sel = $("hwQuizSwitcherSelect");
+  if (!sel) return;
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+  const peerQuizzes = [];
+  for (const doc of docs) {
+    const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    const disp = cleanQuizTitleText(d.title || "");
+    const inf = classifyQuizStageAndDomain(d, disp);
+    if (inf.isHandout) continue;
+    const sName = String(d.subjectName || "").trim() || "未分類科目";
+    if (subjectName && sName !== (subjectName || "未分類科目")) continue;
+    peerQuizzes.push({ id: doc.id, title: disp || "未命名題庫" });
+  }
+  if (peerQuizzes.length <= 1) {
+    sel.classList.add("hidden");
+    sel.innerHTML = "";
+    return;
+  }
+  sel.classList.remove("hidden");
+  sel.innerHTML = peerQuizzes.map(p =>
+    `<option value="${esc(p.id)}" ${p.id === currentQuizId ? "selected" : ""}>📚 ${esc(p.title)}</option>`
+  ).join("");
+}
+
+async function openHomeworkQrModalForQuiz(quizId) {
+  if (!currentUser || !quizId) return;
+  $("homeworkQrModal").classList.remove("hidden");
+  setHwModalStatus("⏳ 正在準備 24 小時回家作業專屬 QR Code 與雲端練習紀錄…");
+  $("hwQrMountBox").innerHTML = `<span style="font-size:13px;font-weight:800;color:var(--muted)">正在產生 QR Code…</span>`;
+
+  try {
+    const { pin, roomData, quizObj } = await ensureHomeworkRoomForQuiz(quizId, false);
+    activeHwModalQuizId = quizId;
+    activeHwModalPin = pin;
+    activeHwRoomDocData = roomData;
+
+    const dispTitle = cleanQuizTitleText(quizObj.title) || "回家作業";
+    const subj = String(quizObj.subjectName || "").trim() || "未分類科目";
+    const playUrl = buildStudentHomeworkPlayUrl(pin);
+
+    populateHwQuizSwitcher(quizId, subj);
+    $("hwActiveQuizTitle").textContent = `${subj !== "未分類科目" ? `【${subj}】` : ""}${dispTitle}`;
+    $("hwModeSummaryTag").textContent = `共 ${(quizObj.questions || []).length} 題${formatModeSummary(quizObj, quizId).replace(/^(?:教室內使用|遠端使用)/, "")}`;
+    $("hwPinDisplay").textContent = `作業碼 ${pin}`;
+    $("hwDirectUrlInput").value = playUrl;
+    $("hwOpenStudentPreviewLink").href = playUrl;
+
+    syncHomeworkRoomOpenStatusUI(roomData.status);
+
+    const mount = $("hwQrMountBox");
+    mount.replaceChildren();
+    if (typeof window.QRCode === "function") {
+      new window.QRCode(mount, {
+        text: playUrl,
+        width: 200,
+        height: 200,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: window.QRCode.CorrectLevel.M
+      });
+    } else {
+      mount.textContent = playUrl;
+    }
+
+    setHwModalStatus("");
+    await refreshHomeworkPracticeAnalytics();
+  } catch (err) {
+    setHwModalStatus("派發回家作業失敗：" + (err?.message || err), "err");
+  }
+}
+
+function syncHomeworkRoomOpenStatusUI(statusVal) {
+  const isOpen = statusVal !== "lobby" && statusVal !== "closed";
+  const pill = $("hwStatusPill");
+  const toggleBtn = $("hwToggleOpenStatusBtn");
+  if (pill) {
+    pill.className = "stageTag " + (isOpen ? "hwTagActive" : "hwTagPaused");
+    pill.textContent = isOpen ? "🟢 24H 開放練習中" : "⏸ 已暫停收件";
+  }
+  if (toggleBtn) {
+    toggleBtn.textContent = isOpen ? "⏸ 暫停作業" : "▶ 恢復開放作業";
+  }
+}
+
+async function refreshHomeworkPracticeAnalytics() {
+  if (!currentUser || !activeHwModalPin || !activeHwModalQuizId) return;
+  const pin = activeHwModalPin;
+  const quizObj = getUnpackedQuizDocById(activeHwModalQuizId);
+  const qs = Array.isArray(quizObj?.questions) ? quizObj.questions : (activeHwRoomDocData?.questions || []);
+  const qCount = Math.max(1, qs.length);
+  const correctKeys = qs.map(q => {
+    const fromTag = parseQuestionHomeworkKeyIdx(q);
+    if (fromTag >= 0) return fromTag;
+    const k = Number(q?.correctIndex ?? 0);
+    return (Number.isInteger(k) && k >= 0 && k <= 3) ? k : 0;
+  });
+
+  const tbody = $("hwStuStatsTbody");
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px;font-weight:800">🔄 正在向雲端同步最新練習紀錄…</td></tr>`;
+  }
+
+  try {
+    const ref = db.collection("rooms").doc(pin);
+    const [playersSnap, answersSnap, photosSnap] = await Promise.all([
+      ref.collection("players").get(),
+      ref.collection("answers").get(),
+      ref.collection("photos").get().catch(() => ({ docs: [] }))
+    ]);
+
+    const uidProfileMap = new Map();
+    for (const pDoc of playersSnap.docs) {
+      const pd = pDoc.data();
+      uidProfileMap.set(pDoc.id, {
+        uid: pDoc.id,
+        seatNumber: Number.isInteger(Number(pd.seatNumber)) && Number(pd.seatNumber) > 0 ? Number(pd.seatNumber) : null,
+        displayName: String(pd.displayName || "學生").trim(),
+        joinedMs: pd.joinedAt?.toMillis?.() || 0
+      });
+    }
+
+    const roundsByUid = new Map();
+    for (const aDoc of answersSnap.docs) {
+      const ad = aDoc.data();
+      const uid = String(ad.uid || "");
+      const rawQi = Number(ad.qIndex);
+      if (!uid || !Number.isInteger(rawQi) || rawQi < 0) continue;
+      const roundIdx = Math.floor(rawQi / 1000);
+      const origQi = rawQi % 1000;
+      if (origQi < 0 || origQi >= qCount) continue;
+
+      if (!roundsByUid.has(uid)) roundsByUid.set(uid, new Map());
+      const rMap = roundsByUid.get(uid);
+      if (!rMap.has(roundIdx)) rMap.set(roundIdx, { roundIdx, choices: new Map(), latestMs: 0 });
+      const rEntry = rMap.get(roundIdx);
+      rEntry.choices.set(origQi, Number(ad.choiceIndex));
+      const ts = ad.submittedAt?.toMillis?.() || 0;
+      if (ts > rEntry.latestMs) rEntry.latestMs = ts;
+    }
+
+    const photosByUid = new Map();
+    for (const phDoc of (photosSnap.docs || [])) {
+      const phd = phDoc.data();
+      if (!phd?.uid || !phd?.imageDataUrl) continue;
+      if (!photosByUid.has(phd.uid)) photosByUid.set(phd.uid, []);
+      photosByUid.get(phd.uid).push({
+        origQi: Number(phd.qIndex || 0) % 1000,
+        imageDataUrl: phd.imageDataUrl,
+        ts: phd.submittedAt?.toMillis?.() || 0
+      });
+    }
+
+    const studentBuckets = new Map();
+    const allSeenUids = new Set([...uidProfileMap.keys(), ...roundsByUid.keys()]);
+    for (const uid of allSeenUids) {
+      const prof = uidProfileMap.get(uid) || { uid, seatNumber: null, displayName: "學生", joinedMs: 0 };
+      const ident = deriveCanonicalStudentIdentity(prof);
+      if (!studentBuckets.has(ident.studentKey)) {
+        studentBuckets.set(ident.studentKey, {
+          studentKey: ident.studentKey,
+          seatNumber: ident.seatNumber,
+          displayName: ident.displayName,
+          rounds: [],
+          photos: []
+        });
+      }
+      const bucket = studentBuckets.get(ident.studentKey);
+      bucket.displayName = mergeStudentDisplayName(bucket.displayName, ident.displayName, bucket.seatNumber);
+      if (photosByUid.has(uid)) bucket.photos.push(...photosByUid.get(uid));
+
+      const rMap = roundsByUid.get(uid);
+      if (rMap) {
+        for (const rEntry of rMap.values()) {
+          if (!rEntry.choices.size) continue;
+          let correctCnt = 0;
+          const wrongIndices = [];
+          const unansweredIndices = [];
+          for (let qi = 0; qi < qCount; qi++) {
+            if (!rEntry.choices.has(qi)) {
+              unansweredIndices.push(qi);
+              wrongIndices.push(qi);
+            } else if (rEntry.choices.get(qi) === correctKeys[qi]) {
+              correctCnt++;
+            } else {
+              wrongIndices.push(qi);
+            }
+          }
+          const answeredCnt = rEntry.choices.size;
+          const pct = Math.round((correctCnt / qCount) * 100);
+          bucket.rounds.push({
+            uid,
+            roundIdx: rEntry.roundIdx,
+            answeredCnt,
+            correctCount: correctCnt,
+            qCount,
+            pct,
+            wrongIndices,
+            unansweredIndices,
+            ts: rEntry.latestMs || prof.joinedMs || 0
+          });
+        }
+      }
+    }
+
+    const aggregated = [];
+    let totalRoundsSum = 0;
+    let bestPctSum = 0;
+
+    for (const b of studentBuckets.values()) {
+      if (!b.rounds.length && !b.photos.length) continue;
+      b.rounds.sort((x, y) => (x.ts - y.ts) || (x.roundIdx - y.roundIdx));
+      const firstRound = b.rounds[0] || { correctCount: 0, qCount, pct: 0, wrongIndices: [], unansweredIndices: [], ts: 0 };
+      let bestRound = firstRound;
+      let latestMs = firstRound.ts || 0;
+      const missFreq = new Map();
+
+      for (const r of b.rounds) {
+        if (r.pct > bestRound.pct || (r.pct === bestRound.pct && r.ts >= bestRound.ts)) {
+          bestRound = r;
+        }
+        if (r.ts > latestMs) latestMs = r.ts;
+        for (const wi of r.wrongIndices) {
+          if (!r.unansweredIndices.includes(wi)) {
+            missFreq.set(wi, (missFreq.get(wi) || 0) + 1);
+          }
+        }
+      }
+
+      const topMissedQs = [...missFreq.entries()]
+        .sort((a, c) => c[1] - a[1])
+        .slice(0, 3)
+        .map(([qi, cnt]) => `Q${qi + 1}(錯${cnt}次)`);
+
+      b.photos.sort((x, y) => y.ts - x.ts);
+      const roundCount = Math.max(b.rounds.length, b.photos.length ? 1 : 0);
+      totalRoundsSum += roundCount;
+      bestPctSum += bestRound.pct;
+
+      aggregated.push({
+        studentKey: b.studentKey,
+        seatNumber: b.seatNumber,
+        displayName: b.displayName,
+        roundCount,
+        firstRound,
+        bestRound,
+        latestMs,
+        topMissedQs,
+        photos: b.photos.slice(0, 3)
+      });
+    }
+
+    aggregated.sort((a, b) =>
+      (a.seatNumber || 999) - (b.seatNumber || 999) ||
+      String(a.displayName).localeCompare(String(b.displayName), "zh-Hant", { numeric: true })
+    );
+    activeHwAggregatedStudents = aggregated;
+
+    $("hwKpiStudents").textContent = `${aggregated.length} 人`;
+    $("hwKpiTotalRounds").textContent = `${totalRoundsSum} 次`;
+    $("hwKpiAvgBest").textContent = aggregated.length ? `${Math.round(bestPctSum / aggregated.length)}%` : "--";
+
+    if (!aggregated.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px;font-weight:800">目前尚無學生作答紀錄。學生掃描左側 QR Code 完成練習後，點「🔄 重新整理」即可檢視！</td></tr>`;
+      return;
+    }
+
+    const fmtTime = ms => {
+      if (!ms) return "--";
+      const d = new Date(ms);
+      const p2 = n => String(n).padStart(2, "0");
+      return `${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    };
+
+    tbody.innerHTML = aggregated.map(stu => {
+      const label = formatLedgerStudentLabel(stu);
+      const gain = stu.bestRound.pct - stu.firstRound.pct;
+      const { gradeStr } = accuracyToIepGrade(stu.bestRound.pct);
+      const progressHtml = stu.roundCount > 1
+        ? `<span style="color:var(--muted)">${stu.firstRound.pct}%</span> → <b style="color:#15803d;font-size:14px">${stu.bestRound.pct}%</b> <span class="stageTag baseline" style="margin:0">等級 ${esc(gradeStr)}${gain > 0 ? `・↑${gain}%` : ""}</span>`
+        : `<b style="color:var(--purple-dark);font-size:14px">${stu.bestRound.pct}%</b>（${stu.bestRound.correctCount}/${stu.bestRound.qCount}題）<span class="stageTag goal" style="margin:0">等級 ${esc(gradeStr)}</span>`;
+      const missedText = stu.topMissedQs.length ? esc(stu.topMissedQs.join("、")) : `<span style="color:#16a34a;font-weight:800">✓ 全對精熟</span>`;
+      const photoThumbs = stu.photos.length
+        ? `<div style="display:flex;gap:4px;margin-top:4px">${stu.photos.map(ph => `<a href="${esc(ph.imageDataUrl)}" target="_blank" title="點擊放大檢視第 ${ph.origQi + 1} 題實拍照片"><img src="${esc(ph.imageDataUrl)}" alt="實拍照" style="width:38px;height:30px;object-fit:cover;border-radius:5px;border:1px solid #94a3b8"></a>`).join("")}</div>`
+        : "";
+      return `
+        <tr>
+          <td style="font-weight:900">${esc(label)}</td>
+          <td><span class="quizSubjectCountPill" style="background:#0f766e">${stu.roundCount} 次</span></td>
+          <td>${progressHtml}</td>
+          <td style="font-size:12px;font-weight:800">${missedText}${photoThumbs}</td>
+          <td style="font-size:12px;color:var(--muted);white-space:nowrap">${fmtTime(stu.latestMs)}</td>
+        </tr>
+      `;
+    }).join("");
+  } catch (err) {
+    setHwModalStatus("讀取雲端練習紀錄失敗：" + (err?.message || err), "err");
+  }
+}
+
+function importHomeworkResultsToIepLedger(useBest = true) {
+  if (!currentUser || !activeHwModalQuizId || !activeHwModalPin) return;
+  if (!activeHwAggregatedStudents.length) {
+    return setHwModalStatus("⚠️ 目前尚無學生練習紀錄可供匯入。", "err");
+  }
+  const quizObj = getUnpackedQuizDocById(activeHwModalQuizId);
+  if (!quizObj) return setHwModalStatus("找不到對應的題庫設定。", "err");
+
+  const dispTitle = cleanQuizTitleText(quizObj.title) || "回家作業";
+  const cleanTitle = stripQuizStagePrefix(dispTitle) || dispTitle;
+  const iepStage = (quizObj.iepStage === "baseline" || /^\[起點評量\]/.test(dispTitle)) ? "baseline" : "goal";
+  const qs = Array.isArray(quizObj.questions) ? quizObj.questions : [];
+  const qCount = qs.length;
+
+  const modeSet = new Set();
+  let hasFuzzy = false;
+  for (const qItem of qs) {
+    const pm = parseQuestionModeFromObj(qItem, quizObj);
+    if (pm.photoCapture) modeSet.add("D");
+    else if (pm.handwritingInput) { modeSet.add("A"); if (pm.handwritingTrace) hasFuzzy = true; }
+    else if (pm.voiceAnswer) { modeSet.add("B"); if (pm.fuzzyVoice) hasFuzzy = true; }
+    else modeSet.add("C");
+  }
+  const methodCode = ["A", "B", "C", "D"].filter(c => modeSet.has(c)).join("、") || "C";
+  const stdInfo = resolveStandardGradeInfo(quizObj.iepStandardGrade || "４", quizObj.semesterGoal || "");
+  const supInfo = resolveSupportCellInfo(quizObj.iepSupportLevel || "auto", quizObj.semesterGoal || "", hasFuzzy);
+  const fullGoalText = iepStage === "baseline"
+    ? (quizObj.semesterGoal || "")
+    : ensureFullIepGoalFallback(quizObj.semesterGoal || "", cleanTitle, methodCode, stdInfo.stdStr, supInfo);
+
+  const now = new Date();
+  const pad2 = n => String(n).padStart(2, "0");
+  const fullDateStr = `${now.getFullYear()}/${pad2(now.getMonth() + 1)}/${pad2(now.getDate())}`;
+  const shortDateStr = `${pad2(now.getMonth() + 1)}/${pad2(now.getDate())}`;
+  const m = now.getMonth() + 1;
+  const isFirstSem = (m >= 8 || m <= 1);
+  const targetSemKey = ["sem1", "sem2"].includes(quizObj.iepSemesterKey) ? quizObj.iepSemesterKey : (isFirstSem ? "sem1" : "sem2");
+
+  const playersForLedger = activeHwAggregatedStudents.map(stu => {
+    const chosenRound = useBest ? stu.bestRound : stu.firstRound;
+    return {
+      id: stu.studentKey,
+      seatNumber: stu.seatNumber,
+      displayName: stu.displayName,
+      correctCount: chosenRound.correctCount,
+      wrongIndices: chosenRound.wrongIndices,
+      unansweredIndices: chosenRound.unansweredIndices
+    };
+  });
+
+  recordSessionIntoIepLedger(currentUser.uid, {
+    roomPin: `hw_${activeHwModalPin}`,
+    quizId: activeHwModalQuizId,
+    classGroup: String(quizObj.classGroup || $("iepClassGroupInput")?.value || "").trim(),
+    subjectName: String(quizObj.subjectName || $("iepSubjectInput")?.value || cleanTitle).trim(),
+    teacherName: currentUser?.displayName || (currentUser?.email ? currentUser.email.split("@")[0] : ""),
+    iepStage,
+    targetSemKey,
+    isFirstSem,
+    activeSlotIndex: Number.isInteger(Number(quizObj.iepGoalSlotIndex)) ? Number(quizObj.iepGoalSlotIndex) : -1,
+    annualGoal: quizObj.annualGoal || "",
+    fullGoalText,
+    cleanTitle,
+    domain: quizObj.iepDomain || "",
+    relatedIssue: quizObj.iepIssue || "",
+    methodCode,
+    stdCode: stdInfo.stdStr,
+    supportLevel: quizObj.iepSupportLevel || "auto",
+    fuzzySupport: hasFuzzy,
+    batchGoalPlans: Array.isArray(quizObj.batchGoalPlans) ? quizObj.batchGoalPlans : [],
+    baselineItems: Array.isArray(quizObj.baselineItems) ? quizObj.baselineItems : [],
+    fullDateStr,
+    shortDateStr,
+    qCount,
+    questions: qs,
+    players: playersForLedger
+  });
+
+  renderIepLedgerPanel();
+  refreshEditorLinkedStudentPanel();
+  setHwModalStatus(`🎉 已成功將 ${playersForLedger.length} 位學生的「${useBest ? "最佳正確率" : "首次練習"}」作業成績匯入【${quizObj.subjectName || cleanTitle}】IEP 評量表！可點上方「👁️ 線上即時預覽 IEP 評量」檢視或下載 Word。`, "ok");
+}
+
+function collectExistingSubjectHomeworkQrItems(subjectName) {
+  const targetSubj = String(subjectName || "").trim() || "未分類科目";
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+  const items = [];
+  for (const doc of docs) {
+    const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    const disp = cleanQuizTitleText(d.title || "");
+    const info = classifyQuizStageAndDomain(d, disp);
+    if (info.isHandout) continue;
+    const sKey = String(d.subjectName || "").trim() || "未分類科目";
+    if (sKey !== targetSubj) continue;
+    const pin = String(d.homeworkPin || window._discoveredHwPinByQuizId?.get?.(doc.id) || "").trim();
+    if (/^\d{6}$/.test(pin)) {
+      items.push({
+        quizId: doc.id,
+        title: disp || "回家作業",
+        pin,
+        url: buildStudentHomeworkPlayUrl(pin),
+        qCount: Array.isArray(d.questions) ? d.questions.length : 0,
+        modeText: formatModeSummary(d, doc.id).replace(/^(?:教室內使用|遠端使用)・?/, ""),
+        rank: info.rank ?? 4
+      });
+    }
+  }
+  items.sort((a, b) => a.rank - b.rank);
+  return items;
+}
+
+async function batchAssignHomeworkForSubject(subjectName, silentForHandout = false) {
+  if (!currentUser) return [];
+  const targetSubj = String(subjectName || "").trim() || "未分類科目";
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+  const matched = [];
+  for (const doc of docs) {
+    const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    const disp = cleanQuizTitleText(d.title || "");
+    const info = classifyQuizStageAndDomain(d, disp);
+    if (info.isHandout) continue;
+    const sKey = String(d.subjectName || "").trim() || "未分類科目";
+    if (sKey !== targetSubj) continue;
+    matched.push({ id: doc.id, d, disp, info });
+  }
+  if (!matched.length) {
+    if (!silentForHandout) setStatus("editorStatus", `科目「${targetSubj}」尚無可派發作業的評量題庫。`, "err");
+    return [];
+  }
+  matched.sort((a, b) => (a.info.rank ?? 4) - (b.info.rank ?? 4));
+
+  const outItems = [];
+  for (let i = 0; i < matched.length; i++) {
+    const it = matched[i];
+    if (!silentForHandout) {
+      setStatus("editorStatus", `🏠 正在為「${it.disp}」派發回家作業 QR Code（${i + 1} / ${matched.length}）…`);
+    }
+    const { pin } = await ensureHomeworkRoomForQuiz(it.id, false);
+    outItems.push({
+      quizId: it.id,
+      title: it.disp,
+      pin,
+      url: buildStudentHomeworkPlayUrl(pin),
+      qCount: Array.isArray(it.d.questions) ? it.d.questions.length : 0,
+      modeText: formatModeSummary(it.d, it.id).replace(/^(?:教室內使用|遠端使用)・?/, ""),
+      rank: it.info.rank ?? 4
+    });
+  }
+
+  if (!silentForHandout && outItems.length) {
+    setStatus("editorStatus", `🎉 已完成「${targetSubj}」共 ${outItems.length} 份回家作業 QR 派發！現在匯出單元講義 Word 將自動附帶所有作業 QR Code。`, "ok");
+    await openHomeworkQrModalForQuiz(outItems[0].quizId);
+  }
+  return outItems;
+}
+
+function closeHomeworkQrModal() {
+  $("homeworkQrModal")?.classList.add("hidden");
+}
+
+$("hwModalCloseTopBtn").onclick = closeHomeworkQrModal;
+$("hwModalCloseBottomBtn").onclick = closeHomeworkQrModal;
+$("homeworkQrModal").addEventListener("click", e => {
+  if (e.target === $("homeworkQrModal")) closeHomeworkQrModal();
+});
+
+$("hwQuizSwitcherSelect").addEventListener("change", e => {
+  const nextId = e.target.value;
+  if (nextId) openHomeworkQrModalForQuiz(nextId);
+});
+
+$("hwRefreshStatsBtn").onclick = () => refreshHomeworkPracticeAnalytics();
+$("hwImportBestToIepBtn").onclick = () => importHomeworkResultsToIepLedger(true);
+$("hwImportFirstToIepBtn").onclick = () => importHomeworkResultsToIepLedger(false);
+
+$("hwCopyLinkBtn").onclick = async () => {
+  if (!activeHwModalPin) return;
+  const titleTxt = $("hwActiveQuizTitle")?.textContent || "回家作業";
+  const url = buildStudentHomeworkPlayUrl(activeHwModalPin);
+  const shareText = `🏠 ${titleTxt}（可無限次重複練習）\n👉 點擊連結直接開始練習：${url}\n🔢 作業代碼：${activeHwModalPin}`;
+  try {
+    await navigator.clipboard.writeText(shareText);
+    setHwModalStatus("✅ 已複製作業連結與說明！可直接貼到 LINE 群組、Google Classroom 或電子聯絡簿。", "ok");
+  } catch {
+    $("hwDirectUrlInput")?.select();
+    setHwModalStatus("請按 Ctrl+C 複製上方網址欄的作業連結。", "ok");
+  }
+};
+
+$("hwDownloadQrCardBtn").onclick = async () => {
+  if (!activeHwModalPin) return;
+  const url = buildStudentHomeworkPlayUrl(activeHwModalPin);
+  const qrDataUrl = await generateQrCodeDataUrl(url, 420, "image/png");
+  if (!qrDataUrl) return setHwModalStatus("無法產生 QR 圖檔。", "err");
+
+  const qrImg = new Image();
+  qrImg.onload = () => {
+    const card = document.createElement("canvas");
+    card.width = 640;
+    card.height = 760;
+    const ctx = card.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, card.width, card.height);
+    ctx.strokeStyle = "#46178f";
+    ctx.lineWidth = 12;
+    ctx.strokeRect(16, 16, card.width - 32, card.height - 32);
+
+    ctx.fillStyle = "#46178f";
+    ctx.font = '900 28px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillText("🏠 回家作業掃碼自主練習卡", card.width / 2, 74);
+
+    const titleStr = ($("hwActiveQuizTitle")?.textContent || "回家作業").slice(0, 26);
+    ctx.fillStyle = "#0f172a";
+    ctx.font = '900 23px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+    ctx.fillText(titleStr, card.width / 2, 118);
+
+    ctx.drawImage(qrImg, (card.width - 420) / 2, 148, 420, 420);
+
+    ctx.fillStyle = "#0f766e";
+    ctx.font = '900 34px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+    ctx.fillText(`作業代碼：${activeHwModalPin}`, card.width / 2, 622);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = '700 18px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+    ctx.fillText("請用手機或平板相機掃描 QR Code，選座號即可重複練習！", card.width / 2, 676);
+
+    const a = document.createElement("a");
+    a.href = card.toDataURL("image/png");
+    a.download = `${sanitizeDownloadFileName(titleStr, "回家作業")}_QR_${activeHwModalPin}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setHwModalStatus("✅ 已下載高解析「回家作業 QR 練習圖卡 (.png)」！", "ok");
+  };
+  qrImg.src = qrDataUrl;
+};
+
+$("hwSyncQuizContentBtn").onclick = async () => {
+  if (!activeHwModalQuizId) return;
+  $("hwSyncQuizContentBtn").disabled = true;
+  try {
+    setHwModalStatus("🔄 正在將題庫最新題目與圖片同步更新至此作業代碼（QR Code 維持不變）…");
+    const { roomData } = await ensureHomeworkRoomForQuiz(activeHwModalQuizId, true);
+    activeHwRoomDocData = roomData;
+    setHwModalStatus("✅ 已將最新題目同步至此作業代碼！學生重新整理或掃描原 QR Code 即會載入最新題目。", "ok");
+  } catch (err) {
+    setHwModalStatus("同步題目失敗：" + (err?.message || err), "err");
+  } finally {
+    $("hwSyncQuizContentBtn").disabled = false;
+  }
+};
+
+$("hwToggleOpenStatusBtn").onclick = async () => {
+  if (!activeHwModalPin || !activeHwRoomDocData) return;
+  const curOpen = activeHwRoomDocData.status !== "lobby";
+  const nextStatus = curOpen ? "lobby" : "question";
+  $("hwToggleOpenStatusBtn").disabled = true;
+  try {
+    await db.collection("rooms").doc(activeHwModalPin).update({ status: nextStatus });
+    activeHwRoomDocData.status = nextStatus;
+    syncHomeworkRoomOpenStatusUI(nextStatus);
+    setHwModalStatus(nextStatus === "question" ? "🟢 已恢復開放學生掃碼練習！" : "⏸ 已暫停此份回家作業收件（隨時可再點擊恢復開放）。", "ok");
+  } catch (err) {
+    setHwModalStatus("切換作業狀態失敗：" + (err?.message || err), "err");
+  } finally {
+    $("hwToggleOpenStatusBtn").disabled = false;
+  }
+};
+
+$("attachHomeworkQrToHandoutBtn").onclick = async () => {
+  const hd = window._latestUnitHandoutData;
+  if (!hd) return;
+  const btn = $("attachHomeworkQrToHandoutBtn");
+  const st = $("unitHandoutStatus");
+  btn.disabled = true;
+  try {
+    if (st) {
+      st.classList.remove("hidden", "err", "ok");
+      st.textContent = `🏠 正在為「${hd.subjectName}」派發回家作業 QR Code 並嵌入單元講義…`;
+    }
+    const items = await batchAssignHomeworkForSubject(hd.subjectName, true);
+    if (!items.length) {
+      throw new Error(`找不到「${hd.subjectName}」的評量題庫，請先儲存該科目的題庫後再附入作業 QR。`);
+    }
+    hd.homeworkQrItems = items;
+    openUnitHandoutModal(hd);
+    if (currentUser) {
+      await saveUnitHandoutToCloud({
+        handout: hd,
+        user: currentUser,
+        versionSnapshot: editorVersion,
+        folderSpec: $("driveFolderInput")?.value?.trim() || "",
+        autoUploadToDrive: false
+      });
+    }
+    const st2 = $("unitHandoutStatus");
+    if (st2) {
+      st2.classList.remove("hidden", "err");
+      st2.classList.add("ok");
+      st2.textContent = `🎉 已將 ${items.length} 份回家作業 QR Code 嵌入本單元講義！點擊右上角「📄 下載單元講義 Word (.docx)」即可列印帶 QR Code 的講義發給學生。`;
+    }
+  } catch (err) {
+    if (st) {
+      st.classList.remove("hidden", "ok");
+      st.classList.add("err");
+      st.textContent = err?.message || String(err);
+    }
+  } finally {
+    btn.disabled = false;
+  }
+};
 
 
 const PLATFORM_FIRESTORE_RULES = "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function isSignedIn() {\n      return request.auth != null;\n    }\n    function isTeacher() {\n      return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';\n    }\n    function isRoomTeacherRead(roomId) {\n      return isTeacher()\n        && exists(/databases/$(database)/documents/rooms/$(roomId))\n        && get(/databases/$(database)/documents/rooms/$(roomId)).data.teacherId == request.auth.uid;\n    }\n    function isRoomTeacherWrite(roomId) {\n      return isTeacher() && (\n        (exists(/databases/$(database)/documents/rooms/$(roomId)) &&\n         get(/databases/$(database)/documents/rooms/$(roomId)).data.teacherId == request.auth.uid) ||\n        (existsAfter(/databases/$(database)/documents/rooms/$(roomId)) &&\n         getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.teacherId == request.auth.uid)\n      );\n    }\n\n    match /quizzes/{quizId} {\n      allow read, delete: if isSignedIn() && resource.data.teacherId == request.auth.uid;\n      allow create: if isTeacher() && request.resource.data.teacherId == request.auth.uid;\n      allow update: if isTeacher()\n        && resource.data.teacherId == request.auth.uid\n        && request.resource.data.teacherId == request.auth.uid;\n    }\n\n    match /rooms/{roomId} {\n      allow get: if isSignedIn();\n      allow list: if isSignedIn() && resource.data.teacherId == request.auth.uid;\n      allow create: if isTeacher() && request.resource.data.teacherId == request.auth.uid;\n      allow update, delete: if isTeacher() && resource.data.teacherId == request.auth.uid;\n\n      match /private/{docId} {\n        allow read: if isRoomTeacherRead(roomId);\n        allow write: if isRoomTeacherWrite(roomId);\n      }\n\n      match /seats/{seatId} {\n        allow read: if isSignedIn();\n        allow create: if isSignedIn() && request.resource.data.uid == request.auth.uid;\n        allow update: if isSignedIn()\n          && resource.data.uid == request.auth.uid\n          && request.resource.data.uid == request.auth.uid;\n        allow delete: if isSignedIn()\n          && (resource.data.uid == request.auth.uid || isRoomTeacherWrite(roomId));\n      }\n\n      match /players/{playerId} {\n        allow read: if isSignedIn();\n        allow create: if isSignedIn()\n          && playerId == request.auth.uid\n          && request.resource.data.uid == request.auth.uid;\n        allow update: if isRoomTeacherWrite(roomId) || (\n          isSignedIn()\n          && playerId == request.auth.uid\n          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['onlineStatus'])\n        );\n        allow delete: if isRoomTeacherWrite(roomId);\n      }\n\n      match /answers/{answerId} {\n        allow read: if isRoomTeacherRead(roomId) || (\n          isSignedIn() && (\n            answerId.matches('^' + request.auth.uid + '_[0-9]+$') ||\n            (resource != null && resource.data.uid == request.auth.uid)\n          )\n        );\n        allow create: if isRoomTeacherWrite(roomId) || (\n          isSignedIn()\n          && answerId == (request.auth.uid + '_' + string(request.resource.data.qIndex))\n          && request.resource.data.uid == request.auth.uid\n          && request.resource.data.qIndex is int\n          && request.resource.data.choiceIndex is int\n          && request.resource.data.choiceIndex >= -1\n          && request.resource.data.choiceIndex <= 3\n        );\n        allow update, delete: if isRoomTeacherWrite(roomId);\n      }\n\n      match /photos/{photoId} {\n        allow read: if isRoomTeacherRead(roomId) || (\n          isSignedIn() && (\n            photoId.matches('^' + request.auth.uid + '_[0-9]+$') ||\n            (resource != null && resource.data.uid == request.auth.uid)\n          )\n        );\n        allow create, update: if isRoomTeacherWrite(roomId) || (\n          isSignedIn()\n          && photoId == (request.auth.uid + '_' + string(request.resource.data.qIndex))\n          && request.resource.data.uid == request.auth.uid\n          && request.resource.data.qIndex is int\n          && request.resource.data.imageDataUrl is string\n          && request.resource.data.imageDataUrl.size() < 450000\n          && request.resource.data.status == 'checking'\n          && (resource == null || resource.data.status != 'passed')\n        );\n        allow delete: if isRoomTeacherWrite(roomId);\n      }\n    }\n  }\n}";

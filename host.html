@@ -678,12 +678,35 @@ function notice(message = "") {
 
 
 /* --- 單題作答模式無痕編碼／解碼與 Google Drive 多重備援圖片載入器 --- */
+const HW_ROOM_MARKER = "\u200D\u2061\u200D";
 const QMODE_TAG_RE = /\u200D\u200C([\u200B\u200C]+)\u200D/g;
 const QGOAL_TAG_RE = /\u200D\u2062(\u200B+)\u200D/g;
 const QTRACE_TAG_RE = /\u200D\u2064(\u200B+)\u200D/g;
+const QHWKEY_TAG_RE = /\u200D\u2060(\u200B+)\u200D/g;
+
+function isHomeworkRoomObj(roomOrTitle) {
+  if (!roomOrTitle) return false;
+  const t = typeof roomOrTitle === "string" ? roomOrTitle : String(roomOrTitle.title || "");
+  return Boolean(roomOrTitle?.isHomework === true || t.includes(HW_ROOM_MARKER));
+}
+
+function parseQuestionHomeworkKeyIdx(q) {
+  const raw = String(q?.text ?? "");
+  const m = /\u200D\u2060(\u200B+)\u200D/.exec(raw);
+  if (!m) return -1;
+  const idx = m[1].length - 1;
+  return (idx >= 0 && idx <= 3) ? idx : -1;
+}
 
 function stripQuestionModeTag(rawText) {
-  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(QGOAL_TAG_RE, "").replace(QTRACE_TAG_RE, "").replace(/\u200B/g, "").trim();
+  return String(rawText ?? "")
+    .replace(QMODE_TAG_RE, "")
+    .replace(QGOAL_TAG_RE, "")
+    .replace(QTRACE_TAG_RE, "")
+    .replace(QHWKEY_TAG_RE, "")
+    .replace(/\u200D\u2061\u200D/g, "")
+    .replace(/\u200B/g, "")
+    .trim();
 }
 
 function parseQuestionGoalSlotFromObj(q) {
@@ -715,7 +738,10 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   const traceTarget = (isHwTrace && Number.isInteger(Number(flags.traceChoiceIdx)) && Number(flags.traceChoiceIdx) >= 0 && Number(flags.traceChoiceIdx) <= 3)
     ? ("\u200D\u2064" + "\u200B".repeat(Number(flags.traceChoiceIdx) + 1) + "\u200D")
     : "";
-  return base + "\u200D\u200C" + code + "\u200D" + goalTag + traceTarget;
+  const hwKeyTag = (Number.isInteger(Number(flags.hwKeyIdx)) && Number(flags.hwKeyIdx) >= 0 && Number(flags.hwKeyIdx) <= 3)
+    ? ("\u200D\u2060" + "\u200B".repeat(Number(flags.hwKeyIdx) + 1) + "\u200D")
+    : "";
+  return base + "\u200D\u200C" + code + "\u200D" + goalTag + traceTarget + hwKeyTag;
 }
 
 function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
@@ -957,7 +983,7 @@ function summarizeQuestionsModeLabel(obj, quizId = "") {
 }
 
 function cleanRoomTitle(rawTitle) {
-  return String(rawTitle || "").replace(/\u200B/g, "").trim();
+  return String(rawTitle || "").replace(/\u200D\u2061\u200D/g, "").replace(/\u200B/g, "").trim();
 }
 
 
@@ -2155,7 +2181,7 @@ function remoteAnswersByPlayer(entries, total) {
 }
 
 function maybeGradeRemote() {
-  if (busy || room.status !== "question" || !answersReady || !playersReady || !players.length) return;
+  if (busy || isHomeworkRoomObj(room) || room.status !== "question" || !answersReady || !playersReady || !players.length) return;
   const index = remoteAnswersByPlayer(remoteAnswers, room.questions.length);
   const pending = players.filter(player => index.get(player.id)?.has((player.lastScoredIndex ?? -1) + 1));
   if (!pending.length && !players.every(player => player.lastScoredIndex === room.questions.length - 1)) return;
