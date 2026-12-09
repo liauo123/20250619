@@ -1151,6 +1151,17 @@ function getChineseVoice(synth) {
   }
 }
 
+function getEnglishVoice(synth) {
+  try {
+    const voices = synth?.getVoices?.() || [];
+    return voices.find(v => /en[-_]US/i.test(v.lang) && /Google|Samantha|Microsoft|Natural|Aria|Jenny/i.test(v.name || "")) ||
+      voices.find(v => /en[-_]US/i.test(v.lang)) ||
+      voices.find(v => /^en/i.test(v.lang)) || null;
+  } catch {
+    return null;
+  }
+}
+
 function primeClassroomSpeech() {
   if (speechPrimed) return;
   const synth = window.speechSynthesis;
@@ -1174,20 +1185,42 @@ function stopClassroomSpeech() {
 }
 
 function splitNarration(text) {
-  const chunks = [];
-  let chunk = "";
-  let length = 0;
-  for (const char of text) {
-    chunk += char;
-    length++;
-    if (length >= 42 || /[。！？；!?\n]/.test(char)) {
-      if (chunk.trim()) chunks.push(chunk);
-      chunk = "";
-      length = 0;
+  const raw = String(text || "").trim();
+  if (!raw) return [];
+  const cjkRe = /[\u4e00-\u9fff\u3100-\u312f]/;
+  if (!cjkRe.test(raw) && /[A-Za-z]/.test(raw)) {
+    return (raw.match(/[^.!?\n]{1,110}[.!?]*|[.!?]+/g) || [])
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(s => ({ text: s, lang: "en-US" }));
+  }
+  const rawSents = (raw.match(/[^。！？；!?\n]{1,56}[。！？；!?]*|[。！？；!?]+/gu) || []).map(s => s.trim()).filter(Boolean);
+  const segments = [];
+  const enPhraseRe = /(?<![0-9])[A-Za-z]{2,}(?:['’-][A-Za-z]+)*(?:\s+[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*)*/g;
+  const unitOnlyRe = /^(?:cm|mm|km|kg|mg|ml|dl|kl|hr|hrs|min|mins|sec|secs|am|pm)$/i;
+
+  for (const sent of rawSents) {
+    let pos = 0;
+    enPhraseRe.lastIndex = 0;
+    let m;
+    while ((m = enPhraseRe.exec(sent)) !== null) {
+      const phrase = m[0].trim();
+      if (unitOnlyRe.test(phrase)) continue;
+      const before = sent.slice(pos, m.index).trim();
+      if (before) {
+        if (/[\w\u4e00-\u9fff]/.test(before)) segments.push({ text: before, lang: "zh-TW" });
+        else if (segments.length) segments[segments.length - 1].text += before;
+      }
+      segments.push({ text: phrase, lang: "en-US" });
+      pos = m.index + m[0].length;
+    }
+    const tail = sent.slice(pos).trim();
+    if (tail) {
+      if (/[\w\u4e00-\u9fff]/.test(tail)) segments.push({ text: tail, lang: "zh-TW" });
+      else if (segments.length) segments[segments.length - 1].text += tail;
     }
   }
-  if (chunk.trim()) chunks.push(chunk);
-  return chunks;
+  return segments.length ? segments : [{ text: raw, lang: "zh-TW" }];
 }
 
 function speakClassroomQuestion(index, text) {
@@ -1226,12 +1259,15 @@ function speakClassroomQuestion(index, text) {
       if (part === 0) {
         try { synth.cancel(); } catch {}
       }
-      const utter = new SpeechSynthesisUtterance(chunks[part]);
-      utter.lang = "zh-TW";
-      const zhVoice = getChineseVoice(synth);
-      if (zhVoice) utter.voice = zhVoice;
+      const seg = chunks[part];
+      const segText = typeof seg === "string" ? seg : seg.text;
+      const segLang = (typeof seg === "object" && seg?.lang) ? seg.lang : "zh-TW";
+      const utter = new SpeechSynthesisUtterance(segText);
+      utter.lang = segLang;
+      const pickedVoice = segLang === "en-US" ? getEnglishVoice(synth) : getChineseVoice(synth);
+      if (pickedVoice) utter.voice = pickedVoice;
       utter.volume = 1;
-      utter.rate = 1;
+      utter.rate = segLang === "en-US" ? 0.94 : 1;
       session.utterance = utter;
       const isCurrentPart = () => isCurrent() && session.utterance === utter;
       const clearStartTimer = () => {

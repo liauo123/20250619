@@ -85,6 +85,10 @@ html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-heig
 .hwCandidates .hwHint{grid-column:1/-1;text-align:center}
 .hwCandBtn{width:100%;min-width:0;background:#fff;color:var(--purple-dark);border:1.5px solid #c4b5fd;padding:clamp(2px,.6dvh,6px) 2px;min-height:clamp(30px,5.2dvh,44px);border-radius:10px;font-size:clamp(15px,2.7vmin,20px);font-weight:900;line-height:1.1;box-shadow:0 2px 5px rgba(70,23,143,.07);touch-action:manipulation}
 .hwCandBtn:active,.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}
+.hwQuickSymbolsBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:5px;border-top:1px dashed #c4b5fd}
+.hwQuickSymLabel{font-size:11.5px;font-weight:900;color:var(--purple);white-space:nowrap}
+.hwSymBtn{background:#ede9fe;color:var(--purple-dark);border:1.5px solid #a78bfa;border-radius:8px;padding:3px 10px;min-height:28px;font-size:14.5px;font-weight:900;line-height:1.1;cursor:pointer;touch-action:manipulation}
+.hwSymBtn:active{background:var(--purple);color:#fff}
 .hwWrittenBar{grid-area:bar;display:flex;align-items:center;gap:clamp(5px,1.2vmin,8px);flex-wrap:nowrap;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(4px,.8dvh,8px) clamp(8px,1.5vmin,12px);min-height:clamp(36px,6dvh,48px);min-width:0}
 .hwWrittenLabel{font-size:clamp(12px,2vmin,13px);font-weight:900;color:var(--muted);white-space:nowrap;flex-shrink:0}
 .hwWrittenText{flex:1;min-width:0;font-size:clamp(16px,2.8vmin,21px);font-weight:1000;color:var(--purple-dark);letter-spacing:.04em;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -299,10 +303,11 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
       <div id="handwritingPanel" class="handwritingPanel hidden">
         <!-- 上方：挑選字（候選字）顯示區 -->
         <div class="hwCandidateSection">
-          <div class="hwSectionLabel">👆 挑選字區（手寫後請點選文字加入答案）：</div>
+          <div class="hwSectionLabel">👆 挑選字區（手寫後請點選字詞／符號加入答案）：</div>
           <div id="handwritingCandidates" class="hwCandidates">
             <span class="hwHint">請在手寫板寫字，候選字會顯示於此處</span>
           </div>
+          <div id="hwQuickSymbolsBar" class="hwQuickSymbolsBar hidden" aria-label="數學符號與英文空白快捷鍵"></div>
         </div>
 
         <!-- 中間：已選字詞與送出控制列 -->
@@ -1050,7 +1055,19 @@ function resampleStroke(stroke, step = 2.5) {
   return pts;
 }
 
-/* 針對搶答編號（1~4 / 一~四 / A~D / ○ / ✕ / 十）的專屬幾何軌跡直判通道 */
+/* 英文大小寫字母、阿拉伯數字與數學運算符號標準筆畫數表（補齊非中文字元的筆畫匹配加權） */
+const ALPHANUM_STROKE_COUNTS = {
+  "0": [1], "1": [1, 2], "2": [1], "3": [1], "4": [2, 1], "5": [2, 1], "6": [1], "7": [1, 2], "8": [1, 2], "9": [1, 2],
+  ".": [1], "-": [1], "+": [2], "×": [2], "÷": [3], "/": [1], "=": [2], ">": [1, 2], "<": [1, 2], "%": [3], ":": [2],
+  "A": [3, 2], "B": [2, 3], "C": [1], "D": [2], "E": [3, 4], "F": [3, 2], "G": [1, 2], "H": [3], "I": [1, 3], "J": [1, 2],
+  "K": [2, 3], "L": [1, 2], "M": [2, 4], "N": [2, 3], "O": [1], "P": [2], "Q": [2], "R": [2, 3], "S": [1], "T": [2],
+  "U": [1, 2], "V": [1, 2], "W": [1, 2, 4], "X": [2], "Y": [2, 3], "Z": [1, 3],
+  "a": [1, 2], "b": [1, 2], "c": [1], "d": [1, 2], "e": [1, 2], "f": [2], "g": [1, 2], "h": [1, 2], "i": [2], "j": [2],
+  "k": [2, 3], "l": [1], "m": [1, 3], "n": [1, 2], "o": [1], "p": [1, 2], "q": [1, 2], "r": [1, 2], "s": [1], "t": [2],
+  "u": [1, 2], "v": [1, 2], "w": [1, 2], "x": [2], "y": [2, 1], "z": [1, 3]
+};
+
+/* 針對數字、英文字母與數學小數點／運算符號（. - + × ÷ / = > < 1~4 / 一~四 / A~D / ○ / ✕）的幾何軌跡直判通道 */
 function scoreGeometricShortcuts(strokes) {
   const boosts = new Map();
   const add = (ch, val) => boosts.set(ch, Math.max(boosts.get(ch) || 0, val));
@@ -1080,21 +1097,43 @@ function scoreGeometricShortcuts(strokes) {
 
   if (sc === 1) {
     const st = stats[0];
-    // 單筆橫線 -> 「一」
-    if (st.straightness > 0.84 && st.w > st.h * 2.4 && st.dx > 0) {
-      add("一", 0.55);
+    // 單筆極小點 -> 小數點「.」
+    if (st.w <= 20 && st.h <= 20 && st.pathLen <= 36) {
+      add(".", 0.82);
     }
-    // 單筆直線 -> 「1」
-    if (st.straightness > 0.84 && st.h > st.w * 2.4 && st.dy > 0) {
+    // 單筆橫線 -> 「一」與減號／負號「-」
+    if (st.straightness > 0.84 && st.w > st.h * 2.4 && st.w > 18) {
+      add("一", 0.55);
+      add("-", 0.56);
+    }
+    // 單筆直線 -> 「1」、「I」、「l」
+    if (st.straightness > 0.84 && st.h > st.w * 2.4 && st.dy > 0 && st.h > 22) {
       add("1", 0.58);
+      add("I", 0.34);
+      add("l", 0.34);
       add("一", -0.1);
     }
-    // 單筆封閉圓圈 -> 「○」
+    // 單筆右上至左下（或左下至右上）斜線 -> 分數線／除號「/」
+    if (st.straightness > 0.83 && st.w > 18 && st.h > 24 && (st.dx * st.dy) < 0 && st.w / st.h > 0.25 && st.w / st.h < 2.4) {
+      add("/", 0.60);
+    }
+    // 單筆封閉圓圈 -> 「○」、「0」、「O」、「o」
     if (st.pathLen > 45 && st.chord < Math.max(st.w, st.h) * 0.45 && st.w / st.h > 0.55 && st.w / st.h < 1.8) {
       add("○", 0.48);
-      add("0", 0.42);
+      add("0", 0.46);
+      add("O", 0.38);
+      add("o", 0.38);
     }
-    // 單筆寫「2」（右上彎 -> 左下斜 -> 右橫底）或「3」（雙右凸弧）或「C」
+    // 單筆大於「>」或小於「<」折角
+    if (st.straightness < 0.78 && st.w > 20 && st.h > 20) {
+      const midPt = st.s[Math.floor(st.s.length * 0.5)];
+      if (st.start.x < st.midX && st.end.x < st.midX && midPt.x > st.midX + st.w * 0.22 && st.dy > st.h * 0.45) {
+        add(">", 0.55);
+      } else if (st.start.x > st.midX && st.end.x > st.midX && midPt.x < st.midX - st.w * 0.22 && st.dy > st.h * 0.45) {
+        add("<", 0.55);
+      }
+    }
+    // 單筆寫「2」、「3」、「C」、「c」
     if (st.straightness < 0.72 && st.h > 22 && st.w > 16) {
       const s = st.s;
       const tailDx = s[s.length - 1].x - s[Math.floor(s.length * 0.72)].x;
@@ -1102,13 +1141,13 @@ function scoreGeometricShortcuts(strokes) {
       if (tailDx > st.w * 0.35 && tailDy < st.h * 0.32 && s[s.length - 1].y > st.midY) {
         add("2", 0.44);
       } else if (Math.abs(st.start.x - st.end.x) < st.w * 0.55 && st.dy > st.h * 0.45) {
-        // 檢查中段是否有往左內縮（典型 3 字特徵）
         const midPt = s[Math.floor(s.length * 0.5)];
         if (midPt.x < st.maxX - st.w * 0.18 && st.start.x < st.maxX && st.end.x < st.maxX) {
           add("3", 0.38);
         }
         if (st.start.x > st.midX && st.end.x > st.midX && s[Math.floor(s.length * 0.5)].x < st.midX) {
           add("C", 0.38);
+          add("c", 0.35);
         }
       }
     }
@@ -1117,32 +1156,48 @@ function scoreGeometricShortcuts(strokes) {
     const bothHoriz = a.straightness > 0.8 && b.straightness > 0.8 && a.w > a.h * 2.1 && b.w > b.h * 2.1;
     if (bothHoriz && Math.abs(a.midY - b.midY) > 8) {
       add("二", 0.55);
+      add("=", 0.56);
       add("2", 0.22);
     }
-    // 「十」：一橫一豎相交
+    // 「十」與加號「+」：一橫一豎相交
     const aHorizBVert = a.w > a.h * 2 && b.h > b.w * 2 && a.straightness > 0.8 && b.straightness > 0.8;
     const bHorizAVert = b.w > b.h * 2 && a.h > a.w * 2 && a.straightness > 0.8 && b.straightness > 0.8;
     if (aHorizBVert || bHorizAVert) {
       add("十", 0.45);
+      add("+", 0.56);
+      add("t", 0.28);
     }
-    // 「4」：第一筆折角（左上->左下->右橫）＋ 第二筆豎線貫穿
+    // 「4」：第一筆折角＋第二筆豎線貫穿
     if (a.straightness < 0.78 && b.straightness > 0.82 && b.h > b.w * 2.0 && b.dy > 0) {
       if (b.midX > a.minX + a.w * 0.25 && b.maxY > a.midY) {
         add("4", 0.52);
       }
     }
-    // 「✕」：兩條斜線交叉
+    // 「✕」、「×」、「X」、「x」：兩條斜線交叉
     const aDiag = a.straightness > 0.8 && a.w > 14 && a.h > 14 && a.w / a.h > 0.45 && a.w / a.h < 2.2;
     const bDiag = b.straightness > 0.8 && b.w > 14 && b.h > 14 && b.w / b.h > 0.45 && b.w / b.h < 2.2;
     if (aDiag && bDiag && (a.dx * a.dy) * (b.dx * b.dy) < 0) {
       add("✕", 0.46);
+      add("×", 0.54);
+      add("X", 0.38);
+      add("x", 0.38);
       add("錯", 0.22);
+    }
+    // 上下兩小點 -> 比號「:」
+    if (a.w <= 20 && a.h <= 20 && b.w <= 20 && b.h <= 20 && Math.abs(a.midY - b.midY) > 16) {
+      add(":", 0.58);
     }
   } else if (sc === 3) {
     const allHoriz = stats.every(st => st.straightness > 0.78 && st.w > st.h * 2.0);
     if (allHoriz) {
       add("三", 0.58);
       add("3", 0.24);
+    }
+    // 除號「÷」：一橫＋上下兩點
+    const horizCnt = stats.filter(st => st.straightness > 0.8 && st.w > st.h * 2.2 && st.w > 22).length;
+    const dotCnt = stats.filter(st => st.w <= 22 && st.h <= 22 && st.pathLen <= 40).length;
+    if (horizCnt === 1 && dotCnt === 2) {
+      add("÷", 0.68);
     }
     // 「A」：左斜、右斜、中間短橫
     if (stats[0].h > stats[0].w * 1.1 && stats[1].h > stats[1].w * 1.1 && stats[2].w > stats[2].h * 1.6) {
@@ -1208,18 +1263,28 @@ function drawHandwritingGuide(ctx, w, h) {
 function drawHandwritingTraceUnderlay(ctx, w, h, traceInfo) {
   if (!traceInfo || !traceInfo.char) return;
   ctx.save();
-  const fontPx = Math.round(Math.min(w, h) * 0.74);
-  ctx.font = `700 ${fontPx}px "BiauKai","DFKai-SB","標楷體","Kaiti TC","STKaiti","Noto Sans TC","Microsoft JhengHei",sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(109, 40, 217, 0.23)";
-  ctx.fillText(traceInfo.char, w / 2, h * 0.52);
-  if (traceInfo.total > 1) {
+  ctx.fillStyle = "rgba(109, 40, 217, 0.24)";
+  if (traceInfo.char === ".") {
+    ctx.beginPath();
+    ctx.arc(w / 2, h * 0.64, Math.max(9, Math.round(Math.min(w, h) * 0.065)), 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const isAscii = /^[A-Za-z0-9+\-×÷/=><%:]$/.test(traceInfo.char);
+    const fontPx = Math.round(Math.min(w, h) * (isAscii ? 0.68 : 0.74));
+    ctx.font = isAscii
+      ? `800 ${fontPx}px "Noto Sans TC","Segoe UI","Arial",sans-serif`
+      : `700 ${fontPx}px "BiauKai","DFKai-SB","標楷體","Kaiti TC","STKaiti","Noto Sans TC","Microsoft JhengHei",sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(traceInfo.char, w / 2, h * 0.52);
+  }
+  if (traceInfo.total > 1 || traceInfo.char === "." || traceInfo.char === "-") {
     ctx.font = `800 12px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
     ctx.textAlign = "right";
     ctx.textBaseline = "top";
-    ctx.fillStyle = "rgba(109, 40, 217, 0.55)";
-    ctx.fillText(`描寫 ${traceInfo.step}/${traceInfo.total}`, w - 8, 6);
+    ctx.fillStyle = "rgba(109, 40, 217, 0.58)";
+    const symHint = traceInfo.char === "." ? " (小數點 .)" : traceInfo.char === "-" ? " (負號/減號 -)" : traceInfo.char === "/" ? " (分數線 /)" : "";
+    ctx.fillText(`描寫 ${traceInfo.step}/${traceInfo.total}${symHint}`, w - 8, 6);
   }
   ctx.restore();
 }
@@ -1282,17 +1347,78 @@ function matchWrittenToChoice(text, question) {
   const validIndices = [0, 1, 2, 3].filter(i =>
     Boolean(String(question.options?.[i] || "").trim() || mediaId(question.optionImageDriveIds?.[i]))
   );
-  const direct = scoreSingleTranscript(text, question, validIndices, { allowAliases: true });
+  const direct = scoreSingleTranscript(text, question, validIndices, { allowAliases: true, isWritten: true });
   if (direct.choice >= 0) return direct.choice;
+
+  // 子字串容錯僅限「純中文詞彙且無數字／負號／小數點／英文字母」，徹底防止手寫「3」誤配「-3」或「2」誤配「2.5」！
+  const cleanText = String(text || "").trim();
+  if (cleanText.length < 2 || /[0-9A-Za-z.+\-×÷/=><%:]/.test(cleanText)) return -1;
   let found = -1;
   for (const idx of validIndices) {
     const opt = String(question.options?.[idx] || "").trim();
-    if (opt && (opt.includes(text) || text.includes(opt))) {
+    if (!opt || /[0-9A-Za-z.+\-×÷/=><%:]/.test(opt)) continue;
+    if (opt.includes(cleanText) || cleanText.includes(opt)) {
       if (found >= 0 && found !== idx) return -1;
       found = idx;
     }
   }
   return found;
+}
+
+function syncHandwritingQuickSymbolsBar(question) {
+  const bar = $("hwQuickSymbolsBar");
+  if (!bar) return;
+  const opts = (question?.options || []).map(o => String(o || "").trim()).filter(Boolean);
+  if (!opts.length) {
+    bar.classList.add("hidden");
+    bar.replaceChildren();
+    return;
+  }
+  const joined = opts.join("\n");
+  const hasMathSym = /[.．+\-－−×*÷/=＝>＞<＜%％:：]/.test(joined);
+  const hasMultiWordEnSpace = opts.some(o => /[A-Za-z]\s+[A-Za-z]/.test(o));
+
+  if (!hasMathSym && !hasMultiWordEnSpace) {
+    bar.classList.add("hidden");
+    bar.replaceChildren();
+    return;
+  }
+
+  const symButtons = [];
+  if (hasMathSym) {
+    // 固定提供中性標準數學符號組，方便特教生一鍵點入小數點、負號或分數線，且絕不洩漏單一正解符號
+    const baseMathSyms = [".", "-", "+", "/"];
+    for (const extra of ["×", "÷", "=", ">", "<", "%", ":"]) {
+      if (joined.includes(extra) && !baseMathSyms.includes(extra)) baseMathSyms.push(extra);
+    }
+    for (const sym of baseMathSyms) {
+      symButtons.push({ label: sym, value: sym, title: `插入數學符號「${sym}」` });
+    }
+  }
+  if (hasMultiWordEnSpace) {
+    symButtons.push({ label: "␣ 空白", value: " ", title: "插入英文單字間的空白" });
+  }
+
+  bar.classList.remove("hidden");
+  const lbl = document.createElement("span");
+  lbl.className = "hwQuickSymLabel";
+  lbl.textContent = "⚡ 符號輔助：";
+  const nodes = [lbl];
+  for (const item of symButtons) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "hwSymBtn";
+    b.textContent = item.label;
+    b.title = item.title;
+    b.onclick = () => {
+      if ($("handwritingCanvas")?.dataset.disabled === "1") return;
+      hwComposedText += item.value;
+      clearHandwritingStrokesOnly();
+      syncHandwritingSelectionUI(room?.questions?.[activeQuestionIndex()]);
+    };
+    nodes.push(b);
+  }
+  bar.replaceChildren(...nodes);
 }
 
 function syncHandwritingSelectionUI(question) {
@@ -1331,7 +1457,9 @@ function resetHandwritingAll() {
   hwPickedChoice = -1;
   redrawHandwritingCanvas();
   $("handwritingCandidates").innerHTML = '<span class="hwHint">請在下方手寫板寫字，候選字會顯示於此處上方</span>';
-  syncHandwritingSelectionUI(room?.questions?.[activeQuestionIndex()]);
+  const curQ = room?.questions?.[activeQuestionIndex()];
+  syncHandwritingQuickSymbolsBar(curQ);
+  syncHandwritingSelectionUI(curQ);
 }
 
 let hwActivePointerId = null;
@@ -1501,25 +1629,36 @@ function computeCandidates(question, hlScores = null) {
   const hideText = false;
   const sc = hwStrokes.length;
 
-  // 1. 組建候選字池：包含題號、核心字庫、當題選項生字（hideOptionText 時亦納入底層池但不給額外加權，兼顧不洩題與生字可辨識）、以及筆畫鄰近區間繁體字
-  const charPool = new Set(["一", "二", "三", "四", "1", "2", "3", "4", "A", "B", "C", "D", "對", "錯", "是", "否", "○", "✕", "十"]);
+  // 1. 組建候選字池：包含數字 0~9、常用數學符號、英文字母、當題選項字元與筆畫鄰近區間繁體字
+  const charPool = new Set([
+    "一", "二", "三", "四", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+    ".", "-", "+", "/", "=", "A", "B", "C", "D", "對", "錯", "是", "否", "○", "✕", "十"
+  ]);
   const optionCharSet = new Set();
   const nextPrefixCharSet = new Set();
+  const compactComposed = String(hwComposedText || "").replace(/\s+/g, "").toLowerCase();
+  let hasAlphaInOpts = false;
 
   for (const idx of validIndices) {
     const optStr = String(question.options?.[idx] || "").trim();
+    if (/[A-Za-z]/.test(optStr)) hasAlphaInOpts = true;
     for (const ch of optStr) {
       if (/\S/.test(ch)) {
         charPool.add(ch);
         optionCharSet.add(ch);
       }
     }
-    if (!hideText && hwComposedText && optStr) {
-      const pos = optStr.indexOf(hwComposedText);
-      if (pos >= 0 && pos + hwComposedText.length < optStr.length) {
-        nextPrefixCharSet.add(optStr[pos + hwComposedText.length]);
+    if (!hideText && compactComposed && optStr) {
+      const compactOpt = optStr.replace(/\s+/g, "");
+      const lowerOpt = compactOpt.toLowerCase();
+      const pos = lowerOpt.indexOf(compactComposed);
+      if (pos >= 0 && pos + compactComposed.length < compactOpt.length) {
+        nextPrefixCharSet.add(compactOpt[pos + compactComposed.length]);
       }
     }
+  }
+  if (hasAlphaInOpts) {
+    for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") charPool.add(ch);
   }
 
   for (const ch of CORE_SCHOOL_CHARS) charPool.add(ch);
@@ -1554,11 +1693,17 @@ function computeCandidates(question, hlScores = null) {
       localSim = 0.40 * dotDen + 0.60 * dotHog - aspectDiff;
     }
 
-    // 筆畫數柔和匹配加權（完全相符 +0.10，差 1 畫 +0.05）
+    // 筆畫數柔和匹配加權（同時支援繁體國字、0~9 數字、A~Z/a~z 英文字母與數學符號）
     let strokeBonus = 0;
-    const bucketExact = TRAD_STROKE_BUCKETS[sc];
-    if (bucketExact && bucketExact.includes(ch)) strokeBonus = 0.10;
-    else if ((TRAD_STROKE_BUCKETS[sc - 1]?.includes(ch)) || (TRAD_STROKE_BUCKETS[sc + 1]?.includes(ch))) strokeBonus = 0.05;
+    const alphaStrokes = ALPHANUM_STROKE_COUNTS[ch];
+    if (alphaStrokes) {
+      if (alphaStrokes.includes(sc)) strokeBonus = 0.10;
+      else if (alphaStrokes.some(k => Math.abs(k - sc) === 1)) strokeBonus = 0.05;
+    } else {
+      const bucketExact = TRAD_STROKE_BUCKETS[sc];
+      if (bucketExact && bucketExact.includes(ch)) strokeBonus = 0.10;
+      else if ((TRAD_STROKE_BUCKETS[sc - 1]?.includes(ch)) || (TRAD_STROKE_BUCKETS[sc + 1]?.includes(ch))) strokeBonus = 0.05;
+    }
 
     // 幾何直判加權（1~4 / 一~四 / A~D / ○ / ✕）
     const geoBonus = geoBoosts.get(ch) || 0;
@@ -1574,13 +1719,15 @@ function computeCandidates(question, hlScores = null) {
       else if (optionCharSet.has(ch)) contextBonus += 0.10;
     }
 
-    // 融合 HanziLookupJS 筆跡結構分數與內建 HOG 特徵分數
+    // 融合 HanziLookupJS 筆跡結構分數與內建 HOG 特徵分數（針對英數與數學符號補齊非漢字通道權重，不被漢字庫壓低排名）
     let finalScore;
-    if (hlScores && hlScores.size > 0) {
+    const isAsciiMathOrAlpha = Boolean(ALPHANUM_STROKE_COUNTS[ch]);
+    if (hlScores && hlScores.size > 0 && !isAsciiMathOrAlpha) {
       const tradBonus = ALL_TRAD_SET.has(ch) || optionCharSet.has(ch) ? 0.06 : -0.08;
       finalScore = hlVal * 0.68 + localSim * 0.46 + strokeBonus * 0.5 + geoBonus + contextBonus + tradBonus;
     } else {
-      finalScore = localSim + strokeBonus + geoBonus + contextBonus;
+      const optAsciiBoost = (isAsciiMathOrAlpha && optionCharSet.has(ch)) ? 0.08 : 0;
+      finalScore = localSim + strokeBonus + geoBonus + contextBonus + optAsciiBoost;
     }
 
     scored.push({ ch, score: finalScore });
@@ -1764,12 +1911,96 @@ $("confirmHandwritingBtn").onclick = async () => {
   }
 };
 
+const CJK_CHAR_DETECT_RE = /[\u4e00-\u9fff\u3100-\u312f]/;
+const NUMERIC_UNIT_OPTION_RE = /^\s*[+-]?\d+(?:[./:]\d+)?\s*(?:cm|mm|km|kg|mg|ml|dl|kl|m|g|l|s|hr|hrs|min|mins|sec|secs|am|pm|°c|°f|%|cm2|cm3|m2|m3)?\s*$/i;
+
+// 自動偵測單題語音收音語系：當選項主體為英文單字／句型／字母（不含中文字且非中文數學題之純單位縮寫）時，自動切換為 "en-US"！
+function detectQuestionSpeechLocale(question) {
+  const opts = (question?.options || []).map(o => String(o || "").trim()).filter(Boolean);
+  if (!opts.length) return "zh-TW";
+  if (opts.some(o => CJK_CHAR_DETECT_RE.test(o))) return "zh-TW";
+  const stem = stripQuestionModeTag(question?.text || "");
+  const stemHasCjk = CJK_CHAR_DETECT_RE.test(stem);
+  const hasAlpha = opts.some(o => /[A-Za-z]/.test(o));
+  if (hasAlpha) {
+    if (stemHasCjk && opts.every(o => NUMERIC_UNIT_OPTION_RE.test(o))) {
+      return "zh-TW";
+    }
+    return "en-US";
+  }
+  if (!stemHasCjk && /[A-Za-z]{2,}/.test(stem)) {
+    return "en-US";
+  }
+  return "zh-TW";
+}
+
+function getPreferredSpeechVoice(synth, langCode = "zh-TW") {
+  try {
+    const voices = synth?.getVoices?.() || [];
+    if (/^en/i.test(langCode)) {
+      return voices.find(v => /en[-_]US/i.test(v.lang) && /Google|Samantha|Microsoft|Natural|Aria|Jenny/i.test(v.name || "")) ||
+        voices.find(v => /en[-_]US/i.test(v.lang)) ||
+        voices.find(v => /^en/i.test(v.lang)) || null;
+    }
+    return voices.find(v => /zh[-_]TW/i.test(v.lang)) ||
+      voices.find(v => /zh[-_](HK|Hant|CN)/i.test(v.lang)) ||
+      voices.find(v => /^zh/i.test(v.lang)) || null;
+  } catch {
+    return null;
+  }
+}
+
+// 中英雙語智慧分段朗讀器：純英文題全程以 en-US 朗讀；中英夾雜題（如「請問 apple 是什麼水果？」）自動切分 zh-TW 與 en-US 接力自然發音！
+function splitBilingualNarrationSegments(rawText) {
+  const text = String(rawText || "").trim();
+  if (!text) return [];
+  if (!CJK_CHAR_DETECT_RE.test(text) && /[A-Za-z]/.test(text)) {
+    const enSents = (text.match(/[^.!?\n]{1,110}[.!?]*|[.!?]+/g) || []).map(s => s.trim()).filter(Boolean);
+    return enSents.map(s => ({ text: s, lang: "en-US" }));
+  }
+  const rawSents = (text.match(/[^。！？；!?\n]{1,56}[。！？；!?]*|[。！？；!?]+/gu) || []).map(s => s.trim()).filter(Boolean);
+  const segments = [];
+  const enPhraseRe = /(?<![0-9])[A-Za-z]{2,}(?:['’-][A-Za-z]+)*(?:\s+[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*)*/g;
+  const unitOnlyRe = /^(?:cm|mm|km|kg|mg|ml|dl|kl|hr|hrs|min|mins|sec|secs|am|pm)$/i;
+
+  for (const sent of rawSents) {
+    let pos = 0;
+    enPhraseRe.lastIndex = 0;
+    let m;
+    while ((m = enPhraseRe.exec(sent)) !== null) {
+      const phrase = m[0].trim();
+      if (unitOnlyRe.test(phrase)) continue;
+      const before = sent.slice(pos, m.index).trim();
+      if (before) {
+        if (/[\w\u4e00-\u9fff]/.test(before)) segments.push({ text: before, lang: "zh-TW" });
+        else if (segments.length) segments[segments.length - 1].text += before;
+      }
+      segments.push({ text: phrase, lang: "en-US" });
+      pos = m.index + m[0].length;
+    }
+    const tail = sent.slice(pos).trim();
+    if (tail) {
+      if (/[\w\u4e00-\u9fff]/.test(tail)) segments.push({ text: tail, lang: "zh-TW" });
+      else if (segments.length) segments[segments.length - 1].text += tail;
+    }
+  }
+  return segments.length ? segments : [{ text, lang: "zh-TW" }];
+}
+
 function isFuzzyVoiceActive() {
   return getEffectiveQuestionMode().fuzzyVoice;
 }
 
-function currentVoiceHint() {
-  return isFuzzyVoiceActive() ? VOICE_FUZZY_HINT : VOICE_STD_HINT;
+function currentVoiceHint(question = null) {
+  const q = question || room?.questions?.[activeQuestionIndex()];
+  const isEn = detectQuestionSpeechLocale(q) === "en-US";
+  const fuzzy = isFuzzyVoiceActive();
+  if (isEn) {
+    return fuzzy
+      ? "請直接用英語說出「答案的英文單字或句子」（已開啟 en-US 英語發音容錯）。"
+      : "請直接用英語說出「答案的英文單字或句子」（en-US 英語收音）。";
+  }
+  return fuzzy ? VOICE_FUZZY_HINT : VOICE_STD_HINT;
 }
 
 function clearThreeSecCountdown() {
@@ -1786,7 +2017,7 @@ function primeQuestionSpeech() {
   const speech = window.speechSynthesis;
   if (!speech || typeof SpeechSynthesisUtterance === "undefined") return;
   try {
-    // 加入遊戲的點擊是使用者操作，先初始化語音播放。
+    speech.getVoices?.();
     const silent = new SpeechSynthesisUtterance("準備");
     silent.lang = "zh-TW";
     silent.volume = 0;
@@ -1811,10 +2042,10 @@ function speakRemoteQuestion(index, text, replay = false) {
   remoteNarrationCompletedKey = "";
   remoteNarrationFailedKey = "";
   stopRemoteSpeech();
-  const chunks = String(text || "").trim().match(/[^。！？!?\n]{1,42}[。！？!?]*|[。！？!?]+/gu);
+  const segments = splitBilingualNarrationSegments(text);
   const speech = window.speechSynthesis;
   const button = $("readQuestionBtn");
-  if (!chunks?.length || !speech || typeof SpeechSynthesisUtterance === "undefined") {
+  if (!segments.length || !speech || typeof SpeechSynthesisUtterance === "undefined") {
     remoteNarrationCompletedKey = key;
     button.textContent = "無法使用題目朗讀";
     return;
@@ -1822,18 +2053,19 @@ function speakRemoteQuestion(index, text, replay = false) {
   button.textContent = "🔊 正在朗讀題目…";
 
   function speakPart(part) {
-    if (part === chunks.length) {
+    if (part === segments.length) {
       remoteUtterance = null;
       remoteNarrationCompletedKey = key;
       button.textContent = "🔊 朗讀題目";
       maybeStartVoiceAnswer();
       return;
     }
-    const utterance = new SpeechSynthesisUtterance(chunks[part]);
-    utterance.lang = "zh-TW";
-    const voices = speech.getVoices?.() || [];
-    const zhVoice = voices.find(v => /zh[-_]TW/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
-    if (zhVoice) utterance.voice = zhVoice;
+    const seg = segments[part];
+    const utterance = new SpeechSynthesisUtterance(seg.text);
+    utterance.lang = seg.lang;
+    utterance.rate = seg.lang === "en-US" ? 0.94 : 1.0;
+    const matchedVoice = getPreferredSpeechVoice(speech, seg.lang);
+    if (matchedVoice) utterance.voice = matchedVoice;
     remoteUtterance = utterance;
     const active = () => remoteUtterance === utterance;
     const clearStartTimer = () => {
@@ -2725,9 +2957,10 @@ function render() {
 
     $("voiceAnswerPanel").classList.toggle("hidden", !voiceEnabled);
     if (voiceEnabled) {
-      $("voicePanelTitle").textContent = qMode.fuzzyVoice
-        ? "🎙 語音辨識作答（特教模糊容錯）"
-        : "🎙 語音辨識作答";
+      const isEnVoiceQ = detectQuestionSpeechLocale(question) === "en-US";
+      $("voicePanelTitle").textContent = isEnVoiceQ
+        ? (qMode.fuzzyVoice ? "🎙 英語語音辨識（en-US・特教發音容錯）" : "🎙 英語語音辨識作答 (en-US)")
+        : (qMode.fuzzyVoice ? "🎙 語音辨識作答（特教模糊容錯）" : "🎙 語音辨識作答");
       const supported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
       $("startVoiceBtn").disabled = !supported || !answerReady;
       if (!supported) {
@@ -3320,10 +3553,182 @@ const SEMANTIC_GROUP_MAP = (() => {
   return map;
 })();
 
-// 將口語中的阿拉伯數字轉為國字以便與國字選項比對（如「3角形」<->「三角形」、「12」<->「十二」）
+const ZH_NUM_CHAR_VAL = {
+  "零": 0, "〇": 0, "一": 1, "壹": 1, "二": 2, "貳": 2, "兩": 2,
+  "三": 3, "參": 3, "四": 4, "肆": 4, "五": 5, "伍": 5,
+  "六": 6, "陸": 6, "七": 7, "柒": 7, "八": 8, "捌": 8, "九": 9, "玖": 9
+};
+
+function zhNumTokenToDigits(token) {
+  const s = String(token || "").trim();
+  if (!s) return s;
+  if (/^\d+(?:\.\d+)?$/.test(s)) return s;
+  if ([...s].every(ch => Object.prototype.hasOwnProperty.call(ZH_NUM_CHAR_VAL, ch))) {
+    return [...s].map(ch => String(ZH_NUM_CHAR_VAL[ch])).join("");
+  }
+  const units = { "十": 10, "拾": 10, "百": 100, "佰": 100, "千": 1000, "仟": 1000 };
+  let total = 0, section = 0, cur = 0, hasVal = false;
+  for (const ch of s) {
+    if (Object.prototype.hasOwnProperty.call(ZH_NUM_CHAR_VAL, ch)) {
+      cur = ZH_NUM_CHAR_VAL[ch];
+      hasVal = true;
+    } else if (units[ch]) {
+      const u = units[ch];
+      if (cur === 0 && u === 10 && section === 0 && total === 0 && !hasVal) cur = 1;
+      section += (cur || 1) * u;
+      cur = 0;
+      hasVal = true;
+    } else if (ch === "萬" || ch === "万") {
+      section += cur;
+      total += (section || 1) * 10000;
+      section = 0;
+      cur = 0;
+      hasVal = true;
+    } else {
+      return s;
+    }
+  }
+  return hasVal ? String(total + section + cur) : s;
+}
+
+const EN_WORD_TO_NUM_MAP = {
+  "zero": "0", "oh": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
+  "six": "6", "seven": "7", "eight": "8", "nine": "9", "ten": "10", "eleven": "11",
+  "twelve": "12", "thirteen": "13", "fourteen": "14", "fifteen": "15", "sixteen": "16",
+  "seventeen": "17", "eighteen": "18", "nineteen": "19", "twenty": "20", "thirty": "30",
+  "forty": "40", "fifty": "50", "sixty": "60", "seventy": "70", "eighty": "80", "ninety": "90",
+  "hundred": "100"
+};
+
+const EN_SINGLE_LETTER_SPEECH_MAP = {
+  "a": "a", "ay": "a", "hey": "a",
+  "b": "b", "bee": "b", "be": "b",
+  "c": "c", "see": "c", "sea": "c",
+  "d": "d", "dee": "d",
+  "e": "e", "ee": "e",
+  "f": "f", "ef": "f",
+  "g": "g", "gee": "g",
+  "h": "h", "aitch": "h",
+  "i": "i", "eye": "i",
+  "j": "j", "jay": "j",
+  "k": "k", "kay": "k",
+  "l": "l", "el": "l",
+  "m": "m", "em": "m",
+  "n": "n", "en": "n",
+  "o": "o", "oh": "o",
+  "p": "p", "pee": "p",
+  "q": "q", "cue": "q", "queue": "q",
+  "r": "r", "ar": "r", "are": "r",
+  "s": "s", "es": "s",
+  "t": "t", "tee": "t", "tea": "t",
+  "u": "u", "you": "u",
+  "v": "v", "vee": "v",
+  "w": "w", "doubleu": "w",
+  "x": "x", "ex": "x",
+  "y": "y", "why": "y",
+  "z": "z", "zee": "z", "zed": "z"
+};
+
+const EN_HOMOPHONE_GROUPS = [
+  ["two", "to", "too", "2"],
+  ["four", "for", "fore", "4"],
+  ["eight", "ate", "8"],
+  ["one", "won", "1"],
+  ["zero", "0"],
+  ["three", "3"], ["five", "5"], ["six", "6"], ["seven", "7"], ["nine", "9"], ["ten", "10"],
+  ["eleven", "11"], ["twelve", "12"], ["thirteen", "13"], ["fourteen", "14"], ["fifteen", "15"],
+  ["sixteen", "16"], ["seventeen", "17"], ["eighteen", "18"], ["nineteen", "19"], ["twenty", "20"],
+  ["thirty", "30"], ["forty", "40"], ["fifty", "50"], ["sixty", "60"], ["seventy", "70"], ["eighty", "80"], ["ninety", "90"], ["hundred", "100"],
+  ["sea", "see"],
+  ["sun", "son"],
+  ["right", "write"],
+  ["red", "read"],
+  ["eye", "i"],
+  ["blue", "blew"],
+  ["pear", "pair"],
+  ["flower", "flour"],
+  ["hear", "here"],
+  ["meat", "meet"],
+  ["know", "no"],
+  ["week", "weak"],
+  ["wear", "where"],
+  ["buy", "by", "bye"],
+  ["hour", "our"],
+  ["mail", "male"],
+  ["tail", "tale"],
+  ["night", "knight"]
+];
+
+const EN_HOMOPHONE_MAP = (() => {
+  const m = new Map();
+  EN_HOMOPHONE_GROUPS.forEach((grp, gid) => {
+    for (const w of grp) m.set(w, gid);
+  });
+  return m;
+})();
+
+function expandEnglishContractions(str) {
+  return String(str || "")
+    .replace(/\bwon['’]?t\b/gi, "will not")
+    .replace(/\bcan['’]?t\b/gi, "cannot")
+    .replace(/\bdon['’]?t\b/gi, "do not")
+    .replace(/\bdoesn['’]?t\b/gi, "does not")
+    .replace(/\bdidn['’]?t\b/gi, "did not")
+    .replace(/\bisn['’]?t\b/gi, "is not")
+    .replace(/\baren['’]?t\b/gi, "are not")
+    .replace(/\bwasn['’]?t\b/gi, "was not")
+    .replace(/\bweren['’]?t\b/gi, "were not")
+    .replace(/\bi['’]?m\b/gi, "i am")
+    .replace(/\bit['’]?s\b/gi, "it is")
+    .replace(/\bthat['’]?s\b/gi, "that is")
+    .replace(/\bwhat['’]?s\b/gi, "what is")
+    .replace(/\bthere['’]?s\b/gi, "there is")
+    .replace(/\bhe['’]?s\b/gi, "he is")
+    .replace(/\bshe['’]?s\b/gi, "she is")
+    .replace(/\byou['’]?re\b/gi, "you are")
+    .replace(/\bwe['’]?re\b/gi, "we are")
+    .replace(/\bthey['’]?re\b/gi, "they are")
+    .replace(/\blet['’]?s\b/gi, "let us");
+}
+
+// 英語特教發音容錯音素骨架（容許 th↔s/d、v↔b/f、r↔l、z↔s、ph↔f、靜音字母與詞尾輕子音省略）
+function buildEnglishFuzzySkeleton(rawStr) {
+  let w = String(rawStr || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!w) return "";
+  w = w
+    .replace(/^kn/, "n")
+    .replace(/^wr/, "r")
+    .replace(/^wh/, "w")
+    .replace(/ph/g, "f")
+    .replace(/ught/g, "t")
+    .replace(/gh/g, "")
+    .replace(/tch/g, "ch")
+    .replace(/ck/g, "k")
+    .replace(/qu/g, "kw")
+    .replace(/dg/g, "j")
+    .replace(/sh/g, "s")
+    .replace(/ch/g, "c")
+    .replace(/th/g, "s")
+    .replace(/v/g, "b")
+    .replace(/z/g, "s")
+    .replace(/r/g, "l")
+    .replace(/x/g, "ks");
+  if (w.length > 3 && w.endsWith("e") && !/[aeiou]e$/.test(w)) {
+    w = w.slice(0, -1);
+  }
+  if (w.length > 1) {
+    w = w[0] + w.slice(1).replace(/[aeiouy]+/g, "a");
+  }
+  w = w.replace(/(.)\1+/g, "$1");
+  return w;
+}
+
+// 將口語中的獨立整數轉為國字以便與純國字選項比對（注意：遇到小數點 2.5、負數 -3、分數 3/4 等數學符號時保留原符號不轉國字，防止 2.5 與 25 混淆！）
 function digitsToChineseText(str) {
+  const s = String(str || "");
+  if (/[.+\-×÷/=><≥≤%:]/.test(s)) return s;
   const dMap = { "0": "零", "1": "一", "2": "二", "3": "三", "4": "四", "5": "五", "6": "六", "7": "七", "8": "八", "9": "九" };
-  return String(str || "").replace(/\d+/g, match => {
+  return s.replace(/\d+/g, match => {
     const n = Number(match);
     if (n === 10) return "十";
     if (n > 10 && n < 20) return "十" + dMap[match[1]];
@@ -3334,34 +3739,141 @@ function digitsToChineseText(str) {
   });
 }
 
+// 統一正規化中文、英文與數學小數點／負號／分數／運算符號（完整保留 . - + × ÷ / = > < % : 等數學關鍵符號！）
 function normalizeSpokenChoice(text) {
-  return toTraditionalText(String(text ?? "").normalize("NFKC"))
+  const rawStr = String(text ?? "").normalize("NFKC").trim();
+  if (!rawStr) return "";
+  const hasCjk = CJK_CHAR_DETECT_RE.test(rawStr);
+  let s = (hasCjk ? toTraditionalText(rawStr) : rawStr)
     .replace(/臺/g, "台")
-    .toLowerCase()
-    .replace(/[\p{P}\p{Z}\s]/gu, "");
+    .toLowerCase();
+
+  // 1. 統一全半形數學小數點與運算符號
+  s = s
+    .replace(/(?<=\d)[。．﹒](?=\d)/g, ".")
+    .replace(/[．﹒]/g, ".")
+    .replace(/[－−–—﹣]/g, "-")
+    .replace(/[＋﹢]/g, "+")
+    .replace(/／/g, "/")
+    .replace(/(?<=\d)\s*[*x✕×]\s*(?=\d)/g, "×")
+    .replace(/≧|>=/g, "≥")
+    .replace(/≦|<=/g, "≤")
+    .replace(/＝/g, "=")
+    .replace(/＞/g, ">")
+    .replace(/＜/g, "<")
+    .replace(/％/g, "%");
+
+  s = expandEnglishContractions(s);
+
+  // 2. 英語口語數學表達轉換（"twenty five" -> "25", "two point five" -> "2.5", "negative three" -> "-3", "three quarters" -> "3/4"）
+  const tensVal = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  const onesVal = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+  s = s.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[-\s]+(one|two|three|four|five|six|seven|eight|nine)\b/g,
+    (_, t, o) => String(tensVal[t] + onesVal[o]));
+
+  const enOrdDen = { half: "2", halves: "2", third: "3", thirds: "3", quarter: "4", quarters: "4", fourth: "4", fourths: "4", fifth: "5", fifths: "5", sixth: "6", sixths: "6", eighth: "8", eighths: "8", tenth: "10", tenths: "10" };
+  s = s.replace(/\b(one|two|three|four|five|six|seven|eight|nine|\d+)\s+(half|halves|third|thirds|quarter|quarters|fourth|fourths|fifth|fifths|sixth|sixths|eighth|eighths|tenth|tenths)\b/g,
+    (_, numTok, denWord) => `${EN_WORD_TO_NUM_MAP[numTok] || numTok}/${enOrdDen[denWord]}`);
+
+  s = s.replace(/\b(zero|oh|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|\d+)\s+point\s+((?:(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|\d+)\s*)+)\b/g,
+    (_, intTok, decSeq) => `${EN_WORD_TO_NUM_MAP[intTok] || intTok}.${decSeq.trim().split(/\s+/).map(t => EN_WORD_TO_NUM_MAP[t] || t).join("")}`);
+
+  s = s.replace(/\b(?:negative|minus)\s+(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+(?:\.\d+)?)\b/g,
+    (_, v) => `-${EN_WORD_TO_NUM_MAP[v] || v}`);
+
+  s = s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+over\s+(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b/g,
+    (_, a, b) => `${EN_WORD_TO_NUM_MAP[a] || a}/${EN_WORD_TO_NUM_MAP[b] || b}`);
+
+  // 3. 中文口語數學表達轉換（注意：必須先轉「百分之」再轉「分之」！）
+  const zhNumReStr = "(?:\\d+|[零〇一壹二貳兩三參四肆五伍六陸七柒八捌九玖十拾百佰千仟萬万]+)";
+  s = s.replace(new RegExp(`百分之(${zhNumReStr}(?:\\.\\d+)?)`, "g"), (_, v) => `${zhNumTokenToDigits(v)}%`);
+  s = s.replace(new RegExp(`(${zhNumReStr})分之(${zhNumReStr})`, "g"), (_, den, num) => `${zhNumTokenToDigits(num)}/${zhNumTokenToDigits(den)}`);
+  s = s.replace(new RegExp(`(${zhNumReStr})點(\\d+|[零〇一壹二貳兩三參四肆五伍六陸七柒八捌九玖]+)(?![鐘半整分秒])`, "g"), (_, intP, decP) => {
+    const frac = [...decP].map(c => Object.prototype.hasOwnProperty.call(ZH_NUM_CHAR_VAL, c) ? String(ZH_NUM_CHAR_VAL[c]) : c).join("");
+    return `${zhNumTokenToDigits(intP)}.${frac}`;
+  });
+  s = s.replace(new RegExp(`負(\\d+(?:[./]\\d+)?|${zhNumReStr})`, "g"), (_, body) =>
+    (/[./]/.test(body) ? `-${body}` : `-${zhNumTokenToDigits(body)}`));
+
+  // 4. 常見數學單位中文／英文縮寫對齊（如「15公分」<->「15 cm」）
+  s = s
+    .replace(/(?<=\d)\s*平方公分/g, "cm2")
+    .replace(/(?<=\d)\s*立方公分/g, "cm3")
+    .replace(/(?<=\d)\s*公分/g, "cm")
+    .replace(/(?<=\d)\s*公釐|(?<=\d)\s*毫米/g, "mm")
+    .replace(/(?<=\d)\s*公里/g, "km")
+    .replace(/(?<=\d)\s*公尺/g, "m")
+    .replace(/(?<=\d)\s*公斤/g, "kg")
+    .replace(/(?<=\d)\s*公克/g, "g")
+    .replace(/(?<=\d)\s*毫公升|(?<=\d)\s*毫升/g, "ml")
+    .replace(/(?<=\d)\s*公升/g, "l");
+
+  // 5. 移除英文複合字連字號（如 ice-cream -> icecream），但保留數字前的負號與減號
+  s = s.replace(/(?<=[a-z])-(?=[a-z])/g, "").replace(/['’`]/g, "");
+
+  if ([".", "+", "-", "×", "÷", "/", "=", ">", "<", "≥", "≤", "%", ":"].includes(s)) {
+    return s;
+  }
+
+  // 移除句尾標點句號（如 "Apple." -> "apple", "2.5." -> "2.5"）
+  s = s.replace(/\.+$/g, "");
+
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (/[a-z0-9\u4e00-\u9fff\u3100-\u312f]/u.test(ch)) {
+      out += ch;
+    } else if (ch === ".") {
+      const prevD = i > 0 && /\d/.test(s[i - 1]);
+      const nextD = i + 1 < s.length && /\d/.test(s[i + 1]);
+      if (prevD || nextD) out += ".";
+    } else if (ch === ":") {
+      const prevD = i > 0 && /\d/.test(s[i - 1]);
+      const nextD = i + 1 < s.length && /\d/.test(s[i + 1]);
+      if (prevD && nextD) out += ":";
+    } else if ("+-×÷/=><≥≤%".includes(ch)) {
+      out += ch;
+    }
+  }
+  return out;
 }
 
 function collapseReduplication(text) {
-  return text
-    .replace(/(.)\1+/gu, "$1")
+  // 僅針對中文字疊字（如「狗狗」->「狗」）做收斂，絕不摺疊阿拉伯數字（如 100、22、0.05）或英文雙字母（如 apple、good、bee）！
+  return String(text || "")
+    .replace(/([\u4e00-\u9fff])\1+/gu, "$1")
     .replace(/[的啦啊喔哦呢吧呀嘛囉欸誒]+$/u, "");
 }
 
 function stripSpokenCarrierPhrases(text) {
-  // 剝離口語回答開頭（如「答案是光合作用」、「我選光合作用」、「應該是…」），保留真正的答案文字
-  let s = text;
+  // 同時剝離中文與英語口語回答前綴（如「答案是…」、「the answer is…」、「it is…」），保留核心答案文字
+  let s = String(text || "");
   for (let i = 0; i < 2; i++) {
     const next = s
       .replace(/^(?:我覺得|我認為|我想|應該是|好像是|這個是|這是|那應該是)/, "")
       .replace(/^(?:我要回答|我回答|回答|答案是|答案為|正確答案是|答案)/, "")
-      .replace(/^(?:我要選|我選擇|我選|選擇)/, "");
+      .replace(/^(?:我要選|我選擇|我選|選擇)/, "")
+      .replace(/^(?:ithink|iguess|maybe|perhaps)/, "")
+      .replace(/^(?:myansweris|theansweris|correctansweris|answeris|ichoose|iselect)/, "")
+      .replace(/^(?:thisis|thatis|itis|its)(?=[a-z0-9+-])/, "");
     if (next === s) break;
     s = next;
   }
   return s;
 }
 
+function stripLeadingEnglishArticle(compactEn) {
+  const s = String(compactEn || "");
+  if (s.length >= 4 && s.startsWith("the")) return s.slice(3);
+  if (s.length >= 4 && s.startsWith("an")) return s.slice(2);
+  if (s.length >= 3 && s.startsWith("a")) return s.slice(1);
+  return s;
+}
+
 function isOptionNumberOnlySpeech(rawSpoken) {
+  const trimmedLower = String(rawSpoken ?? "").trim().toLowerCase().replace(/[.!?]+$/g, "").trim();
+  if (/^(?:option|choice|number|item)\s*(?:1|2|3|4|one|two|three|four|a|b|c|d)$/.test(trimmedLower)) return true;
+  if (/^(?:the\s+)?(?:first|second|third|fourth)\s+(?:one|option|choice)$/.test(trimmedLower)) return true;
   const clean = collapseReduplication(normalizeSpokenChoice(rawSpoken));
   if (!clean) return false;
   const stripped = stripSpokenCarrierPhrases(clean);
@@ -3512,6 +4024,13 @@ let cachedQuestionOptsRef = null;
 let cachedQuestionOptsKey = "";
 let cachedPreparedOptions = [];
 
+function tokenizeEnglishWords(rawStr) {
+  const expanded = expandEnglishContractions(String(rawStr || "").toLowerCase())
+    .replace(/(?<=[a-z])-(?=[a-z])/g, " ")
+    .replace(/['’`]/g, "");
+  return (expanded.match(/[a-z0-9]+/g) || []).filter(Boolean);
+}
+
 function getPreparedOptionsForQuestion(question) {
   const rawOpts = question?.options || [];
   const key = rawOpts.join("\u0001");
@@ -3521,18 +4040,34 @@ function getPreparedOptionsForQuestion(question) {
   cachedQuestionOptsRef = question;
   cachedQuestionOptsKey = key;
   cachedPreparedOptions = [0, 1, 2, 3].map(index => {
-    const rawLabel = normalizeSpokenChoice(rawOpts[index]);
+    const origText = String(rawOpts[index] || "").trim();
+    const rawLabel = normalizeSpokenChoice(origText);
     if (!rawLabel) return null;
     const collapsedLabel = collapseReduplication(rawLabel);
     const zhLabel = digitsToChineseText(collapsedLabel);
     const labelSem = SEMANTIC_GROUP_MAP.get(rawLabel) ?? SEMANTIC_GROUP_MAP.get(collapsedLabel);
+    const isPureMathOrNum = /^[+-]?\d+(?:[./:]\d+)?%?$/.test(rawLabel) || /^[.+\-×÷/=><≥≤%:]+$/.test(rawLabel);
+    const isEnglishOpt = !CJK_CHAR_DETECT_RE.test(origText) && /[A-Za-z]/.test(origText);
+    const enWords = isEnglishOpt ? tokenizeEnglishWords(origText) : [];
+    const enNoArticle = isEnglishOpt ? stripLeadingEnglishArticle(rawLabel) : rawLabel;
+    const enSkel = isEnglishOpt ? buildEnglishFuzzySkeleton(enNoArticle || rawLabel) : "";
+    const enWordSkels = enWords.map(w => buildEnglishFuzzySkeleton(w)).filter(Boolean);
+    const enHomoId = EN_HOMOPHONE_MAP.get(rawLabel) ?? (enWords.length === 1 ? EN_HOMOPHONE_MAP.get(enWords[0]) : undefined);
     return {
       index,
+      origText,
       rawLabel,
       collapsedLabel,
       zhLabel,
       zhChars: [...zhLabel],
-      labelSem
+      labelSem,
+      isPureMathOrNum,
+      isEnglishOpt,
+      enWords,
+      enNoArticle,
+      enSkel,
+      enWordSkels,
+      enHomoId
     };
   });
   return cachedPreparedOptions;
@@ -3540,11 +4075,12 @@ function getPreparedOptionsForQuestion(question) {
 
 function scoreSingleTranscript(rawText, question, validIndices, optionsCfg = {}) {
   const allowAliases = optionsCfg.allowAliases === true;
+  const isWritten = optionsCfg.isWritten === true;
   const fuzzyMode = optionsCfg.fuzzy === true;
   const trimmedRaw = String(rawText ?? "").trim();
   if (!trimmedRaw) return { choice: -1, score: 0, numberOnly: false };
-  // 限制極長環境雜音字串長度，確保單次比對永遠低於 0.5ms
-  const boundedRaw = trimmedRaw.length > 26 ? trimmedRaw.slice(-26) : trimmedRaw;
+  // 支援較長英語句型（放寬至 64 字元）
+  const boundedRaw = trimmedRaw.length > 64 ? trimmedRaw.slice(-64) : trimmedRaw;
   const spoken = normalizeSpokenChoice(boundedRaw);
   if (!spoken) return { choice: -1, score: 0, numberOnly: false };
 
@@ -3554,7 +4090,7 @@ function scoreSingleTranscript(rawText, question, validIndices, optionsCfg = {})
   const zhCollapsedAll = collapsedSpoken === coreSpoken ? zhSpoken : digitsToChineseText(collapsedSpoken);
   const preparedList = getPreparedOptionsForQuestion(question);
 
-  if (!allowAliases && isOptionNumberOnlySpeech(spoken)) {
+  if (!allowAliases && isOptionNumberOnlySpeech(boundedRaw)) {
     const literalMatch = validIndices.find(i => {
       const pOpt = preparedList[i];
       return pOpt && (pOpt.collapsedLabel === collapsedSpoken || pOpt.collapsedLabel === coreSpoken);
@@ -3564,34 +4100,99 @@ function scoreSingleTranscript(rawText, question, validIndices, optionsCfg = {})
     }
   }
 
+  // 注意：若當題選項本身就包含 "1"/"2"/"3"/"4" 或 "a"/"b"/"c"/"d"，必須先讓選項本體精準比對，不可被選項編號別名搶走！
   if (allowAliases) {
-    const stripCmd = str => str
-      .replace(/^(?:我選(?:擇)?|答案(?:是|為)?)/, "")
-      .replace(/^(?:選項|選擇?|第)/, "")
-      .replace(/(?:個選項|個|號)$/, "");
-    const sRaw = stripCmd(spoken);
-    const sCol = stripCmd(collapsedSpoken);
-    const aliasIndex = OPTION_ALIASES.findIndex(values => values.includes(sRaw) || values.includes(sCol));
-    if (aliasIndex >= 0 && validIndices.includes(aliasIndex)) {
-      return { choice: aliasIndex, score: 96, numberOnly: false };
+    const exactOptionHit = validIndices.find(i => {
+      const pOpt = preparedList[i];
+      return pOpt && (pOpt.rawLabel === spoken || pOpt.rawLabel === coreSpoken || pOpt.zhLabel === zhSpoken);
+    });
+    if (exactOptionHit !== undefined) {
+      return { choice: exactOptionHit, score: 100, numberOnly: false };
+    }
+    // 當本題為數學數值／符號題或單一英文字母題時，手寫模式停用 1~4/A~D 搶答編號別名，確保寫錯數字不會誤觸其他選項編號！
+    const anyLiteralAliasCollision = validIndices.some(i => {
+      const pOpt = preparedList[i];
+      return pOpt && (pOpt.isPureMathOrNum || /^[a-z]$/.test(pOpt.rawLabel));
+    });
+    if (!anyLiteralAliasCollision) {
+      const stripCmd = str => str
+        .replace(/^(?:我選(?:擇)?|答案(?:是|為)?)/, "")
+        .replace(/^(?:選項|選擇?|第)/, "")
+        .replace(/(?:個選項|個|號)$/, "");
+      const sRaw = stripCmd(spoken);
+      const sCol = stripCmd(collapsedSpoken);
+      const aliasIndex = OPTION_ALIASES.findIndex(values => values.includes(sRaw) || values.includes(sCol));
+      if (aliasIndex >= 0 && validIndices.includes(aliasIndex)) {
+        return { choice: aliasIndex, score: 96, numberOnly: false };
+      }
     }
   }
 
   const spokenSem = SEMANTIC_GROUP_MAP.get(spoken) ?? SEMANTIC_GROUP_MAP.get(collapsedSpoken) ?? SEMANTIC_GROUP_MAP.get(coreSpoken);
+  const spokenEnWords = /[a-z]/i.test(boundedRaw) ? tokenizeEnglishWords(boundedRaw) : [];
+  const spokenNoArticle = stripLeadingEnglishArticle(coreSpoken);
+  const spokenHomoId = EN_HOMOPHONE_MAP.get(coreSpoken) ?? EN_HOMOPHONE_MAP.get(spokenNoArticle) ??
+    (spokenEnWords.length === 1 ? EN_HOMOPHONE_MAP.get(spokenEnWords[0]) : undefined);
+  const spokenLetterMapped = EN_SINGLE_LETTER_SPEECH_MAP[coreSpoken] ||
+    (spokenEnWords.length === 1 ? EN_SINGLE_LETTER_SPEECH_MAP[spokenEnWords[0]] : "");
+  const spokenEnSkel = (!isWritten && /[a-z]/.test(coreSpoken)) ? buildEnglishFuzzySkeleton(spokenNoArticle || coreSpoken) : "";
+  const spokenWordSkels = (!isWritten && spokenEnWords.length) ? spokenEnWords.map(w => buildEnglishFuzzySkeleton(w)).filter(Boolean) : [];
+  const spokenIsMathNum = /^[+-]?\d+(?:[./:]\d+)?%?$/.test(coreSpoken);
+
   let zhSpokenChars = null;
   const optionScores = [];
 
   for (const index of validIndices) {
     const pOpt = preparedList[index];
     if (!pOpt) continue;
-    const { rawLabel, collapsedLabel, zhLabel, zhChars, labelSem } = pOpt;
+    const { rawLabel, collapsedLabel, zhLabel, zhChars, labelSem, isPureMathOrNum, isEnglishOpt, enWords, enNoArticle, enSkel, enWordSkels, enHomoId } = pOpt;
     let score = 0;
 
-    // 1. 精準文字與數字國字互通比對
+    // 1. 精準文字、數學符號與數字國字互通比對（2.5 !== 25，-3 !== 3）
     if (rawLabel === spoken || rawLabel === coreSpoken || zhLabel === zhSpoken) {
       score = 100;
-    } else if (collapsedLabel && (collapsedLabel === collapsedSpoken || collapsedLabel === coreSpoken)) {
+    } else if (!isPureMathOrNum && collapsedLabel && (collapsedLabel === collapsedSpoken || collapsedLabel === coreSpoken)) {
       score = 97;
+    } else if (isPureMathOrNum && spokenIsMathNum && !/[./:%]/.test(rawLabel) && !/[./:%]/.test(coreSpoken)) {
+      // 等值整數／小數尾零判斷（如 2.0 === 2），但嚴格區隔 2.5 與 25、-3 與 3
+      const nA = Number(rawLabel), nB = Number(coreSpoken);
+      if (Number.isFinite(nA) && Number.isFinite(nB) && nA === nB && rawLabel.startsWith("-") === coreSpoken.startsWith("-")) {
+        score = 99;
+      }
+    }
+
+    // 1B. 英語冠詞容錯（如選項 "apple"，學生說 "an apple" / "the apple"）、英語同音詞（two/to, sea/see, four/for）與單字母讀音（bee -> B）
+    if (score < 95 && !isWritten) {
+      if (enHomoId !== undefined && spokenHomoId !== undefined && enHomoId === spokenHomoId) {
+        score = Math.max(score, 96);
+      }
+      if (isEnglishOpt) {
+        if (enNoArticle && spokenNoArticle && enNoArticle === spokenNoArticle) {
+          score = Math.max(score, 96);
+        }
+        if (rawLabel.length === 1 && /^[a-z]$/.test(rawLabel) && spokenLetterMapped === rawLabel) {
+          score = Math.max(score, 95);
+        }
+        // 完整單字邊界包含比對（例如學生說 "I like apple" 命中單字 "apple"，但 "pineapple" 不會誤命中 "apple"！）
+        if (score < 92 && enWords.length >= 1 && spokenEnWords.length >= enWords.length) {
+          for (let wi = 0; wi + enWords.length <= spokenEnWords.length; wi++) {
+            let allMatch = true;
+            for (let k = 0; k < enWords.length; k++) {
+              const sw = spokenEnWords[wi + k];
+              const tw = enWords[k];
+              const hS = EN_HOMOPHONE_MAP.get(sw), hT = EN_HOMOPHONE_MAP.get(tw);
+              if (sw !== tw && !(hS !== undefined && hS === hT) && !(sw === tw + "s" || tw === sw + "s")) {
+                allMatch = false;
+                break;
+              }
+            }
+            if (allMatch) {
+              score = Math.max(score, spokenEnWords.length === enWords.length ? 95 : 91);
+              break;
+            }
+          }
+        }
+      }
     }
 
     // 2. 同義詞語意比對
@@ -3599,8 +4200,8 @@ function scoreSingleTranscript(rawText, question, validIndices, optionsCfg = {})
       score = 92;
     }
 
-    // 3. 完整包含選項答案文字
-    if (score < 90 && zhLabel.length >= 1) {
+    // 3. 中文口語句中包含選項答案文字（數學數值與純英文不走無邊界子字串，防止 "-3" 被 "3" 或 "apple" 被 "pineapple" 誤觸！）
+    if (score < 90 && !isPureMathOrNum && !isEnglishOpt && !isWritten && zhLabel.length >= 1) {
       if (zhLabel.length >= 2 && (zhSpoken.includes(zhLabel) || zhCollapsedAll.includes(zhLabel))) {
         score = 90;
       } else if (zhLabel.length === 1 && zhSpoken.length <= 3 && zhSpoken.includes(zhLabel)) {
@@ -3608,49 +4209,87 @@ function scoreSingleTranscript(rawText, question, validIndices, optionsCfg = {})
       }
     }
 
-    if (!fuzzyMode) {
-      if (score < 89 && zhChars.length >= 1 && zhSpoken.length >= 1) {
-        const homoSim = exactHomophoneSequenceSim(zhSpoken, zhLabel);
-        if (homoSim >= 0.95) {
-          score = Math.max(score, 91);
-        } else if (zhChars.length >= 2 && zhSpoken.length > zhChars.length) {
-          const subHomo = bestExactHomophoneSubstringSim(zhSpoken, zhLabel);
-          if (subHomo >= 0.95) score = Math.max(score, 89);
+    // 4. 英語標準模式輕微拼寫／單複數尾音容錯 & 英語特教模糊發音容錯（Phonetic Skeleton + Levenshtein）
+    if (!isWritten && isEnglishOpt && score < 89 && (spokenNoArticle || coreSpoken)) {
+      const targetBase = enNoArticle || rawLabel;
+      const spokenBase = spokenNoArticle || coreSpoken;
+      if (!fuzzyMode) {
+        if (targetBase.length >= 4 && levenshteinSimilarity(targetBase, spokenBase) >= 0.86) {
+          score = Math.max(score, 88);
         }
-      }
-    } else {
-      if (score < 89 && zhChars.length >= 1 && zhSpoken.length >= 1) {
-        zhSpokenChars ||= [...zhSpoken];
-        const wholePhonSim = phoneticCharsSimilarity(zhSpokenChars, zhChars);
-        if (wholePhonSim >= 0.94) {
-          score = Math.max(score, 91);
-        } else if (wholePhonSim >= 0.82) {
-          score = Math.max(score, Math.round(wholePhonSim * 94));
-        } else if (wholePhonSim >= 0.64) {
-          score = Math.max(score, Math.round(wholePhonSim * 88));
+      } else {
+        // 特教模糊語音容錯（en-US）：比對英語音素骨架與多詞滑動視窗
+        if (enSkel && spokenEnSkel) {
+          if (enSkel === spokenEnSkel && enSkel.length >= 2) {
+            score = Math.max(score, 90);
+          } else {
+            const skelSim = levenshteinSimilarity(enSkel, spokenEnSkel);
+            const rawSim = levenshteinSimilarity(targetBase, spokenBase);
+            const blended = skelSim * 0.65 + rawSim * 0.35;
+            if (blended >= 0.62) {
+              score = Math.max(score, Math.round(blended * 92));
+            }
+          }
         }
-
-        if (zhChars.length >= 2 && zhSpokenChars.length > zhChars.length) {
-          const subPhonSim = bestSubstringPhoneticSim(zhSpokenChars, zhChars);
-          if (subPhonSim >= 0.76) {
-            score = Math.max(score, Math.round(subPhonSim * 89));
+        if (score < 86 && enWordSkels.length >= 1 && spokenWordSkels.length > enWordSkels.length) {
+          const tJoin = enWordSkels.join("");
+          for (let wi = 0; wi + enWordSkels.length <= spokenWordSkels.length; wi++) {
+            const subJoin = spokenWordSkels.slice(wi, wi + enWordSkels.length).join("");
+            const sim = levenshteinSimilarity(tJoin, subJoin);
+            if (sim >= 0.72) {
+              score = Math.max(score, Math.round(sim * 88));
+            }
           }
         }
       }
+    }
 
-      if (score < 76 && zhChars.length >= 2 && zhSpoken.length >= 1 && zhSpoken.length < zhChars.length) {
-        zhSpokenChars ||= [...zhSpoken];
-        const subSim = bestSubstringPhoneticSim(zhChars, zhSpokenChars);
-        if (subSim >= 0.85) {
-          const ratioBoost = Math.min(10, Math.round((zhSpokenChars.length / zhChars.length) * 12));
-          score = Math.max(score, 62 + ratioBoost);
+    // 5. 中文標準同音字與中文特教構音模糊容錯（數學純數值不套用模糊編輯距離，避免 2.5 與 2.6 混淆）
+    if (!isWritten && !isPureMathOrNum && !isEnglishOpt) {
+      if (!fuzzyMode) {
+        if (score < 89 && zhChars.length >= 1 && zhSpoken.length >= 1) {
+          const homoSim = exactHomophoneSequenceSim(zhSpoken, zhLabel);
+          if (homoSim >= 0.95) {
+            score = Math.max(score, 91);
+          } else if (zhChars.length >= 2 && zhSpoken.length > zhChars.length) {
+            const subHomo = bestExactHomophoneSubstringSim(zhSpoken, zhLabel);
+            if (subHomo >= 0.95) score = Math.max(score, 89);
+          }
         }
-      }
+      } else {
+        if (score < 89 && zhChars.length >= 1 && zhSpoken.length >= 1) {
+          zhSpokenChars ||= [...zhSpoken];
+          const wholePhonSim = phoneticCharsSimilarity(zhSpokenChars, zhChars);
+          if (wholePhonSim >= 0.94) {
+            score = Math.max(score, 91);
+          } else if (wholePhonSim >= 0.82) {
+            score = Math.max(score, Math.round(wholePhonSim * 94));
+          } else if (wholePhonSim >= 0.64) {
+            score = Math.max(score, Math.round(wholePhonSim * 88));
+          }
 
-      if (score < 75 && Math.max(zhLabel.length, zhSpoken.length) >= 2) {
-        const editSim = levenshteinSimilarity(zhLabel, zhSpoken);
-        if (editSim >= 0.65) {
-          score = Math.max(score, Math.round(editSim * 82));
+          if (zhChars.length >= 2 && zhSpokenChars.length > zhChars.length) {
+            const subPhonSim = bestSubstringPhoneticSim(zhSpokenChars, zhChars);
+            if (subPhonSim >= 0.76) {
+              score = Math.max(score, Math.round(subPhonSim * 89));
+            }
+          }
+        }
+
+        if (score < 76 && zhChars.length >= 2 && zhSpoken.length >= 1 && zhSpoken.length < zhChars.length) {
+          zhSpokenChars ||= [...zhSpoken];
+          const subSim = bestSubstringPhoneticSim(zhChars, zhSpokenChars);
+          if (subSim >= 0.85) {
+            const ratioBoost = Math.min(10, Math.round((zhSpokenChars.length / zhChars.length) * 12));
+            score = Math.max(score, 62 + ratioBoost);
+          }
+        }
+
+        if (score < 75 && Math.max(zhLabel.length, zhSpoken.length) >= 2) {
+          const editSim = levenshteinSimilarity(zhLabel, zhSpoken);
+          if (editSim >= 0.65) {
+            score = Math.max(score, Math.round(editSim * 82));
+          }
         }
       }
     }
@@ -3851,11 +4490,16 @@ function startVoiceAnswer(fromUserTap = false) {
     setVoiceUiStatus(msg, true);
   };
 
+  const activeQObj = room.questions[index];
+  const speechLocale = detectQuestionSpeechLocale(activeQObj);
+  const isEnLocale = speechLocale === "en-US";
+  const formatHeardDisplay = txt => isEnLocale ? String(txt || "") : toTraditionalText(txt);
+
   try {
     session = new SpeechInput();
-    session.lang = "zh-TW";
+    session.lang = speechLocale;
     // 預先快取本題 4 個選項的正規化與音韻結構，讓收音期間 0 重複運算
-    getPreparedOptionsForQuestion(room.questions[index]);
+    getPreparedOptionsForQuestion(activeQObj);
 
     session.continuous = false;
     session.interimResults = true;
@@ -3869,9 +4513,13 @@ function startVoiceAnswer(fromUserTap = false) {
     $("startVoiceBtn").classList.add("listeningActive");
     $("startVoiceBtn").textContent = "⏹ 停止收音";
     setVoiceUiStatus(
-      lastHintedMessage || (fuzzyMode
-        ? "🎙 麥克風收音中，請直接說出「答案文字內容」（特教模糊容錯已開啟）…"
-        : "🎙 麥克風收音中，請直接說出「答案文字內容」…"),
+      lastHintedMessage || (isEnLocale
+        ? (fuzzyMode
+            ? "🎙 英語收音中 (en-US)，請直接說出「英文答案」（特教發音容錯已開啟）…"
+            : "🎙 英語收音中 (en-US)，請直接用英語說出「答案單字或句子」…")
+        : (fuzzyMode
+            ? "🎙 麥克風收音中，請直接說出「答案文字內容」（特教模糊容錯已開啟）…"
+            : "🎙 麥克風收音中，請直接說出「答案文字內容」…")),
       true
     );
 
@@ -3893,7 +4541,7 @@ function startVoiceAnswer(fromUserTap = false) {
         if (!topTranscript || topTranscript === lastInterimText) return;
         lastInterimText = topTranscript;
         lastHeardRaw = topTranscript;
-        setVoiceUiStatus(`👂 聽到：「${toTraditionalText(topTranscript)}」…`, true, false);
+        setVoiceUiStatus(`👂 聽到：「${formatHeardDisplay(topTranscript)}」…`, true, false);
 
         const nowMs = performance.now();
         if (nowMs - lastInterimEvalAt < 120) return;
@@ -3909,7 +4557,11 @@ function startVoiceAnswer(fromUserTap = false) {
           const prepOpts = getPreparedOptionsForQuestion(curQuestion);
           const hitOpt = prepOpts[interimEval.choice];
           const isPrefixOfOther = hitOpt && prepOpts.some((o, oi) =>
-            o && oi !== interimEval.choice && o.zhLabel.length > hitOpt.zhLabel.length && o.zhLabel.startsWith(hitOpt.zhLabel)
+            o && oi !== interimEval.choice && (
+              (o.rawLabel.length > hitOpt.rawLabel.length && o.rawLabel.startsWith(hitOpt.rawLabel)) ||
+              (o.zhLabel.length > hitOpt.zhLabel.length && o.zhLabel.startsWith(hitOpt.zhLabel)) ||
+              (hitOpt.enNoArticle && o.enNoArticle && o.enNoArticle.length > hitOpt.enNoArticle.length && o.enNoArticle.startsWith(hitOpt.enNoArticle))
+            )
           );
           if (interimEval.score >= 97 && !isPrefixOfOther) {
             return submitRecognizedChoice(pendingInterimChoice);
@@ -3918,7 +4570,7 @@ function startVoiceAnswer(fromUserTap = false) {
             if (voiceRecognition === session && !submitted && voiceAnswerAvailable(index)) {
               submitRecognizedChoice(pendingInterimChoice);
             }
-          }, 260);
+          }, isPrefixOfOther ? 780 : 280);
         }
         return;
       }
@@ -3931,10 +4583,12 @@ function startVoiceAnswer(fromUserTap = false) {
         if (t && !transcripts.includes(t)) transcripts.push(t);
       }
       if (event.results.length > 1) {
-        let combined = "";
+        const segParts = [];
         for (let r = 0; r < event.results.length; r++) {
-          combined += event.results[r]?.[0]?.transcript || "";
+          const piece = String(event.results[r]?.[0]?.transcript || "").trim();
+          if (piece) segParts.push(piece);
         }
+        const combined = segParts.join(" ");
         const combTrimmed = combined.trim();
         if (combTrimmed && !transcripts.includes(combTrimmed)) transcripts.unshift(combTrimmed);
       }
@@ -3951,11 +4605,13 @@ function startVoiceAnswer(fromUserTap = false) {
       }
       if (evalRes.sawNumberOnly) {
         keepRelistening = true;
-        lastHintedMessage = `⚠️ 聽到「${toTraditionalText(primaryText)}」，請說出「答案文字內容」，不要只說選項編號喔！`;
+        lastHintedMessage = `⚠️ 聽到「${formatHeardDisplay(primaryText)}」，請說出「答案內容本身」，不要只說選項編號喔！`;
         setVoiceUiStatus(lastHintedMessage, true);
       } else if (primaryText) {
         keepRelistening = true;
-        lastHintedMessage = `👂 聽到「${toTraditionalText(primaryText)}」未對應到答案，請繼續直接說出答案文字…`;
+        lastHintedMessage = isEnLocale
+          ? `👂 聽到「${formatHeardDisplay(primaryText)}」未對應到英文答案，請再說一次英文單字或句子…`
+          : `👂 聽到「${formatHeardDisplay(primaryText)}」未對應到答案，請繼續直接說出答案文字…`;
         setVoiceUiStatus(lastHintedMessage, true);
       }
     };
