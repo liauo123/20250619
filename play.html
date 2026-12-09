@@ -4256,7 +4256,7 @@ function syncPhotoCapturePanelForQuestion(index) {
 
 function compressVideoOrImgToPhotoDataUrl(sourceEl, srcW, srcH) {
   if (!srcW || !srcH) return "";
-  const maxW = 480, maxH = 360;
+  const maxW = 768, maxH = 576;
   const scale = Math.min(1, maxW / srcW, maxH / srcH);
   const w = Math.max(1, Math.round(srcW * scale));
   const h = Math.max(1, Math.round(srcH * scale));
@@ -4267,7 +4267,11 @@ function compressVideoOrImgToPhotoDataUrl(sourceEl, srcW, srcH) {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
   ctx.drawImage(sourceEl, 0, 0, w, h);
-  return canvas.toDataURL("image/jpeg", 0.76);
+  let out = canvas.toDataURL("image/jpeg", 0.80);
+  if (out.length > 380000) {
+    out = canvas.toDataURL("image/jpeg", 0.68);
+  }
+  return out;
 }
 
 async function dispatchStudentPhotoForVerification(jpegDataUrl) {

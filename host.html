@@ -144,7 +144,9 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .hostPeerPill.ok{background:#dcfce7;color:#166534;border-color:#86efac}
 .hostPhotoAiBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#faf5ff;border:1px solid #ddd6fe;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:13px}
 .hostPhotoAiBar input{flex:1;min-width:210px;padding:7px 11px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13px;font-family:inherit}
-.hostPhotoWallGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.hostPhotoWallGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--photo-card-min,235px)),1fr));gap:14px}
+.hostWallSizeCtrl{display:inline-flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:900;color:var(--ink)}
+.hostWallSizeCtrl input[type="range"]{width:88px;accent-color:var(--purple);cursor:pointer;margin:0}
 .stuPhotoCard{background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
 .stuPhotoCard.checking{border-color:#a855f7;background:#faf5ff;box-shadow:0 6px 18px rgba(147,51,234,.14)}
 .stuPhotoCard.passed{border-color:#22c55e;background:#f0fdf4;box-shadow:0 6px 18px rgba(34,197,94,.18)}
@@ -152,7 +154,9 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .stuPhotoCardHead{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:900;font-size:15px}
 .stuPhotoAttemptTag{font-size:11.5px;font-weight:900;padding:2px 8px;border-radius:999px;background:#e2e8f0;color:#475569}
 .stuPhotoThumbWrap{width:100%;aspect-ratio:4/3;background:#0f172a;border-radius:11px;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}
-.stuPhotoThumbWrap img{width:100%;height:100%;object-fit:contain;cursor:zoom-in;display:block}
+.stuPhotoThumbWrap img{width:100%;height:100%;object-fit:contain;cursor:zoom-in;display:block;transition:transform .15s ease}
+.stuPhotoThumbWrap:hover img{transform:scale(1.03)}
+.stuPhotoZoomBadge{position:absolute;right:7px;bottom:7px;background:rgba(15,23,42,.74);color:#fff;font-size:11px;font-weight:900;padding:3px 8px;border-radius:999px;pointer-events:none;backdrop-filter:blur(2px);border:1px solid rgba(255,255,255,.22)}
 .stuPhotoEmptyHint{color:#94a3b8;font-size:13px;font-weight:800;text-align:center;padding:12px}
 .stuPhotoStatusLine{font-size:13px;font-weight:900;line-height:1.4;min-height:18px;color:var(--ink)}
 .stuPhotoCard.passed .stuPhotoStatusLine{color:#15803d}
@@ -160,9 +164,39 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .stuPhotoCard.checking .stuPhotoStatusLine{color:#7e22ce}
 .stuPhotoActions{display:flex;gap:6px}
 .stuPhotoActions button{flex:1;padding:6px 8px;font-size:12.5px;border-radius:9px}
-.photoZoomBackdrop{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:12px;cursor:zoom-out}
-.photoZoomBackdrop img{max-width:min(92vw,920px);max-height:78vh;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.5);object-fit:contain}
-.photoZoomCaption{color:#fff;font-size:18px;font-weight:900;background:rgba(0,0,0,.45);padding:6px 16px;border-radius:999px}
+
+/* 互動式學生實拍照片放大與自由調整大小檢視視窗 */
+.photoZoomBackdrop{position:fixed;inset:0;z-index:125;background:rgba(15,23,42,.78);display:flex;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(3px);touch-action:none}
+.photoZoomDialog{position:relative;width:min(92vw,960px);height:min(86vh,720px);min-width:min(92vw,340px);min-height:320px;max-width:98vw;max-height:96vh;background:#0f172a;border:2px solid #a78bfa;border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.58);display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+.photoZoomDialog.isMaximized{width:98vw!important;height:95vh!important;transform:none!important;border-radius:14px}
+.photoZoomHeader{padding:10px 14px;background:linear-gradient(90deg,#25076b 0%,#46178f 100%);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;cursor:move;touch-action:none}
+.photoZoomTitleGroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.photoZoomCaption{color:#fff;font-size:16.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(58vw,540px)}
+.photoZoomStatusPill{font-size:12px;font-weight:900;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.28)}
+.photoZoomStatusPill.passed{background:#dcfce7;color:#166534;border-color:#86efac}
+.photoZoomStatusPill.retry{background:#fef3c7;color:#b45309;border-color:#fcd34d}
+.photoZoomToolbar{padding:8px 14px;background:#1e293b;border-bottom:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#f8fafc}
+.photoZoomCtrlGroup{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.photoZoomToolBtn{background:#334155;color:#fff;border:1px solid #475569;padding:6px 11px;border-radius:9px;font-size:12.5px;font-weight:900;cursor:pointer;transition:.14s;white-space:nowrap}
+.photoZoomToolBtn:hover{background:#475569;border-color:#94a3b8}
+.photoZoomToolBtn.active{background:#7c3aed;border-color:#c4b5fd;color:#fff}
+.photoZoomSlider{width:clamp(100px,18vw,175px);accent-color:#a855f7;cursor:pointer;margin:0}
+.photoZoomPct{min-width:48px;text-align:center;font-size:13px;font-weight:900;color:#e9d5ff;font-variant-numeric:tabular-nums}
+.photoZoomStageArea{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;background:#020617;position:relative;overflow:hidden}
+.photoZoomStageArea.splitCompare{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)}
+.photoZoomRefPane{position:relative;background:#090d16;border-right:2px solid #334155;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;overflow:hidden;min-height:0}
+.photoZoomRefLabel{position:absolute;top:8px;left:10px;z-index:2;background:rgba(15,23,42,.82);color:#a7f3d0;border:1px solid #34d399;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:900}
+.photoZoomRefPane img{width:100%;height:100%;object-fit:contain;border-radius:10px}
+.photoZoomViewport{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;background:radial-gradient(circle at center,#1e293b 0%,#020617 100%)}
+.photoZoomViewport.dragging{cursor:grabbing}
+#hostPhotoZoomImg{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;transform-origin:center center;will-change:transform;pointer-events:none;select:none}
+.photoZoomFeedbackBar{position:absolute;left:12px;bottom:10px;right:46px;z-index:3;pointer-events:none;display:flex;justify-content:center}
+.photoZoomFeedbackText{background:rgba(15,23,42,.82);color:#f8fafc;border:1px solid rgba(255,255,255,.18);padding:5px 14px;border-radius:999px;font-size:13px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(3px)}
+.photoZoomFooter{padding:9px 28px 9px 14px;background:#1e293b;border-top:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.photoZoomResizeEdgeR{position:absolute;top:44px;right:0;bottom:26px;width:11px;cursor:ew-resize;z-index:6;touch-action:none}
+.photoZoomResizeEdgeB{position:absolute;left:14px;right:26px;bottom:0;height:11px;cursor:ns-resize;z-index:6;touch-action:none}
+.photoZoomResizeGrip{position:absolute;right:0;bottom:0;width:28px;height:28px;cursor:nwse-resize;z-index:8;display:grid;place-items:center;color:#c4b5fd;font-size:15px;font-weight:900;background:linear-gradient(135deg,transparent 42%,rgba(139,92,246,.38) 43%);border-top-left-radius:8px;touch-action:none}
+.photoZoomResizeGrip:hover{color:#fff;background:linear-gradient(135deg,transparent 35%,rgba(139,92,246,.72) 36%)}
 @media(prefers-reduced-motion:reduce){.podiumCol,.podiumAvatar,.rankRow{animation:none!important}}
 
 /* 線上即時預覽 IEP 評量表樣式（1:1 對齊匯出之 Word 評量表版面） */
@@ -312,6 +346,10 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
           <span id="hostPhotoTargetBadge" style="font-size:13px;font-weight:900;color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;padding:3px 10px;border-radius:999px"></span>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label class="hostWallSizeCtrl" title="拖曳調整下方學生照片牆所有照片卡片的顯示大小">
+            <span>🖼️ 牆面大小</span>
+            <input id="hostPhotoWallSizeRange" type="range" min="175" max="460" step="15" value="235" aria-label="調整照片牆卡片大小">
+          </label>
           <button id="hostCopyRulesBtn" type="button" class="btnLight" style="padding:6px 11px;font-size:12px">📋 複製 Firestore 規則</button>
           <button id="toggleHostAiKeyBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:12.5px">🤖 設定 AI 視覺比對金鑰</button>
         </div>
@@ -402,10 +440,66 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
       <button id="finishCleanupBtn" class="btnDanger hidden" style="font-size:16px;padding:14px 22px">🗑️ 結束並清除房間資料</button>
     </div>
   </section>
-  <!-- 點擊放大檢視學生實拍照片 -->
-  <div id="hostPhotoZoomModal" class="photoZoomBackdrop hidden" role="dialog" aria-label="放大檢視學生照片">
-    <img id="hostPhotoZoomImg" alt="學生實拍放大預覽">
-    <div id="hostPhotoZoomCaption" class="photoZoomCaption"></div>
+  <!-- 點擊放大檢視學生實拍照片（支援無段縮放、滾輪/雙指縮放、拖曳平移、自由拉動視窗大小與直接審核） -->
+  <div id="hostPhotoZoomModal" class="photoZoomBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hostPhotoZoomCaption">
+    <div id="hostPhotoZoomDialog" class="photoZoomDialog">
+      <div id="hostPhotoZoomHeader" class="photoZoomHeader" title="按住標題列可拖曳移動視窗位置">
+        <div class="photoZoomTitleGroup">
+          <span style="font-size:18px">📸</span>
+          <div id="hostPhotoZoomCaption" class="photoZoomCaption">學生實拍照片</div>
+          <span id="hostPhotoZoomStatusBadge" class="photoZoomStatusPill">檢視中</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button id="hostPhotoZoomMaxBtn" type="button" class="photoZoomToolBtn" title="切換最大化全螢幕或自訂視窗大小">⛶ 最大化</button>
+          <button id="hostPhotoZoomCloseTopBtn" type="button" class="photoZoomToolBtn" style="background:#dc2626;border-color:#f87171" title="關閉放大檢視 (Esc)">✕ 關閉</button>
+        </div>
+      </div>
+
+      <div class="photoZoomToolbar">
+        <div class="photoZoomCtrlGroup">
+          <button id="hostPhotoZoomOutBtn" type="button" class="photoZoomToolBtn" title="縮小畫面 (-)">➖ 縮小</button>
+          <input id="hostPhotoZoomRange" class="photoZoomSlider" type="range" min="40" max="400" step="5" value="100" aria-label="調整照片放大倍率">
+          <button id="hostPhotoZoomInBtn" type="button" class="photoZoomToolBtn" title="放大畫面 (+)">➕ 放大</button>
+          <span id="hostPhotoZoomPctLabel" class="photoZoomPct">100%</span>
+          <button id="hostPhotoZoomResetBtn" type="button" class="photoZoomToolBtn" title="重設為 100% 適應視窗大小 (雙擊照片亦可切換)">1:1 適應視窗</button>
+        </div>
+        <div class="photoZoomCtrlGroup">
+          <button id="hostPhotoRotLeftBtn" type="button" class="photoZoomToolBtn" title="逆時針左轉 90 度">↺ 左轉90°</button>
+          <button id="hostPhotoRotRightBtn" type="button" class="photoZoomToolBtn" title="順時針右轉 90 度">↻ 右轉90°</button>
+          <button id="hostPhotoToggleRefBtn" type="button" class="photoZoomToolBtn hidden" title="並排顯示本題基準照片方便比對">🖼️ 對照基準圖</button>
+        </div>
+      </div>
+
+      <div id="hostPhotoZoomStageArea" class="photoZoomStageArea">
+        <div id="hostPhotoRefPane" class="photoZoomRefPane hidden">
+          <span class="photoZoomRefLabel">🎯 題目基準照片</span>
+          <img id="hostPhotoRefCompareImg" referrerpolicy="no-referrer" alt="題目基準照片">
+        </div>
+        <div id="hostPhotoZoomViewport" class="photoZoomViewport" title="滾輪或雙指可縮放大小，放大後按住可拖曳移動，雙擊快速放大 200%">
+          <img id="hostPhotoZoomImg" alt="學生實拍放大預覽">
+          <div class="photoZoomFeedbackBar">
+            <div id="hostPhotoZoomFeedback" class="photoZoomFeedbackText">💡 可用滑桿、滾輪或雙指縮放照片，亦可拖曳右下角「↘」自由調整視窗大小</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="photoZoomFooter">
+        <div class="photoZoomCtrlGroup">
+          <button id="hostPhotoPrevBtn" type="button" class="photoZoomToolBtn" title="切換至上一位已拍照學生 (←)">◀ 上一張</button>
+          <span id="hostPhotoNavIndexLabel" style="color:#cbd5e1;font-size:12.5px;font-weight:900;padding:0 4px">1 / 1</span>
+          <button id="hostPhotoNextBtn" type="button" class="photoZoomToolBtn" title="切換至下一位已拍照學生 (→)">下一張 ▶</button>
+        </div>
+        <div id="hostPhotoModalGradeActions" class="photoZoomCtrlGroup">
+          <button id="hostPhotoModalPassBtn" type="button" class="btnGreen" style="padding:7px 14px;font-size:13.5px;border-radius:10px">✓ 判定通過</button>
+          <button id="hostPhotoModalRetryBtn" type="button" class="btnDanger" style="padding:7px 14px;font-size:13.5px;border-radius:10px">🔄 請重拍</button>
+          <button id="hostPhotoZoomCloseBottomBtn" type="button" class="photoZoomToolBtn">關閉</button>
+        </div>
+      </div>
+
+      <div id="hostPhotoResizeEdgeR" class="photoZoomResizeEdgeR" title="拖曳右側邊緣調整視窗寬度"></div>
+      <div id="hostPhotoResizeEdgeB" class="photoZoomResizeEdgeB" title="拖曳底部邊緣調整視窗高度"></div>
+      <div id="hostPhotoZoomResizeGrip" class="photoZoomResizeGrip" title="按住拖曳自由調整放大視窗大小">↘</div>
+    </div>
   </div>
 
   <!-- 👁️ 線上即時預覽 IEP 評量表視窗 -->
@@ -4497,10 +4591,392 @@ $("saveHostGeminiKeyBtn").onclick = () => {
   $("hostPhotoAiKeyBar").classList.add("hidden");
 };
 
-$("hostPhotoZoomModal").onclick = () => {
+/* --- 拍照牆卡片尺寸滑桿與學生實拍照片互動式放大／自由調整大小檢視器 --- */
+const HOST_PHOTO_CARD_SIZE_KEY = "kahootHostPhotoCardSizeV1";
+let activeZoomPhotoCtx = null; // { uid, qIndex }
+let photoZoomListCache = [];   // [{ uid, qIndex, label, photoEntry, isPassed }]
+let photoZoomScale = 1;
+let photoZoomRotDeg = 0;
+let photoZoomPanX = 0;
+let photoZoomPanY = 0;
+let photoDialogOffsetX = 0;
+let photoDialogOffsetY = 0;
+let photoCompareRefOn = false;
+
+function initHostPhotoWallSizeControl() {
+  const slider = $("hostPhotoWallSizeRange");
+  const grid = $("hostPhotoWallGrid");
+  if (!slider || !grid) return;
+  let saved = 235;
+  try {
+    const raw = Number(localStorage.getItem(HOST_PHOTO_CARD_SIZE_KEY));
+    if (Number.isFinite(raw) && raw >= 175 && raw <= 460) saved = raw;
+  } catch {}
+  slider.value = String(saved);
+  grid.style.setProperty("--photo-card-min", saved + "px");
+  slider.addEventListener("input", () => {
+    const v = Math.max(175, Math.min(460, Number(slider.value) || 235));
+    grid.style.setProperty("--photo-card-min", v + "px");
+    try { localStorage.setItem(HOST_PHOTO_CARD_SIZE_KEY, String(v)); } catch {}
+  });
+}
+initHostPhotoWallSizeControl();
+
+function applyHostPhotoZoomTransform() {
+  const img = $("hostPhotoZoomImg");
+  if (!img) return;
+  const pct = Math.round(photoZoomScale * 100);
+  if ($("hostPhotoZoomRange")) $("hostPhotoZoomRange").value = String(pct);
+  if ($("hostPhotoZoomPctLabel")) $("hostPhotoZoomPctLabel").textContent = pct + "%";
+  img.style.transform = `translate(${Math.round(photoZoomPanX)}px, ${Math.round(photoZoomPanY)}px) scale(${photoZoomScale}) rotate(${photoZoomRotDeg}deg)`;
+}
+
+function setHostPhotoZoomScale(nextScale, resetPanIfFit = false) {
+  const clamped = Math.max(0.4, Math.min(4.0, Math.round(nextScale * 20) / 20));
+  photoZoomScale = clamped;
+  if (resetPanIfFit || clamped <= 1.02) {
+    photoZoomPanX = 0;
+    photoZoomPanY = 0;
+  }
+  applyHostPhotoZoomTransform();
+}
+
+function syncHostPhotoReferenceComparePane(qIndex) {
+  const qObj = room?.questions?.[qIndex];
+  const driveId = mediaId(qObj?.imageDriveId);
+  const b64 = typeof qObj?.imageBase64 === "string" && qObj.imageBase64.startsWith("data:image/") ? qObj.imageBase64 : "";
+  const hasRef = Boolean(driveId || b64);
+  const toggleBtn = $("hostPhotoToggleRefBtn");
+  const pane = $("hostPhotoRefPane");
+  const stageArea = $("hostPhotoZoomStageArea");
+  const refImg = $("hostPhotoRefCompareImg");
+
+  if (toggleBtn) {
+    toggleBtn.classList.toggle("hidden", !hasRef);
+    toggleBtn.classList.toggle("active", Boolean(hasRef && photoCompareRefOn));
+  }
+  const showSplit = Boolean(hasRef && photoCompareRefOn);
+  if (pane) pane.classList.toggle("hidden", !showSplit);
+  if (stageArea) stageArea.classList.toggle("splitCompare", showSplit);
+  if (showSplit && refImg) {
+    setSmartDriveImg(refImg, driveId, b64, 900);
+  }
+}
+
+function refreshOpenHostPhotoZoomModalUI() {
+  const modal = $("hostPhotoZoomModal");
+  if (!modal || modal.classList.contains("hidden") || !activeZoomPhotoCtx) return;
+
+  const idx = photoZoomListCache.findIndex(
+    it => it.uid === activeZoomPhotoCtx.uid && it.qIndex === activeZoomPhotoCtx.qIndex
+  );
+  const item = idx >= 0 ? photoZoomListCache[idx] : null;
+  if (!item || !item.photoEntry?.imageDataUrl) return;
+
+  const ph = item.photoEntry;
+  const img = $("hostPhotoZoomImg");
+  if (img && img.getAttribute("src") !== ph.imageDataUrl) {
+    img.src = ph.imageDataUrl;
+  }
+  $("hostPhotoZoomCaption").textContent = `${item.label}（第 ${ph.attempts} 拍）`;
+
+  const badge = $("hostPhotoZoomStatusBadge");
+  if (badge) {
+    badge.className = "photoZoomStatusPill" + (item.isPassed ? " passed" : ph.status === "retry" ? " retry" : "");
+    badge.textContent = item.isPassed
+      ? "✓ 已通過"
+      : ph.status === "retry"
+        ? "🔄 待重拍"
+        : (ph.status === "checking" || ph.status === "pending_teacher")
+          ? "⏳ 待審核"
+          : "檢視中";
+  }
+
+  const fbEl = $("hostPhotoZoomFeedback");
+  if (fbEl) {
+    fbEl.textContent = ph.feedback
+      ? `💬 評語：${ph.feedback}`
+      : "💡 可用滑桿、滾輪或雙指縮放照片，亦可拖曳右下角「↘」自由調整視窗大小";
+  }
+
+  const total = photoZoomListCache.length;
+  $("hostPhotoNavIndexLabel").textContent = total > 0 ? `${idx + 1} / ${total}` : "1 / 1";
+  $("hostPhotoPrevBtn").disabled = total <= 1;
+  $("hostPhotoNextBtn").disabled = total <= 1;
+
+  const canGrade = Boolean(room && room.status === "question");
+  $("hostPhotoModalPassBtn").classList.toggle("hidden", !canGrade);
+  $("hostPhotoModalRetryBtn").classList.toggle("hidden", !canGrade);
+  if (canGrade) {
+    $("hostPhotoModalPassBtn").disabled = item.isPassed;
+    $("hostPhotoModalPassBtn").textContent = item.isPassed ? "✓ 已通過" : "✓ 判定通過";
+  }
+
+  syncHostPhotoReferenceComparePane(item.qIndex);
+}
+
+function openHostPhotoZoomModal(uid, qIndex) {
+  activeZoomPhotoCtx = { uid, qIndex };
+  photoZoomScale = 1;
+  photoZoomRotDeg = 0;
+  photoZoomPanX = 0;
+  photoZoomPanY = 0;
+  applyHostPhotoZoomTransform();
+  $("hostPhotoZoomModal").classList.remove("hidden");
+  refreshOpenHostPhotoZoomModalUI();
+}
+
+function closeHostPhotoZoomModal() {
   $("hostPhotoZoomModal").classList.add("hidden");
   $("hostPhotoZoomImg").removeAttribute("src");
+  activeZoomPhotoCtx = null;
+}
+
+function stepHostPhotoZoomStudent(delta) {
+  if (!photoZoomListCache.length || !activeZoomPhotoCtx) return;
+  const curIdx = photoZoomListCache.findIndex(
+    it => it.uid === activeZoomPhotoCtx.uid && it.qIndex === activeZoomPhotoCtx.qIndex
+  );
+  const base = curIdx >= 0 ? curIdx : 0;
+  const nextIdx = (base + delta + photoZoomListCache.length) % photoZoomListCache.length;
+  const target = photoZoomListCache[nextIdx];
+  if (target) {
+    openHostPhotoZoomModal(target.uid, target.qIndex);
+  }
+}
+
+$("hostPhotoZoomCloseTopBtn").onclick = closeHostPhotoZoomModal;
+$("hostPhotoZoomCloseBottomBtn").onclick = closeHostPhotoZoomModal;
+$("hostPhotoZoomModal").addEventListener("pointerdown", e => {
+  if (e.target === $("hostPhotoZoomModal")) {
+    closeHostPhotoZoomModal();
+  }
+});
+
+$("hostPhotoZoomInBtn").onclick = () => setHostPhotoZoomScale(photoZoomScale + 0.25);
+$("hostPhotoZoomOutBtn").onclick = () => setHostPhotoZoomScale(photoZoomScale - 0.25);
+$("hostPhotoZoomResetBtn").onclick = () => {
+  photoZoomRotDeg = 0;
+  setHostPhotoZoomScale(1, true);
 };
+$("hostPhotoZoomRange").addEventListener("input", e => {
+  const val = Number(e.target.value) || 100;
+  setHostPhotoZoomScale(val / 100);
+});
+$("hostPhotoRotLeftBtn").onclick = () => {
+  photoZoomRotDeg -= 90;
+  applyHostPhotoZoomTransform();
+};
+$("hostPhotoRotRightBtn").onclick = () => {
+  photoZoomRotDeg += 90;
+  applyHostPhotoZoomTransform();
+};
+$("hostPhotoToggleRefBtn").onclick = () => {
+  photoCompareRefOn = !photoCompareRefOn;
+  if (activeZoomPhotoCtx) syncHostPhotoReferenceComparePane(activeZoomPhotoCtx.qIndex);
+};
+$("hostPhotoZoomMaxBtn").onclick = () => {
+  const dlg = $("hostPhotoZoomDialog");
+  if (!dlg) return;
+  const maxOn = dlg.classList.toggle("isMaximized");
+  $("hostPhotoZoomMaxBtn").textContent = maxOn ? "🗗 還原視窗" : "⛶ 最大化";
+  $("hostPhotoZoomMaxBtn").classList.toggle("active", maxOn);
+};
+
+$("hostPhotoPrevBtn").onclick = () => stepHostPhotoZoomStudent(-1);
+$("hostPhotoNextBtn").onclick = () => stepHostPhotoZoomStudent(1);
+
+$("hostPhotoModalPassBtn").onclick = () => {
+  if (!activeZoomPhotoCtx || !roomRef) return;
+  const item = photoZoomListCache.find(it => it.uid === activeZoomPhotoCtx.uid && it.qIndex === activeZoomPhotoCtx.qIndex);
+  const ph = item?.photoEntry;
+  if (!ph) return;
+  const docId = ph.docId || `${item.uid}_${item.qIndex}`;
+  writeHostPhotoDecisionToFirestore(roomRef, docId, item.qIndex, item.uid, true, "老師已放大檢視確認照片符合目標！", ph.attemptId || "", false);
+};
+
+$("hostPhotoModalRetryBtn").onclick = () => {
+  if (!activeZoomPhotoCtx || !roomRef) return;
+  const item = photoZoomListCache.find(it => it.uid === activeZoomPhotoCtx.uid && it.qIndex === activeZoomPhotoCtx.qIndex);
+  const ph = item?.photoEntry;
+  if (!ph) return;
+  const docId = ph.docId || `${item.uid}_${item.qIndex}`;
+  writeHostPhotoDecisionToFirestore(roomRef, docId, item.qIndex, item.uid, false, "請對準目標物品再拍清楚一點喔！", ph.attemptId || "", false);
+};
+
+// 支援滾輪縮放、雙擊放大 200%、單指／滑鼠按住拖曳平移、以及觸控螢幕雙指捏合縮放（Pinch-to-Zoom）
+(() => {
+  const vp = $("hostPhotoZoomViewport");
+  const dlg = $("hostPhotoZoomDialog");
+  const hdr = $("hostPhotoZoomHeader");
+  const grip = $("hostPhotoZoomResizeGrip");
+  const edgeR = $("hostPhotoResizeEdgeR");
+  const edgeB = $("hostPhotoResizeEdgeB");
+  if (!vp || !dlg) return;
+
+  vp.addEventListener("wheel", e => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.18 : -0.18;
+    setHostPhotoZoomScale(photoZoomScale + delta);
+  }, { passive: false });
+
+  vp.addEventListener("dblclick", e => {
+    e.preventDefault();
+    if (Math.abs(photoZoomScale - 1) < 0.08) {
+      setHostPhotoZoomScale(2.0);
+    } else {
+      setHostPhotoZoomScale(1.0, true);
+    }
+  });
+
+  const activePointers = new Map();
+  let panStart = null;
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+
+  vp.addEventListener("pointerdown", e => {
+    if (e.button && e.button !== 0) return;
+    e.preventDefault();
+    try { vp.setPointerCapture(e.pointerId); } catch {}
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1) {
+      vp.classList.add("dragging");
+      panStart = {
+        x: e.clientX,
+        y: e.clientY,
+        panX: photoZoomPanX,
+        panY: photoZoomPanY
+      };
+    } else if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchStartScale = photoZoomScale;
+      panStart = null;
+    }
+  });
+
+  vp.addEventListener("pointermove", e => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      if (pinchStartDist > 8) {
+        setHostPhotoZoomScale(pinchStartScale * (dist / pinchStartDist));
+      }
+    } else if (activePointers.size === 1 && panStart) {
+      photoZoomPanX = panStart.panX + (e.clientX - panStart.x);
+      photoZoomPanY = panStart.panY + (e.clientY - panStart.y);
+      applyHostPhotoZoomTransform();
+    }
+  });
+
+  const endVpPointer = e => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.delete(e.pointerId);
+    try { if (vp.hasPointerCapture?.(e.pointerId)) vp.releasePointerCapture(e.pointerId); } catch {}
+    if (activePointers.size === 1) {
+      const [remPt] = activePointers.values();
+      panStart = { x: remPt.x, y: remPt.y, panX: photoZoomPanX, panY: photoZoomPanY };
+    } else if (activePointers.size === 0) {
+      panStart = null;
+      vp.classList.remove("dragging");
+    }
+  };
+  vp.addEventListener("pointerup", endVpPointer);
+  vp.addEventListener("pointercancel", endVpPointer);
+
+  // 標題列拖曳移動視窗位置（方便調整大小後移到旁邊對照畫面）
+  let moveState = null;
+  hdr?.addEventListener("pointerdown", e => {
+    if (e.target.closest("button") || dlg.classList.contains("isMaximized")) return;
+    if (e.button && e.button !== 0) return;
+    e.preventDefault();
+    try { hdr.setPointerCapture(e.pointerId); } catch {}
+    moveState = {
+      pid: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: photoDialogOffsetX,
+      origY: photoDialogOffsetY
+    };
+  });
+  hdr?.addEventListener("pointermove", e => {
+    if (!moveState || e.pointerId !== moveState.pid) return;
+    const maxDx = Math.max(40, (window.innerWidth - 160) / 2);
+    const maxDy = Math.max(40, (window.innerHeight - 120) / 2);
+    photoDialogOffsetX = Math.max(-maxDx, Math.min(maxDx, moveState.origX + (e.clientX - moveState.startX)));
+    photoDialogOffsetY = Math.max(-maxDy, Math.min(maxDy, moveState.origY + (e.clientY - moveState.startY)));
+    dlg.style.transform = `translate(${Math.round(photoDialogOffsetX)}px, ${Math.round(photoDialogOffsetY)}px)`;
+  });
+  const endMove = e => {
+    if (!moveState || e.pointerId !== moveState.pid) return;
+    try { if (hdr.hasPointerCapture?.(e.pointerId)) hdr.releasePointerCapture(e.pointerId); } catch {}
+    moveState = null;
+  };
+  hdr?.addEventListener("pointerup", endMove);
+  hdr?.addEventListener("pointercancel", endMove);
+
+  // 右下角「↘」、右側邊緣、底部邊緣滑鼠／觸控自由拉動調整視窗大小（置中對話框採用 *2 對稱縮放或單向平滑延展）
+  const attachResizeHandle = (handleEl, allowW, allowH) => {
+    if (!handleEl) return;
+    let rs = null;
+    handleEl.addEventListener("pointerdown", e => {
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (dlg.classList.contains("isMaximized")) {
+        dlg.classList.remove("isMaximized");
+        $("hostPhotoZoomMaxBtn").textContent = "⛶ 最大化";
+        $("hostPhotoZoomMaxBtn").classList.remove("active");
+      }
+      const rect = dlg.getBoundingClientRect();
+      try { handleEl.setPointerCapture(e.pointerId); } catch {}
+      rs = {
+        pid: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        startW: rect.width,
+        startH: rect.height,
+        origOffX: photoDialogOffsetX,
+        origOffY: photoDialogOffsetY
+      };
+    });
+    handleEl.addEventListener("pointermove", e => {
+      if (!rs || e.pointerId !== rs.pid) return;
+      const dx = e.clientX - rs.startX;
+      const dy = e.clientY - rs.startY;
+      if (allowW) {
+        const minW = Math.min(window.innerWidth * 0.92, 340);
+        const maxW = window.innerWidth * 0.98;
+        const nextW = Math.max(minW, Math.min(maxW, rs.startW + dx));
+        dlg.style.width = Math.round(nextW) + "px";
+        photoDialogOffsetX = rs.origOffX + (nextW - rs.startW) / 2;
+      }
+      if (allowH) {
+        const minH = 320;
+        const maxH = window.innerHeight * 0.96;
+        const nextH = Math.max(minH, Math.min(maxH, rs.startH + dy));
+        dlg.style.height = Math.round(nextH) + "px";
+        photoDialogOffsetY = rs.origOffY + (nextH - rs.startH) / 2;
+      }
+      dlg.style.transform = `translate(${Math.round(photoDialogOffsetX)}px, ${Math.round(photoDialogOffsetY)}px)`;
+    });
+    const endResize = e => {
+      if (!rs || e.pointerId !== rs.pid) return;
+      try { if (handleEl.hasPointerCapture?.(e.pointerId)) handleEl.releasePointerCapture(e.pointerId); } catch {}
+      rs = null;
+    };
+    handleEl.addEventListener("pointerup", endResize);
+    handleEl.addEventListener("pointercancel", endResize);
+  };
+
+  attachResizeHandle(grip, true, true);
+  attachResizeHandle(edgeR, true, false);
+  attachResizeHandle(edgeB, false, true);
+})();
 
 function updateHostPeerBadge() {
   const badge = $("hostPeerStatusBadge");
@@ -4530,6 +5006,7 @@ function destroyHostPhotoPeer() {
   photoChannelPermDenied = false;
   photoWallByQ.clear();
   processedPhotoAttemptIds.clear();
+  closeHostPhotoZoomModal();
   refImageB64Cache.clear();
 }
 
@@ -4990,6 +5467,16 @@ function renderHostPhotoWall() {
     return;
   }
 
+  photoZoomListCache = cardsData
+    .filter(stu => Boolean(stu.photoEntry?.imageDataUrl))
+    .map(stu => ({
+      uid: stu.id,
+      qIndex: stu.qIndex,
+      label: (isRemote ? `[第${stu.qIndex + 1}題] ` : "") + playerLabel(stu),
+      photoEntry: stu.photoEntry,
+      isPassed: stu.photoEntry?.status === "passed" || verifiedPhotoPassByQ.has(`${stu.qIndex}_${stu.id}`)
+    }));
+
   grid.replaceChildren(...cardsData.map(stu => {
     const ph = stu.photoEntry;
     const itemQIdx = stu.qIndex;
@@ -5021,12 +5508,12 @@ function renderHostPhotoWall() {
       const img = document.createElement("img");
       img.src = ph.imageDataUrl;
       img.alt = lbl + " 實拍照片";
-      img.onclick = () => {
-        $("hostPhotoZoomImg").src = ph.imageDataUrl;
-        $("hostPhotoZoomCaption").textContent = `${lbl}（第 ${ph.attempts} 拍）— ${ph.feedback || ""}`;
-        $("hostPhotoZoomModal").classList.remove("hidden");
-      };
-      thumbWrap.append(img);
+      img.title = "點擊放大檢視並自由調整照片／視窗大小";
+      img.onclick = () => openHostPhotoZoomModal(stu.id, itemQIdx);
+      const zoomBadge = document.createElement("span");
+      zoomBadge.className = "stuPhotoZoomBadge";
+      zoomBadge.textContent = "🔍 點擊放大";
+      thumbWrap.append(img, zoomBadge);
     } else {
       const empty = document.createElement("div");
       empty.className = "stuPhotoEmptyHint";
@@ -5072,6 +5559,8 @@ function renderHostPhotoWall() {
 
     return card;
   }));
+
+  refreshOpenHostPhotoZoomModalUI();
 }
 
 $("hostLoginBtn").onclick = async () => {
@@ -5462,6 +5951,39 @@ const downloadFromHostLivePreview = () => {
 $("iepLivePreviewDownloadWordBtn").onclick = downloadFromHostLivePreview;
 $("iepLivePreviewDownloadWordBottomBtn").onclick = downloadFromHostLivePreview;
 document.addEventListener("keydown", e => {
+  if (!$("hostPhotoZoomModal").classList.contains("hidden")) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeHostPhotoZoomModal();
+      return;
+    }
+    if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      setHostPhotoZoomScale(photoZoomScale + 0.25);
+      return;
+    }
+    if (e.key === "-" || e.key === "_") {
+      e.preventDefault();
+      setHostPhotoZoomScale(photoZoomScale - 0.25);
+      return;
+    }
+    if (e.key === "0") {
+      e.preventDefault();
+      photoZoomRotDeg = 0;
+      setHostPhotoZoomScale(1, true);
+      return;
+    }
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepHostPhotoZoomStudent(-1);
+      return;
+    }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      stepHostPhotoZoomStudent(1);
+      return;
+    }
+  }
   if (e.key === "Escape" && !$("iepLivePreviewModal").classList.contains("hidden")) {
     closeIepLedgerLivePreviewModal();
   }
