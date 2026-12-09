@@ -219,6 +219,10 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .quizItem.domainCogCard{border-color:#93c5fd;background:#eff6ff}
 .quizItem.domainSkillCard{border-color:#fcd34d;background:#fffbeb}
 .quizItem.domainAffCard{border-color:#f9a8d4;background:#fdf2f8}
+.quizItem.activeEditingCard{border:2px solid var(--purple)!important;box-shadow:0 0 0 3px rgba(70,23,143,.16),0 6px 16px rgba(70,23,143,.1)!important}
+#editorMainCard{scroll-margin-top:74px}
+@keyframes editorCardFocusPulse{0%{box-shadow:0 0 0 0 rgba(70,23,143,.45),0 8px 24px rgba(70,23,143,.12)}45%{box-shadow:0 0 0 6px rgba(124,58,237,.28),0 14px 34px rgba(70,23,143,.2)}100%{box-shadow:0 8px 24px rgba(70,23,143,.07)}}
+#editorMainCard.editorFocusPulse{animation:editorCardFocusPulse 1.35s ease}
 .quizTitle{font-size:15.5px;font-weight:900;color:var(--ink);margin-bottom:4px;line-height:1.4}
 .quizMeta{font-size:12px;color:var(--muted);margin-bottom:10px}
 .quizActions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}
@@ -231,12 +235,19 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .webSearchToolbar{padding:12px 16px;background:#f8fafc;border-bottom:1px solid var(--line);display:grid;gap:8px}
 .webSearchInputRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .webSearchInputRow input{flex:1;min-width:200px}
+.webSearchChipsRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:2px 0}
+.webQueryChip{padding:4px 10px;font-size:12px;font-weight:800;border-radius:999px;background:#f5f3ff;color:var(--purple);border:1px solid #c4b5fd;cursor:pointer;transition:.14s}
+.webQueryChip:hover,.webQueryChip.active{background:var(--purple);color:#fff;border-color:var(--purple)}
 .webSearchAssistRow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .webSearchBody{flex:1;min-height:280px;max-height:62vh;padding:14px;overflow-y:auto;background:#eef2f6}
 .webSearchGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px}
-.webImgCard{background:#fff;border:2px solid #e2e8f0;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:.15s;text-align:left}
+.webImgCard{position:relative;background:#fff;border:2px solid #e2e8f0;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:.15s;text-align:left}
 .webImgCard:hover,.webImgCard:focus-visible{border-color:var(--purple);transform:translateY(-2px);box-shadow:0 8px 18px rgba(70,23,143,.16);outline:none}
-.webImgThumbWrap{width:100%;height:128px;background:#f8fafc;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.webImgCard.aiRecommended{border:2.5px solid #16a34a;background:linear-gradient(180deg,#f0fdf4 0%,#ffffff 38%);box-shadow:0 6px 16px rgba(22,163,74,.15)}
+.webImgCard.aiDemoted{opacity:.54;border-style:dashed}
+.webImgAiBadge{position:absolute;top:6px;left:6px;z-index:2;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:900;background:#15803d;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);pointer-events:none}
+.webImgAiBadge.warn{background:#64748b}
+.webImgThumbWrap{position:relative;width:100%;height:128px;background:#f8fafc;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .webImgThumbWrap img{width:100%;height:100%;object-fit:contain;display:block}
 .webImgMeta{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:800}
 .webImgSourceTag{background:#f3e8ff;color:var(--purple);padding:2px 6px;border-radius:6px;white-space:nowrap}
@@ -651,11 +662,13 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 
       <div class="webSearchToolbar">
         <div class="webSearchInputRow">
-          <input id="webImgSearchQueryInput" type="text" placeholder="輸入物品關鍵字（例如：蘋果、消防車、悠遊卡、牙刷）">
-          <button id="webImgSearchRunBtn" class="btnPrimary" type="button" style="flex:none;padding:10px 16px">🔍 搜尋圖片</button>
-          <button id="webImgOpenGoogleBtn" class="btnLight" type="button" style="flex:none;padding:10px 13px" title="在新分頁開啟 Google 圖片搜尋，右鍵複製圖片後回到此視窗按 Ctrl+V 即可套用">🔎 Google 圖片搜尋</button>
-          <button id="webImgPasteClipBtn" class="btnGreen" type="button" style="flex:none;padding:10px 13px" title="將剛剛複製在剪貼簿的圖片直接上傳套用">📋 貼上複製的圖</button>
+          <input id="webImgSearchQueryInput" type="text" placeholder="輸入物品或動作關鍵字（例如：吸塵器、滅火器插梢、悠遊卡、牙刷）">
+          <button id="webImgSearchRunBtn" class="btnPrimary" type="button" style="flex:none;padding:10px 15px">🔍 搜尋圖片</button>
+          <button id="webImgAiGenerateDirectBtn" class="btnLight" type="button" style="flex:none;padding:10px 13px;border-color:#a78bfa;color:var(--purple);background:#f5f3ff" title="依據本題完整題幹、正解與動作情境，由 Gemini AI 直接生成或嚴選最切題的專屬教學圖片">🎨 AI 依題意生圖／嚴選</button>
+          <button id="webImgOpenGoogleBtn" class="btnLight" type="button" style="flex:none;padding:10px 12px" title="在新分頁開啟 Google 圖片搜尋，右鍵複製圖片後回到此視窗按 Ctrl+V 即可套用">🔎 Google 圖片</button>
+          <button id="webImgPasteClipBtn" class="btnGreen" type="button" style="flex:none;padding:10px 12px" title="將剛剛複製在剪貼簿的圖片直接上傳套用">📋 貼上複製的圖</button>
         </div>
+        <div id="webImgSuggestedChips" class="webSearchChipsRow hidden"></div>
         <div class="webSearchAssistRow">
           <span>💡 點擊下方任一縮圖即可自動轉存雲端硬碟並套用；若找台灣在地特定商品，可點「🔎 Google 圖片搜尋」右鍵<b>複製圖片</b>後，回此視窗按 <b>Ctrl+V</b> 或「📋 貼上複製的圖」。</span>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -2680,8 +2693,10 @@ $("newQuizBtn").onclick = () => {
   $("iepSemesterGoalInput").value = "";
   refreshEditorLinkedStudentPanel();
   renderIepGoalRubricHint();
+  editingYtSpecsMeta = [];
   questions = [createEmptyQuestion()];
   renderQuestions();
+  renderCategorizedCloudQuizList();
   scheduleDraftSave();
   setStatus("editorStatus", "已切換為新題庫編輯模式。");
 };
@@ -3194,16 +3209,20 @@ function renderSingleQuizCardHtml(item) {
         : info.domain === "情意"
           ? "domainAffCard"
           : "";
+  const isCurrentlyEditing = Boolean(editingQuizId && editingQuizId === id);
+  const editingBadge = isCurrentlyEditing
+    ? `<span class="stageTag" style="background:#46178f;color:#fff;border:1px solid #25076b">✏️ 編輯中</span>`
+    : "";
   return `
-    <div class="quizItem ${cardToneClass}">
+    <div class="quizItem ${cardToneClass} ${isCurrentlyEditing ? "activeEditingCard" : ""}">
       <div class="quizItemMain">
-        <div class="quizTitle">${classBadge}${stageBadge}${domainBadge}${issueBadge}${esc(dispTitle)}</div>
+        <div class="quizTitle">${editingBadge}${classBadge}${stageBadge}${domainBadge}${issueBadge}${esc(dispTitle)}</div>
         <div class="quizMeta">共 ${count} 題・${modeText}</div>
         ${goalPreviewHtml}
       </div>
       <div class="quizActions">
         <a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(id))}" target="_blank" data-open-host="1" data-host-quiz-id="${esc(id)}" title="開啟主持大螢幕並載入「${esc(dispTitle)}」（共 ${count} 題）">▶ 開始主持</a>
-        <button type="button" class="btnLight" data-quiz-action="loadQuizToEditor" data-quiz-id="${esc(id)}">編輯</button>
+        <button type="button" class="${isCurrentlyEditing ? "btnPrimary" : "btnLight"}" data-quiz-action="loadQuizToEditor" data-quiz-id="${esc(id)}">${isCurrentlyEditing ? "✏️ 移至編輯區" : "編輯"}</button>
         <button type="button" class="btnLight" data-quiz-action="duplicateQuiz" data-quiz-id="${esc(id)}">複製</button>
         <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(id)}">刪除</button>
       </div>
@@ -3505,7 +3524,17 @@ $("quizList").onkeydown = e => {
 $("quizSubjectExpandedDrawer").onclick = handleQuizContainerActionClick;
 $("dbHandoutSubjectList").onclick = handleQuizContainerActionClick;
 
-async function loadQuizToEditor(id) {
+function scrollToEditorMainCardSmooth() {
+  const edCard = $("editorMainCard");
+  if (!edCard) return;
+  edCard.classList.remove("editorFocusPulse");
+  void edCard.offsetWidth;
+  edCard.classList.add("editorFocusPulse");
+  edCard.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function loadQuizToEditor(id, opts = {}) {
+  const shouldScrollToEditor = opts?.scrollToEditor !== false;
   const version = ++editorVersion;
   try {
     const snap = await db.collection("quizzes").doc(id).get();
@@ -3555,9 +3584,12 @@ async function loadQuizToEditor(id) {
     if (!questions.length) questions = [createEmptyQuestion()];
     renderQuestions();
     refreshEditorLinkedStudentPanel();
+    renderCategorizedCloudQuizList();
     scheduleDraftSave();
-    setStatus("editorStatus", `已載入「${dispTitle}」，修改後請記得按「儲存題庫到雲端」。`, "ok");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setStatus("editorStatus", `✏️ 已載入「${dispTitle}」至編輯評量題庫，修改後請記得按「儲存題庫到雲端」。`, "ok");
+    if (shouldScrollToEditor) {
+      requestAnimationFrame(() => scrollToEditorMainCardSmooth());
+    }
   } catch (e) {
     setStatus("editorStatus", "載入題庫失敗：" + e.message, "err");
   }
@@ -5166,6 +5198,44 @@ ${pairsDesc}
 /* ============================================================================
  * 嚴格實物配圖引擎（移除劣質 SVG 繪圖與盲搜怪圖 ＋ 新增 Gemini 多模態視覺審圖驗證）
  * ============================================================================ */
+// 內建特教與國小高頻日常實物、清潔工具與防災用品雙語詞典（即使未填 Gemini API Key 也能秒速雙語擴充搜尋）
+const QUICK_ZH_EN_DICT = {
+  "蘋果": "apple fruit", "香蕉": "banana", "橘子": "mandarin orange", "柳丁": "orange fruit", "西瓜": "watermelon",
+  "草莓": "strawberry", "葡萄": "grapes", "芭樂": "guava", "芒果": "mango", "鳳梨": "pineapple", "水蜜桃": "peach",
+  "奇異果": "kiwifruit", "木瓜": "papaya", "櫻桃": "cherry", "檸檬": "lemon", "番茄": "tomato", "高麗菜": "cabbage",
+  "胡蘿蔔": "carrot", "紅蘿蔔": "carrot", "馬鈴薯": "potato", "玉米": "corn", "青椒": "bell pepper", "洋蔥": "onion",
+  "小黃瓜": "cucumber", "花椰菜": "broccoli", "香菇": "shiitake mushroom", "雞蛋": "chicken egg", "牛奶": "milk glass",
+  "麵包": "bread", "白飯": "cooked rice bowl", "麵條": "noodles", "水餃": "dumplings", "漢堡": "hamburger",
+  "披薩": "pizza", "蛋糕": "cake", "冰淇淋": "ice cream", "餅乾": "cookies", "巧克力": "chocolate", "開水": "glass of water",
+  "果汁": "orange juice", "牙刷": "toothbrush", "牙膏": "toothpaste", "毛巾": "towel", "肥皂": "soap bar",
+  "洗手乳": "liquid hand soap", "洗髮精": "shampoo bottle", "沐浴乳": "body wash bottle", "衛生紙": "tissue box",
+  "濕紙巾": "wet wipes", "梳子": "comb", "鏡子": "mirror", "杯子": "cup mug", "水壺": "water bottle",
+  "碗": "bowl", "盤子": "plate dish", "筷子": "chopsticks", "湯匙": "spoon", "叉子": "fork",
+  "鉛筆": "pencil", "橡皮擦": "eraser", "尺": "ruler", "剪刀": "scissors", "膠水": "glue stick",
+  "書包": "school backpack", "筆記本": "notebook", "書本": "book", "蠟筆": "crayons", "彩色筆": "markers",
+  "衣服": "t-shirt", "褲子": "pants trousers", "裙子": "skirt", "外套": "jacket coat", "襪子": "socks",
+  "鞋子": "shoes sneakers", "帽子": "hat cap", "眼鏡": "eyeglasses", "口罩": "surgical mask", "雨傘": "umbrella",
+  "雨衣": "raincoat", "手錶": "wristwatch", "時鐘": "wall clock", "鬧鐘": "alarm clock", "電風扇": "electric fan",
+  "冷氣": "air conditioner", "電視": "television", "冰箱": "refrigerator", "洗衣機": "washing machine", "電鍋": "rice cooker",
+  "微波爐": "microwave oven", "吹風機": "hair dryer", "吸塵器": "vacuum cleaner", "地毯": "carpet rug",
+  "清潔劑": "cleaning spray bottle", "噴霧瓶": "spray bottle", "抹布": "cleaning cloth rag", "海綿": "cleaning sponge",
+  "刷子": "scrub brush", "清潔刷": "scrub brush", "手套": "rubber gloves", "橡膠手套": "rubber cleaning gloves",
+  "水桶": "plastic bucket", "掃把": "broom", "畚箕": "dustpan", "拖把": "mop", "垃圾桶": "trash can",
+  "滅火器": "fire extinguisher", "手電筒": "flashlight", "急救箱": "first aid kit", "安全帽": "safety helmet",
+  "哨子": "whistle", "防災包": "emergency kit backpack", "悠遊卡": "EasyCard taiwan",
+  "桌子": "table desk", "椅子": "chair", "床": "bed", "沙發": "sofa couch", "檯燈": "desk lamp",
+  "手機": "smartphone", "電腦": "laptop computer", "電話": "telephone", "鑰匙": "key", "錢包": "wallet",
+  "公車": "city bus", "火車": "train", "捷運": "metro train", "高鐵": "high speed train taiwan", "汽車": "car",
+  "計程車": "taxi", "腳踏車": "bicycle", "自行車": "bicycle", "機車": "scooter motorcycle", "摩托車": "motorcycle",
+  "飛機": "airplane", "船": "ship boat", "消防車": "fire engine", "救護車": "ambulance", "警車": "police car",
+  "垃圾車": "garbage truck", "紅綠燈": "traffic light", "斑馬線": "crosswalk", "狗": "dog", "小狗": "puppy dog",
+  "貓": "cat", "小貓": "kitten cat", "兔子": "rabbit", "鳥": "bird", "魚": "fish", "烏龜": "turtle",
+  "大象": "elephant", "獅子": "lion", "老虎": "tiger", "猴子": "monkey", "長頸鹿": "giraffe",
+  "熊貓": "giant panda", "無尾熊": "koala", "企鵝": "penguin", "牛": "cow cattle", "羊": "sheep",
+  "豬": "pig", "馬": "horse", "雞": "chicken", "鴨": "duck", "蝴蝶": "butterfly", "蜜蜂": "honeybee",
+  "螞蟻": "ant", "青蛙": "frog", "太陽": "sun sky", "月亮": "moon", "彩虹": "rainbow"
+};
+
 function fitDataOrBlobUrlToStandardJpeg(srcUrl, timeoutMs = 7500, useCors = false) {
   return new Promise(resolve => {
     if (!srcUrl) return resolve("");
@@ -5245,13 +5315,19 @@ async function discoverGeminiImageGenModels(apiKey) {
   return cachedImgGenModels;
 }
 
-// 通道 A：Google 官方原生影像生成模型（若 API Key 具備影像生成權限則優先採用）
-async function tryGenerateRealPhotoViaGeminiImageApi(apiKey, photoPromptEn) {
+// 通道 A：Google 官方原生影像生成模型（支援「單一靜物白底圖卡」與「動作步驟／教學情境寫實攝影」雙模式動態提示詞！）
+async function tryGenerateRealPhotoViaGeminiImageApi(apiKey, photoPromptEn, visualPlan = null) {
   if (!apiKey || !photoPromptEn || Date.now() < imgGenBlockedUntil) return "";
   const models = await discoverGeminiImageGenModels(apiKey);
   if (!models.length) return "";
 
-  const fullPrompt = `Close-up realistic studio photograph of a single real-world everyday object: ${photoPromptEn}. Natural lighting, authentic texture, centered on a clean solid white background, clear educational flashcard style, strictly NO text, NO words, NO letters, NO numbers, NO watermarks.`;
+  const isActionOrContext = visualPlan?.visualMode === "action_or_context";
+  const avoidNoteEn = String(visualPlan?.negativeAvoidEn || "").trim();
+  const extraAvoid = avoidNoteEn ? ` Do NOT include: ${avoidNoteEn}.` : "";
+
+  const fullPrompt = isActionOrContext
+    ? `Clear, realistic educational demonstration photograph specifically illustrating: ${photoPromptEn}. Sharp focus on the main subject, tool, or action step, natural bright lighting, clean uncluttered real-world background suitable for special-education teaching materials.${extraAvoid} Strictly NO text, NO captions, NO Chinese characters, NO letters, NO numbers, NO watermarks.`
+    : `Close-up realistic studio photograph of a single real-world everyday object: ${photoPromptEn}. Natural lighting, authentic texture, centered on a clean solid white background, clear educational flashcard style.${extraAvoid} Strictly NO text, NO words, NO letters, NO numbers, NO watermarks.`;
 
   let allQuotaBlocked = true;
   for (const m of models) {
@@ -5315,16 +5391,16 @@ function isAcceptableRealObjectPhotoUrl(url, title = "") {
   if (!url || !/^https:\/\//i.test(url)) return false;
   if (/\.(svg|pdf|djvu|tif|tiff|gif|ogg|ogv|webm)(\?|$)/i.test(url)) return false;
   if (/\.svg\.png/i.test(url)) return false;
-  if (/map|locator|location|diagram|chart|graph|logo|icon|symbol|coat_of_arms|flag_of|seal_of|signature|stroke_order|disambig|question_book|commons-logo|wiki|plaque|document|manuscript|newspaper|stamp|portrait|statue|album|poster|movie/i.test(s)) {
+  if (/map|locator|location|diagram|chart|graph|logo|icon|symbol|coat_of_arms|flag_of|seal_of|signature|stroke_order|disambig|question_book|commons-logo|wiki|plaque|document|manuscript|newspaper|stamp|portrait|statue|album|poster|movie|screenshot_of|book_cover|calligraphy/i.test(s)) {
     return false;
   }
   return true;
 }
 
-// 通道 B：並聯檢索「中英維基百科 ＋ Wikimedia Commons ＋ Openverse 開放攝影圖庫」候選實拍照片，交由 Gemini 視覺審圖嚴格篩選
-async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidates = 6) {
+// 通道 B：並聯檢索「中英維基百科 ＋ Wikimedia Commons ＋ Openverse 開放攝影圖庫」候選實拍照片（支援排除已檢視 URL）
+async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidates = 6, externalSeenUrls = null) {
   const results = [];
-  const seenUrls = new Set();
+  const seenUrls = externalSeenUrls instanceof Set ? externalSeenUrls : new Set();
   const subjectZh = String(visualPlan?.subjectZh || "").trim();
   const zhTitle = String(visualPlan?.wikiEntityZh || subjectZh).trim();
   const enTitle = String(visualPlan?.wikiEntityEn || "").trim();
@@ -5342,10 +5418,10 @@ async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidate
     } else {
       jpeg = await fitDataOrBlobUrlToStandardJpeg(thumbUrl, 6000, true);
     }
-    if (jpeg) results.push(jpeg);
+    if (jpeg) results.push({ jpeg, label: String(labelHint || enTitle || subjectZh).slice(0, 48) });
   };
 
-  // 1. 中英文維基百科精確條目代表圖（含搜尋回退）
+  // 1. 中英文維基百科精確條目代表圖
   const wikiLookups = [
     ...(enTitle ? [{ host: "en.wikipedia.org", title: enTitle }] : []),
     ...(zhTitle ? [{ host: "zh.wikipedia.org", title: zhTitle }] : []),
@@ -5359,22 +5435,23 @@ async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidate
       if (!res.ok) continue;
       const data = await res.json();
       for (const p of Object.values(data?.query?.pages || {})) {
-        await tryAddUrl(p?.thumbnail?.source || "", p?.pageimage || "");
+        await tryAddUrl(p?.thumbnail?.source || "", p?.pageimage || p?.title || "");
       }
     } catch {}
   }
 
-  // 2. Wikimedia Commons 全球實物圖庫
-  const searchTerms = [enTitle, ...queries, zhTitle, subjectZh].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 3);
+  // 2. Wikimedia Commons 全球實物圖庫（優先使用具體情境／特徵英文詞，再查核心名詞）
+  const searchTerms = [...queries, enTitle, zhTitle, subjectZh].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 3);
   for (const term of searchTerms) {
     if (results.length >= maxCandidates) break;
     try {
-      const qStr = `${term} filetype:bitmap -map -diagram -logo -icon -chart`;
+      const qStr = `${term} filetype:bitmap -map -diagram -logo -icon -chart -poster`;
       const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(qStr)}&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=800&format=json&origin=*`;
       const res = await fetch(apiUrl);
       if (!res.ok) continue;
       const data = await res.json();
-      for (const p of Object.values(data?.query?.pages || {})) {
+      const pages = Object.values(data?.query?.pages || {}).sort((a, b) => (a.index || 999) - (b.index || 999));
+      for (const p of pages) {
         if (results.length >= maxCandidates) break;
         const info = p?.imageinfo?.[0];
         if (!/^image\/(jpeg|png|webp)$/i.test(String(info?.mime || ""))) continue;
@@ -5383,9 +5460,9 @@ async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidate
     } catch {}
   }
 
-  // 3. Openverse 開放授權攝影圖庫（提供原生 CORS 縮圖，對日常清潔工具、生活用品、實作器材命中率極高！）
+  // 3. Openverse 開放授權攝影圖庫（提供原生 CORS 縮圖，對日常工具、動作情境與生活器材命中率極高）
   if (results.length < maxCandidates && typeof searchOpenversePhotos === "function") {
-    const ovTerms = [enTitle, ...queries, subjectZh].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 2);
+    const ovTerms = [...queries, enTitle, subjectZh].filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 3);
     for (const ovTerm of ovTerms) {
       if (results.length >= maxCandidates) break;
       const ovItems = await searchOpenversePhotos(ovTerm, 6);
@@ -5399,170 +5476,286 @@ async function collectRealObjectPhotoCandidatesFromWiki(visualPlan, maxCandidate
   return results;
 }
 
-// Gemini 多模態視覺審圖把關（Self-Verification）：確認候選照片真的是清晰、無怪異變形、且完全符合題意的實物才放行！
-async function verifyImageMatchesTargetViaGemini(apiKey, preferredModel, jpegDataUrl, context = {}) {
-  if (!apiKey || !jpegDataUrl) return false;
-  const { subjectZh = "", questionText = "", avoidAnswerLeak = "" } = context;
-  const b64 = jpegDataUrl.split(",")[1];
-  if (!b64) return false;
+// Gemini 多模態「批次競賽擇優審圖（Best-of-N Visual Tournament）」：
+// 將多張候選照片連同「完整題目、正確答案、錯誤誘答選項、必備視覺特徵與防洩題條件」一次送審橫向評分 (0~100)，只錄取最高分且 >= 80 分的切題圖片！
+async function selectBestCandidateViaGeminiTournament(apiKey, preferredModel, candidateEntries, visualPlan, context = {}) {
+  // candidateEntries: [{ jpeg, label }]
+  if (!apiKey || !Array.isArray(candidateEntries) || !candidateEntries.length) {
+    return { bestJpeg: "", bestScore: 0, retryQueryEn: "", retryQueryZh: "" };
+  }
+  const subjectZh = String(visualPlan?.subjectZh || "").trim();
+  const mustShowZh = String(visualPlan?.mustShowFeaturesZh || "").trim();
+  const avoidConfuseZh = String(visualPlan?.avoidConfusingItemsZh || "").trim();
+  const {
+    questionText = "",
+    correctOptionText = "",
+    distractorOptions = [],
+    avoidAnswerLeak = ""
+  } = context;
 
-  const verifySchema = {
+  const validList = [];
+  for (const entry of candidateEntries.slice(0, 7)) {
+    const jpeg = typeof entry === "string" ? entry : entry?.jpeg;
+    if (!jpeg) continue;
+    const compactUrl = await convertAnyImageSourceToJpegDataUrl(jpeg, 512);
+    const b64 = (compactUrl || jpeg).split(",")[1] || "";
+    if (b64) {
+      validList.push({
+        origJpeg: jpeg,
+        b64,
+        label: typeof entry === "object" ? (entry.label || "") : ""
+      });
+    }
+  }
+  if (!validList.length) return { bestJpeg: "", bestScore: 0, retryQueryEn: "", retryQueryZh: "" };
+
+  const tournamentSchema = {
     type: "OBJECT",
     properties: {
-      approved: { type: "BOOLEAN", description: "圖片是否清晰呈現目標實物、與題目高度相符且適合特教/國小學生辨識" },
-      reason: { type: "STRING", description: "審核通過或不通過的簡短原因（25字內）" }
+      evaluations: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            slot: { type: "INTEGER", description: "候選圖片編號 (0 起算)" },
+            approved: { type: "BOOLEAN", description: "圖片是否真正切題、主體清晰、無同名異義且不會誤導學生選到錯誤選項" },
+            score: { type: "INTEGER", description: "圖文契合度與教學清晰度評分 0～100（>=82 代表極度精準切題；<80 代表不夠切題或有雜訊）" },
+            reason: { type: "STRING", description: "簡短評分理由（22字內）" }
+          },
+          required: ["slot", "approved", "score", "reason"]
+        }
+      },
+      retryQueryEn: {
+        type: "STRING",
+        description: "若所有候選圖皆低於 80 分，請提供 1 組更精確、能避開上述錯誤結果的英文攝影搜尋詞（如 'hand pulling fire extinguisher safety pin'）；若已有 >=80 分圖片填空字串"
+      },
+      retryQueryZh: {
+        type: "STRING",
+        description: "若所有候選圖皆低於 80 分，提供 1 個更精確的中文核心實物搜尋詞；否則填空字串"
+      }
     },
-    required: ["approved", "reason"]
+    required: ["evaluations", "retryQueryEn", "retryQueryZh"]
   };
 
-  const leakInstruction = avoidAnswerLeak
-    ? `4. 圖片中不可直接印出醒目的中文答案文字「${avoidAnswerLeak}」造成洩題。`
+  const distractorsStr = Array.isArray(distractorOptions) && distractorOptions.filter(Boolean).length
+    ? distractorOptions.filter(Boolean).join("、")
     : "";
 
-  const prompt = `請審核這張教學配圖是否適合搭配以下特教／融合教育評量題目或講義圖卡：
-- 預期呈現的物品／工具／情境主體：「${subjectZh}」
-${questionText ? `- 搭配的題目或教學重點：「${questionText}」` : ""}
+  const parts = [];
+  validList.forEach((item, idx) => {
+    parts.push({ text: `[候選圖片 slot=${idx}${item.label ? `｜來源標題：${item.label}` : ""}]` });
+    parts.push({ inlineData: { mimeType: "image/jpeg", data: item.b64 } });
+  });
 
-請依下列標準判定 approved：
-1. 只要圖片中有清楚呈現真實的「${subjectZh}」（包含該物品或工具的實物特寫，或在乾淨日常情境中使用該工具／物品的清晰照片），且沒有同名異義錯誤（例如要水果蘋果卻出現電腦商標），請給 true！
-2. 若畫面是地圖、統計折線圖、徽章標誌、純文字書頁掃描、扭曲怪圖或與「${subjectZh}」完全無關，請給 false。
-${leakInstruction}`;
+  parts.push({
+    text: `請擔任最嚴格的特教與國小教材視覺審圖專家，對上方 ${validList.length} 張候選圖片進行「圖文契合度競賽評分（0～100 分）」：
+- 預期呈現的核心主體／動作：「${subjectZh}」
+${mustShowZh ? `- 畫面必備關鍵特徵：「${mustShowZh}」` : ""}
+${questionText ? `- 搭配的題目或講義內容：「${questionText}」` : ""}
+${correctOptionText ? `- 本題正確答案：「${correctOptionText}」` : ""}
+${distractorsStr ? `- 本題錯誤誘答選項（圖片絕不可反而凸顯這些錯誤選項而誤導學生！）：「${distractorsStr}」` : ""}
+${avoidConfuseZh ? `- 必須排除的同名異義或混淆物：「${avoidConfuseZh}」` : ""}
+${avoidAnswerLeak ? `- 防洩題限制：圖片上不可直接印出醒目的中文答案文字「${avoidAnswerLeak}」。` : ""}
 
-  const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
+評分與放行標準：
+1. **82～100 分 (approved = true)**：主體極度清晰、一眼就能認出是符合文字情境的「${subjectZh}」，無同名異義（如水果蘋果不可出現電腦商標）、不混入錯誤誘答物、背景單純不雜亂。
+2. **0～79 分 (approved = false)**：文不對題、同名異義錯誤、主體太小或被遮擋、地圖／統計圖表／標誌徽章／純文字書頁掃描／人物肖像海報、扭曲怪圖，或畫面反而像錯誤選項。寧缺勿濫，不夠切題一律給 < 80 分並設 approved = false！`
+  });
 
-  for (const modelName of modelsToTry) {
-    try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{
-            role: "user",
-            parts: [
-              { inlineData: { mimeType: "image/jpeg", data: b64 } },
-              { text: prompt }
-            ]
-          }],
-          generationConfig: {
-            temperature: 0.1,
-            responseMimeType: "application/json",
-            responseSchema: verifySchema
-          }
-        })
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim() || "";
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return parsed?.approved === true;
+  try {
+    const parsed = await callGeminiWithFallback({
+      apiKey,
+      preferredModel,
+      parts,
+      responseSchema: tournamentSchema,
+      temperature: 0.05
+    });
+    const evals = Array.isArray(parsed?.evaluations) ? parsed.evaluations : [];
+    let bestSlot = -1;
+    let bestScore = 0;
+    for (const ev of evals) {
+      const sIdx = Number(ev?.slot);
+      const sc = Number(ev?.score || 0);
+      if (ev?.approved === true && Number.isInteger(sIdx) && sIdx >= 0 && sIdx < validList.length && sc >= 80 && sc > bestScore) {
+        bestScore = sc;
+        bestSlot = sIdx;
       }
-    } catch {}
+    }
+    return {
+      bestJpeg: bestSlot >= 0 ? validList[bestSlot].origJpeg : "",
+      bestScore,
+      retryQueryEn: String(parsed?.retryQueryEn || "").trim(),
+      retryQueryZh: String(parsed?.retryQueryZh || "").trim()
+    };
+  } catch {
+    return { bestJpeg: "", bestScore: 0, retryQueryEn: "", retryQueryZh: "" };
   }
-  return false;
+}
+
+async function verifyImageMatchesTargetViaGemini(apiKey, preferredModel, jpegDataUrl, context = {}) {
+  const res = await selectBestCandidateViaGeminiTournament(
+    apiKey,
+    preferredModel,
+    [{ jpeg: jpegDataUrl, label: "" }],
+    { subjectZh: context.subjectZh || "" },
+    context
+  );
+  return Boolean(res.bestJpeg && res.bestScore >= 80);
 }
 
 async function planRealisticVisualViaGemini(apiKey, preferredModel, questionText, optionsArr, correctIdx, targetOptionText = "", allowAbstract = false) {
   const isForSingleOption = Boolean(targetOptionText.trim());
+  const cleanOpts = (optionsArr || []).map(o => String(o || "").trim()).filter(Boolean);
   const correctAns = String(optionsArr?.[correctIdx] || "").trim();
+  const distractors = cleanOpts.filter((_, i) => i !== Number(correctIdx));
 
   const planSchema = {
     type: "OBJECT",
     properties: {
       isConcreteObject: {
         type: "BOOLEAN",
-        description: "此題/選項是否對應具體可拍照的真實實體物品/動植物/交通工具/場所（若是抽象語詞、純禮貌對話、純算式或抽象概念則填 false）"
+        description: "此內容是否對應具體可視覺化呈現的真實物品、工具器材、身體動作步驟、交通號誌或生活場所（若是純算式、純語法或無具體畫面的抽象禮貌對話則填 false）"
       },
-      subjectZh: { type: "STRING", description: "要呈現的單一具體真實物品名稱（繁體中文，如：蘋果、雨傘、消防車）" },
-      wikiEntityZh: { type: "STRING", description: "對應的中文維基百科精確條目名稱（如：蘋果、雨傘）；無則填空字串" },
-      wikiEntityEn: { type: "STRING", description: "對應的英文維基百科精確單數名詞條目（如：Apple、Umbrella）；無則填空字串" },
-      wikiQueries: { type: "ARRAY", items: { type: "STRING" }, description: "2組搜尋該真實物品特寫照片的精確英文詞（如 ['red apple fruit', 'apple']）" },
-      photoPromptEn: { type: "STRING", description: "英文白底真實物品特寫攝影描述（不含任何文字標籤）" }
+      visualMode: {
+        type: "STRING",
+        enum: ["isolated_object", "action_or_context"],
+        description: "isolated_object=單一具體物品/工具/動植物指認（適合白底特寫）；action_or_context=操作步驟動作、部位狀態或具體生活情境（如拔滅火器插梢、用吸塵器吸地毯、桌下掩護頭頸）"
+      },
+      subjectZh: { type: "STRING", description: "要呈現的核心具體物品或『工具＋關鍵動作』名稱（繁體中文，如：吸塵器吸除地毯灰塵、滅火器安全插梢、牙刷）" },
+      mustShowFeaturesZh: { type: "STRING", description: "圖片中必須清楚看得到的關鍵視覺細節（25字內，確保與題幹及正解精準呼應）" },
+      avoidConfusingItemsZh: { type: "STRING", description: "必須排除的同名異義詞或本題錯誤誘答選項物品（25字內）" },
+      wikiEntityZh: { type: "STRING", description: "對應的中文維基百科常見單一核心名詞條目（如：吸塵器、滅火器、牙刷）；無則填空字串" },
+      wikiEntityEn: { type: "STRING", description: "必填：對應的英文維基百科精確單數核心名詞（如：Vacuum cleaner、Fire extinguisher、Toothbrush）" },
+      wikiQueries: {
+        type: "ARRAY",
+        items: { type: "STRING" },
+        description: "3組由『具體動作/特徵英文詞』到『核心物品英文詞』排序的攝影圖庫搜尋詞（如 ['vacuuming carpet cleaner', 'vacuum cleaner household', 'vacuum cleaner']）"
+      },
+      photoPromptEn: { type: "STRING", description: "精確描繪該物品或關鍵操作動作特寫的英文寫實攝影描述（嚴禁要求任何文字標籤）" },
+      negativeAvoidEn: { type: "STRING", description: "生圖時應避免出現的英文混淆元素（如錯誤選項物品或商標）" }
     },
-    required: ["isConcreteObject", "subjectZh", "wikiEntityZh", "wikiEntityEn", "wikiQueries", "photoPromptEn"]
+    required: [
+      "isConcreteObject", "visualMode", "subjectZh", "mustShowFeaturesZh",
+      "avoidConfusingItemsZh", "wikiEntityZh", "wikiEntityEn",
+      "wikiQueries", "photoPromptEn", "negativeAvoidEn"
+    ]
   };
 
   const prompt = isForSingleOption
-    ? `請針對特教評量選項「${targetOptionText}」（所屬題目：${questionText || "實物指認"}），判斷它是否為具體可拍照的真實日常物品，並規劃精確的中英文維基條目名與白底實物攝影描述。`
-    : `請分析以下特教／國小評量題目是否適合搭配一張「單一具體真實日常物品照片」：
-題目：${questionText}
-選項：${(optionsArr || []).filter(Boolean).join("、")}
+    ? `請針對特教／國小評量選項「${targetOptionText}」（所屬題目：${questionText || "實物指認"}；其他同題選項：${cleanOpts.filter(x => x !== targetOptionText).join("、")}），規劃精準不混淆的視覺配圖腳本：
+1. 若選項為單一物品請設 visualMode="isolated_object"；若選項為具體動作或情境（如「躲在堅固桌下掩護頭頸」）請設 visualMode="action_or_context"。
+2. 務必在 avoidConfusingItemsZh 與 negativeAvoidEn 排除同名異義與同題其他選項，確保學生看圖不會混淆！`
+    : `請深入分析以下評量題目（或講義重點）的完整語意，規劃最精準契合文字內容的教學配圖腳本：
+題目／重點文字：${questionText}
 正確答案：${correctAns}
+${distractors.length ? `錯誤誘答選項（配圖絕不可誤導至這些選項）：${distractors.join("、")}` : ""}
 
-判斷原則：
-1. 只要內容涉及任何「具體可見的實體物品、工具、器材、設備、動植物、食物或場所」（包含操作步驟中的核心工具，如：吸塵器、地毯、刷子、牙刷、滅火器），請將 isConcreteObject 設為 true，並提煉出最核心的單一具體物品名稱填入 subjectZh 與英文 wikiEntityEn／wikiQueries！
-2. 僅純數字算式或完全無實體物品的純抽象語詞才將 isConcreteObject 設為 false。
-3. wikiEntityEn 與 wikiQueries 請務必填寫常見、好搜尋的英文實物名詞（如 "Vacuum cleaner"、"Carpet"、"Toothbrush"）。`;
+精準配圖規劃原則：
+1. **區分「單一靜物」與「動作／部位／情境」**：
+   - 若題目是辨識單一物品或詢問「需要哪種工具」（如正解為「吸塵器」、「牙刷」），請鎖定該正解物品（visualMode="isolated_object"）。
+   - 若題目強調**特定操作步驟、部位特寫、狀態或安全行為**（如「拔除滅火器插梢」、「用吸塵器清潔地毯」、「地震時趴下掩護穩住」），請設 visualMode="action_or_context"，並在 photoPromptEn 與 wikiQueries 第一組詞精確描述該「工具＋動作／部位特寫」，同時在 wikiEntityEn 保留核心單一工具名詞作為圖庫保底！
+2. **排除錯誤選項干擾**：在 avoidConfusingItemsZh 與 negativeAvoidEn 明確列出錯誤誘答選項中的具體物品及常見同名異義詞。
+3. **寧缺勿濫**：若為純數字算式、語法詞性或無具體視覺主體的純抽象禮貌語，請將 isConcreteObject 設為 false。`;
 
-  const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
-
-  for (const modelName of modelsToTry) {
-    try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.2,
-            responseMimeType: "application/json",
-            responseSchema: planSchema
-          }
-        })
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim() || "";
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (allowAbstract) parsed.isConcreteObject = true;
-        return parsed;
+  try {
+    const parsed = await callGeminiWithFallback({
+      apiKey,
+      preferredModel,
+      parts: [{ text: prompt }],
+      responseSchema: planSchema,
+      temperature: 0.15
+    });
+    if (parsed) {
+      if (allowAbstract && (parsed.subjectZh || targetOptionText || correctAns)) {
+        parsed.isConcreteObject = true;
       }
-    } catch {}
-  }
+      return parsed;
+    }
+  } catch {}
+
   const fallbackSubj = targetOptionText.trim() || correctAns || "";
+  const dictEn = QUICK_ZH_EN_DICT[fallbackSubj] || "";
   return {
     isConcreteObject: Boolean(allowAbstract && fallbackSubj),
+    visualMode: "isolated_object",
     subjectZh: fallbackSubj,
+    mustShowFeaturesZh: fallbackSubj,
+    avoidConfusingItemsZh: distractors.join("、"),
     wikiEntityZh: fallbackSubj,
-    wikiEntityEn: "",
-    wikiQueries: fallbackSubj ? [fallbackSubj] : [],
-    photoPromptEn: fallbackSubj ? `a real ${fallbackSubj}` : ""
+    wikiEntityEn: dictEn,
+    wikiQueries: [dictEn, fallbackSubj].filter(Boolean),
+    photoPromptEn: dictEn || (fallbackSubj ? `a real ${fallbackSubj}` : ""),
+    negativeAvoidEn: ""
   };
 }
 
-// 取得通過 Gemini 視覺審圖把關的真實物品照片（寧缺勿濫：未通過審核絕不採用！）
+// 取得通過 Gemini「批次競賽擇優（>=80分）＋ 自我修正改寫重搜」把關的高精準教學圖片
 async function acquireVerifiedRealisticObjectJpeg(apiKey, preferredModel, visualPlan, context = {}) {
   if (!visualPlan || visualPlan.isConcreteObject === false) return "";
   const subjectZh = String(visualPlan.subjectZh || "").trim();
-  const promptEn = String(visualPlan.photoPromptEn || subjectZh).trim();
+  const promptEn = String(visualPlan.photoPromptEn || visualPlan.wikiEntityEn || subjectZh).trim();
   if (!subjectZh && !promptEn) return "";
 
-  // 1. 優先嘗試 Google 官方原生影像生成模型，並經視覺審圖確認
-  const geminiPhoto = await tryGenerateRealPhotoViaGeminiImageApi(apiKey, promptEn);
+  const seenUrls = new Set();
+
+  // 1. 優先嘗試 Google 官方原生影像生成模型（支援動作情境與單一靜物雙模式），若達 85 分高標立即錄取！
+  const geminiPhoto = await tryGenerateRealPhotoViaGeminiImageApi(apiKey, promptEn, visualPlan);
   if (geminiPhoto) {
-    const ok = await verifyImageMatchesTargetViaGemini(apiKey, preferredModel, geminiPhoto, {
-      subjectZh: subjectZh || promptEn,
-      questionText: context.questionText || "",
-      avoidAnswerLeak: context.avoidAnswerLeak || ""
-    });
-    if (ok) return geminiPhoto;
+    const genAudit = await selectBestCandidateViaGeminiTournament(
+      apiKey,
+      preferredModel,
+      [{ jpeg: geminiPhoto, label: "AI 專題生成教學圖" }],
+      visualPlan,
+      context
+    );
+    if (genAudit.bestJpeg && genAudit.bestScore >= 85) {
+      return genAudit.bestJpeg;
+    }
   }
 
-  // 2. 檢索維基百科／Wikimedia Commons 候選實物照，逐張送交 Gemini 視覺審圖，第一張通過審核者採用
-  const wikiCandidates = await collectRealObjectPhotoCandidatesFromWiki(visualPlan, 5);
-  for (const candJpeg of wikiCandidates) {
-    const ok = await verifyImageMatchesTargetViaGemini(apiKey, preferredModel, candJpeg, {
-      subjectZh: subjectZh || promptEn,
-      questionText: context.questionText || "",
-      avoidAnswerLeak: context.avoidAnswerLeak || ""
-    });
-    if (ok) return candJpeg;
+  // 2. 第一波多圖庫並聯檢索（蒐集最多 6 張不同來源候選圖）＋ AI 生圖備選，一次送入 Gemini Vision 批次競賽挑出最高分冠軍！
+  const round1Candidates = await collectRealObjectPhotoCandidatesFromWiki(visualPlan, 6, seenUrls);
+  if (geminiPhoto) {
+    round1Candidates.unshift({ jpeg: geminiPhoto, label: "AI 專題生成教學圖" });
   }
 
-  // 未通過審核則回傳空字串，保持版面乾淨不放錯圖或怪圖
+  let retryEn = "";
+  let retryZh = "";
+  if (round1Candidates.length) {
+    const round1Res = await selectBestCandidateViaGeminiTournament(
+      apiKey,
+      preferredModel,
+      round1Candidates,
+      visualPlan,
+      context
+    );
+    if (round1Res.bestJpeg) return round1Res.bestJpeg;
+    retryEn = round1Res.retryQueryEn;
+    retryZh = round1Res.retryQueryZh;
+  }
+
+  // 3. 閉迴路自我修正第 2 波重搜：若第 1 波候選圖全數低於 80 分，採用審圖模型回饋的精煉關鍵字再檢索一輪！
+  if (retryEn || retryZh) {
+    const refinedPlan = {
+      ...visualPlan,
+      wikiEntityEn: retryEn || visualPlan.wikiEntityEn || "",
+      wikiEntityZh: retryZh || visualPlan.wikiEntityZh || "",
+      wikiQueries: [retryEn, retryZh].filter(Boolean)
+    };
+    const round2Candidates = await collectRealObjectPhotoCandidatesFromWiki(refinedPlan, 5, seenUrls);
+    if (round2Candidates.length) {
+      const round2Res = await selectBestCandidateViaGeminiTournament(
+        apiKey,
+        preferredModel,
+        round2Candidates,
+        refinedPlan,
+        context
+      );
+      if (round2Res.bestJpeg) return round2Res.bestJpeg;
+    }
+  }
+
+  // 未達 >=80 分高切題標準則回傳空字串，寧缺勿濫絕不放錯圖
   return "";
 }
 
@@ -5598,12 +5791,18 @@ async function generateIllustrationForQuestionInEditor(qIdx) {
       true
     );
     const correctAns = String(q.options?.[q.correctIndex] || "").trim();
+    const distractorOpts = (q.options || []).map(s => String(s || "").trim()).filter((s, idx) => s && idx !== Number(q.correctIndex));
     const isVoiceOrHw = Boolean(q.voiceAnswer || q.fuzzyVoice || q.handwritingInput);
     const jpegUrl = await acquireVerifiedRealisticObjectJpeg(
       apiKey,
       $("geminiModelSelect").value,
       plan,
-      { questionText: q.text, avoidAnswerLeak: isVoiceOrHw ? correctAns : "" }
+      {
+        questionText: q.text,
+        correctOptionText: correctAns,
+        distractorOptions: distractorOpts,
+        avoidAnswerLeak: isVoiceOrHw ? correctAns : ""
+      }
     );
     if (!jpegUrl) {
       throw new Error(`未找到通過 AI 視覺審圖的「${plan.subjectZh || "此題"}」清晰實物照（已自動攔截不符或品質不佳的圖片）。建議點擊旁側「🌐 網路蒐圖」自行挑選或直接貼上圖片。`);
@@ -5625,7 +5824,7 @@ async function generateIllustrationForQuestionInEditor(qIdx) {
       q.videoDriveId = "";
       renderQuestions();
       scheduleDraftSave();
-      setStatus("editorStatus", `✅ 第 ${qIdx + 1} 題實物圖片已通過 AI 審圖並暫存！請連結 Google 雲端硬碟後儲存題庫。`, "ok");
+      setStatus("editorStatus", `✅ 第 ${qIdx + 1} 題實物圖片（「${plan.subjectZh || "實物"}」）已通過 AI 競賽審圖並配入！請記得按「儲存題庫到雲端」。`, "ok");
     }
   } catch (err) {
     setStatus("editorStatus", err?.message || String(err), "err");
@@ -5667,11 +5866,17 @@ async function generateIllustrationForOptionInEditor(qIdx, optIdx) {
       optText,
       true
     );
+    const otherOpts = (q.options || []).map(s => String(s || "").trim()).filter((s, idx) => s && idx !== Number(optIdx));
     const jpegUrl = await acquireVerifiedRealisticObjectJpeg(
       apiKey,
       $("geminiModelSelect").value,
       plan,
-      { questionText: q.text, avoidAnswerLeak: "" }
+      {
+        questionText: q.text,
+        correctOptionText: optText,
+        distractorOptions: otherOpts,
+        avoidAnswerLeak: ""
+      }
     );
     if (!jpegUrl) {
       throw new Error(`未找到通過 AI 審圖的「${optText}」清晰實物照片（已自動攔截不符圖片）。建議點擊旁側「🌐 網路蒐圖」自行挑選或直接貼上圖片。`);
@@ -5699,54 +5904,79 @@ let webSearchTarget = { qIdx: 0, optIdx: -1 };
 let webSearchSeq = 0;
 let webSearchApplying = false;
 
-// 內建特教與國小高頻日常實物雙語詞典（即使未填 Gemini API Key 也能秒速雙語擴充搜尋）
-const QUICK_ZH_EN_DICT = {
-  "蘋果": "apple fruit", "香蕉": "banana", "橘子": "mandarin orange", "柳丁": "orange fruit", "西瓜": "watermelon",
-  "草莓": "strawberry", "葡萄": "grapes", "芭樂": "guava", "芒果": "mango", "鳳梨": "pineapple", "水蜜桃": "peach",
-  "奇異果": "kiwifruit", "木瓜": "papaya", "櫻桃": "cherry", "檸檬": "lemon", "番茄": "tomato", "高麗菜": "cabbage",
-  "胡蘿蔔": "carrot", "紅蘿蔔": "carrot", "馬鈴薯": "potato", "玉米": "corn", "青椒": "bell pepper", "洋蔥": "onion",
-  "小黃瓜": "cucumber", "花椰菜": "broccoli", "香菇": "shiitake mushroom", "雞蛋": "chicken egg", "牛奶": "milk glass",
-  "麵包": "bread", "白飯": "cooked rice bowl", "麵條": "noodles", "水餃": "dumplings", "漢堡": "hamburger",
-  "披薩": "pizza", "蛋糕": "cake", "冰淇淋": "ice cream", "餅乾": "cookies", "巧克力": "chocolate", "開水": "glass of water",
-  "果汁": "orange juice", "牙刷": "toothbrush", "牙膏": "toothpaste", "毛巾": "towel", "肥皂": "soap bar",
-  "洗髮精": "shampoo bottle", "衛生紙": "tissue box", "梳子": "comb", "鏡子": "mirror", "杯子": "cup mug",
-  "碗": "bowl", "盤子": "plate dish", "筷子": "chopsticks", "湯匙": "spoon", "叉子": "fork",
-  "鉛筆": "pencil", "橡皮擦": "eraser", "尺": "ruler", "剪刀": "scissors", "膠水": "glue stick",
-  "書包": "school backpack", "筆記本": "notebook", "書本": "book", "蠟筆": "crayons", "彩色筆": "markers",
-  "衣服": "t-shirt", "褲子": "pants trousers", "裙子": "skirt", "外套": "jacket coat", "襪子": "socks",
-  "鞋子": "shoes sneakers", "帽子": "hat cap", "眼鏡": "eyeglasses", "口罩": "surgical mask", "雨傘": "umbrella",
-  "雨衣": "raincoat", "手錶": "wristwatch", "時鐘": "wall clock", "鬧鐘": "alarm clock", "電風扇": "electric fan",
-  "冷氣": "air conditioner", "電視": "television", "冰箱": "refrigerator", "洗衣機": "washing machine", "電鍋": "rice cooker",
-  "吹風機": "hair dryer", "掃把": "broom", "畚箕": "dustpan", "拖把": "mop", "垃圾桶": "trash can",
-  "桌子": "table desk", "椅子": "chair", "床": "bed", "沙發": "sofa couch", "檯燈": "desk lamp",
-  "手機": "smartphone", "電腦": "laptop computer", "電話": "telephone", "鑰匙": "key", "錢包": "wallet",
-  "公車": "city bus", "火車": "train", "捷運": "metro train", "高鐵": "high speed train taiwan", "汽車": "car",
-  "計程車": "taxi", "腳踏車": "bicycle", "自行車": "bicycle", "機車": "scooter motorcycle", "摩托車": "motorcycle",
-  "飛機": "airplane", "船": "ship boat", "消防車": "fire engine", "救護車": "ambulance", "警車": "police car",
-  "垃圾車": "garbage truck", "紅綠燈": "traffic light", "斑馬線": "crosswalk", "狗": "dog", "小狗": "puppy dog",
-  "貓": "cat", "小貓": "kitten cat", "兔子": "rabbit", "鳥": "bird", "魚": "fish", "烏龜": "turtle",
-  "大象": "elephant", "獅子": "lion", "老虎": "tiger", "猴子": "monkey", "長頸鹿": "giraffe",
-  "熊貓": "giant panda", "無尾熊": "koala", "企鵝": "penguin", "牛": "cow cattle", "羊": "sheep",
-  "豬": "pig", "馬": "horse", "雞": "chicken", "鴨": "duck", "蝴蝶": "butterfly", "蜜蜂": "honeybee",
-  "螞蟻": "ant", "青蛙": "frog", "太陽": "sun sky", "月亮": "moon", "彩虹": "rainbow"
-};
+
+
+function cleanHeuristicNounPhrase(rawStr) {
+  let s = String(rawStr || "").trim();
+  if (!s) return "";
+  s = s
+    .replace(/^\[[^\]]+\]\s*/u, "")
+    .replace(/^(請問|請看圖|看圖回答|想一想|說說看|寫寫看|選選看|在日常生活中|當我們|如果遇到|若要|進行|執行)[，、：:\s]*/u, "")
+    .replace(/(的時候|時|之前|之後|過程中)?[，、\s]*(應該|需要|必須|可以|要先|先|使用|拿出|準備|選擇|採用|配戴|穿著)?(下列|以下)?(哪一個|哪一種|哪一項|哪一樣|什麼工具|什麼器材|什麼東西|什麼物品|什麼動作|什麼做法|這是什麼|是什麼|要用什麼|該帶什麼|怎麼做|如何處理).*$/u, "")
+    .replace(/[？?。！!「」『』（）()、，,:：]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return s;
+}
 
 function deriveInitialWebSearchQuery(q, optIdx) {
   if (!q) return "";
   if (optIdx >= 0) {
     const optTxt = String(q.options?.[optIdx] || "").trim();
-    if (optTxt) return optTxt;
+    if (optTxt) return cleanHeuristicNounPhrase(optTxt) || optTxt;
   }
   const correctTxt = String(q.options?.[q.correctIndex] || "").trim();
-  const rawQ = stripQuestionModeTag(q.text || "")
-    .replace(/^(請問|請看圖|看圖回答|想一想|說說看|寫寫看|選選看)[，、：:\s]*/u, "")
-    .replace(/(下列|以下)?(哪一個|哪一種|哪一項|什麼東西|什麼物品|這是什麼|是什麼|要用什麼|該帶什麼)[？?。！!\s]*$/u, "")
-    .replace(/[？?。！!「」『』（）()]/gu, " ")
-    .trim();
-  if (correctTxt && correctTxt.length <= 10 && !/^(是|否|對|錯|正確|錯誤|以上|其他|無此)/.test(correctTxt)) {
-    if (!rawQ || rawQ.length > 14 || /這是什麼|哪一個/.test(q.text || "")) return correctTxt;
+  const isGenericBoolAns = /^(是|否|對|錯|正確|錯誤|可以|不可以|好|不好|以上|其他|無此)/.test(correctTxt);
+
+  // 1. 若正確答案本身就在內建日常實物詞典中，直接以正確答案作為最精準搜尋詞！
+  if (correctTxt && QUICK_ZH_EN_DICT[correctTxt]) return correctTxt;
+
+  // 2. 若正確答案為簡潔具體名詞（<= 8 字且非是非句），優先採用正確答案
+  if (correctTxt && correctTxt.length >= 1 && correctTxt.length <= 8 && !isGenericBoolAns) {
+    return cleanHeuristicNounPhrase(correctTxt) || correctTxt;
   }
-  return rawQ.slice(0, 18) || correctTxt.slice(0, 18);
+
+  // 3. 檢查題幹或正解中是否包含已知具體實物詞彙
+  const combined = `${correctTxt} ${stripQuestionModeTag(q.text || "")}`;
+  const dictKeys = Object.keys(QUICK_ZH_EN_DICT).sort((a, b) => b.length - a.length);
+  for (const k of dictKeys) {
+    if (k.length >= 2 && combined.includes(k)) return k;
+  }
+
+  const cleanedQ = cleanHeuristicNounPhrase(stripQuestionModeTag(q.text || ""));
+  if (correctTxt && !isGenericBoolAns && correctTxt.length <= 12) {
+    return correctTxt;
+  }
+  return cleanedQ.slice(0, 14) || correctTxt.slice(0, 14);
+}
+
+function collectHeuristicChipCandidates(q, optIdx) {
+  if (!q) return [];
+  const chips = [];
+  const pushChip = (label, queryVal) => {
+    const qv = String(queryVal || "").trim();
+    if (!qv || qv.length > 28) return;
+    if (chips.some(c => c.query.toLowerCase() === qv.toLowerCase())) return;
+    chips.push({ label: label || qv, query: qv });
+  };
+  if (optIdx >= 0) {
+    const optTxt = String(q.options?.[optIdx] || "").trim();
+    if (optTxt) {
+      pushChip(`選項：${optTxt}`, optTxt);
+      if (QUICK_ZH_EN_DICT[optTxt]) pushChip(`英文：${QUICK_ZH_EN_DICT[optTxt]}`, QUICK_ZH_EN_DICT[optTxt]);
+    }
+  } else {
+    const cAns = String(q.options?.[q.correctIndex] || "").trim();
+    if (cAns && !/^(是|否|對|錯|正確|錯誤|以上)/.test(cAns) && cAns.length <= 12) {
+      pushChip(`正解：${cAns}`, cAns);
+      if (QUICK_ZH_EN_DICT[cAns]) pushChip(`英文：${QUICK_ZH_EN_DICT[cAns]}`, QUICK_ZH_EN_DICT[cAns]);
+    }
+    const cleanedStem = cleanHeuristicNounPhrase(stripQuestionModeTag(q.text || ""));
+    if (cleanedStem && cleanedStem.length <= 14) {
+      pushChip(`題意：${cleanedStem}`, cleanedStem);
+    }
+  }
+  return chips.slice(0, 5);
 }
 
 // 將任意支援 CORS 的圖片網址或 Blob 轉成乾淨白底 800x540 標準 JPG DataURL
@@ -6031,7 +6261,7 @@ async function applyJpegDataUrlToWebSearchTarget(jpegDataUrl, labelDesc = "網�
         renderQuestions();
         scheduleDraftSave();
         closeWebImgSearchModal();
-        setStatus("editorStatus", `✅ 已將網路蒐圖暫存至第 ${qIdx + 1} 題！請連結 Google 雲端硬碟後儲存題庫。`, "ok");
+        setStatus("editorStatus", `✅ 已將圖片套用至第 ${qIdx + 1} 題！請記得按「儲存題庫到雲端」。`, "ok");
       }
     }
   } catch (err) {
@@ -6053,12 +6283,103 @@ async function applyBlobFileToWebSearchTarget(blobOrFile) {
   await applyJpegDataUrlToWebSearchTarget(jpegDataUrl, "剪貼簿貼圖");
 }
 
-function appendWebSearchCards(items, seenSet) {
+function scoreWebSearchItemMetadata(item, queryTokens = []) {
+  const titleLower = String(item?.title || "").toLowerCase();
+  const src = String(item?.source || "");
+  let score = src.includes("中文維基") ? 35 : src.includes("英文維基") ? 30 : src.includes("Commons") ? 22 : 18;
+  for (const tk of queryTokens) {
+    const t = String(tk || "").trim().toLowerCase();
+    if (!t) continue;
+    if (titleLower === t) score += 40;
+    else if (titleLower.startsWith(t) || titleLower.includes(` ${t}`)) score += 24;
+    else if (titleLower.includes(t)) score += 15;
+  }
+  if (/logo|icon|map|chart|diagram|sign|plaque|poster|statue|building|street|store|shop/i.test(titleLower)) {
+    score -= 28;
+  }
+  return score;
+}
+
+function renderWebSearchSuggestedChips(chipsList = []) {
+  const box = $("webImgSuggestedChips");
+  if (!box) return;
+  if (!Array.isArray(chipsList) || !chipsList.length) {
+    box.classList.add("hidden");
+    box.replaceChildren();
+    return;
+  }
+  const curQ = $("webImgSearchQueryInput")?.value?.trim()?.toLowerCase() || "";
+  box.classList.remove("hidden");
+  box.innerHTML = `<span style="font-size:11.5px;font-weight:900;color:var(--muted)">🎯 AI 精煉關鍵字：</span>` +
+    chipsList.map(c => {
+      const isAct = c.query.toLowerCase() === curQ;
+      return `<button type="button" class="webQueryChip ${isAct ? "active" : ""}" data-web-chip-query="${esc(c.query)}">${esc(c.label)}</button>`;
+    }).join("");
+}
+
+$("webImgSuggestedChips").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-web-chip-query]");
+  if (!btn || webSearchApplying) return;
+  const qVal = btn.dataset.webChipQuery || "";
+  if (!qVal) return;
+  $("webImgSearchQueryInput").value = qVal;
+  document.querySelectorAll("#webImgSuggestedChips .webQueryChip").forEach(el => {
+    el.classList.toggle("active", el === btn);
+  });
+  executeWebImageSearch();
+});
+
+async function refineWebSearchKeywordsViaGemini(q, optIdx, modalOpenSeq) {
+  const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+  if (!apiKey || !q) return null;
+
+  const isOpt = optIdx >= 0;
+  const targetOptTxt = isOpt ? String(q.options?.[optIdx] || "").trim() : "";
+  const correctAns = String(q.options?.[q.correctIndex] || "").trim();
+  const allOpts = (q.options || []).map(s => String(s || "").trim()).filter(Boolean);
+
+  const kwSchema = {
+    type: "OBJECT",
+    properties: {
+      primaryZh: { type: "STRING", description: "最適合搜尋本題/選項照片的 1 個繁體中文核心實體物品或動作短詞（2～6字，如：吸塵器、滅火器插梢）" },
+      primaryEn: { type: "STRING", description: "最適合在英文攝影圖庫搜尋精準實物/動作特寫的英文搜尋詞（2～4個英文單字，避開同名異義，如 'vacuum cleaner carpet'、'apple fruit'）" },
+      altEn: { type: "STRING", description: "第 2 組備用英文精確單一名詞（如 'upright vacuum cleaner'）" },
+      altZh: { type: "STRING", description: "第 2 個備用中文相關具體名詞（若無填空字串）" }
+    },
+    required: ["primaryZh", "primaryEn", "altEn", "altZh"]
+  };
+
+  const prompt = isOpt
+    ? `請針對評量選項「${targetOptTxt}」（所屬題目：${stripQuestionModeTag(q.text || "")}；同題其他選項：${allOpts.filter(x => x !== targetOptTxt).join("、")}），提煉出在維基百科與英文開放攝影圖庫最能搜到「準確、無同名異義、不與其他選項混淆」的中英文搜尋關鍵字。`
+    : `請針對以下評量題目的完整語意，提煉出最能搜到「切題、聚焦正確答案或核心工具動作、不洩題且不混淆」的中英文攝影圖庫關鍵字：
+題目：${stripQuestionModeTag(q.text || "")}
+正確答案：${correctAns}
+所有選項：${allOpts.join("、")}`;
+
+  try {
+    const parsed = await callGeminiWithFallback({
+      apiKey,
+      preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
+      parts: [{ text: prompt }],
+      responseSchema: kwSchema,
+      temperature: 0.1
+    });
+    if (!parsed || $("webImgSearchModal")?.classList.contains("hidden")) return null;
+    if (webSearchTarget.qIdx !== questions.indexOf(q) && modalOpenSeq !== webSearchSeq) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function appendWebSearchCards(items, seenSet, queryTokens = []) {
   const grid = $("webImgSearchGrid");
   const emptyHint = $("webImgSearchEmptyHint");
   let added = 0;
 
-  for (const item of items) {
+  const sorted = [...items].sort((a, b) => scoreWebSearchItemMetadata(b, queryTokens) - scoreWebSearchItemMetadata(a, queryTokens));
+
+  for (const item of sorted) {
     const key = item.thumbUrl;
     if (!key || seenSet.has(key)) continue;
     seenSet.add(key);
@@ -6067,6 +6388,8 @@ function appendWebSearchCards(items, seenSet) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "webImgCard";
+    card.dataset.thumbUrl = item.thumbUrl;
+    card.dataset.itemTitle = item.title || "";
     card.title = `點擊選用此圖片：${item.title}`;
 
     const wrap = document.createElement("div");
@@ -6099,7 +6422,7 @@ function appendWebSearchCards(items, seenSet) {
     card.onclick = async () => {
       if (webSearchApplying) return;
       $("webImgSearchStatusText").textContent = `⏳ 正在載入「${(item.title || "所選圖片").slice(0, 18)}」並轉換格式…`;
-      let jpeg = await fetchUrlAsStandardJpeg(item.fullUrl, 7500);
+      let jpeg = card._cachedJpeg || await fetchUrlAsStandardJpeg(item.fullUrl, 7500);
       if (!jpeg && item.fallbackCorsUrl && item.fallbackCorsUrl !== item.fullUrl) {
         jpeg = await fetchUrlAsStandardJpeg(item.fallbackCorsUrl, 7500);
       }
@@ -6120,7 +6443,128 @@ function appendWebSearchCards(items, seenSet) {
   return added;
 }
 
-async function executeWebImageSearch() {
+// 網路蒐圖結果之「AI 多模態視覺快篩置頂推薦」：自動檢視前 8 張候選縮圖與完整題意，將最切題照片置頂並標上 ✨AI推薦標章！
+async function auditAndRerankWebSearchGridViaGemini(mySeq, queryText) {
+  const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+  const grid = $("webImgSearchGrid");
+  if (!apiKey || !grid || mySeq !== webSearchSeq) return;
+
+  const q = questions[webSearchTarget.qIdx];
+  if (!q) return;
+  const optIdx = webSearchTarget.optIdx;
+  const cards = [...grid.querySelectorAll(".webImgCard")].slice(0, 8);
+  if (cards.length < 2) return;
+
+  $("webImgSearchStatusText").textContent = `🤖 已找到 ${grid.children.length} 張圖片，正在由 Gemini Vision 依題意自動審核並置頂最切題照片…`;
+
+  const loadedEntries = await Promise.all(cards.map(async (card, idx) => {
+    const url = card.dataset.thumbUrl || "";
+    const jpeg = await fetchUrlAsStandardJpeg(url, 4800);
+    if (!jpeg) return null;
+    card._cachedJpeg = jpeg;
+    const small = await convertAnyImageSourceToJpegDataUrl(jpeg, 384);
+    const b64 = (small || jpeg).split(",")[1] || "";
+    return b64 ? { idx, card, b64, title: card.dataset.itemTitle || "" } : null;
+  }));
+  if (mySeq !== webSearchSeq) return;
+
+  const validEntries = loadedEntries.filter(Boolean);
+  if (validEntries.length < 2) {
+    $("webImgSearchStatusText").textContent = `✅ 共找到 ${grid.children.length} 張候選圖片！直接點擊任一縮圖即可套用。`;
+    return;
+  }
+
+  const rankSchema = {
+    type: "OBJECT",
+    properties: {
+      scores: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            idx: { type: "INTEGER" },
+            score: { type: "INTEGER", description: "與題意及目標物的契合度 0～100（>=82 為精準切題推薦；<45 為文不對題或同名異義錯誤）" },
+            shortTag: { type: "STRING", description: "8字內簡短評語（如：最切題實物特寫、動作清晰、同名異義不符）" }
+          },
+          required: ["idx", "score", "shortTag"]
+        }
+      }
+    },
+    required: ["scores"]
+  };
+
+  const targetDesc = optIdx >= 0
+    ? `選項圖片：「${q.options?.[optIdx] || queryText}」（所屬題目：${stripQuestionModeTag(q.text || "")}）`
+    : `題目：「${stripQuestionModeTag(q.text || "")}」｜正確答案：「${q.options?.[q.correctIndex] || ""}」｜搜尋詞：「${queryText}」`;
+
+  const parts = [];
+  for (const ent of validEntries) {
+    parts.push({ text: `[縮圖 idx=${ent.idx}｜標題：${ent.title}]` });
+    parts.push({ inlineData: { mimeType: "image/jpeg", data: ent.b64 } });
+  }
+  parts.push({
+    text: `請依以下教學目標，為上方每張縮圖評定圖文契合度分數 (0～100)：\n${targetDesc}\n評分原則：主體清晰切題、無同名異義錯誤、無雜亂干擾給 82～100 分；若是地圖、標誌、純文字、人物肖像或與目標物不符給 0～44 分。`
+  });
+
+  try {
+    const res = await callGeminiWithFallback({
+      apiKey,
+      preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
+      parts,
+      responseSchema: rankSchema,
+      temperature: 0.05
+    });
+    if (mySeq !== webSearchSeq) return;
+
+    const scoreMap = new Map((res?.scores || []).map(s => [Number(s.idx), s]));
+    const recommendedCards = [];
+    const demotedCards = [];
+
+    for (const ent of validEntries) {
+      const info = scoreMap.get(ent.idx);
+      if (!info) continue;
+      const sc = Number(info.score || 0);
+      ent.card.querySelectorAll(".webImgAiBadge").forEach(b => b.remove());
+      if (sc >= 82) {
+        ent.card.classList.add("aiRecommended");
+        ent.card.classList.remove("aiDemoted");
+        const badge = document.createElement("span");
+        badge.className = "webImgAiBadge";
+        badge.textContent = `✨ AI推薦 ${sc}%`;
+        ent.card.prepend(badge);
+        recommendedCards.push({ card: ent.card, sc });
+      } else if (sc < 45) {
+        ent.card.classList.add("aiDemoted");
+        ent.card.classList.remove("aiRecommended");
+        const badge = document.createElement("span");
+        badge.className = "webImgAiBadge warn";
+        badge.textContent = `⚠️ 可能不符`;
+        ent.card.prepend(badge);
+        demotedCards.push(ent.card);
+      }
+    }
+
+    // 將高分推薦圖依分數由高至低排到最前面，明顯不符圖移至末尾
+    recommendedCards.sort((a, b) => b.sc - a.sc);
+    for (let i = recommendedCards.length - 1; i >= 0; i--) {
+      grid.prepend(recommendedCards[i].card);
+    }
+    for (const dCard of demotedCards) {
+      grid.appendChild(dCard);
+    }
+
+    const recCnt = recommendedCards.length;
+    $("webImgSearchStatusText").textContent = recCnt > 0
+      ? `✨ Gemini 視覺審核完成：已為您置頂 ${recCnt} 張最契合題意的推薦圖片（綠色外框）！點擊即可直接套用。`
+      : `✅ 已完成搜尋（共 ${grid.children.length} 張候選圖），若無完全合適照片可點上方「🎨 AI 依題意生圖／嚴選」！`;
+  } catch {
+    if (mySeq === webSearchSeq) {
+      $("webImgSearchStatusText").textContent = `✅ 共找到 ${grid.children.length} 張候選圖片！直接點擊任一縮圖即可套用。`;
+    }
+  }
+}
+
+async function executeWebImageSearch(extraEnOverride = "") {
   const query = $("webImgSearchQueryInput").value.trim();
   if (!query) {
     $("webImgSearchQueryInput").focus();
@@ -6139,10 +6583,11 @@ async function executeWebImageSearch() {
   $("webImgSearchRunBtn").disabled = true;
 
   const seenUrls = new Set();
-  const dictEn = QUICK_ZH_EN_DICT[query] || "";
+  const dictEn = extraEnOverride || QUICK_ZH_EN_DICT[query] || "";
+  const queryTokens = [query, ...dictEn.split(/\s+/)].filter(Boolean);
 
   try {
-    // 第一波：立即以輸入詞（及內建字典英文詞）並行檢索三大公開跨域圖庫
+    // 第一波：立即以輸入詞（及雙語精確詞）並行檢索三大公開跨域圖庫
     const wave1Tasks = [
       searchWikipediaPageImages("zh.wikipedia.org", query, "中文維基", 6),
       searchWikimediaCommonsPhotos(dictEn || query, 14),
@@ -6150,7 +6595,7 @@ async function executeWebImageSearch() {
     ];
     if (dictEn) {
       wave1Tasks.push(searchWikipediaPageImages("en.wikipedia.org", dictEn.split(" ")[0], "英文維基", 4));
-      wave1Tasks.push(searchWikimediaCommonsPhotos(query, 8));
+      if (dictEn !== query) wave1Tasks.push(searchWikimediaCommonsPhotos(query, 8));
     }
 
     const wave1Settled = await Promise.allSettled(wave1Tasks);
@@ -6160,34 +6605,55 @@ async function executeWebImageSearch() {
     for (const r of wave1Settled) {
       if (r.status === "fulfilled" && Array.isArray(r.value)) mergedWave1.push(...r.value);
     }
-    appendWebSearchCards(mergedWave1, seenUrls);
+    appendWebSearchCards(mergedWave1, seenUrls, queryTokens);
 
-    // 第二波：若輸入為中文且不在內建詞典，透過 Gemini 快速轉譯精確英文詞補充更多高品質實物照
+    // 第二波：若輸入為中文且不在內建詞典，透過 Gemini 依完整題意轉譯精確英文詞擴充高品質實物照
     if (!dictEn && /[\u4e00-\u9fff]/.test(query) && $("geminiApiKeyInput").value.trim()) {
-      $("webImgSearchStatusText").textContent = `🔄 已找到 ${grid.children.length} 張圖片，正在透過 AI 雙語擴充檢索更多實物照片…`;
-      const enTerm = await translateQueryToEnglishViaGemini(query);
+      $("webImgSearchStatusText").textContent = `🔄 已找到 ${grid.children.length} 張圖片，正在透過 AI 依題意雙語擴充檢索更多實物照片…`;
+      const qObj = questions[webSearchTarget.qIdx];
+      const aiKw = await refineWebSearchKeywordsViaGemini(qObj, webSearchTarget.optIdx, mySeq);
+      const enTerm = aiKw?.primaryEn || await translateQueryToEnglishViaGemini(query);
       if (mySeq !== webSearchSeq) return;
+
+      if (aiKw) {
+        const mergedChips = [
+          ...(aiKw.primaryZh ? [{ label: `精準：${aiKw.primaryZh}`, query: aiKw.primaryZh }] : []),
+          ...(aiKw.primaryEn ? [{ label: `英文：${aiKw.primaryEn}`, query: aiKw.primaryEn }] : []),
+          ...(aiKw.altEn && aiKw.altEn !== aiKw.primaryEn ? [{ label: `擴充：${aiKw.altEn}`, query: aiKw.altEn }] : []),
+          ...(aiKw.altZh && aiKw.altZh !== aiKw.primaryZh ? [{ label: aiKw.altZh, query: aiKw.altZh }] : []),
+          ...collectHeuristicChipCandidates(qObj, webSearchTarget.optIdx)
+        ].filter((v, i, arr) => v.query && arr.findIndex(x => x.query.toLowerCase() === v.query.toLowerCase()) === i).slice(0, 6);
+        renderWebSearchSuggestedChips(mergedChips);
+      }
+
       if (enTerm && enTerm.toLowerCase() !== query.toLowerCase()) {
-        const wave2Settled = await Promise.allSettled([
-          searchWikipediaPageImages("en.wikipedia.org", enTerm, "英文維基", 5),
+        queryTokens.push(...enTerm.split(/\s+/));
+        const wave2Tasks = [
+          searchWikipediaPageImages("en.wikipedia.org", aiKw?.altEn || enTerm, "英文維基", 5),
           searchWikimediaCommonsPhotos(enTerm, 12),
-          searchOpenversePhotos(enTerm, 10)
-        ]);
+          searchOpenversePhotos(enTerm, 12)
+        ];
+        if (aiKw?.primaryZh && aiKw.primaryZh !== query) {
+          wave2Tasks.push(searchWikipediaPageImages("zh.wikipedia.org", aiKw.primaryZh, "中文維基", 5));
+        }
+        const wave2Settled = await Promise.allSettled(wave2Tasks);
         if (mySeq !== webSearchSeq) return;
         const mergedWave2 = [];
         for (const r of wave2Settled) {
           if (r.status === "fulfilled" && Array.isArray(r.value)) mergedWave2.push(...r.value);
         }
-        appendWebSearchCards(mergedWave2, seenUrls);
+        appendWebSearchCards(mergedWave2, seenUrls, queryTokens);
       }
     }
 
     const totalFound = grid.children.length;
     if (totalFound > 0) {
       $("webImgSearchStatusText").textContent = `✅ 共找到 ${totalFound} 張候選圖片！直接點擊任一縮圖即可自動上傳並套用。`;
+      // 非阻斷啟動第 3 波：Gemini Vision 視覺審核前 8 張候選圖並自動置頂最切題照片！
+      auditAndRerankWebSearchGridViaGemini(mySeq, query);
     } else {
-      emptyHint.innerHTML = `找不到「<b>${esc(query)}</b>」的公開圖庫照片。<br>請換個簡單的關鍵字，或點上方「<b>🔎 Google 圖片搜尋</b>」右鍵複製圖片後回此視窗按 <b>Ctrl+V</b> 貼上！`;
-      $("webImgSearchStatusText").textContent = `未找到公開圖庫結果，建議點擊「🔎 Google 圖片搜尋」複製圖片後按 Ctrl+V 貼上。`;
+      emptyHint.innerHTML = `找不到「<b>${esc(query)}</b>」的公開圖庫照片。<br>👉 可點擊上方「<b>🎨 AI 依題意生圖／嚴選</b>」直接依題目內容生成圖片，或點「<b>🔎 Google 圖片</b>」右鍵複製圖片後按 <b>Ctrl+V</b> 貼上！`;
+      $("webImgSearchStatusText").textContent = `未找到公開圖庫結果，建議點「🎨 AI 依題意生圖／嚴選」或「🔎 Google 圖片」複製貼上。`;
     }
   } finally {
     if (mySeq === webSearchSeq) {
@@ -6209,15 +6675,30 @@ function openWebImgSearchModal(qIdx, optIdx = -1) {
   const defaultQuery = deriveInitialWebSearchQuery(q, optIdx);
   $("webImgSearchQueryInput").value = defaultQuery;
   $("webImgDirectUrlInput").value = "";
+  renderWebSearchSuggestedChips(collectHeuristicChipCandidates(q, optIdx));
   $("webImgSearchModal").classList.remove("hidden");
 
   if (defaultQuery) {
     executeWebImageSearch();
+    // 若預設詞已在字典內（executeWebImageSearch 未觸發 AI 關鍵字提煉），背景仍提煉精準標籤列供老師一鍵切換
+    if (QUICK_ZH_EN_DICT[defaultQuery] && $("geminiApiKeyInput")?.value?.trim()) {
+      const openSeq = webSearchSeq;
+      refineWebSearchKeywordsViaGemini(q, optIdx, openSeq).then(aiKw => {
+        if (!aiKw || openSeq !== webSearchSeq) return;
+        const mergedChips = [
+          ...(aiKw.primaryZh ? [{ label: `精準：${aiKw.primaryZh}`, query: aiKw.primaryZh }] : []),
+          ...(aiKw.primaryEn ? [{ label: `英文：${aiKw.primaryEn}`, query: aiKw.primaryEn }] : []),
+          ...(aiKw.altEn ? [{ label: `動作/情境：${aiKw.altEn}`, query: aiKw.altEn }] : []),
+          ...collectHeuristicChipCandidates(q, optIdx)
+        ].filter((v, i, arr) => v.query && arr.findIndex(x => x.query.toLowerCase() === v.query.toLowerCase()) === i).slice(0, 6);
+        renderWebSearchSuggestedChips(mergedChips);
+      });
+    }
   } else {
     $("webImgSearchGrid").replaceChildren();
     $("webImgSearchGrid").classList.add("hidden");
     $("webImgSearchEmptyHint").classList.remove("hidden");
-    $("webImgSearchEmptyHint").textContent = "請在上方輸入物品關鍵字（例如：蘋果、消防車、牙刷）並按「🔍 搜尋圖片」。";
+    $("webImgSearchEmptyHint").textContent = "請在上方輸入物品關鍵字（例如：蘋果、消防車、牙刷）並按「🔍 搜尋圖片」，或點「🎨 AI 依題意生圖／嚴選」。";
     $("webImgSearchStatusText").textContent = "請輸入關鍵字開始搜尋，或直接按 Ctrl+V 貼上已複製的圖片。";
     setTimeout(() => $("webImgSearchQueryInput").focus(), 40);
   }
@@ -6231,6 +6712,68 @@ function closeWebImgSearchModal() {
 $("webImgSearchCloseTopBtn").onclick = closeWebImgSearchModal;
 $("webImgSearchCancelBtn").onclick = closeWebImgSearchModal;
 $("webImgSearchRunBtn").onclick = () => executeWebImageSearch();
+
+$("webImgAiGenerateDirectBtn").onclick = async () => {
+  if (webSearchApplying) return;
+  const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+  if (!apiKey) {
+    closeWebImgSearchModal();
+    setAiGenExpanded(true);
+    $("geminiApiKeyInput")?.focus();
+    return setStatus("editorStatus", "請先在上方貼上 Gemini API Key，即可使用「🎨 AI 依題意生圖／嚴選」功能。", "err");
+  }
+  const { qIdx, optIdx } = webSearchTarget;
+  const q = questions[qIdx];
+  if (!q) return;
+
+  const customTyped = $("webImgSearchQueryInput")?.value?.trim() || "";
+  const targetOptText = optIdx >= 0 ? (String(q.options?.[optIdx] || "").trim() || customTyped) : "";
+  const effectiveQText = stripQuestionModeTag(q.text || "") || customTyped;
+  if (!effectiveQText && !targetOptText) {
+    $("webImgSearchQueryInput")?.focus();
+    $("webImgSearchStatusText").textContent = "⚠️ 請先在搜尋欄輸入欲生成的畫面描述或物品名稱！";
+    return;
+  }
+
+  const btn = $("webImgAiGenerateDirectBtn");
+  btn.disabled = true;
+  webSearchApplying = true;
+  try {
+    $("webImgSearchStatusText").textContent = "🎨 正在由 Gemini 分析完整題意與選項，生成／競賽嚴選最切題的專屬教學圖片…";
+    const modelName = $("geminiModelSelect")?.value || "gemini-3.5-flash-lite";
+    const plan = await planRealisticVisualViaGemini(
+      apiKey,
+      modelName,
+      customTyped && optIdx < 0 && customTyped !== deriveInitialWebSearchQuery(q, -1)
+        ? `${effectiveQText}（教師指定畫面重點：${customTyped}）`
+        : effectiveQText,
+      q.options,
+      q.correctIndex,
+      targetOptText,
+      true
+    );
+    const correctAns = optIdx >= 0 ? targetOptText : String(q.options?.[q.correctIndex] || "").trim();
+    const distractorOpts = (q.options || []).map(s => String(s || "").trim()).filter((s, i) => s && i !== (optIdx >= 0 ? optIdx : Number(q.correctIndex)));
+    const isVoiceOrHw = optIdx < 0 && Boolean(q.voiceAnswer || q.fuzzyVoice || q.handwritingInput);
+    const jpeg = await acquireVerifiedRealisticObjectJpeg(apiKey, modelName, plan, {
+      questionText: effectiveQText,
+      correctOptionText: correctAns,
+      distractorOptions: distractorOpts,
+      avoidAnswerLeak: isVoiceOrHw ? correctAns : ""
+    });
+    if (!jpeg) {
+      $("webImgSearchStatusText").textContent = "⚠️ AI 審圖未找到達 80 分高切題標準的圖片，建議換個具體名詞或點「🔎 Google 圖片」右鍵複製圖片後按 Ctrl+V 貼上！";
+      return;
+    }
+    webSearchApplying = false;
+    await applyJpegDataUrlToWebSearchTarget(jpeg, plan.subjectZh || customTyped || "AI 題意嚴選圖");
+  } catch (err) {
+    $("webImgSearchStatusText").textContent = "❌ AI 生圖／嚴選失敗：" + (err?.message || err);
+  } finally {
+    webSearchApplying = false;
+    btn.disabled = false;
+  }
+};
 $("webImgSearchQueryInput").addEventListener("keydown", e => {
   if (e.key === "Enter") {
     e.preventDefault();
@@ -6354,26 +6897,33 @@ function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations =
   if (wantGenerateIllustrations) {
     props.visualPlan = {
       type: "OBJECT",
-      description: "當本題未使用講義原圖時，提煉本題涉及的具體實物／工具／器材／場所照片關鍵字（僅純算式或純抽象語詞才將 isConcreteObject 設為 false）",
+      description: "當本題未使用講義原圖時，依據『題幹＋正確答案』規劃精準不混淆的視覺配圖腳本（純算式或無具體畫面之抽象題請將 isConcreteObject 設為 false）",
       properties: {
         isConcreteObject: {
           type: "BOOLEAN",
-          description: "只要本題涉及任何具體可見的實體物品、清潔／工作器材、生活工具、食材、動植物、交通工具或場所（包含操作步驟題中的核心工具，如：吸塵器、地毯、牙刷、滅火器），請一律設為 true！僅純數學算式或純抽象禮貌語才填 false"
+          description: "若本題對應具體可見的實體物品、工具器材、動作步驟、交通號誌或場所則填 true；若為純算式、語法或純抽象態度對話題請填 false"
         },
-        subjectZh: { type: "STRING", description: "提煉出最核心的 1 個具體實體物品或工具名稱（繁體中文，如：吸塵器、地毯、小蘇打粉、牙刷）；若 isConcreteObject 為 false 填空字串" },
-        wikiEntityZh: { type: "STRING", description: "對應的中文維基百科常見單一名詞條目（如：吸塵器、地毯、牙刷）；無則填空字串" },
-        wikiEntityEn: { type: "STRING", description: "必填：對應的英文常見單一名詞（如：Vacuum cleaner、Carpet、Toothbrush），供英文攝影圖庫精準檢索" },
+        visualMode: {
+          type: "STRING",
+          enum: ["isolated_object", "action_or_context"],
+          description: "isolated_object=單一物品/工具指認；action_or_context=操作步驟動作、部位特寫或具體生活情境"
+        },
+        subjectZh: { type: "STRING", description: "要呈現的核心物品或『工具＋動作』名稱（繁體中文，必須緊扣本題正解，不可填錯誤選項）；若 isConcreteObject 為 false 填空字串" },
+        mustShowFeaturesZh: { type: "STRING", description: "圖片中必備的關鍵視覺細節（22字內）" },
+        avoidConfusingItemsZh: { type: "STRING", description: "必須避開的錯誤誘答選項物品或同名異義詞（22字內）" },
+        wikiEntityZh: { type: "STRING", description: "對應的中文維基百科常見單一核心名詞條目（如：吸塵器、滅火器、牙刷）；無則填空字串" },
+        wikiEntityEn: { type: "STRING", description: "必填：對應的英文維基百科常見單數核心名詞（如：Vacuum cleaner、Fire extinguisher、Toothbrush）" },
         wikiQueries: {
           type: "ARRAY",
           items: { type: "STRING" },
-          description: "搜尋該真實物品照片的 2 組精確英文詞"
+          description: "3組由具體動作/特徵到核心名詞排序的精確英文攝影圖庫搜尋詞"
         },
         photoPromptEn: {
           type: "STRING",
-          description: "英文白底真實物品特寫攝影描述（不含任何文字或數字）"
+          description: "精確描繪該物品或關鍵操作動作特寫的英文寫實攝影描述（不含任何文字或數字）"
         }
       },
-      required: ["isConcreteObject", "subjectZh", "wikiEntityZh", "wikiEntityEn", "wikiQueries", "photoPromptEn"]
+      required: ["isConcreteObject", "visualMode", "subjectZh", "mustShowFeaturesZh", "avoidConfusingItemsZh", "wikiEntityZh", "wikiEntityEn", "wikiQueries", "photoPromptEn"]
     };
   }
 
@@ -6701,10 +7251,13 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
     const plan = item?.visualPlan;
     if (!qDriveId && !qInlineB64 && !hasAnyOptImg && !(qYtVideoId && qYtTimestampSec >= 0) && enableAutoIllustration && plan?.isConcreteObject === true && (plan.subjectZh || plan.wikiEntityEn)) {
       const dispSubj = plan.subjectZh || plan.wikiEntityEn;
-      onImgProgress?.(`📷 正在檢索「${dispSubj}」實物照片並進行 Gemini 視覺審圖驗證（第 ${qi + 1} 題）…`);
+      onImgProgress?.(`📷 正在檢索／生成「${dispSubj}」圖片並執行 Gemini 多圖競賽擇優審核（第 ${qi + 1} 題）…`);
       const isVoiceOrHw = Boolean(qFlags.voiceAnswer || qFlags.handwritingInput);
+      const distractorOpts = opts.filter((_, idx) => idx !== cIdx);
       const verifiedJpeg = await acquireVerifiedRealisticObjectJpeg(apiKey, modelName, plan, {
         questionText: qText,
+        correctOptionText: opts[cIdx] || "",
+        distractorOptions: distractorOpts,
         avoidAnswerLeak: isVoiceOrHw ? opts[cIdx] : ""
       });
       if (verifiedJpeg) {
@@ -7624,7 +8177,7 @@ $("aiGenerateBtn").onclick = async () => {
 
     const autoLoadId = firstGoalId || createdBaselineId;
     if (autoLoadId) {
-      await loadQuizToEditor(autoLoadId);
+      await loadQuizToEditor(autoLoadId, { scrollToEditor: false });
       if (aiClassGroup && !$("iepClassGroupInput").value.trim()) $("iepClassGroupInput").value = aiClassGroup;
       if (subjectName && !$("iepSubjectInput").value.trim()) $("iepSubjectInput").value = subjectName;
       syncEditorGoalIntoLedgerGroup(false, false);
