@@ -133,6 +133,12 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 .hostIepField input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(70,23,143,.14)}
 .hostLedgerHint{grid-column:1/-1;font-size:12.5px;font-weight:800;color:#5b21b6;line-height:1.45}
 .finishIepMergeBox{max-width:820px;margin:18px auto 0;padding:14px 18px;background:linear-gradient(180deg,#faf5ff,#f0fdf4);border:1.5px solid #c4b5fd;border-radius:16px;text-align:left}
+.finishPracticeBox{max-width:820px;margin:18px auto 0;background:linear-gradient(135deg,#f0f9ff 0%,#ecfdf5 100%);border:2.5px solid #38bdf8;border-radius:16px;padding:14px 18px;color:#0f172a;text-align:left;box-shadow:0 6px 18px rgba(2,132,199,.12)}
+.hostModeSwitchRow{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:8px;margin-bottom:4px;border-bottom:1.5px dashed #ddd6fe}
+.hostModeBadge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:900;background:#f5f3ff;color:var(--purple);border:1.5px solid #c4b5fd}
+.hostModeBadge.isPractice{background:#e0f2fe;color:#0369a1;border-color:#38bdf8}
+.hostQuizPickRow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:13px;padding:10px 12px}
+.hostQuizPickTitle{flex:1.6;min-width:200px;display:flex;align-items:center;font-weight:900;font-size:15px;color:var(--ink)}
 .hostWordStepper{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;padding:4px 8px;font-size:13px;font-weight:900;color:var(--ink)}
 .hostWordStepper input[type="number"]{width:50px;padding:4px;text-align:center;font-size:13.5px;font-weight:900;border:1px solid #cbd5e1;border-radius:6px}
 .hostStepBtn{padding:5px 9px;font-size:12.5px;font-weight:900;border-radius:7px;background:#ede9fe;color:var(--purple);border:1px solid #c4b5fd;cursor:pointer}
@@ -274,11 +280,15 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
           <button id="startGameBtn" class="btnGreen" style="font-size:20px;padding:14px 28px" disabled>🚀 開始遊戲</button>
         </div>
         <div id="hostIepGroupBar" class="hostIepBar">
-          <div class="hostIepField">
+          <div class="hostModeSwitchRow">
+            <span id="hostLobbyModePill" class="hostModeBadge">📊 本場模式：正式評量（結束自動寫入 IEP 評量表）</span>
+            <button id="hostTogglePracticeModeBtn" type="button" class="btnLight" style="padding:6px 13px;font-size:12.5px;border:1.5px solid #38bdf8;background:#f0f9ff;color:#0369a1">🎮 切換為純練習（不記入 IEP）</button>
+          </div>
+          <div id="hostClassGroupFieldWrap" class="hostIepField">
             <label for="hostClassGroupInput">🏫 施測班級／組別（區隔不同班級同座號學生）</label>
             <input id="hostClassGroupInput" type="text" placeholder="例如：資源A組、三年甲班（選填）">
           </div>
-          <div class="hostIepField">
+          <div id="hostSubjectFieldWrap" class="hostIepField">
             <label for="hostSubjectInput">📚 合併科目名稱（同班同科跨目標自動併入同份 Word）</label>
             <input id="hostSubjectInput" type="text" placeholder="例如：生活管理、國語文、數學">
           </div>
@@ -431,7 +441,19 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
           <button id="finishIncFormColsBtn" type="button" class="hostStepBtn">＋加欄</button>
         </div>
       </div>
-      <div id="finishLedgerSummary" class="finishLedgerSummary">正在同步跨場次 IEP 累計評量庫…</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px">
+        <div id="finishLedgerSummary" class="finishLedgerSummary" style="margin:0;flex:1">正在同步跨場次 IEP 累計評量庫…</div>
+        <button id="finishRevokeIepToPracticeBtn" type="button" class="btnLight" style="padding:7px 13px;font-size:12.5px;border:1.5px solid #38bdf8;background:#f0f9ff;color:#0369a1;white-space:nowrap" title="將本場從 IEP 評量表中撤銷，改列為不記分的純練習場次">↩️ 改列純練習（從 IEP 撤銷本場）</button>
+      </div>
+    </div>
+    <div id="finishPracticeModeBox" class="finishPracticeBox hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:240px">
+          <div id="finishPracticeTitle" style="font-size:16px;font-weight:1000;color:#0369a1">🎮 本場為「純練習模式（不記入 IEP）」</div>
+          <div id="finishPracticeDesc" style="font-size:13.5px;font-weight:800;color:#334155;margin-top:4px;line-height:1.5">上方排行榜與各生需加強題目僅供課堂互動檢討，<b>未寫入 IEP 評量表、不佔用形成性評量欄位</b>！</div>
+        </div>
+        <button id="finishConvertPracticeToIepBtn" type="button" class="btnPrimary" style="padding:9px 15px;font-size:13px;white-space:nowrap" title="若學生本場表現良好，可點此將本場成績正式寫入同班同科 IEP 評量表">📥 改列正式評量並寫入 IEP</button>
+      </div>
     </div>
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px">
       <button id="nextQuestionBtn" class="btnPrimary" style="font-size:18px;padding:14px 28px">▶ 下一題</button>
@@ -580,6 +602,8 @@ let playersReady = false;
 let answersReady = false;
 let lastReveal = -1;
 let soundEnabled = true;
+let pendingCreatePracticeFlag = null;
+let activeSessionPracticeOnly = false;
 let audio;
 
 let currentStageVid = "";
@@ -1015,7 +1039,7 @@ function packIepMetaIntoDriveFolderSpec(rawFolderSpec, payload, extraLedgerGroup
     ...(payload ? {
       cg: String(payload.classGroup ?? prevEmbedded.cg ?? "").trim(),
       sb: String(payload.subjectName ?? prevEmbedded.sb ?? "").trim(),
-      st: payload.iepStage === "baseline" ? "baseline" : "goal",
+      st: payload.iepStage === "baseline" ? "baseline" : payload.iepStage === "handout" ? "handout" : payload.iepStage === "practice" ? "practice" : "goal",
       sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : (prevEmbedded.sm || "auto"),
       ag: String(payload.annualGoal ?? prevEmbedded.ag ?? "").trim(),
       sg: String(payload.semesterGoal ?? prevEmbedded.sg ?? "").trim(),
@@ -1372,7 +1396,8 @@ async function run(action, retryReveal = true) {
   return succeeded;
 }
 
-async function createRoom(quizId) {
+async function createRoom(quizId, forcePractice = null) {
+  pendingCreatePracticeFlag = forcePractice;
   return run(async () => {
     const quizSnapshot = await getDocFresh(db.collection("quizzes").doc(quizId));
     const quiz = quizSnapshot.data();
@@ -1439,8 +1464,24 @@ async function createRoom(quizId) {
       });
       if (created) {
         const url = new URL(location.href);
+        const urlWantsPrac = url.searchParams.get("practice") === "1";
+        const unpackedQuizMeta = unpackQuizDocWithEmbeddedIepMeta(quiz, loadLocalQuizIepMeta(quizId));
+        const isQuizNativePrac = unpackedQuizMeta.iepStage === "practice" || /^\[(?:純練習|課堂練習)\]/.test(cleanRoomTitle(quiz.title));
+        const usePractice = pendingCreatePracticeFlag !== null ? Boolean(pendingCreatePracticeFlag) : Boolean(urlWantsPrac || isQuizNativePrac);
+        pendingCreatePracticeFlag = null;
+        try {
+          const initOv = {
+            classGroup: String(unpackedQuizMeta.classGroup || "").trim(),
+            subjectName: String(unpackedQuizMeta.subjectName || stripQuizStagePrefix(cleanRoomTitle(quiz.title)) || "").trim(),
+            practiceOnly: usePractice
+          };
+          sessionStorage.setItem(`kahootRoomIepOverrideV1:${pin}`, JSON.stringify(initOv));
+          localStorage.setItem("kahootHostRoomPracticeV1:" + pin, usePractice ? "1" : "0");
+        } catch {}
         url.searchParams.delete("quiz");
         url.searchParams.set("room", pin);
+        if (usePractice) url.searchParams.set("practice", "1");
+        else url.searchParams.delete("practice");
         history.replaceState(null, "", url);
         attachRoom(ref, keys);
         return;
@@ -2572,14 +2613,16 @@ function renderLeaderboard(ranked, final, index) {
     box.append(topLine);
 
     if (final) {
-      const indivBtn = document.createElement("button");
-      indivBtn.type = "button";
-      indivBtn.className = "btnGreen";
-      indivBtn.style.cssText = "padding:6px 12px;font-size:13px;border-radius:999px";
-      indivBtn.textContent = "📄 個人 IEP Word";
-      indivBtn.title = "單獨下載此學生的同班同科累計 IEP Word 評量表";
-      indivBtn.onclick = () => run(() => exportWordForStudentPlayer(player));
-      topLine.append(indivBtn);
+      if (!activeSessionPracticeOnly) {
+        const indivBtn = document.createElement("button");
+        indivBtn.type = "button";
+        indivBtn.className = "btnGreen";
+        indivBtn.style.cssText = "padding:6px 12px;font-size:13px;border-radius:999px";
+        indivBtn.textContent = "📄 個人 IEP Word";
+        indivBtn.title = "單獨下載此學生的同班同科累計 IEP Word 評量表";
+        indivBtn.onclick = () => run(() => exportWordForStudentPlayer(player));
+        topLine.append(indivBtn);
+      }
 
       const wrongs = Array.isArray(player.wrongIndices) ? player.wrongIndices : [];
       const note = document.createElement("div");
@@ -2626,18 +2669,23 @@ function renderRoom() {
       const final = room.status === "finished";
       $("rankList").textContent = "正在讀取排行榜…";
       $("nextQuestionBtn").classList.toggle("hidden", final);
-      $("finishIepMergeBox").classList.toggle("hidden", !final);
-      $("previewIepBtn").classList.toggle("hidden", !final);
-      $("exportWordBtn").classList.toggle("hidden", !final);
       $("finishCleanupBtn").classList.toggle("hidden", !final);
+      if (!final) {
+        $("finishIepMergeBox").classList.add("hidden");
+        $("finishPracticeModeBox")?.classList.add("hidden");
+        $("previewIepBtn").classList.add("hidden");
+        $("exportWordBtn").classList.add("hidden");
+      }
       showView("leaderboardView");
-      ensureRoomIepContextLoaded();
-      readRanks().then(async ranks => {
+      Promise.all([ensureRoomIepContextLoaded(), readRanks()]).then(async ([, ranks]) => {
         if (renderedState !== state) return;
+        if (final) syncHostFinishPracticeOrIepUI();
         renderLeaderboard(ranks, final, room.currentIndex);
         if (final) {
           lastFinishedRanks = ranks;
-          await syncCurrentRoomToIepLedger(ranks);
+          if (!activeSessionPracticeOnly) {
+            await syncCurrentRoomToIepLedger(ranks);
+          }
         }
       }).catch(error => {
         if (renderedState !== state) return;
@@ -3035,9 +3083,10 @@ function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, 
 
 function stripQuizStagePrefix(title) {
   return String(title ?? "")
+    .replace(/\u200D\u2061\u200D/g, "")
     .replace(/\u200B/g, "")
     .trim()
-    .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "")
+    .replace(/^\[(?:純練習|課堂練習|練習|起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "")
     .trim();
 }
 
@@ -3234,11 +3283,18 @@ function mergeMethodCodesStr(a, b) {
   return [...set].join("、") || "C";
 }
 
-function removeRoomPinFromLedgerGroup(ledger, groupKey, roomPin) {
+function removeRoomPinFromLedgerGroup(ledger, groupKey, roomPin, markRevoked = true) {
   if (!ledger?.groups?.[groupKey] || !roomPin) return;
   const grp = ledger.groups[groupKey];
   if (Array.isArray(grp.recordedPins)) {
     grp.recordedPins = grp.recordedPins.filter(p => p !== roomPin);
+  }
+  if (markRevoked) {
+    grp.revokedPins = Array.isArray(grp.revokedPins) ? grp.revokedPins : [];
+    if (!grp.revokedPins.includes(roomPin)) {
+      grp.revokedPins.push(roomPin);
+      if (grp.revokedPins.length > 120) grp.revokedPins = grp.revokedPins.slice(-120);
+    }
   }
   const students = grp.students || {};
   for (const [sKey, stu] of Object.entries(students)) {
@@ -3258,7 +3314,14 @@ function removeRoomPinFromLedgerGroup(ledger, groupKey, roomPin) {
       delete students[sKey];
     }
   }
-  if ((!grp.recordedPins || grp.recordedPins.length === 0) && Object.keys(students).length === 0) {
+  grp.updatedAt = Date.now();
+  const hasAnyCatalogGoals = Boolean(
+    (grp.semesters?.sem1?.goals || []).some(Boolean) ||
+    (grp.semesters?.sem2?.goals || []).some(Boolean) ||
+    (grp.baselineItems || []).length ||
+    (grp.revokedPins || []).length
+  );
+  if ((!grp.recordedPins || grp.recordedPins.length === 0) && Object.keys(students).length === 0 && !hasAnyCatalogGoals) {
     delete ledger.groups[groupKey];
   }
 }
@@ -3486,11 +3549,32 @@ function mergeIncomingLedgerGroupIntoLocal(uid, incomingGrp) {
     }
   }
 
+  const combinedRevoked = new Set([
+    ...(Array.isArray(localGrp.revokedPins) ? localGrp.revokedPins : []),
+    ...(Array.isArray(incomingGrp.revokedPins) ? incomingGrp.revokedPins : [])
+  ]);
+
   localGrp.recordedPins = Array.isArray(localGrp.recordedPins) ? localGrp.recordedPins : [];
   for (const pin of (incomingGrp.recordedPins || [])) {
-    if (pin && !localGrp.recordedPins.includes(pin)) {
+    if (pin && !combinedRevoked.has(pin) && !localGrp.recordedPins.includes(pin)) {
       localGrp.recordedPins.push(pin);
       changed = true;
+    }
+  }
+
+  if (combinedRevoked.size > 0) {
+    const prevRevLen = Array.isArray(localGrp.revokedPins) ? localGrp.revokedPins.length : 0;
+    localGrp.revokedPins = [...combinedRevoked].slice(-120);
+    if (localGrp.revokedPins.length !== prevRevLen) changed = true;
+    for (const rPin of combinedRevoked) {
+      const hadPin = localGrp.recordedPins.includes(rPin) || Object.values(localGrp.students || {}).some(st =>
+        st?.baseline?.roomPin === rPin ||
+        Object.values(st?.goalResults || {}).some(gr => (gr?.attempts || []).some(a => a?.roomPin === rPin))
+      );
+      if (hadPin) {
+        removeRoomPinFromLedgerGroup(ledger, gKey, rPin, false);
+        changed = true;
+      }
     }
   }
 
@@ -3770,6 +3854,9 @@ function recordSessionIntoIepLedger(uid, payload) {
     }
   }
 
+  if (payload.roomPin && Array.isArray(grp.revokedPins) && grp.revokedPins.includes(payload.roomPin)) {
+    grp.revokedPins = grp.revokedPins.filter(p => p !== payload.roomPin);
+  }
   grp.recordedPins = Array.isArray(grp.recordedPins) ? grp.recordedPins : [];
   if (payload.roomPin && !grp.recordedPins.includes(payload.roomPin)) {
     grp.recordedPins.push(payload.roomPin);
@@ -4164,12 +4251,55 @@ function saveRoomIepOverride() {
   try {
     sessionStorage.setItem(roomOverrideStorageKey(roomRef.id), JSON.stringify({
       classGroup: activeSessionClassGroup,
-      subjectName: activeSessionSubjectName
+      subjectName: activeSessionSubjectName,
+      practiceOnly: Boolean(activeSessionPracticeOnly)
     }));
+    localStorage.setItem("kahootHostRoomPracticeV1:" + roomRef.id, activeSessionPracticeOnly ? "1" : "0");
     if (activeSessionClassGroup) {
       localStorage.setItem(LAST_CLASS_GROUP_KEY, activeSessionClassGroup);
     }
+    const url = new URL(location.href);
+    if (activeSessionPracticeOnly) url.searchParams.set("practice", "1");
+    else url.searchParams.delete("practice");
+    history.replaceState(null, "", url);
   } catch {}
+}
+
+function syncHostLobbyPracticeUI() {
+  const pill = $("hostLobbyModePill");
+  const btn = $("hostTogglePracticeModeBtn");
+  const cgWrap = $("hostClassGroupFieldWrap");
+  const sbWrap = $("hostSubjectFieldWrap");
+  if (pill) {
+    pill.className = "hostModeBadge" + (activeSessionPracticeOnly ? " isPractice" : "");
+    pill.textContent = activeSessionPracticeOnly
+      ? "🎮 本場模式：純練習／暖身（不寫入 IEP 評量表）"
+      : "📊 本場模式：正式評量（結束自動寫入 IEP 評量表）";
+  }
+  if (btn) {
+    btn.textContent = activeSessionPracticeOnly
+      ? "📊 切換為正式評量（記入 IEP）"
+      : "🎮 切換為純練習（不記入 IEP）";
+    btn.style.borderColor = activeSessionPracticeOnly ? "#c4b5fd" : "#38bdf8";
+    btn.style.background = activeSessionPracticeOnly ? "#f5f3ff" : "#f0f9ff";
+    btn.style.color = activeSessionPracticeOnly ? "var(--purple)" : "#0369a1";
+  }
+  cgWrap?.classList.toggle("hidden", activeSessionPracticeOnly);
+  sbWrap?.classList.toggle("hidden", activeSessionPracticeOnly);
+}
+
+function syncHostFinishPracticeOrIepUI(customPracticeNote = "") {
+  const isFinal = room?.status === "finished";
+  if (!isFinal) return;
+  $("finishIepMergeBox")?.classList.toggle("hidden", activeSessionPracticeOnly);
+  $("finishPracticeModeBox")?.classList.toggle("hidden", !activeSessionPracticeOnly);
+  $("previewIepBtn")?.classList.toggle("hidden", activeSessionPracticeOnly);
+  $("exportWordBtn")?.classList.toggle("hidden", activeSessionPracticeOnly);
+  if (activeSessionPracticeOnly && customPracticeNote && $("finishPracticeTitle")) {
+    $("finishPracticeTitle").textContent = customPracticeNote;
+  } else if (activeSessionPracticeOnly && $("finishPracticeTitle")) {
+    $("finishPracticeTitle").textContent = "🎮 本場為「純練習模式（不記入 IEP）」";
+  }
 }
 
 function syncHostIepInputsUI() {
@@ -4185,6 +4315,7 @@ function syncHostIepInputsUI() {
   if ($("finishSubjectInput").value !== activeSessionSubjectName) {
     $("finishSubjectInput").value = activeSessionSubjectName;
   }
+  syncHostLobbyPracticeUI();
   refreshLobbyLedgerHint();
 }
 
@@ -4193,6 +4324,10 @@ function refreshLobbyLedgerHint() {
   if (!hintEl || !teacher) return;
   const qTitleDisp = cleanRoomTitle(room?.title || "") || "未命名題庫";
   const qTotalDisp = Array.isArray(room?.questions) ? room.questions.length : 0;
+  if (activeSessionPracticeOnly) {
+    hintEl.textContent = `🎮 已載入「${qTitleDisp}」（共 ${qTotalDisp} 題）｜目前為「純練習模式」：學生可照常進行搶答、語音／手寫／拍照互動並查看排行榜與錯題檢討，結束後不會寫入 IEP Word 評量表！`;
+    return;
+  }
   const ledger = loadIepLedger(teacher.uid);
   const gKey = makeLedgerGroupKey(activeSessionClassGroup, activeSessionSubjectName || "未命名科目");
   const grp = ledger.groups?.[gKey];
@@ -4220,6 +4355,10 @@ async function ensureRoomIepContextLoaded() {
     const rawOv = sessionStorage.getItem(roomOverrideStorageKey(roomRef.id));
     if (rawOv) override = JSON.parse(rawOv);
   } catch {}
+  const savedLocalPrac = (() => {
+    try { return localStorage.getItem("kahootHostRoomPracticeV1:" + roomRef.id); } catch { return null; }
+  })();
+  const urlWantsPrac = new URLSearchParams(location.search).get("practice") === "1";
 
   activeSessionClassGroup = override?.classGroup !== undefined
     ? String(override.classGroup).trim()
@@ -4227,6 +4366,14 @@ async function ensureRoomIepContextLoaded() {
   activeSessionSubjectName = override?.subjectName
     ? String(override.subjectName).trim()
     : (String(meta.subjectName || "").trim() || cleanTitle);
+
+  if (typeof override?.practiceOnly === "boolean") {
+    activeSessionPracticeOnly = override.practiceOnly;
+  } else if (savedLocalPrac === "1" || savedLocalPrac === "0") {
+    activeSessionPracticeOnly = savedLocalPrac === "1";
+  } else {
+    activeSessionPracticeOnly = Boolean(urlWantsPrac || meta.iepStage === "practice" || /^\[(?:純練習|課堂練習)\]/.test(quizTitle));
+  }
   syncHostIepInputsUI();
 
   if (room.quizId) {
@@ -4241,6 +4388,9 @@ async function ensureRoomIepContextLoaded() {
           }
           if ((!activeSessionSubjectName || activeSessionSubjectName === cleanTitle) && meta.subjectName) {
             activeSessionSubjectName = String(meta.subjectName).trim();
+          }
+          if (savedLocalPrac === null && !urlWantsPrac && meta.iepStage === "practice") {
+            activeSessionPracticeOnly = true;
           }
           syncHostIepInputsUI();
         }
@@ -4418,10 +4568,72 @@ function handleHostIepGroupEdit(fromFinishBox = false) {
   activeSessionSubjectName = (fromFinishBox ? $("finishSubjectInput").value : $("hostSubjectInput").value).trim();
   syncHostIepInputsUI();
   saveRoomIepOverride();
-  if (room?.status === "finished" && lastFinishedRanks) {
+  if (room?.status === "finished" && lastFinishedRanks && !activeSessionPracticeOnly) {
     syncCurrentRoomToIepLedger(lastFinishedRanks);
   }
 }
+
+$("hostTogglePracticeModeBtn").onclick = () => {
+  activeSessionPracticeOnly = !activeSessionPracticeOnly;
+  syncHostIepInputsUI();
+  saveRoomIepOverride();
+};
+
+async function revokeCurrentRoomFromIepLedger() {
+  if (!teacher || !roomRef?.id) return;
+  const pin = roomRef.id;
+  const ledger = loadIepLedger(teacher.uid);
+  const quizTitle = cleanRoomTitle(room?.title || "") || "未命名題庫";
+  const cleanTitle = stripQuizStagePrefix(quizTitle) || quizTitle;
+  const classGroup = normalizeLedgerToken(activeSessionClassGroup);
+  const subjectName = normalizeLedgerToken(activeSessionSubjectName) || String(cachedRoomQuizMeta?.subjectName || "").trim() || cleanTitle;
+  const targetGKey = lastRecordedGroupKeyForPin || makeLedgerGroupKey(classGroup, subjectName);
+
+  if (ledger.groups?.[targetGKey]) {
+    removeRoomPinFromLedgerGroup(ledger, targetGKey, pin, true);
+    saveIepLedger(teacher.uid, ledger);
+  }
+  const updatedGrp = ledger.groups?.[targetGKey] || {
+    groupKey: targetGKey,
+    classGroup,
+    subjectName,
+    revokedPins: [pin],
+    recordedPins: [],
+    semesters: { sem1: { goals: [] }, sem2: { goals: [] } },
+    students: {}
+  };
+  if (room?.quizId) {
+    try {
+      const packed = packIepMetaIntoDriveFolderSpec(
+        cachedRoomQuizMeta?.rawDriveFolderSpecWithEmbed || cachedRoomQuizMeta?.driveFolderSpec || "",
+        null,
+        updatedGrp
+      );
+      await db.collection("quizzes").doc(room.quizId).update({ driveFolderSpec: packed }).catch(() => {});
+    } catch {}
+  }
+  lastRecordedGroupKeyForPin = "";
+  activeSessionPracticeOnly = true;
+  saveRoomIepOverride();
+  syncHostIepInputsUI();
+  syncHostFinishPracticeOrIepUI("✅ 已從 IEP 評量表撤銷本場紀錄，並改列為「純練習模式」！");
+  if (lastFinishedRanks) {
+    renderLeaderboard(lastFinishedRanks, true, room?.currentIndex || 0);
+  }
+}
+
+$("finishRevokeIepToPracticeBtn").onclick = () => run(revokeCurrentRoomFromIepLedger);
+
+$("finishConvertPracticeToIepBtn").onclick = () => run(async () => {
+  activeSessionPracticeOnly = false;
+  saveRoomIepOverride();
+  syncHostIepInputsUI();
+  syncHostFinishPracticeOrIepUI();
+  const ranks = lastFinishedRanks || await readRanksWithAssessment();
+  lastFinishedRanks = ranks;
+  renderLeaderboard(ranks, true, room?.currentIndex || 0);
+  await syncCurrentRoomToIepLedger(ranks);
+});
 
 $("hostClassGroupInput").addEventListener("input", () => handleHostIepGroupEdit(false));
 $("hostSubjectInput").addEventListener("input", () => handleHostIepGroupEdit(false));
@@ -4574,16 +4786,49 @@ async function loadSetup() {
     const tb = b.data().updatedAt?.toMillis?.() || b.data().createdAt?.toMillis?.() || 0;
     return tb - ta;
   });
-  $("hostQuizList").replaceChildren(...sortedDocs.map(doc => {
-    const quiz = doc.data();
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btnPrimary";
+  const pickerDocs = sortedDocs.filter(doc => {
+    const unpacked = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    const dispT = cleanRoomTitle(unpacked.title || "");
+    return !(unpacked.iepStage === "handout" || /^\[單元講義\]/.test(dispT) || unpacked.handoutData);
+  });
+  $("hostQuizList").replaceChildren(...pickerDocs.map(doc => {
+    const quiz = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+    const dispT = cleanRoomTitle(quiz.title) || "未命名題庫";
+    const isNativePrac = quiz.iepStage === "practice" || /^\[(?:純練習|課堂練習)\]/.test(dispT);
     const voiceText = summarizeQuestionsModeLabel(quiz, doc.id);
     const modeText = (quiz.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceText;
-    button.textContent = (cleanRoomTitle(quiz.title) || "未命名題庫") + "（" + (quiz.questions?.length || 0) + " 題・" + modeText + "）▶";
-    button.onclick = () => createRoom(doc.id);
-    return button;
+
+    const row = document.createElement("div");
+    row.className = "hostQuizPickRow";
+    const titleDiv = document.createElement("div");
+    titleDiv.className = "hostQuizPickTitle";
+    titleDiv.textContent = `${isNativePrac ? "🎮 " : "📚 "}${dispT}（${quiz.questions?.length || 0} 題・${modeText}）`;
+
+    const btnWrap = document.createElement("div");
+    btnWrap.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+
+    if (!isNativePrac) {
+      const formalBtn = document.createElement("button");
+      formalBtn.type = "button";
+      formalBtn.className = "btnGreen";
+      formalBtn.style.cssText = "padding:9px 14px;font-size:13.5px";
+      formalBtn.textContent = "▶ 正式評量 (記IEP)";
+      formalBtn.onclick = () => createRoom(doc.id, false);
+      btnWrap.append(formalBtn);
+    }
+
+    const pracBtn = document.createElement("button");
+    pracBtn.type = "button";
+    pracBtn.className = isNativePrac ? "btnBlue" : "btnLight";
+    pracBtn.style.cssText = isNativePrac
+      ? "padding:9px 16px;font-size:13.5px"
+      : "padding:9px 14px;font-size:13.5px;border:1.5px solid #38bdf8;background:#f0f9ff;color:#0369a1";
+    pracBtn.textContent = "🎮 純練習 (不記IEP)";
+    pracBtn.onclick = () => createRoom(doc.id, true);
+    btnWrap.append(pracBtn);
+
+    row.append(titleDiv, btnWrap);
+    return row;
   }));
   if (query.empty) $("hostQuizList").textContent = "尚無題庫，請回題庫管理頁建立題庫。";
 }
