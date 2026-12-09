@@ -19,6 +19,7 @@
   --yellow:#d89e00;--green:#26890c;--ink:#1e293b;--muted:#64748b;--bg:#f2f4f8;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+img{image-orientation:from-image}
 html,body{margin:0;min-height:100vh;min-height:100dvh;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}
 body{display:flex;flex-direction:column}
 .hidden{display:none!important}
@@ -4412,10 +4413,23 @@ $("pickNativePhotoBtn").onclick = () => {
   $("nativePhotoInput").click();
 };
 
-$("nativePhotoInput").onchange = e => {
+$("nativePhotoInput").onchange = async e => {
   const file = e.target.files?.[0];
   e.target.value = "";
   if (!file || answer) return;
+  if (typeof window.createImageBitmap === "function") {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+      if (bmp && bmp.width > 0 && bmp.height > 0) {
+        const dataUrl = compressVideoOrImgToPhotoDataUrl(bmp, bmp.width, bmp.height);
+        try { bmp.close?.(); } catch {}
+        if (dataUrl) {
+          dispatchStudentPhotoForVerification(dataUrl);
+          return;
+        }
+      }
+    } catch {}
+  }
   const objUrl = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => {

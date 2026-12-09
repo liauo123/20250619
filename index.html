@@ -171,7 +171,9 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .imgDrop{border:2px dashed #cbd5e1;border-radius:12px;padding:12px;text-align:center;background:#fff;cursor:pointer;margin:8px 0;transition:.15s}
 .imgDrop:hover,.imgDrop.dragover,.imgDrop:focus{border-color:var(--purple);background:#f5f3ff;outline:none}
 .imgPreviewWrap{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-.imgPreview{max-height:130px;max-width:220px;border-radius:10px;border:1px solid #cbd5e1;object-fit:contain}
+img{image-orientation:from-image}
+.imgPreview{max-height:130px;max-width:220px;border-radius:10px;border:1px solid #cbd5e1;object-fit:contain;background:#fff}
+.rotMiniBtn{padding:4px 8px!important;font-size:12px!important;font-weight:900!important;line-height:1.15;min-width:0!important}
 .mediaPreviewFrame{display:block;width:min(100%,320px);height:180px;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
 .optGrid{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}
 @media(min-width:640px){.optGrid{grid-template-columns:1fr 1fr}}
@@ -611,6 +613,7 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="autoUprightQuizImgsBtn" class="btnLight" type="button" title="透過 Gemini Vision 自動檢查本題庫所有題目圖片與選項圖片，將橫躺 90° 或上下顛倒的照片一次自動轉正">🔄 AI 自動轉正顛倒圖片</button>
           <button id="shuffleOptionsBtn" class="btnLight" type="button" title="將所有題目的選項重新隨機排列，使正解平均亂數分布於各位置">🔀 正解選項亂數重排</button>
           <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
         </div>
@@ -1989,35 +1992,235 @@ function moveOrSwapQuestionOption(qIdx, fromOpt, toOpt) {
   scheduleDraftSave();
 }
 
-// 圖片僅在瀏覽器草稿中使用 Base64，儲存時上傳 Google Drive。
-function compressImageFile(file) {
-  return new Promise((resolve, reject) => {
-    if (!file || !file.type.startsWith("image/")) {
-      reject(new Error("請選擇圖片檔案"));
-      return;
+/* ============================================================================
+ * 圖片方向自動校正引擎（JPEG EXIF 0x0112 二進位解析 ＋ createImageBitmap 原生像素對齊 ＋ 90°手動/AI轉正）
+ * ============================================================================ */
+function parseJpegExifAndSofFromBuffer(arrayBuffer) {
+  const result = { orientation: 1, sofWidth: 0, sofHeight: 0 };
+  if (!arrayBuffer || arrayBuffer.byteLength < 4) return result;
+  const view = new DataView(arrayBuffer);
+  if (view.getUint16(0, false) !== 0xFFD8) return result;
+  const len = view.byteLength;
+  let offset = 2;
+
+  while (offset + 4 <= len) {
+    if (view.getUint8(offset) !== 0xFF) break;
+    const marker = view.getUint8(offset + 1);
+    offset += 2;
+    if (marker === 0xFF) {
+      offset -= 1;
+      continue;
     }
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("讀取圖片失敗"));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("圖片解析失敗"));
-      img.onload = () => {
-        try {
-          const maxSide = 540;
-          const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL("image/jpeg", 0.72));
-        } catch {
-          reject(new Error("圖片無法壓縮，請改用其他圖片。"));
+    if (marker === 0xD8 || marker === 0xD9 || (marker >= 0xD0 && marker <= 0xD7) || marker === 0x01) {
+      continue;
+    }
+    if (marker === 0xDA) break; // SOS 壓縮影像區段開始
+    if (offset + 2 > len) break;
+    const segLen = view.getUint16(offset, false);
+    if (segLen < 2 || offset + segLen > len) break;
+
+    // APP1 Exif 標頭解析 Orientation (Tag 0x0112)
+    if (marker === 0xE1 && segLen >= 14) {
+      if (
+        view.getUint32(offset + 2, false) === 0x45786966 && // "Exif"
+        view.getUint16(offset + 6, false) === 0x0000
+      ) {
+        const tiffStart = offset + 8;
+        const endian = view.getUint16(tiffStart, false);
+        if (endian === 0x4949 || endian === 0x4D4D) {
+          const little = (endian === 0x4949);
+          if (tiffStart + 8 <= len && view.getUint16(tiffStart + 2, little) === 0x002A) {
+            const ifdOffset = view.getUint32(tiffStart + 4, little);
+            const ifd0 = tiffStart + ifdOffset;
+            if (ifd0 + 2 <= offset + segLen) {
+              const entries = view.getUint16(ifd0, little);
+              for (let i = 0; i < entries; i++) {
+                const ePos = ifd0 + 2 + i * 12;
+                if (ePos + 12 > offset + segLen) break;
+                if (view.getUint16(ePos, little) === 0x0112) {
+                  const val = view.getUint16(ePos + 8, little);
+                  if (val >= 1 && val <= 8) result.orientation = val;
+                  break;
+                }
+              }
+            }
+          }
         }
-      };
-      img.src = reader.result;
+      }
+    }
+
+    // SOFn 區段讀取未旋轉之原始感光元件像素寬高
+    if (
+      (marker >= 0xC0 && marker <= 0xC3) ||
+      (marker >= 0xC5 && marker <= 0xC7) ||
+      (marker >= 0xC9 && marker <= 0xCB) ||
+      (marker >= 0xCD && marker <= 0xCF)
+    ) {
+      if (offset + 7 <= len) {
+        result.sofHeight = view.getUint16(offset + 3, false);
+        result.sofWidth = view.getUint16(offset + 5, false);
+      }
+    }
+    offset += segLen;
+  }
+  return result;
+}
+
+function drawSourceWithExifOrientation(sourceEl, rawW, rawH, orientation, maxSide = 1200, fillWhite = true) {
+  const ori = (orientation >= 1 && orientation <= 8) ? orientation : 1;
+  const scale = Math.min(1, maxSide / Math.max(1, rawW, rawH));
+  const dw = Math.max(1, Math.round(rawW * scale));
+  const dh = Math.max(1, Math.round(rawH * scale));
+  const swapWh = ori >= 5 && ori <= 8;
+  const canvas = document.createElement("canvas");
+  canvas.width = swapWh ? dh : dw;
+  canvas.height = swapWh ? dw : dh;
+  const ctx = canvas.getContext("2d");
+  if (fillWhite) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.save();
+  switch (ori) {
+    case 2: ctx.transform(-1, 0, 0, 1, dw, 0); break;
+    case 3: ctx.transform(-1, 0, 0, -1, dw, dh); break;
+    case 4: ctx.transform(1, 0, 0, -1, 0, dh); break;
+    case 5: ctx.transform(0, 1, 1, 0, 0, 0); break;
+    case 6: ctx.transform(0, 1, -1, 0, dh, 0); break;
+    case 7: ctx.transform(0, -1, -1, 0, dh, dw); break;
+    case 8: ctx.transform(0, -1, 1, 0, 0, dw); break;
+    default: break;
+  }
+  ctx.drawImage(sourceEl, 0, 0, dw, dh);
+  ctx.restore();
+  return canvas;
+}
+
+async function decodeBlobToUprightCanvas(blob, maxSide = 1200, fillWhite = true) {
+  if (!blob) throw new Error("無效的圖片資料");
+  let exifInfo = { orientation: 1, sofWidth: 0, sofHeight: 0 };
+  try {
+    const buf = await blob.arrayBuffer();
+    exifInfo = parseJpegExifAndSofFromBuffer(buf);
+  } catch {}
+
+  // 優先通道：使用 createImageBitmap({ imageOrientation: "none" }) 取得 100% 未受瀏覽器不一致預轉影響之原始像素，再由精確矩陣一次轉正！
+  if (typeof window.createImageBitmap === "function") {
+    try {
+      const bmp = await createImageBitmap(blob, { imageOrientation: "none" });
+      if (bmp && bmp.width > 0 && bmp.height > 0) {
+        const canvas = drawSourceWithExifOrientation(bmp, bmp.width, bmp.height, exifInfo.orientation, maxSide, fillWhite);
+        try { bmp.close?.(); } catch {}
+        return canvas;
+      }
+    } catch {}
+  }
+
+  // 備援通道：透過 HTMLImageElement 載入，比對 SOF 原始寬高判斷瀏覽器是否已自動套用 EXIF，杜絕漏轉或雙重旋轉！
+  return await new Promise((resolve, reject) => {
+    const objUrl = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(objUrl);
+      const nw = img.naturalWidth || img.width || 0;
+      const nh = img.naturalHeight || img.height || 0;
+      if (nw < 2 || nh < 2) {
+        reject(new Error("圖片尺寸無效"));
+        return;
+      }
+      let effectiveOri = exifInfo.orientation;
+      if (effectiveOri >= 5 && effectiveOri <= 8 && exifInfo.sofWidth > 0 && exifInfo.sofHeight > 0 && exifInfo.sofWidth !== exifInfo.sofHeight) {
+        if (nw === exifInfo.sofHeight && nh === exifInfo.sofWidth) {
+          effectiveOri = 1;
+        }
+      } else if (effectiveOri >= 2 && effectiveOri <= 4) {
+        try {
+          if (window.CSS && CSS.supports && CSS.supports("image-orientation", "from-image")) {
+            effectiveOri = 1;
+          }
+        } catch {}
+      }
+      resolve(drawSourceWithExifOrientation(img, nw, nh, effectiveOri, maxSide, fillWhite));
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      reject(new Error("圖片解析失敗"));
+    };
+    img.src = objUrl;
   });
+}
+
+function rotateCanvasElement(srcCanvas, degCw = 0, flipH = false, flipV = false) {
+  if (!srcCanvas) return srcCanvas;
+  const normDeg = (((Math.round(Number(degCw || 0) / 90) * 90) % 360) + 360) % 360;
+  if (normDeg === 0 && !flipH && !flipV) return srcCanvas;
+  const sw = srcCanvas.width;
+  const sh = srcCanvas.height;
+  const swap = (normDeg === 90 || normDeg === 270);
+  const out = document.createElement("canvas");
+  out.width = swap ? sh : sw;
+  out.height = swap ? sw : sh;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.save();
+  ctx.translate(out.width / 2, out.height / 2);
+  if (normDeg !== 0) ctx.rotate((normDeg * Math.PI) / 180);
+  if (flipH || flipV) ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
+  ctx.drawImage(srcCanvas, -sw / 2, -sh / 2, sw, sh);
+  ctx.restore();
+  return out;
+}
+
+function rotateDataUrlByDegrees(srcDataUrl, degCw = 90, maxDim = 920) {
+  return new Promise(resolve => {
+    if (!srcDataUrl) return resolve("");
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const timer = setTimeout(() => resolve(""), 6500);
+    img.onload = () => {
+      clearTimeout(timer);
+      try {
+        let w = img.naturalWidth || img.width || 480;
+        let h = img.naturalHeight || img.height || 360;
+        if (w > maxDim || h > maxDim) {
+          const r = Math.min(maxDim / w, maxDim / h);
+          w = Math.max(1, Math.round(w * r));
+          h = Math.max(1, Math.round(h * r));
+        }
+        const baseCanvas = document.createElement("canvas");
+        baseCanvas.width = w;
+        baseCanvas.height = h;
+        const bctx = baseCanvas.getContext("2d");
+        bctx.fillStyle = "#ffffff";
+        bctx.fillRect(0, 0, w, h);
+        bctx.drawImage(img, 0, 0, w, h);
+        const rotated = rotateCanvasElement(baseCanvas, degCw, false, false);
+        resolve(rotated.toDataURL("image/jpeg", 0.88));
+      } catch {
+        resolve("");
+      }
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      resolve("");
+    };
+    img.src = srcDataUrl;
+  });
+}
+
+// 圖片僅在瀏覽器草稿中使用 Base64，儲存時上傳 Google Drive（已內建 EXIF 0x0112 方向自動轉正，防止手機拍照順時針／逆時針 90 度顛倒）。
+async function compressImageFile(file) {
+  const isImg = file && (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name || ""));
+  if (!isImg) {
+    throw new Error("請選擇圖片檔案");
+  }
+  try {
+    const canvas = await decodeBlobToUprightCanvas(file, 760, true);
+    return canvas.toDataURL("image/jpeg", 0.84);
+  } catch {
+    throw new Error("圖片無法解析或壓縮，請改用其他圖片。");
+  }
 }
 
 // 本機自動暫存草稿
@@ -2210,6 +2413,10 @@ function renderQuestions() {
               : `<img class="imgPreview qDrivePreviewImg" data-drive-id="${esc(q.imageDriveId || "")}" data-b64="${esc(q.imageBase64 || "")}" referrerpolicy="no-referrer" alt="題目插圖">${q.imageDriveId && !q.imageBase64 ? `<a href="${esc(driveView(q.imageDriveId))}" target="_blank" rel="noopener noreferrer">開啟雲端圖片</a>` : ""}`
             }
             <div style="display:grid;gap:6px">
+              ${!q.videoDriveId ? `<div style="display:flex;gap:6px">
+                <button type="button" class="btnLight qRotateImgBtn" data-idx="${idx}" data-deg="-90" style="flex:1;padding:6px 8px;font-size:12px" title="將題目圖片逆時針旋轉 90 度轉正">↺ 左轉90°</button>
+                <button type="button" class="btnLight qRotateImgBtn" data-idx="${idx}" data-deg="90" style="flex:1;padding:6px 8px;font-size:12px" title="將題目圖片順時針旋轉 90 度轉正">↻ 右轉90°</button>
+              </div>` : ""}
               <button type="button" class="btnLight qPickMediaBtn" data-idx="${idx}">更換圖片／影片</button>
               <button type="button" class="btnLight qYtCaptureBtn" data-idx="${idx}" style="color:#be123c;border-color:#fda4af">🎬 YouTube 影片截圖${Number(q.ytTimestampSec) >= 0 ? ` (${formatSecondsToMmSs(q.ytTimestampSec)})` : ""}</button>
               <button type="button" class="btnLight qWebImgSearchBtn" data-idx="${idx}">🌐 網路蒐圖</button>
@@ -2234,7 +2441,7 @@ function renderQuestions() {
               <input type="radio" name="correct_${idx}" class="qCorrectRadio" data-idx="${idx}" data-opt="${optIdx}" ${Number(q.correctIndex) === optIdx ? "checked" : ""}>
               正解
             </label>
-            <div class="optMedia">${q.optionImageDriveIds?.[optIdx] ? `<img class="qOptPreviewImg" data-drive-id="${esc(q.optionImageDriveIds[optIdx])}" referrerpolicy="no-referrer" alt="選項圖片"><button type="button" class="btnDanger qRemoveOptImg" data-idx="${idx}" data-opt="${optIdx}">移除圖片</button>` : ""}<button type="button" class="btnLight qOptWebImgSearchBtn" data-idx="${idx}" data-opt="${optIdx}" style="padding:4px 8px;font-size:12px">🌐 網路蒐圖</button><button type="button" class="btnLight qGenOptAiImgBtn" data-idx="${idx}" data-opt="${optIdx}" style="padding:4px 8px;font-size:12px">📷 AI 實物圖</button><label style="cursor:pointer;font-size:12px">🖼️ 上傳圖 <input type="file" class="qOptFile" data-idx="${idx}" data-opt="${optIdx}" accept="image/*" style="display:none"></label></div>
+            <div class="optMedia">${q.optionImageDriveIds?.[optIdx] ? `<img class="qOptPreviewImg" data-drive-id="${esc(q.optionImageDriveIds[optIdx])}" referrerpolicy="no-referrer" alt="選項圖片"><button type="button" class="btnLight rotMiniBtn qOptRotateImgBtn" data-idx="${idx}" data-opt="${optIdx}" data-deg="-90" title="逆時針左轉 90 度（修正順時針橫躺的照片）">↺ 左轉90°</button><button type="button" class="btnLight rotMiniBtn qOptRotateImgBtn" data-idx="${idx}" data-opt="${optIdx}" data-deg="90" title="順時針右轉 90 度（修正逆時針橫躺的照片）">↻ 右轉90°</button><button type="button" class="btnDanger qRemoveOptImg" data-idx="${idx}" data-opt="${optIdx}">移除圖片</button>` : ""}<button type="button" class="btnLight qOptWebImgSearchBtn" data-idx="${idx}" data-opt="${optIdx}" style="padding:4px 8px;font-size:12px">🌐 網路蒐圖</button><button type="button" class="btnLight qGenOptAiImgBtn" data-idx="${idx}" data-opt="${optIdx}" style="padding:4px 8px;font-size:12px">📷 AI 實物圖</button><label style="cursor:pointer;font-size:12px">🖼️ 上傳圖 <input type="file" class="qOptFile" data-idx="${idx}" data-opt="${optIdx}" accept="image/*" style="display:none"></label></div>
           </div>
         `).join("")}
       </div>
@@ -2388,10 +2595,86 @@ document.addEventListener("paste", async e => {
 
 let draggingOptState = null;
 
+async function rotateEditorQuestionOrOptionImage(qIdx, optIdx, degCw) {
+  if (!currentUser || $("saveQuizBtn").disabled) return;
+  const q = questions[qIdx];
+  if (!q) return;
+  const user = currentUser;
+  const version = editorVersion;
+  const isOpt = Number.isInteger(optIdx) && optIdx >= 0 && optIdx <= 3;
+
+  $("saveQuizBtn").disabled = true;
+  if ($("saveAndHostBtn")) $("saveAndHostBtn").disabled = true;
+  if ($("saveAndBuildHandoutBtn")) $("saveAndBuildHandoutBtn").disabled = true;
+
+  try {
+    const targetLabel = isOpt ? `第 ${qIdx + 1} 題選項 ${optIdx + 1} 圖片` : `第 ${qIdx + 1} 題圖片`;
+    setStatus("editorStatus", `🔄 正在將${targetLabel}${degCw < 0 ? "逆時針左轉" : "順時針右轉"} 90° 並同步更新…`);
+
+    const driveId = isOpt ? validDriveId(q.optionImageDriveIds?.[optIdx]) : validDriveId(q.imageDriveId);
+    const inlineB64 = isOpt ? "" : (q.imageBase64 || "");
+    const currentDataUrl = await hydrateDriveOrInlineImageToDataUrl(driveId, inlineB64, 960);
+    if (!currentDataUrl) {
+      throw new Error(`無法讀取${targetLabel}原始像素（請先點上方「連結 Google 雲端硬碟」授權後再旋轉，或重新上傳該圖）。`);
+    }
+
+    const rotatedDataUrl = await rotateDataUrlByDegrees(currentDataUrl, degCw, 840);
+    if (!rotatedDataUrl) {
+      throw new Error(`${targetLabel}旋轉處理失敗。`);
+    }
+
+    if (isOpt) {
+      if (!isDriveReady()) {
+        const ok = await requestDriveTokenInteractive();
+        if (!ok) throw new Error("選項圖片需儲存於 Google 雲端硬碟，請先完成雲端硬碟授權。");
+      }
+      const newId = await uploadDriveImage(rotatedDataUrl, user, version);
+      if (currentUser !== user || editorVersion !== version || !questions.includes(q)) return;
+      if (!Array.isArray(q.optionImageDriveIds)) q.optionImageDriveIds = ["", "", "", ""];
+      q.optionImageDriveIds[optIdx] = newId;
+    } else {
+      if (isDriveReady()) {
+        const newId = await uploadDriveImage(rotatedDataUrl, user, version);
+        if (currentUser !== user || editorVersion !== version || !questions.includes(q)) return;
+        q.imageDriveId = newId;
+        q.imageBase64 = "";
+        q.videoDriveId = "";
+      } else {
+        const compact = await convertAnyImageSourceToJpegDataUrl(rotatedDataUrl, 520);
+        q.imageBase64 = compact || rotatedDataUrl;
+        q.imageDriveId = "";
+        q.videoDriveId = "";
+      }
+    }
+
+    saveDraft();
+    renderQuestions();
+    setStatus("editorStatus", `✅ 已將${targetLabel}轉正 90°！請記得按下方「💾 儲存題庫到雲端」保存更新。`, "ok");
+  } catch (err) {
+    setStatus("editorStatus", "旋轉圖片失敗：" + (err?.message || err), "err");
+  } finally {
+    $("saveQuizBtn").disabled = false;
+    if ($("saveAndHostBtn")) $("saveAndHostBtn").disabled = false;
+    if ($("saveAndBuildHandoutBtn")) $("saveAndBuildHandoutBtn").disabled = false;
+  }
+}
+
 function bindQuestionEvents() {
   document.querySelectorAll(".qOptFile").forEach(el => el.onchange = async () => {
     const file = el.files?.[0], q = questions[el.dataset.idx], opt = Number(el.dataset.opt);
     await applyOptionImageFile(q, opt, file, el);
+  });
+  document.querySelectorAll(".qRotateImgBtn").forEach(btn => {
+    btn.addEventListener("click", async e => {
+      e.stopPropagation();
+      await rotateEditorQuestionOrOptionImage(Number(btn.dataset.idx), -1, Number(btn.dataset.deg));
+    });
+  });
+  document.querySelectorAll(".qOptRotateImgBtn").forEach(btn => {
+    btn.addEventListener("click", async e => {
+      e.stopPropagation();
+      await rotateEditorQuestionOrOptionImage(Number(btn.dataset.idx), Number(btn.dataset.opt), Number(btn.dataset.deg));
+    });
   });
   document.querySelectorAll(".qYtCaptureBtn").forEach(btn => {
     btn.addEventListener("click", e => {
@@ -4431,39 +4714,21 @@ function arrayBufferToBase64(buf) {
   return btoa(binary);
 }
 
-function blobOrFileToCanvasCandidate(blob, label, maxSide = 1600, extraProps = {}) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(blob);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      if (img.naturalWidth < 32 || img.naturalHeight < 32) {
-        resolve(null);
-        return;
-      }
-      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
-      resolve({
-        label,
-        canvas,
-        previewDataUrl: dataUrl,
-        geminiPart: { inlineData: { mimeType: "image/jpeg", data: dataUrl.split(",")[1] } },
-        ...extraProps
-      });
+async function blobOrFileToCanvasCandidate(blob, label, maxSide = 1600, extraProps = {}) {
+  try {
+    const canvas = await decodeBlobToUprightCanvas(blob, maxSide, true);
+    if (!canvas || canvas.width < 32 || canvas.height < 32) return null;
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+    return {
+      label,
+      canvas,
+      previewDataUrl: dataUrl,
+      geminiPart: { inlineData: { mimeType: "image/jpeg", data: dataUrl.split(",")[1] } },
+      ...extraProps
     };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error(`圖片解析失敗：${label}`));
-    };
-    img.src = url;
-  });
+  } catch {
+    throw new Error(`圖片解析失敗：${label}`);
+  }
 }
 
 // 智慧修整畫布外圍多餘純白邊框（保留適度留白，絕不切入圖案主體）
@@ -4667,12 +4932,62 @@ async function extractDocxTextAndImages(file, wantImages = true) {
   // 2. 解析每個 XML 對應的 _rels/*.rels 關聯表，並於走訪段落／表格時在「原位」標記圖片代號
   const orderedImages = [];
   const mediaPathToLocalSlot = new Map();
-  const claimMediaSlot = mediaPath => {
+  const extractDocxNodeTransform = node => {
+    let rotDeg = 0, flipH = false, flipV = false;
+    let cur = node;
+    for (let depth = 0; cur && cur.nodeType === 1 && depth < 7; depth++, cur = cur.parentNode) {
+      const ln = cur.localName;
+      if (ln === "p" || ln === "tc" || ln === "body") break;
+      if (ln === "spPr" || ln === "grpSpPr" || ln === "pic" || ln === "graphicData" || ln === "drawing") {
+        const xfrmList = cur.getElementsByTagNameNS("*", "xfrm");
+        if (xfrmList && xfrmList.length) {
+          const xf = xfrmList[0];
+          const rawRot = Number(xf.getAttribute("rot") || 0);
+          if (Number.isFinite(rawRot) && rawRot !== 0) {
+            rotDeg = (((Math.round(rawRot / 60000 / 90) * 90) % 360) + 360) % 360;
+          }
+          const fh = xf.getAttribute("flipH");
+          const fv = xf.getAttribute("flipV");
+          if (fh === "1" || fh === "true") flipH = true;
+          if (fv === "1" || fv === "true") flipV = true;
+          break;
+        }
+      }
+      const styleAttr = cur.getAttribute?.("style") || "";
+      if (styleAttr && /rotation\s*:/i.test(styleAttr)) {
+        const mRot = /rotation\s*:\s*(-?\d+(?:\.\d+)?)(fd)?/i.exec(styleAttr);
+        if (mRot) {
+          const rawVal = Number(mRot[1]);
+          const deg = mRot[2] ? (rawVal / 65536) : rawVal;
+          rotDeg = (((Math.round(deg / 90) * 90) % 360) + 360) % 360;
+        }
+      }
+    }
+    return { rotDeg, flipH, flipV };
+  };
+
+  const claimMediaSlot = (mediaPath, xfrm = null) => {
     if (!mediaByPath.has(mediaPath)) return -1;
-    if (mediaPathToLocalSlot.has(mediaPath)) return mediaPathToLocalSlot.get(mediaPath);
+    const rotDeg = xfrm?.rotDeg || 0;
+    const flipH = Boolean(xfrm?.flipH);
+    const flipV = Boolean(xfrm?.flipV);
+    const slotKey = `${mediaPath}|r${rotDeg}|h${flipH ? 1 : 0}|v${flipV ? 1 : 0}`;
+    if (mediaPathToLocalSlot.has(slotKey)) return mediaPathToLocalSlot.get(slotKey);
+    const baseCand = mediaByPath.get(mediaPath);
+    let finalCand = baseCand;
+    if ((rotDeg !== 0 || flipH || flipV) && baseCand?.canvas) {
+      const rotCanvas = rotateCanvasElement(baseCand.canvas, rotDeg, flipH, flipV);
+      const rotUrl = rotCanvas.toDataURL("image/jpeg", 0.86);
+      finalCand = {
+        ...baseCand,
+        canvas: rotCanvas,
+        previewDataUrl: rotUrl,
+        geminiPart: { inlineData: { mimeType: "image/jpeg", data: rotUrl.split(",")[1] } }
+      };
+    }
     const slot = orderedImages.length;
-    orderedImages.push(mediaByPath.get(mediaPath));
-    mediaPathToLocalSlot.set(mediaPath, slot);
+    orderedImages.push(finalCand);
+    mediaPathToLocalSlot.set(slotKey, slot);
     return slot;
   };
 
@@ -4734,7 +5049,8 @@ async function extractDocxTextAndImages(file, wantImages = true) {
             }
             const mPath = rId ? rIdToMediaPath.get(rId) : "";
             if (mPath) {
-              const slot = claimMediaSlot(mPath);
+              const xfrm = extractDocxNodeTransform(child);
+              const slot = claimMediaSlot(mPath, xfrm);
               if (slot >= 0) {
                 line += ` 〖此處原位插入講義獨立原圖 __DOCX_SLOT_${slot}__（免裁切完整原圖）〗 `;
               }
@@ -5133,9 +5449,13 @@ async function analyzeCandidateImagesSemanticsViaGemini(apiKey, preferredModel, 
             coreObjects: { type: "STRING", description: "畫面中最核心的具體物品、工具、器材或主角（18字內，如：手持吸塵器與地毯、滅火器安全插梢）" },
             actionOrStep: { type: "STRING", description: "畫面正在示範的具體動作、操作步驟或情境狀態（28字內）" },
             visibleCaption: { type: "STRING", description: "畫面上出現的影片字幕、標題或文字標籤（原字摘錄，若無文字填空字串）" },
-            domainFit: { type: "STRING", enum: ["認知", "技能", "情意", "通用"], description: "此畫面最適合對應的教學向度" }
+            domainFit: { type: "STRING", enum: ["認知", "技能", "情意", "通用"], description: "此畫面最適合對應的教學向度" },
+            rotateCwToUprightDeg: {
+              type: "INTEGER",
+              description: "檢查此照片是否因手機握持方向誤判而橫躺90度或上下顛倒（觀察車身與地面、車牌文字、器具重力方向或人物站姿）：若目前已是正常正向請填 0；若需『順時針旋轉 90 度』才變正向請填 90；需旋轉 180 度填 180；需順時針旋轉 270 度（即逆時針 90 度）才變正向請填 270"
+            }
           },
-          required: ["imageIndex", "coreObjects", "actionOrStep", "visibleCaption", "domainFit"]
+          required: ["imageIndex", "coreObjects", "actionOrStep", "visibleCaption", "domainFit", "rotateCwToUprightDeg"]
         }
       }
     },
@@ -5165,6 +5485,14 @@ async function analyzeCandidateImagesSemanticsViaGemini(apiKey, preferredModel, 
       const idx = Number(prof?.imageIndex);
       const cand = candidateImages.find(c => c.index === idx);
       if (!cand) continue;
+      const fixDeg = Number(prof?.rotateCwToUprightDeg || 0);
+      if ([90, 180, 270].includes(fixDeg) && cand.canvas) {
+        const fixedCanvas = rotateCanvasElement(cand.canvas, fixDeg, false, false);
+        const fixedUrl = fixedCanvas.toDataURL("image/jpeg", 0.86);
+        cand.canvas = fixedCanvas;
+        cand.previewDataUrl = fixedUrl;
+        cand.geminiPart = { inlineData: { mimeType: "image/jpeg", data: fixedUrl.split(",")[1] } };
+      }
       cand.semanticProfile = {
         coreObjects: String(prof.coreObjects || "").trim(),
         actionOrStep: String(prof.actionOrStep || "").trim(),
@@ -6010,6 +6338,151 @@ async function generateIllustrationForOptionInEditor(qIdx, optIdx) {
   }
 }
 
+async function autoFixTiltedImagesInEditorViaGemini() {
+  if (!currentUser || $("saveQuizBtn").disabled || aiGenerating) return;
+  const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+  if (!apiKey) {
+    setAiGenExpanded(true);
+    $("geminiApiKeyInput")?.focus();
+    return setStatus("editorStatus", "請先在上方貼上 Gemini API Key，才能使用「🔄 AI 自動轉正顛倒圖片」（您也可以直接點擊每張圖片旁的「↺ 左轉90° / ↻ 右轉90°」免金鑰手動轉正）。", "err");
+  }
+
+  const slots = [];
+  for (let qi = 0; qi < questions.length; qi++) {
+    const q = questions[qi];
+    if (!q) continue;
+    if (!q.videoDriveId && (validDriveId(q.imageDriveId) || q.imageBase64)) {
+      slots.push({ qIdx: qi, optIdx: -1, driveId: validDriveId(q.imageDriveId), inlineB64: q.imageBase64 || "", label: `第${qi + 1}題題目圖（${q.text || ""}）` });
+    }
+    for (let oi = 0; oi < 4; oi++) {
+      const oid = validDriveId(q.optionImageDriveIds?.[oi]);
+      if (oid) {
+        slots.push({ qIdx: qi, optIdx: oi, driveId: oid, inlineB64: "", label: `第${qi + 1}題選項${oi + 1}（${q.options?.[oi] || ""}）` });
+      }
+    }
+  }
+
+  if (!slots.length) {
+    return setStatus("editorStatus", "目前編輯器中的題目與選項尚無任何圖片可供檢查。", "err");
+  }
+
+  const hasOptImgs = slots.some(s => s.optIdx >= 0);
+  if (hasOptImgs && !isDriveReady()) {
+    setStatus("editorStatus", "🔗 正在連結 Google 雲端硬碟以讀取並更新選項圖片…");
+    const ok = await requestDriveTokenInteractive();
+    if (!ok) return setStatus("editorStatus", "請先完成 Google 雲端硬碟授權，才能批次更新選項圖片。", "err");
+  }
+
+  const user = currentUser;
+  const version = editorVersion;
+  const btn = $("autoUprightQuizImgsBtn");
+  if (btn) btn.disabled = true;
+  $("saveQuizBtn").disabled = true;
+
+  try {
+    setStatus("editorStatus", `🔍 正在讀取本題庫共 ${slots.length} 張圖片並由 Gemini Vision 檢測方向…`);
+    const hydratedSlots = [];
+    for (let si = 0; si < slots.length; si++) {
+      const s = slots[si];
+      const dataUrl = await hydrateDriveOrInlineImageToDataUrl(s.driveId, s.inlineB64, 840);
+      if (!dataUrl) continue;
+      const thumb = await convertAnyImageSourceToJpegDataUrl(dataUrl, 384);
+      const b64 = (thumb || dataUrl).split(",")[1] || "";
+      if (b64) hydratedSlots.push({ ...s, slotId: si, fullDataUrl: dataUrl, thumbB64: b64 });
+    }
+
+    if (!hydratedSlots.length) {
+      throw new Error("無法讀取現有圖片像素，請先點上方「連結 Google 雲端硬碟」後再試。");
+    }
+
+    const orientSchema = {
+      type: "OBJECT",
+      properties: {
+        items: {
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              slotId: { type: "INTEGER" },
+              rotateCwDeg: {
+                type: "INTEGER",
+                description: "若照片已正向直立請填 0；若畫面順時針橫躺（例如車頭或物體朝右/朝左橫躺）需順時針轉幾度（90、180 或 270）才能恢復地面在下、天上在上的正常直立方向"
+              }
+            },
+            required: ["slotId", "rotateCwDeg"]
+          }
+        }
+      },
+      required: ["items"]
+    };
+
+    let fixedCount = 0;
+    const CHUNK = 8;
+    for (let off = 0; off < hydratedSlots.length; off += CHUNK) {
+      const chunk = hydratedSlots.slice(off, off + CHUNK);
+      const parts = [];
+      for (const item of chunk) {
+        parts.push({ text: `[圖片 slotId=${item.slotId}｜說明：${item.label}]` });
+        parts.push({ inlineData: { mimeType: "image/jpeg", data: item.thumbB64 } });
+      }
+      parts.push({
+        text: `請檢查上方每張照片的物理重力方向（觀察汽車車身與輪胎地面、車牌文字、日常物品擺放與文字方向）。若照片橫躺了 90 度或上下顛倒 180 度，請填寫需「順時針旋轉幾度（90 / 180 / 270）」才能恢復正常直立正向；若目前已是正常方向請填 0。`
+      });
+
+      const res = await callGeminiWithFallback({
+        apiKey,
+        preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
+        parts,
+        responseSchema: orientSchema,
+        temperature: 0.05
+      });
+
+      const decMap = new Map((res?.items || []).map(x => [Number(x.slotId), Number(x.rotateCwDeg || 0)]));
+      for (const item of chunk) {
+        const deg = decMap.get(item.slotId) || 0;
+        if (![90, 180, 270].includes(deg)) continue;
+        const q = questions[item.qIdx];
+        if (!q) continue;
+        setStatus("editorStatus", `🔄 正在自動轉正「${item.label}」（順時針 ${deg}°）…`);
+        const rotUrl = await rotateDataUrlByDegrees(item.fullDataUrl, deg, 840);
+        if (!rotUrl) continue;
+
+        if (item.optIdx >= 0) {
+          const newId = await uploadDriveImage(rotUrl, user, version);
+          if (!Array.isArray(q.optionImageDriveIds)) q.optionImageDriveIds = ["", "", "", ""];
+          q.optionImageDriveIds[item.optIdx] = newId;
+          fixedCount++;
+        } else if (isDriveReady()) {
+          const newId = await uploadDriveImage(rotUrl, user, version);
+          q.imageDriveId = newId;
+          q.imageBase64 = "";
+          fixedCount++;
+        } else {
+          const compact = await convertAnyImageSourceToJpegDataUrl(rotUrl, 520);
+          q.imageBase64 = compact || rotUrl;
+          q.imageDriveId = "";
+          fixedCount++;
+        }
+      }
+    }
+
+    saveDraft();
+    renderQuestions();
+    if (fixedCount > 0) {
+      setStatus("editorStatus", `🎉 AI 已自動偵測並轉正 ${fixedCount} 張橫躺／顛倒圖片！請記得按「💾 儲存題庫到雲端」保存。`, "ok");
+    } else {
+      setStatus("editorStatus", `✅ AI 已檢查全部 ${hydratedSlots.length} 張圖片，目前皆為正常正向（若個別圖片仍需調整，可直接點圖片旁「↺ 左轉90° / ↻ 右轉90°」）。`, "ok");
+    }
+  } catch (err) {
+    setStatus("editorStatus", "AI 自動轉正圖片失敗：" + (err?.message || err), "err");
+  } finally {
+    if (btn) btn.disabled = false;
+    $("saveQuizBtn").disabled = false;
+  }
+}
+
+$("autoUprightQuizImgsBtn").onclick = () => autoFixTiltedImagesInEditorViaGemini();
+
 /* ============================================================================
  * 🌐 網路蒐圖工具（多圖庫視覺化縮圖檢索 ＋ 雙語智慧擴充 ＋ Google 圖片剪貼簿連動）
  * ============================================================================ */
@@ -6093,35 +6566,28 @@ function collectHeuristicChipCandidates(q, optIdx) {
 }
 
 // 將任意支援 CORS 的圖片網址或 Blob 轉成乾淨白底 800x540 標準 JPG DataURL
-function blobToStandardJpegDataUrl(blob) {
-  return new Promise(resolve => {
-    if (!blob) return resolve("");
-    const objUrl = URL.createObjectURL(blob);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(objUrl);
-      const nw = img.naturalWidth || 0;
-      const nh = img.naturalHeight || 0;
-      if (nw < 48 || nh < 48) return resolve("");
-      const outW = 800, outH = 540, pad = 12;
-      const canvas = document.createElement("canvas");
-      canvas.width = outW;
-      canvas.height = outH;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, outW, outH);
-      const scale = Math.min((outW - pad * 2) / nw, (outH - pad * 2) / nh);
-      const dw = Math.max(1, Math.round(nw * scale));
-      const dh = Math.max(1, Math.round(nh * scale));
-      ctx.drawImage(img, Math.round((outW - dw) / 2), Math.round((outH - dh) / 2), dw, dh);
-      resolve(canvas.toDataURL("image/jpeg", 0.86));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objUrl);
-      resolve("");
-    };
-    img.src = objUrl;
-  });
+async function blobToStandardJpegDataUrl(blob) {
+  if (!blob) return "";
+  try {
+    const srcCanvas = await decodeBlobToUprightCanvas(blob, 1000, true);
+    const nw = srcCanvas?.width || 0;
+    const nh = srcCanvas?.height || 0;
+    if (nw < 48 || nh < 48) return "";
+    const outW = 800, outH = 540, pad = 12;
+    const canvas = document.createElement("canvas");
+    canvas.width = outW;
+    canvas.height = outH;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, outW, outH);
+    const scale = Math.min((outW - pad * 2) / nw, (outH - pad * 2) / nh);
+    const dw = Math.max(1, Math.round(nw * scale));
+    const dh = Math.max(1, Math.round(nh * scale));
+    ctx.drawImage(srcCanvas, Math.round((outW - dw) / 2), Math.round((outH - dh) / 2), dw, dh);
+    return canvas.toDataURL("image/jpeg", 0.86);
+  } catch {
+    return "";
+  }
 }
 
 async function fetchUrlAsStandardJpeg(url, timeoutMs = 8000) {
@@ -9075,7 +9541,10 @@ function renderHandoutSectionPreviewHtml(sec, secClass, secKey = "") {
             <div class="handoutIllusCard">
               <div class="handoutCardToolRow">
                 <div style="font-size:14.5px;font-weight:900;color:var(--purple-dark)">${idx + 1}. ${esc(c.heading)}</div>
-                ${secKey ? `<button type="button" class="btnLight" data-handout-yt-sec="${esc(secKey)}" data-handout-yt-idx="${idx}" style="padding:3px 8px;font-size:11.5px;color:#be123c;border-color:#fda4af" title="開啟 YouTube 影片截圖工作台擷取或微調此圖卡畫面">🎬 影片截圖${esc(ytSecBadge)}</button>` : ""}
+                <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+                  ${(secKey && imgSrc) ? `<button type="button" class="btnLight" data-handout-rot-sec="${esc(secKey)}" data-handout-rot-idx="${idx}" data-handout-rot-deg="-90" style="padding:3px 7px;font-size:11.5px" title="逆時針左轉 90 度">↺</button><button type="button" class="btnLight" data-handout-rot-sec="${esc(secKey)}" data-handout-rot-idx="${idx}" data-handout-rot-deg="90" style="padding:3px 7px;font-size:11.5px" title="順時針右轉 90 度">↻</button>` : ""}
+                  ${secKey ? `<button type="button" class="btnLight" data-handout-yt-sec="${esc(secKey)}" data-handout-yt-idx="${idx}" style="padding:3px 8px;font-size:11.5px;color:#be123c;border-color:#fda4af" title="開啟 YouTube 影片截圖工作台擷取或微調此圖卡畫面">🎬 影片截圖${esc(ytSecBadge)}</button>` : ""}
+                </div>
               </div>
               ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(c.visual?.caption || c.heading)}" loading="lazy">` : `<div style="padding:18px 10px;text-align:center;font-size:12px;font-weight:800;color:#94a3b8;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px">${ytSecBadge ? `🎬 待擷取 YouTube ${esc(ytSecBadge)} 畫面` : "（尚無配圖，可點右上角🎬影片截圖補圖）"}</div>`}
               <div style="font-size:13.5px;line-height:1.55;color:var(--ink)">${esc(c.summary)}</div>
@@ -9140,7 +9609,39 @@ $("unitHandoutModal").addEventListener("click", e => {
   if (e.target === $("unitHandoutModal")) closeUnitHandoutModal();
 });
 
-$("unitHandoutPreviewSheet").addEventListener("click", e => {
+$("unitHandoutPreviewSheet").addEventListener("click", async e => {
+  const rotBtn = e.target.closest("button[data-handout-rot-sec]");
+  if (rotBtn && window._latestUnitHandoutData) {
+    const hd = window._latestUnitHandoutData;
+    const secKey = rotBtn.dataset.handoutRotSec;
+    const cardIdx = Number(rotBtn.dataset.handoutRotIdx);
+    const deg = Number(rotBtn.dataset.handoutRotDeg || 90);
+    const card = hd?.[secKey]?.cards?.[cardIdx];
+    if (!card?.visual) return;
+    rotBtn.disabled = true;
+    try {
+      const rawUrl = card.visual.dataUrl || await hydrateDriveOrInlineImageToDataUrl(card.visual.driveId, "", 920);
+      if (rawUrl) {
+        const rotated = await rotateDataUrlByDegrees(rawUrl, deg, 880);
+        if (rotated) {
+          card.visual = { dataUrl: rotated, driveId: "", caption: card.visual.caption || card.heading };
+          openUnitHandoutModal(hd);
+          if (currentUser) {
+            saveUnitHandoutToCloud({
+              handout: hd,
+              user: currentUser,
+              versionSnapshot: editorVersion,
+              folderSpec: $("driveFolderInput")?.value?.trim() || "",
+              autoUploadToDrive: false
+            }).catch(() => {});
+          }
+        }
+      }
+    } finally {
+      rotBtn.disabled = false;
+    }
+    return;
+  }
   const ytBtn = e.target.closest("button[data-handout-yt-sec]");
   if (!ytBtn || !window._latestUnitHandoutData) return;
   const secKey = ytBtn.dataset.handoutYtSec;
