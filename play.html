@@ -444,9 +444,10 @@ const VOICE_FUZZY_HINT = "請直接說出「答案的文字內容」（已開啟
 /* --- 單題作答模式無痕編碼／解碼與 Google Drive 多重備援圖片載入器 --- */
 const QMODE_TAG_RE = /\u200D\u200C([\u200B\u200C]+)\u200D/g;
 const QGOAL_TAG_RE = /\u200D\u2062(\u200B+)\u200D/g;
+const QTRACE_TAG_RE = /\u200D\u2064(\u200B+)\u200D/g;
 
 function stripQuestionModeTag(rawText) {
-  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(QGOAL_TAG_RE, "").replace(/\u200B/g, "").trim();
+  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(QGOAL_TAG_RE, "").replace(QTRACE_TAG_RE, "").replace(/\u200B/g, "").trim();
 }
 
 function parseQuestionGoalSlotFromObj(q) {
@@ -462,18 +463,23 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   const base = stripQuestionModeTag(cleanText);
   const isVoice = Boolean(flags.voiceAnswer || flags.fuzzyVoice);
   const isFuzzy = Boolean(isVoice && flags.fuzzyVoice);
-  const isHw = Boolean(!isVoice && flags.handwritingInput);
+  const isHw = Boolean(!isVoice && (flags.handwritingInput || flags.handwritingTrace));
+  const isHwTrace = Boolean(isHw && flags.handwritingTrace);
   const isPhoto = Boolean(!isVoice && !isHw && flags.photoCapture);
   let code = "\u200B"; // choice (四色點選)
   if (isFuzzy) code = "\u200B\u200B\u200B";
   else if (isVoice) code = "\u200B\u200B";
+  else if (isHwTrace) code = "\u200C\u200B";
   else if (isHw) code = "\u200C";
   else if (isPhoto) code = "\u200C\u200C";
   const gSlot = Number.isInteger(Number(flags.goalSlot)) && Number(flags.goalSlot) >= 0 && Number(flags.goalSlot) <= 30
     ? Number(flags.goalSlot)
     : -1;
   const goalTag = gSlot >= 0 ? ("\u200D\u2062" + "\u200B".repeat(gSlot + 1) + "\u200D") : "";
-  return base + "\u200D\u200C" + code + "\u200D" + goalTag;
+  const traceTarget = (isHwTrace && Number.isInteger(Number(flags.traceChoiceIdx)) && Number(flags.traceChoiceIdx) >= 0 && Number(flags.traceChoiceIdx) <= 3)
+    ? ("\u200D\u2064" + "\u200B".repeat(Number(flags.traceChoiceIdx) + 1) + "\u200D")
+    : "";
+  return base + "\u200D\u200C" + code + "\u200D" + goalTag + traceTarget;
 }
 
 function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
@@ -485,35 +491,40 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   if (match) {
     const code = match[1];
     if (code === "\u200B\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, photoCapture: false, goalSlot, mode: "voice_fuzzy", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, handwritingTrace: false, photoCapture: false, goalSlot, mode: "voice_fuzzy", explicit: true };
     }
     if (code === "\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, photoCapture: false, goalSlot, mode: "voice", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, goalSlot, mode: "voice", explicit: true };
+    }
+    if (code === "\u200C\u200B") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: true, photoCapture: false, goalSlot, mode: "handwriting_trace", explicit: true };
     }
     if (code === "\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, photoCapture: false, goalSlot, mode: "handwriting", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: false, photoCapture: false, goalSlot, mode: "handwriting", explicit: true };
     }
     if (code === "\u200C\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: true, goalSlot, mode: "photo", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: true, goalSlot, mode: "photo", explicit: true };
     }
-    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: false, goalSlot, mode: "choice", explicit: true };
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, goalSlot, mode: "choice", explicit: true };
   }
 
-  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.photoCapture === "boolean")) {
+  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.handwritingTrace === "boolean" || typeof q.photoCapture === "boolean")) {
     const v = Boolean(q.voiceAnswer || q.fuzzyVoice);
     const fz = Boolean(v && q.fuzzyVoice);
-    const hw = Boolean(!v && q.handwritingInput);
+    const hw = Boolean(!v && (q.handwritingInput || q.handwritingTrace));
+    const hwt = Boolean(hw && q.handwritingTrace);
     const ph = Boolean(!v && !hw && q.photoCapture);
-    const mode = fz ? "voice_fuzzy" : v ? "voice" : hw ? "handwriting" : ph ? "photo" : "choice";
-    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, photoCapture: ph, goalSlot, mode, explicit: true };
+    const mode = fz ? "voice_fuzzy" : v ? "voice" : hwt ? "handwriting_trace" : hw ? "handwriting" : ph ? "photo" : "choice";
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, handwritingTrace: hwt, photoCapture: ph, goalSlot, mode, explicit: true };
   }
 
   const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
   const fbVoice = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.voiceAnswer === true || fallbackRoomOrQuiz.voiceOnly === true || fbFuzzy));
-  const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && fallbackRoomOrQuiz.handwritingInput === true);
+  const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && (fallbackRoomOrQuiz.handwritingInput === true || fallbackRoomOrQuiz.handwritingTrace === true));
+  const fbHwt = Boolean(fbHw && fallbackRoomOrQuiz && fallbackRoomOrQuiz.handwritingTrace === true);
   const fbPh = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && fallbackRoomOrQuiz.photoCapture === true);
-  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHw ? "handwriting" : fbPh ? "photo" : "choice";
-  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, photoCapture: fbPh, goalSlot, mode: fbMode, explicit: false };
+  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHwt ? "handwriting_trace" : fbHw ? "handwriting" : fbPh ? "photo" : "choice";
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, handwritingTrace: fbHwt, photoCapture: fbPh, goalSlot, mode: fbMode, explicit: false };
 }
 
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
@@ -1147,6 +1158,38 @@ let hwPickedChoice = -1;
 let hwQuestionKey = "";
 let hwRecognizeSeq = 0;
 
+function parseQuestionTraceChoiceIdx(q) {
+  const raw = String(q?.text ?? "");
+  const m = /\u200D\u2064(\u200B+)\u200D/.exec(raw);
+  if (!m) return -1;
+  const idx = m[1].length - 1;
+  return (idx >= 0 && idx <= 3) ? idx : -1;
+}
+
+function getActiveHandwritingTraceInfo(question = null) {
+  const q = question || room?.questions?.[activeQuestionIndex()];
+  if (!q) return null;
+  const qMode = parseQuestionModeFromObj(q, room);
+  if (!qMode.handwritingInput || !qMode.handwritingTrace) return null;
+  const tIdx = parseQuestionTraceChoiceIdx(q);
+  if (tIdx < 0) return null;
+  const targetWord = String(q.options?.[tIdx] || "").trim();
+  const targetChars = Array.from(targetWord).filter(c => /\S/.test(c));
+  if (!targetChars.length) return null;
+  const writtenChars = Array.from(hwComposedText || "").filter(c => /\S/.test(c));
+  const stepIdx = writtenChars.length;
+  if (stepIdx >= targetChars.length) {
+    return { active: true, char: "", step: targetChars.length, total: targetChars.length, done: true };
+  }
+  return {
+    active: true,
+    char: targetChars[stepIdx],
+    step: stepIdx + 1,
+    total: targetChars.length,
+    done: false
+  };
+}
+
 function drawHandwritingGuide(ctx, w, h) {
   ctx.save();
   ctx.strokeStyle = "#e9d5ff";
@@ -1161,12 +1204,35 @@ function drawHandwritingGuide(ctx, w, h) {
   ctx.restore();
 }
 
+function drawHandwritingTraceUnderlay(ctx, w, h, traceInfo) {
+  if (!traceInfo || !traceInfo.char) return;
+  ctx.save();
+  const fontPx = Math.round(Math.min(w, h) * 0.74);
+  ctx.font = `700 ${fontPx}px "BiauKai","DFKai-SB","標楷體","Kaiti TC","STKaiti","Noto Sans TC","Microsoft JhengHei",sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "rgba(109, 40, 217, 0.23)";
+  ctx.fillText(traceInfo.char, w / 2, h * 0.52);
+  if (traceInfo.total > 1) {
+    ctx.font = `800 12px "Noto Sans TC","Microsoft JhengHei",sans-serif`;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "rgba(109, 40, 217, 0.55)";
+    ctx.fillText(`描寫 ${traceInfo.step}/${traceInfo.total}`, w - 8, 6);
+  }
+  ctx.restore();
+}
+
 function redrawHandwritingCanvas() {
   const canvas = $("handwritingCanvas");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawHandwritingGuide(ctx, canvas.width, canvas.height);
+  const traceInfo = getActiveHandwritingTraceInfo();
+  if (traceInfo && traceInfo.char) {
+    drawHandwritingTraceUnderlay(ctx, canvas.width, canvas.height, traceInfo);
+  }
   ctx.strokeStyle = "#25076b";
   ctx.lineWidth = 7;
   ctx.lineCap = "round";
@@ -1232,15 +1298,26 @@ function syncHandwritingSelectionUI(question) {
   $("hwWrittenText").textContent = hwComposedText || "（尚未選字）";
   const idx = activeQuestionIndex();
   const canConfirm = Boolean(hwComposedText) && answerReady && sendingIndex !== idx && !answer;
+  const traceInfo = getActiveHandwritingTraceInfo(question);
   if (hwComposedText) {
     hwPickedChoice = matchWrittenToChoice(hwComposedText, question);
-    $("hwSelectedInfo").textContent = answerReady
-      ? `已挑選「${hwComposedText}」，可繼續寫下一個字，或按「✓ 確認送出」`
-      : `已挑選「${hwComposedText}」，正在同步連線…`;
+    if (traceInfo && !traceInfo.done) {
+      $("hwSelectedInfo").textContent = `已選「${hwComposedText}」，請繼續照著淺色底字描寫第 ${traceInfo.step}/${traceInfo.total} 字`;
+    } else if (traceInfo && traceInfo.done) {
+      $("hwSelectedInfo").textContent = answerReady
+        ? `已完成「${hwComposedText}」，請按「✓ 確認送出」！`
+        : `已挑選「${hwComposedText}」，正在同步連線…`;
+    } else {
+      $("hwSelectedInfo").textContent = answerReady
+        ? `已挑選「${hwComposedText}」，可繼續寫下一個字，或按「✓ 確認送出」`
+        : `已挑選「${hwComposedText}」，正在同步連線…`;
+    }
     $("confirmHandwritingBtn").disabled = !canConfirm;
   } else {
     hwPickedChoice = -1;
-    $("hwSelectedInfo").textContent = "請在方格內手寫答案文字";
+    $("hwSelectedInfo").textContent = traceInfo && traceInfo.char
+      ? (traceInfo.total > 1 ? `✏️ 請照著方格內的淺色底字描寫（第 1/${traceInfo.total} 字）` : "✏️ 請照著方格內的淺色底字描寫並點選上方挑選字")
+      : "請在方格內手寫答案文字";
     $("confirmHandwritingBtn").disabled = true;
   }
 }
@@ -1487,8 +1564,11 @@ function computeCandidates(question, hlScores = null) {
 
     // 題目選項與多字詞上下文加權（須具備一定筆跡相似度才加權，確保隱藏選項時亂畫不會洩漏答案，但認真寫字高準度命中）
     const hlVal = hlScores?.get(ch) || 0;
+    const activeTrace = getActiveHandwritingTraceInfo(question);
     let contextBonus = 0;
-    if (!hideText && (localSim > 0.32 || hlVal > 0.22)) {
+    if (activeTrace?.char && ch === activeTrace.char && (localSim > 0.22 || hlVal > 0.14 || sc >= 1)) {
+      contextBonus += 0.26;
+    } else if (!hideText && (localSim > 0.32 || hlVal > 0.22)) {
       if (nextPrefixCharSet.has(ch)) contextBonus += 0.18;
       else if (optionCharSet.has(ch)) contextBonus += 0.10;
     }
@@ -1668,6 +1748,7 @@ $("backCharBtn").onclick = () => {
   hwComposedText = Array.from(hwComposedText).slice(0, -1).join("");
   const q = room?.questions?.[activeQuestionIndex()];
   hwPickedChoice = hwComposedText ? matchWrittenToChoice(hwComposedText, q) : -1;
+  redrawHandwritingCanvas();
   syncHandwritingSelectionUI(q);
 };
 $("confirmHandwritingBtn").onclick = async () => {

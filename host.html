@@ -585,9 +585,10 @@ function notice(message = "") {
 /* --- 單題作答模式無痕編碼／解碼與 Google Drive 多重備援圖片載入器 --- */
 const QMODE_TAG_RE = /\u200D\u200C([\u200B\u200C]+)\u200D/g;
 const QGOAL_TAG_RE = /\u200D\u2062(\u200B+)\u200D/g;
+const QTRACE_TAG_RE = /\u200D\u2064(\u200B+)\u200D/g;
 
 function stripQuestionModeTag(rawText) {
-  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(QGOAL_TAG_RE, "").replace(/\u200B/g, "").trim();
+  return String(rawText ?? "").replace(QMODE_TAG_RE, "").replace(QGOAL_TAG_RE, "").replace(QTRACE_TAG_RE, "").replace(/\u200B/g, "").trim();
 }
 
 function parseQuestionGoalSlotFromObj(q) {
@@ -603,18 +604,23 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   const base = stripQuestionModeTag(cleanText);
   const isVoice = Boolean(flags.voiceAnswer || flags.fuzzyVoice);
   const isFuzzy = Boolean(isVoice && flags.fuzzyVoice);
-  const isHw = Boolean(!isVoice && flags.handwritingInput);
+  const isHw = Boolean(!isVoice && (flags.handwritingInput || flags.handwritingTrace));
+  const isHwTrace = Boolean(isHw && flags.handwritingTrace);
   const isPhoto = Boolean(!isVoice && !isHw && flags.photoCapture);
   let code = "\u200B"; // choice (四色點選)
   if (isFuzzy) code = "\u200B\u200B\u200B";
   else if (isVoice) code = "\u200B\u200B";
+  else if (isHwTrace) code = "\u200C\u200B";
   else if (isHw) code = "\u200C";
   else if (isPhoto) code = "\u200C\u200C";
   const gSlot = Number.isInteger(Number(flags.goalSlot)) && Number(flags.goalSlot) >= 0 && Number(flags.goalSlot) <= 30
     ? Number(flags.goalSlot)
     : -1;
   const goalTag = gSlot >= 0 ? ("\u200D\u2062" + "\u200B".repeat(gSlot + 1) + "\u200D") : "";
-  return base + "\u200D\u200C" + code + "\u200D" + goalTag;
+  const traceTarget = (isHwTrace && Number.isInteger(Number(flags.traceChoiceIdx)) && Number(flags.traceChoiceIdx) >= 0 && Number(flags.traceChoiceIdx) <= 3)
+    ? ("\u200D\u2064" + "\u200B".repeat(Number(flags.traceChoiceIdx) + 1) + "\u200D")
+    : "";
+  return base + "\u200D\u200C" + code + "\u200D" + goalTag + traceTarget;
 }
 
 function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
@@ -626,35 +632,40 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   if (match) {
     const code = match[1];
     if (code === "\u200B\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, photoCapture: false, goalSlot, mode: "voice_fuzzy", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, handwritingTrace: false, photoCapture: false, goalSlot, mode: "voice_fuzzy", explicit: true };
     }
     if (code === "\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, photoCapture: false, goalSlot, mode: "voice", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, goalSlot, mode: "voice", explicit: true };
+    }
+    if (code === "\u200C\u200B") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: true, photoCapture: false, goalSlot, mode: "handwriting_trace", explicit: true };
     }
     if (code === "\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, photoCapture: false, goalSlot, mode: "handwriting", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: false, photoCapture: false, goalSlot, mode: "handwriting", explicit: true };
     }
     if (code === "\u200C\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: true, goalSlot, mode: "photo", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: true, goalSlot, mode: "photo", explicit: true };
     }
-    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, photoCapture: false, goalSlot, mode: "choice", explicit: true };
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, goalSlot, mode: "choice", explicit: true };
   }
 
-  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.photoCapture === "boolean")) {
+  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.handwritingTrace === "boolean" || typeof q.photoCapture === "boolean")) {
     const v = Boolean(q.voiceAnswer || q.fuzzyVoice);
     const fz = Boolean(v && q.fuzzyVoice);
-    const hw = Boolean(!v && q.handwritingInput);
+    const hw = Boolean(!v && (q.handwritingInput || q.handwritingTrace));
+    const hwt = Boolean(hw && q.handwritingTrace);
     const ph = Boolean(!v && !hw && q.photoCapture);
-    const mode = fz ? "voice_fuzzy" : v ? "voice" : hw ? "handwriting" : ph ? "photo" : "choice";
-    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, photoCapture: ph, goalSlot, mode, explicit: true };
+    const mode = fz ? "voice_fuzzy" : v ? "voice" : hwt ? "handwriting_trace" : hw ? "handwriting" : ph ? "photo" : "choice";
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, handwritingTrace: hwt, photoCapture: ph, goalSlot, mode, explicit: true };
   }
 
   const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
   const fbVoice = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.voiceAnswer === true || fallbackRoomOrQuiz.voiceOnly === true || fbFuzzy));
-  const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && fallbackRoomOrQuiz.handwritingInput === true);
+  const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && (fallbackRoomOrQuiz.handwritingInput === true || fallbackRoomOrQuiz.handwritingTrace === true));
+  const fbHwt = Boolean(fbHw && fallbackRoomOrQuiz && fallbackRoomOrQuiz.handwritingTrace === true);
   const fbPh = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && fallbackRoomOrQuiz.photoCapture === true);
-  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHw ? "handwriting" : fbPh ? "photo" : "choice";
-  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, photoCapture: fbPh, goalSlot, mode: fbMode, explicit: false };
+  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHwt ? "handwriting_trace" : fbHw ? "handwriting" : fbPh ? "photo" : "choice";
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, handwritingTrace: fbHwt, photoCapture: fbPh, goalSlot, mode: fbMode, explicit: false };
 }
 
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
@@ -835,6 +846,7 @@ function summarizeQuestionsModeLabel(obj, quizId = "") {
     const only = [...modes][0];
     if (only === "voice_fuzzy") return "・語音辨識(特教模糊容錯)";
     if (only === "voice") return "・語音辨識";
+    if (only === "handwriting_trace") return "・手寫輸入(淺色底字提示)";
     if (only === "handwriting") return "・手寫輸入";
     if (only === "photo") return "・拍照實作";
     return "";
@@ -843,6 +855,7 @@ function summarizeQuestionsModeLabel(obj, quizId = "") {
   if (modes.has("choice")) names.push("指認");
   if (modes.has("voice_fuzzy")) names.push("模糊語音");
   else if (modes.has("voice")) names.push("語音");
+  if (modes.has("handwriting_trace")) names.push("手寫(底字)");
   if (modes.has("handwriting")) names.push("手寫");
   if (modes.has("photo")) names.push("拍照");
   return `・單題混合(${names.join("/")})`;
@@ -1213,13 +1226,17 @@ async function createRoom(quizId) {
         quiz.questions.some(q => !Array.isArray(q.options) || q.options.length !== 4 || !String(q.text || "").trim())) {
       throw new Error("題庫含有不完整的題目或正解，請回題庫管理頁修正。");
     }
-    const questions = quiz.questions.map(q => {
+    const questions = quiz.questions.map((q, qIdx) => {
       const cleanDriveId = /^[A-Za-z0-9_-]{10,150}$/.test(q.imageDriveId || "") ? q.imageDriveId : "";
       const safeInlineB64 = (!cleanDriveId && typeof q.imageBase64 === "string" && /^data:image\/(?:jpeg|jpg);base64,[A-Za-z0-9+/=]+$/i.test(q.imageBase64) && q.imageBase64.length < 180000)
         ? q.imageBase64
         : "";
+      const qMode = parseQuestionModeFromObj(q, quiz);
+      const roomQText = (qMode.handwritingInput && qMode.handwritingTrace)
+        ? encodeQuestionModeInText(qMode.cleanText, { ...qMode, traceChoiceIdx: keys[qIdx] })
+        : q.text;
       return {
-        text: q.text,
+        text: roomQText,
         imageBase64: safeInlineB64,
         imageDriveId: cleanDriveId,
         videoDriveId: mediaId(q.videoDriveId),
@@ -1798,7 +1815,9 @@ function renderQuestion() {
           ? "請學生在手機上透過語音說出「答案文字內容」（特教模糊容錯已開啟）！"
           : "請學生在手機上透過語音直接說出「答案文字內容」！")
       : qMode.handwritingInput
-        ? "請學生在手機上手寫輸入答案，點選上方挑選字後按確認送出！"
+        ? (qMode.handwritingTrace
+            ? "✏️ 請學生在手機手寫板照著「淺色底字」描寫答案，點選上方挑選字後按確認送出！"
+            : "請學生在手機上手寫輸入答案，點選上方挑選字後按確認送出！")
         : "請學生在手機上點擊對應的選項！";
 
   question.options.forEach((option, index) => {
@@ -1931,7 +1950,9 @@ function showOpenQuestion() {
           ? "不限時作答，請學生在手機上用語音說出「答案文字內容」（特教模糊容錯開啟中）。"
           : "不限時作答，請學生在手機上用語音直接說出「答案文字內容」。")
       : qMode.handwritingInput
-        ? "不限時作答，請學生在手機上手寫輸入答案並按確認送出。"
+        ? (qMode.handwritingTrace
+            ? "✏️ 不限時作答，請學生在手機手寫板照著「淺色底字」描寫答案並按確認送出。"
+            : "不限時作答，請學生在手機上手寫輸入答案並按確認送出。")
         : "不限時作答，請在手機上點擊對應選項。";
 }
 
@@ -3432,7 +3453,7 @@ function recordSessionIntoIepLedger(uid, payload) {
       for (const qi of qIdxList) {
         const pm = parseQuestionModeFromObj(evalQs[qi], null);
         if (pm.photoCapture) subModes.add("D");
-        else if (pm.handwritingInput) subModes.add("A");
+        else if (pm.handwritingInput) { subModes.add("A"); if (pm.handwritingTrace) subFuzzy = true; }
         else if (pm.voiceAnswer) { subModes.add("B"); if (pm.fuzzyVoice) subFuzzy = true; }
         else subModes.add("C");
       }
@@ -4096,8 +4117,10 @@ async function syncCurrentRoomToIepLedger(ranksInput = null) {
     for (const qItem of evalQs) {
       const pm = parseQuestionModeFromObj(qItem, room);
       if (pm.photoCapture) methodSet.add("D");
-      else if (pm.handwritingInput) methodSet.add("A");
-      else if (pm.voiceAnswer) {
+      else if (pm.handwritingInput) {
+        methodSet.add("A");
+        if (pm.handwritingTrace) hasAnyFuzzy = true;
+      } else if (pm.voiceAnswer) {
         methodSet.add("B");
         if (pm.fuzzyVoice) hasAnyFuzzy = true;
       } else {
