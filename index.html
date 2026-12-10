@@ -220,6 +220,7 @@ img{image-orientation:from-image}
 .quizItem.stageBaseline{border-color:#86efac;background:#f0fdf4}
 .quizItem.stageHandout{border-color:#5eead4;background:linear-gradient(90deg,#f0fdfa 0%,#ffffff 100%)}
 .quizItem.stagePractice{border-color:#7dd3fc;background:linear-gradient(90deg,#f0f9ff 0%,#ffffff 100%)}
+.actionModeBanner{background:linear-gradient(90deg,#f0fdfa,#eff6ff);border:1.5px solid #5eead4;color:#0f766e;padding:9px 13px;border-radius:11px;font-size:12.5px;line-height:1.55;margin:6px 0 8px}
 .stageTag.practiceTag{background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc}
 .sessionHistoryBox{margin-top:8px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:11px;padding:10px 12px;display:grid;gap:7px}
 .sessionHistoryRow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:9px;font-size:12.5px}
@@ -645,6 +646,7 @@ img{image-orientation:from-image}
             <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
             <label class="modeCheckLabel" title="於學生端手寫板米字格內顯示淺色答案底字供描寫練習（特教書寫視覺描紅提示）"><input id="handwritingTrace" type="checkbox" aria-describedby="handwritingHint"> ✏️ 淺色底字提示</label>
             <label class="modeCheckLabel"><input id="photoCapture" type="checkbox" aria-describedby="photoCaptureHint"> 📸 拍照實作</label>
+            <label class="modeCheckLabel" title="教師輸入操作動作示範影片作為題目，進入主持端後可依學生座號批次匯入學生動作影片一起評量並寫入 IEP"><input id="actionEval" type="checkbox" aria-describedby="actionEvalHint"> 🏃 動作評量</label>
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -659,6 +661,9 @@ img{image-orientation:from-image}
       <div id="photoCaptureHint" class="status hidden" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <span>啟用「📸 拍照實作」後，請在題目圖片區放入「<b>基準照片</b>」；學生拍下的照片將透過 <b>Firebase Firestore 官方原生加密通道</b>（<code>rooms/{pin}/photos</code>）即時同步至主持大螢幕顯示與 AI 比對，未符合可無限重拍直到通過，結束清除房間時自動從資料庫徹底刪除！（首次使用請先在 Firebase 後台貼上新版規則）</span>
         <button id="copyFirestoreRulesBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:12px;white-space:nowrap;border:1.5px solid #c4b5fd">📋 複製 Firestore 規則</button>
+      </div>
+      <div id="actionEvalHint" class="status hidden" style="background:#f0fdfa;border:1.5px solid #5eead4;color:#0f766e">
+        🏃 啟用「<b>動作評量</b>」後，請在題目媒體區放入「<b>教師操作動作示範影片</b>」（支援 MP4／MOV／WebM，系統會自動擷取 6 格連續動作基準分鏡供 AI 比對）；進入主持端（host）後<b>免學生手機連線</b>，老師可直接依不同學生座號（1～30 號）匯入拍攝好的學生操作動作影片，一鍵一起進行 AI 動作評量並寫入 IEP 紀錄！
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
@@ -1042,12 +1047,14 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   const isHw = Boolean(!isVoice && (flags.handwritingInput || flags.handwritingTrace));
   const isHwTrace = Boolean(isHw && flags.handwritingTrace);
   const isPhoto = Boolean(!isVoice && !isHw && flags.photoCapture);
+  const isAction = Boolean(!isVoice && !isHw && !isPhoto && flags.actionEval);
   let code = "\u200B"; // choice (四色點選)
   if (isFuzzy) code = "\u200B\u200B\u200B";
   else if (isVoice) code = "\u200B\u200B";
   else if (isHwTrace) code = "\u200C\u200B";
   else if (isHw) code = "\u200C";
   else if (isPhoto) code = "\u200C\u200C";
+  else if (isAction) code = "\u200C\u200C\u200B";
   const gSlot = Number.isInteger(Number(flags.goalSlot)) && Number(flags.goalSlot) >= 0 && Number(flags.goalSlot) <= 30
     ? Number(flags.goalSlot)
     : -1;
@@ -1070,31 +1077,35 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   if (match) {
     const code = match[1];
     if (code === "\u200B\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, handwritingTrace: false, photoCapture: false, goalSlot, mode: "voice_fuzzy", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "voice_fuzzy", explicit: true };
     }
     if (code === "\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, goalSlot, mode: "voice", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "voice", explicit: true };
     }
     if (code === "\u200C\u200B") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: true, photoCapture: false, goalSlot, mode: "handwriting_trace", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: true, photoCapture: false, actionEval: false, goalSlot, mode: "handwriting_trace", explicit: true };
     }
     if (code === "\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: false, photoCapture: false, goalSlot, mode: "handwriting", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "handwriting", explicit: true };
     }
     if (code === "\u200C\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: true, goalSlot, mode: "photo", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: true, actionEval: false, goalSlot, mode: "photo", explicit: true };
     }
-    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, goalSlot, mode: "choice", explicit: true };
+    if (code === "\u200C\u200C\u200B") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: true, goalSlot, mode: "action", explicit: true };
+    }
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "choice", explicit: true };
   }
 
-  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.handwritingTrace === "boolean" || typeof q.photoCapture === "boolean")) {
+  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.handwritingTrace === "boolean" || typeof q.photoCapture === "boolean" || typeof q.actionEval === "boolean")) {
     const v = Boolean(q.voiceAnswer || q.fuzzyVoice);
     const fz = Boolean(v && q.fuzzyVoice);
     const hw = Boolean(!v && (q.handwritingInput || q.handwritingTrace));
     const hwt = Boolean(hw && q.handwritingTrace);
     const ph = Boolean(!v && !hw && q.photoCapture);
-    const mode = fz ? "voice_fuzzy" : v ? "voice" : hwt ? "handwriting_trace" : hw ? "handwriting" : ph ? "photo" : "choice";
-    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, handwritingTrace: hwt, photoCapture: ph, goalSlot, mode, explicit: true };
+    const ac = Boolean(!v && !hw && !ph && q.actionEval);
+    const mode = fz ? "voice_fuzzy" : v ? "voice" : hwt ? "handwriting_trace" : hw ? "handwriting" : ph ? "photo" : ac ? "action" : "choice";
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, handwritingTrace: hwt, photoCapture: ph, actionEval: ac, goalSlot, mode, explicit: true };
   }
 
   const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
@@ -1102,8 +1113,9 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   const fbHw = Boolean(fallbackRoomOrQuiz && !fbVoice && (fallbackRoomOrQuiz.handwritingInput === true || fallbackRoomOrQuiz.handwritingTrace === true));
   const fbHwt = Boolean(fbHw && fallbackRoomOrQuiz && fallbackRoomOrQuiz.handwritingTrace === true);
   const fbPh = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && fallbackRoomOrQuiz.photoCapture === true);
-  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHwt ? "handwriting_trace" : fbHw ? "handwriting" : fbPh ? "photo" : "choice";
-  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, handwritingTrace: fbHwt, photoCapture: fbPh, goalSlot, mode: fbMode, explicit: false };
+  const fbAc = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && !fbPh && fallbackRoomOrQuiz.actionEval === true);
+  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHwt ? "handwriting_trace" : fbHw ? "handwriting" : fbPh ? "photo" : fbAc ? "action" : "choice";
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, handwritingTrace: fbHwt, photoCapture: fbPh, actionEval: fbAc, goalSlot, mode: fbMode, explicit: false };
 }
 
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
@@ -1552,7 +1564,7 @@ async function uploadDriveMedia(bytes, mime, extension, user, version) {
   const metadata = {name:`question-${crypto.randomUUID()}.${extension}`,mimeType:mime,parents:[folder]};
   const body = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`,bytes,`\r\n--${boundary}--\r\n`]);
   let file;
-  if (mime === "video/mp4") {
+  if (String(mime || "").startsWith("video/")) {
     requireDrive();
     const start = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id", {method:"POST",headers:{Authorization:`Bearer ${driveToken}`,"Content-Type":"application/json","X-Upload-Content-Type":mime,"X-Upload-Content-Length":String(bytes.size)},body:JSON.stringify(metadata)});
     if (!start.ok) throw new Error(`影片上傳初始化失敗 (${start.status})`);
@@ -1608,6 +1620,10 @@ function updatePhotoHint() {
   $("photoCaptureHint").classList.toggle("hidden", !$("photoCapture").checked);
 }
 
+function updateActionHint() {
+  $("actionEvalHint")?.classList.toggle("hidden", !$("actionEval")?.checked);
+}
+
 function setVoiceAnswer(value) {
   const checked = value === true;
   $("voiceAnswer").checked = checked;
@@ -1615,8 +1631,10 @@ function setVoiceAnswer(value) {
     $("handwritingInput").checked = false;
     $("handwritingTrace").checked = false;
     $("photoCapture").checked = false;
+    if ($("actionEval")) $("actionEval").checked = false;
     updateHandwritingHint();
     updatePhotoHint();
+    updateActionHint();
   } else {
     $("fuzzyVoice").checked = false;
   }
@@ -1631,8 +1649,10 @@ function setFuzzyVoice(value) {
     $("handwritingInput").checked = false;
     $("handwritingTrace").checked = false;
     $("photoCapture").checked = false;
+    if ($("actionEval")) $("actionEval").checked = false;
     updateHandwritingHint();
     updatePhotoHint();
+    updateActionHint();
   }
   updateVoiceHint();
 }
@@ -1644,8 +1664,10 @@ function setHandwritingInput(value) {
     $("voiceAnswer").checked = false;
     $("fuzzyVoice").checked = false;
     $("photoCapture").checked = false;
+    if ($("actionEval")) $("actionEval").checked = false;
     updateVoiceHint();
     updatePhotoHint();
+    updateActionHint();
   } else {
     $("handwritingTrace").checked = false;
   }
@@ -1660,8 +1682,10 @@ function setHandwritingTrace(value) {
     $("voiceAnswer").checked = false;
     $("fuzzyVoice").checked = false;
     $("photoCapture").checked = false;
+    if ($("actionEval")) $("actionEval").checked = false;
     updateVoiceHint();
     updatePhotoHint();
+    updateActionHint();
   }
   updateHandwritingHint();
 }
@@ -1674,10 +1698,28 @@ function setPhotoCapture(value) {
     $("fuzzyVoice").checked = false;
     $("handwritingInput").checked = false;
     $("handwritingTrace").checked = false;
+    if ($("actionEval")) $("actionEval").checked = false;
     updateVoiceHint();
     updateHandwritingHint();
+    updateActionHint();
   }
   updatePhotoHint();
+}
+
+function setActionEval(value) {
+  const checked = value === true;
+  if ($("actionEval")) $("actionEval").checked = checked;
+  if (checked) {
+    $("voiceAnswer").checked = false;
+    $("fuzzyVoice").checked = false;
+    $("handwritingInput").checked = false;
+    $("handwritingTrace").checked = false;
+    $("photoCapture").checked = false;
+    updateVoiceHint();
+    updateHandwritingHint();
+    updatePhotoHint();
+  }
+  updateActionHint();
 }
 
 function cleanQuizTitleText(raw) {
@@ -1847,6 +1889,7 @@ function saveLocalQuizIepMeta(quizId, metaObj) {
       fuzzyVoice: Boolean(metaObj.fuzzyVoice),
       handwritingTrace: Boolean(metaObj.handwritingTrace),
       photoCapture: Boolean(metaObj.photoCapture),
+      actionEval: Boolean(metaObj.actionEval),
       linkedBaselineQuizId: metaObj.linkedBaselineQuizId || "",
       aiModeReason: metaObj.aiModeReason || "",
       ...(metaObj.handoutData ? { handoutData: metaObj.handoutData } : {}),
@@ -1974,7 +2017,8 @@ function formatModeSummary(d, docId = "") {
       (merged.voiceAnswer === true || merged.voiceOnly === true) ? "voice" :
       (merged.handwritingInput === true && merged.handwritingTrace === true) ? "handwriting_trace" :
       merged.handwritingInput === true ? "handwriting" :
-      merged.photoCapture === true ? "photo" : "choice"
+      merged.photoCapture === true ? "photo" :
+      merged.actionEval === true ? "action" : "choice"
     );
     inputLabel = only === "voice_fuzzy"
       ? "・語音辨識(特教模糊容錯)"
@@ -1986,7 +2030,9 @@ function formatModeSummary(d, docId = "") {
             ? "・手寫輸入"
             : only === "photo"
               ? "・拍照實作"
-              : "";
+              : only === "action"
+                ? "・動作評量"
+                : "";
   } else {
     const names = [];
     if (modes.has("choice")) names.push("指認");
@@ -1995,6 +2041,7 @@ function formatModeSummary(d, docId = "") {
     if (modes.has("handwriting_trace")) names.push("手寫(底字)");
     if (modes.has("handwriting")) names.push("手寫");
     if (modes.has("photo")) names.push("拍照");
+    if (modes.has("action")) names.push("動作評量");
     inputLabel = `・單題混合(${names.join("/")})`;
   }
   return (normalizePlayMode(merged.playMode) === "remote" ? "遠端使用" : "教室內使用") + inputLabel;
@@ -2006,12 +2053,14 @@ function applyTopModeToAllQuestions() {
   const hw = !v && ($("handwritingInput").checked || $("handwritingTrace").checked);
   const hwt = hw && $("handwritingTrace").checked;
   const ph = !v && !hw && $("photoCapture").checked;
+  const ac = !v && !hw && !ph && Boolean($("actionEval")?.checked);
   questions.forEach(q => {
     q.voiceAnswer = v;
     q.fuzzyVoice = fz;
     q.handwritingInput = hw;
     q.handwritingTrace = hwt;
     q.photoCapture = ph;
+    q.actionEval = ac;
   });
   renderQuestions();
 }
@@ -2046,6 +2095,12 @@ $("photoCapture").addEventListener("change", () => {
   scheduleDraftSave();
 });
 
+$("actionEval").addEventListener("change", () => {
+  setActionEval($("actionEval").checked);
+  applyTopModeToAllQuestions();
+  scheduleDraftSave();
+});
+
 function setPlayMode(mode, syncDraft = true) {
   applyPlayModeUI(mode);
   if (syncDraft) scheduleDraftSave();
@@ -2070,6 +2125,7 @@ function createEmptyQuestion(explicitGoalSlot = null) {
   const hw = Boolean(!v && ($("handwritingInput")?.checked || $("handwritingTrace")?.checked));
   const hwt = Boolean(hw && $("handwritingTrace")?.checked);
   const ph = Boolean(!v && !hw && $("photoCapture")?.checked);
+  const ac = Boolean(!v && !hw && !ph && $("actionEval")?.checked);
   const topSlot = Number(editingIepGoalSlotIndex ?? -1);
   const defaultGoalSlot = explicitGoalSlot !== null
     ? explicitGoalSlot
@@ -2087,6 +2143,7 @@ function createEmptyQuestion(explicitGoalSlot = null) {
     handwritingInput: hw,
     handwritingTrace: hwt,
     photoCapture: ph,
+    actionEval: ac,
     goalSlot: defaultGoalSlot,
     ytVideoId: "",
     ytTimestampSec: -1,
@@ -2401,6 +2458,7 @@ function saveDraft() {
       handwritingInput: $("handwritingInput").checked,
       handwritingTrace: $("handwritingTrace").checked,
       photoCapture: $("photoCapture").checked,
+      actionEval: Boolean($("actionEval")?.checked),
       driveFolderSpec: $("driveFolderInput").value,
       title: $("quizTitle").value,
       iepStage: editingIepStage || "baseline",
@@ -2443,7 +2501,8 @@ function normalizeQuestion(q, fallbackQuiz = null) {
     fuzzyVoice: $("fuzzyVoice")?.checked,
     handwritingInput: $("handwritingInput")?.checked,
     handwritingTrace: $("handwritingTrace")?.checked,
-    photoCapture: $("photoCapture")?.checked
+    photoCapture: $("photoCapture")?.checked,
+    actionEval: $("actionEval")?.checked
   };
   const parsedMode = parseQuestionModeFromObj(q, fallback);
   return {
@@ -2459,6 +2518,7 @@ function normalizeQuestion(q, fallbackQuiz = null) {
     handwritingInput: parsedMode.handwritingInput,
     handwritingTrace: Boolean(parsedMode.handwritingTrace),
     photoCapture: parsedMode.photoCapture,
+    actionEval: Boolean(parsedMode.actionEval),
     goalSlot: parsedMode.goalSlot,
     ytVideoId: String(q.ytVideoId || "").trim(),
     ytTimestampSec: (q.ytTimestampSec !== undefined && q.ytTimestampSec !== null && q.ytTimestampSec !== "" && Number.isFinite(Number(q.ytTimestampSec)) && Number(q.ytTimestampSec) >= 0) ? Math.floor(Number(q.ytTimestampSec)) : -1,
@@ -2479,7 +2539,9 @@ function restoreDraft() {
     setFuzzyVoice(draftVoice && Boolean(data.fuzzyVoice));
     setHandwritingInput(draftHw);
     setHandwritingTrace(draftHw && Boolean(data.handwritingTrace));
-    setPhotoCapture(!draftVoice && !draftHw && Boolean(data.photoCapture));
+    const draftPh = !draftVoice && !draftHw && Boolean(data.photoCapture);
+    setPhotoCapture(draftPh);
+    setActionEval(!draftVoice && !draftHw && !draftPh && Boolean(data.actionEval));
     $("driveFolderInput").value = String(data.driveFolderSpec || "").split(IEP_SPEC_DELIM)[0];
     $("quizTitle").value = data.title || "";
     editingIepStage = data.iepStage === "practice" ? "practice" : data.iepStage === "goal" ? "goal" : "baseline";
@@ -2546,6 +2608,7 @@ function renderQuestions() {
             <label class="qModeLabel"><input type="checkbox" class="qModeHw" data-idx="${idx}" ${(!q.voiceAnswer && q.handwritingInput) ? "checked" : ""}> 手寫輸入</label>
             <label class="qModeLabel" title="於此題學生手寫板米字格內顯示淺色底字供描寫"><input type="checkbox" class="qModeHwTrace" data-idx="${idx}" ${(!q.voiceAnswer && q.handwritingInput && q.handwritingTrace) ? "checked" : ""}> ✏️ 淺色底字提示</label>
             <label class="qModeLabel"><input type="checkbox" class="qModePhoto" data-idx="${idx}" ${(!q.voiceAnswer && !q.handwritingInput && q.photoCapture) ? "checked" : ""}> 📸 拍照實作</label>
+            <label class="qModeLabel" title="教師放入操作動作示範影片，主持時依學生座號匯入動作影片一起評量並寫入 IEP"><input type="checkbox" class="qModeAction" data-idx="${idx}" ${(!q.voiceAnswer && !q.handwritingInput && !q.photoCapture && q.actionEval) ? "checked" : ""}> 🏃 動作評量</label>
           </div>
         </div>
         <div class="qTools">
@@ -2555,11 +2618,12 @@ function renderQuestions() {
         </div>
       </div>
 
-      <input type="text" class="qTextInput" data-idx="${idx}" value="${esc(q.text)}" placeholder="${q.photoCapture ? "輸入拍照任務指令（例：請找出圖片中的物品並拍下來）" : "輸入題目問題（點此可按 Ctrl+V 貼上題目圖片）"}">
+      <input type="text" class="qTextInput" data-idx="${idx}" value="${esc(q.text)}" placeholder="${q.actionEval ? "輸入操作動作評量指令（例：請依示範影片完成車窗擦拭動作）" : q.photoCapture ? "輸入拍照任務指令（例：請找出圖片中的物品並拍下來）" : "輸入題目問題（點此可按 Ctrl+V 貼上題目圖片）"}">
       ${q.photoCapture ? `<div class="photoModeBanner">📸 <b>拍照實作模式已啟用：</b>請在下方圖片區放入「<b>基準照片</b>」（學生手機將顯示此照片作為比對目標，主持端會自動以基準照＋勾選「正解」的目標說明比對學生實拍照；未符合時學生可重複重拍直到通過）。</div>` : ""}
+      ${q.actionEval ? `<div class="actionModeBanner">🏃 <b>動作評量模式已啟用：</b>請在下方媒體區放入「<b>教師操作動作示範影片</b>」（支援 MP4 / MOV / WebM，系統會自動抽取 6 格連續動作基準分鏡；若已連結 Google 雲端硬碟將同步上傳原片供大螢幕播放），並可在下方勾選「正解」的欄位填寫動作檢核要領。進入 <b>主持端（host）</b> 後即可依學生座號批次匯入學生動作影片一起評量並寫入 IEP！${(q.videoDriveId && q.imageBase64) ? `<div style="margin-top:4px;font-weight:900;color:#15803d">✅ 已建立本題 6 格教師示範動作基準分鏡（供主持端 AI 自動動作比對）</div>` : ""}</div>` : ""}
 
       <div class="imgDrop unifiedMediaDrop" tabindex="0" data-idx="${idx}">
-        <input type="file" accept="image/*,video/mp4,.mp4" class="qMediaInput hidden" data-idx="${idx}">
+        <input type="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v" class="qMediaInput hidden" data-idx="${idx}">
         ${(q.imageBase64 || q.imageDriveId || q.videoDriveId) ? `
           <div class="imgPreviewWrap">
             ${q.videoDriveId
@@ -2598,7 +2662,7 @@ function renderQuestions() {
         ${[0, 1, 2, 3].map(optIdx => `
           <div class="optBox opt${optIdx}" tabindex="0" data-idx="${idx}" data-opt="${optIdx}">
             <span class="optDragHandle" title="按住滑鼠拖曳移動選項位置" aria-label="拖曳移動選項">⠿</span>
-            <input type="text" class="qOptInput" data-idx="${idx}" data-opt="${optIdx}" value="${esc(q.options[optIdx] || "")}" placeholder="${(q.photoCapture && Number(q.correctIndex) === optIdx) ? "輸入拍照比對目標物說明（若上方已放基準照片，此欄可選填）" : "輸入選項內容（可貼上圖片）"}">
+            <input type="text" class="qOptInput" data-idx="${idx}" data-opt="${optIdx}" value="${esc(q.options[optIdx] || "")}" placeholder="${(q.actionEval && Number(q.correctIndex) === optIdx) ? "輸入動作檢核要領（例：雙手握海綿由上往下擦拭、完成歸位；若上方已放示範影片可選填）" : (q.photoCapture && Number(q.correctIndex) === optIdx) ? "輸入拍照比對目標物說明（若上方已放基準照片，此欄可選填）" : "輸入選項內容（可貼上圖片）"}">
             <label class="optRadio" title="設為正確答案">
               <input type="radio" name="correct_${idx}" class="qCorrectRadio" data-idx="${idx}" data-opt="${optIdx}" ${Number(q.correctIndex) === optIdx ? "checked" : ""}>
               正解
@@ -2636,29 +2700,129 @@ async function applyOptionImageFile(q, opt, file, fileInputEl) {
   }
 }
 
+// 從示範動作影片自動均勻抽取 6 格時序關鍵畫面（#1 起手 ～ #6 完成）合成為 2x3 連續分鏡圖，供主持端 AI 動作比對免受跨網域限制！
+async function extractActionFilmstripFromVideoFile(videoFile, frameCount = 6) {
+  return new Promise(resolve => {
+    if (!videoFile) return resolve("");
+    const objUrl = URL.createObjectURL(videoFile);
+    const vid = document.createElement("video");
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.preload = "auto";
+    let settled = false;
+    const finish = val => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(guardTimer);
+      try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {}
+      try { URL.revokeObjectURL(objUrl); } catch {}
+      resolve(val || "");
+    };
+    const guardTimer = setTimeout(() => finish(""), 10000);
+
+    const seekTo = sec => new Promise(res => {
+      let done = false;
+      const t = setTimeout(() => { if (!done) { done = true; res(); } }, 1400);
+      const onSeeked = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        res();
+      };
+      vid.addEventListener("seeked", onSeeked, { once: true });
+      try { vid.currentTime = sec; } catch { onSeeked(); }
+    });
+
+    vid.onloadeddata = async () => {
+      try {
+        const dur = Number.isFinite(vid.duration) && vid.duration > 0.2 ? vid.duration : 3.0;
+        const vw = vid.videoWidth || 640;
+        const vh = vid.videoHeight || 360;
+        const cols = 3, rows = 2;
+        const tileW = 240, tileH = 164, gap = 6;
+        const canvas = document.createElement("canvas");
+        canvas.width = cols * tileW + (cols + 1) * gap;
+        canvas.height = rows * tileH + (rows + 1) * gap + 24;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = '800 13px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+        ctx.fillText("🎬 動作時序連續分鏡（#1 起手 ➔ #6 完成）", gap + 4, 17);
+
+        const labels = ["#1 起手", "#2 過程", "#3 過程", "#4 過程", "#5 過程", "#6 完成"];
+        for (let i = 0; i < frameCount; i++) {
+          const ratio = frameCount <= 1 ? 0.5 : (0.08 + (0.84 * i) / (frameCount - 1));
+          const targetSec = Math.max(0, Math.min(Math.max(0, dur - 0.05), dur * ratio));
+          await seekTo(targetSec);
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          const dx = gap + col * (tileW + gap);
+          const dy = 24 + gap + row * (tileH + gap);
+
+          ctx.fillStyle = "#020617";
+          ctx.fillRect(dx, dy, tileW, tileH);
+          const scale = Math.min(tileW / vw, tileH / vh);
+          const dw = Math.round(vw * scale);
+          const dh = Math.round(vh * scale);
+          ctx.drawImage(vid, dx + Math.round((tileW - dw) / 2), dy + Math.round((tileH - dh) / 2), dw, dh);
+
+          ctx.fillStyle = "rgba(15,23,42,0.78)";
+          ctx.fillRect(dx + 4, dy + 4, 92, 20);
+          ctx.fillStyle = "#5eead4";
+          ctx.font = '900 11.5px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+          ctx.fillText(`${labels[i] || ("#" + (i + 1))} ${targetSec.toFixed(1)}s`, dx + 8, dy + 18);
+        }
+        finish(canvas.toDataURL("image/jpeg", 0.74));
+      } catch {
+        finish("");
+      }
+    };
+    vid.onerror = () => finish("");
+    vid.src = objUrl;
+  });
+}
+
 async function applyUnifiedMediaFile(question, file, fileInputEl) {
   if (!file || !question) return;
   if ($("saveQuizBtn").disabled) {
     if (fileInputEl) fileInputEl.value = "";
     return;
   }
-  const isVideo = file.type === "video/mp4" || (file.type === "" && /\.mp4$/i.test(file.name));
+  const isVideo = (file.type && file.type.startsWith("video/")) || /\.(mp4|mov|webm|m4v)$/i.test(file.name || "");
   if (isVideo) {
     const user = currentUser, version = editorVersion;
     try {
-      requireDrive();
-      if (file.size > 30*1024*1024 || !file.size) throw new Error("請選擇 30 MB 以內的 MP4 影片。");
+      if (file.size > 50 * 1024 * 1024 || !file.size) throw new Error("請選擇 50 MB 以內的示範影片（支援 MP4 / MOV / WebM）。");
       $("saveQuizBtn").disabled = true;
-      setStatus("editorStatus", "正在上傳教材影片至 Google Drive…");
-      const id = await uploadDriveMedia(file, "video/mp4", "mp4", user, version);
-      if (currentUser !== user || editorVersion !== version || !questions.includes(question)) throw new Error("編輯內容已變更，請重新選擇教材。");
-      try { localVideoBlobUrls.set(id, URL.createObjectURL(file)); } catch {}
-      question.videoDriveId = id;
-      question.imageBase64 = "";
-      question.imageDriveId = "";
-      saveDraft();
-      renderQuestions();
-      setStatus("editorStatus", "影片已上傳並啟用直連預覽（Google Drive 雲端轉檔約需 1～5 分鐘，本系統已支援免等待直接播放），請記得儲存題庫。", "ok");
+      setStatus("editorStatus", "🎬 正在從示範影片自動擷取 6 格連續動作基準分鏡…");
+      const filmstripB64 = await extractActionFilmstripFromVideoFile(file, 6);
+
+      if (typeof isDriveReady === "function" && isDriveReady()) {
+        setStatus("editorStatus", "☁️ 正在上傳教師示範影片至 Google Drive…");
+        const extMatch = /\.([a-z0-9]{2,5})$/i.exec(file.name || "");
+        const ext = extMatch ? extMatch[1].toLowerCase() : "mp4";
+        const mime = file.type && file.type.startsWith("video/") ? file.type : (ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : "video/mp4");
+        const id = await uploadDriveMedia(file, mime, ext, user, version);
+        if (currentUser !== user || editorVersion !== version || !questions.includes(question)) throw new Error("編輯內容已變更，請重新選擇教材。");
+        try { localVideoBlobUrls.set(id, URL.createObjectURL(file)); } catch {}
+        question.videoDriveId = id;
+        question.imageBase64 = filmstripB64 || "";
+        question.imageDriveId = "";
+        saveDraft();
+        renderQuestions();
+        setStatus("editorStatus", "✅ 示範影片已上傳至雲端硬碟，並同步建立 6 格動作基準分鏡！請記得儲存題庫。", "ok");
+      } else if (question.actionEval && filmstripB64) {
+        question.videoDriveId = "";
+        question.imageBase64 = filmstripB64;
+        question.imageDriveId = "";
+        saveDraft();
+        renderQuestions();
+        setStatus("editorStatus", "✅ 已擷取 6 格示範動作基準分鏡並暫存於題目中（可直接儲存進行 AI 動作評量；若需大螢幕播放完整有聲原片，請先連結 Google 雲端硬碟後再選取影片）。", "ok");
+      } else {
+        requireDrive();
+      }
     } catch (e) {
       setStatus("editorStatus", e.message, "err");
     } finally {
@@ -3027,6 +3191,7 @@ function bindQuestionEvents() {
         q.handwritingInput = false;
         q.handwritingTrace = false;
         q.photoCapture = false;
+        q.actionEval = false;
       } else {
         q.fuzzyVoice = false;
       }
@@ -3045,6 +3210,7 @@ function bindQuestionEvents() {
         q.handwritingInput = false;
         q.handwritingTrace = false;
         q.photoCapture = false;
+        q.actionEval = false;
       }
       renderQuestions();
       scheduleDraftSave();
@@ -3060,6 +3226,7 @@ function bindQuestionEvents() {
         q.voiceAnswer = false;
         q.fuzzyVoice = false;
         q.photoCapture = false;
+        q.actionEval = false;
       } else {
         q.handwritingTrace = false;
       }
@@ -3078,6 +3245,7 @@ function bindQuestionEvents() {
         q.voiceAnswer = false;
         q.fuzzyVoice = false;
         q.photoCapture = false;
+        q.actionEval = false;
       }
       renderQuestions();
       scheduleDraftSave();
@@ -3094,6 +3262,24 @@ function bindQuestionEvents() {
         q.fuzzyVoice = false;
         q.handwritingInput = false;
         q.handwritingTrace = false;
+        q.actionEval = false;
+      }
+      renderQuestions();
+      scheduleDraftSave();
+    });
+  });
+  document.querySelectorAll(".qModeAction").forEach(el => {
+    el.addEventListener("change", e => {
+      const i = Number(e.target.dataset.idx);
+      const q = questions[i];
+      if (!q) return;
+      q.actionEval = e.target.checked;
+      if (q.actionEval) {
+        q.voiceAnswer = false;
+        q.fuzzyVoice = false;
+        q.handwritingInput = false;
+        q.handwritingTrace = false;
+        q.photoCapture = false;
       }
       renderQuestions();
       scheduleDraftSave();
@@ -3218,6 +3404,7 @@ $("newQuizBtn").onclick = () => {
   setHandwritingInput(false);
   setHandwritingTrace(false);
   setPhotoCapture(false);
+  setActionEval(false);
   $("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
   $("quizTitle").value = "";
   $("quizTitle").dataset.linkedFromGoal = "1";
@@ -3402,6 +3589,8 @@ $("autoBuildIepGoalBtn").onclick = () => {
           ? "handwriting"
           : $("photoCapture").checked
           ? "photo"
+          : $("actionEval")?.checked
+          ? "action"
           : "choice";
   const upgraded = enforceRubricOnSemesterGoal({
     rawGoal: $("iepSemesterGoalInput").value.trim(),
@@ -3450,6 +3639,15 @@ async function performSaveEditorQuiz(openHostWindow = null, practiceLaunch = fal
       }
       if (!String(q.options[cIdx] || "").trim()) {
         q.options[cIdx] = "符合題目基準照片之目標物";
+      }
+    }
+    if (q.actionEval) {
+      const hasDemoVidOrImg = Boolean(hasRefImg || validDriveId(q.videoDriveId));
+      if (!hasDemoVidOrImg && !String(q.options[cIdx] || "").trim()) {
+        return failValidation(`第 ${i + 1} 題為「🏃 動作評量」，請在媒體區放入教師操作動作示範影片（或分鏡圖），或在勾選「正解」的選項輸入動作檢核要領。`);
+      }
+      if (!String(q.options[cIdx] || "").trim()) {
+        q.options[cIdx] = "符合教師示範影片之操作動作";
       }
     }
     const hasOpt = j => Boolean(String(q.options[j] || "").trim() || validDriveId(q.optionImageDriveIds?.[j]));
@@ -3523,11 +3721,13 @@ async function performSaveEditorQuiz(openHostWindow = null, practiceLaunch = fal
   const allHw = !allVoice && questions.every(q => !q.voiceAnswer && q.handwritingInput);
   const allHwTrace = allHw && questions.every(q => q.handwritingTrace);
   const allPhoto = !allVoice && !allHw && questions.every(q => !q.voiceAnswer && !q.handwritingInput && q.photoCapture);
+  const allAction = !allVoice && !allHw && !allPhoto && questions.every(q => !q.voiceAnswer && !q.handwritingInput && !q.photoCapture && q.actionEval);
   const voiceAnswer = allVoice;
   const fuzzyVoice = allFuzzy;
   const handwritingInput = allHw;
   const handwritingTrace = allHwTrace;
   const photoCapture = allPhoto;
+  const actionEval = allAction;
   const payload = {
     teacherId: currentUser.uid,
     teacherEmail: currentUser.email || "",
@@ -3539,6 +3739,7 @@ async function performSaveEditorQuiz(openHostWindow = null, practiceLaunch = fal
     handwritingInput,
     handwritingTrace,
     photoCapture,
+    actionEval,
     driveFolderSpec: $("driveFolderInput").value.trim(),
     iepStage: isPracticeQuiz
       ? "practice"
@@ -3712,7 +3913,7 @@ function listenMyQuizzes() {
         const isPracticeDoc = md.iepStage === "practice" || /^\[(?:純練習|課堂練習)\]/.test(dispT);
         if (!isHandoutDoc && !isPracticeDoc && (md.semesterGoal || md.annualGoal || (Array.isArray(md.baselineItems) && md.baselineItems.length))) {
           const pmList = (Array.isArray(md.questions) ? md.questions : []).map(q => parseQuestionModeFromObj(q, md));
-          const mSet = new Set(pmList.map(p => p.photoCapture ? "D" : p.handwritingInput ? "A" : p.voiceAnswer ? "B" : "C"));
+          const mSet = new Set(pmList.map(p => (p.photoCapture || p.actionEval) ? "D" : p.handwritingInput ? "A" : p.voiceAnswer ? "B" : "C"));
           const mCode = ["A", "B", "C", "D"].filter(c => mSet.has(c)).join("、") || "C";
           window._knownQuizGoalCatalog.push({
             quizId: doc.id,
@@ -4207,7 +4408,10 @@ async function loadQuizToEditor(id, opts = {}) {
     setFuzzyVoice(loadedVoice && hasFuzzyMarker);
     setHandwritingInput(loadedHw);
     setHandwritingTrace(loadedHwTrace);
-    setPhotoCapture(!loadedVoice && !loadedHw && Boolean(d.photoCapture));
+    const allQsAction = parsedQsPreview.length > 0 && parsedQsPreview.every(pm => pm.actionEval);
+    const loadedPh = !loadedVoice && !loadedHw && Boolean(d.photoCapture);
+    setPhotoCapture(loadedPh);
+    setActionEval(!loadedVoice && !loadedHw && !loadedPh && (Boolean(d.actionEval) || allQsAction));
     $("driveFolderInput").value = d.driveFolderSpec || "";
     driveFolder = ""; driveFolderCacheKey = "";
     $("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
@@ -4300,6 +4504,7 @@ auth.onAuthStateChanged(user => {
       setFuzzyVoice(false);
       setHandwritingInput(false);
       setPhotoCapture(false);
+      setActionEval(false);
       editingLinkedBaselineId = "";
       editingAiReason = "";
       editingBatchGoalPlans = [];
@@ -14509,7 +14714,7 @@ function recordSessionIntoIepLedger(uid, payload) {
       let subFuzzy = false;
       for (const qi of qIdxList) {
         const pm = parseQuestionModeFromObj(evalQs[qi], null);
-        if (pm.photoCapture) subModes.add("D");
+        if (pm.photoCapture || pm.actionEval) subModes.add("D");
         else if (pm.handwritingInput) { subModes.add("A"); if (pm.handwritingTrace) subFuzzy = true; }
         else if (pm.voiceAnswer) { subModes.add("B"); if (pm.fuzzyVoice) subFuzzy = true; }
         else subModes.add("C");
@@ -15556,7 +15761,7 @@ function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false, forceAppendNew
     grp.semesters[usedSemKey] = grp.semesters[usedSemKey] || { goals: [] };
     const goalsArr = grp.semesters[usedSemKey].goals;
     const slotPref = forceAppendNewRow ? -1 : Number(editingIepGoalSlotIndex ?? -1);
-    const curMethod = $("photoCapture")?.checked ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
+    const curMethod = ($("photoCapture")?.checked || $("actionEval")?.checked) ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
 
     if (forceAppendNewRow) {
       let nextEmpty = 0;
@@ -15677,7 +15882,7 @@ function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
   const typedGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
   const curStd = "４";
   const curSup = "auto";
-  const curMethod = $("photoCapture")?.checked ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
+  const curMethod = ($("photoCapture")?.checked || $("actionEval")?.checked) ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
   const baseItems = Array.isArray(editingBaselineItems) ? editingBaselineItems : [];
   const annualGoalTyped = $("iepAnnualGoalInput")?.value?.trim() || "";
 
@@ -16882,7 +17087,7 @@ function importHomeworkResultsToIepLedger(useBest = true) {
   let hasFuzzy = false;
   for (const qItem of qs) {
     const pm = parseQuestionModeFromObj(qItem, quizObj);
-    if (pm.photoCapture) modeSet.add("D");
+    if (pm.photoCapture || pm.actionEval) modeSet.add("D");
     else if (pm.handwritingInput) { modeSet.add("A"); if (pm.handwritingTrace) hasFuzzy = true; }
     else if (pm.voiceAnswer) { modeSet.add("B"); if (pm.fuzzyVoice) hasFuzzy = true; }
     else modeSet.add("C");
