@@ -9172,8 +9172,7 @@ ${existingIepContext ? `
 【跨單元 IEP 縱向銜接參考（同班同科目既有評量庫紀錄）】
 - 既有學年教育目標：${existingIepContext.annualGoals.join("；") || "尚無"}
 - 已施測／已建立之既有學期目標列：
-${existingIepContext.existingSemesterGoals.map((g, i) => `  (${i + 1}) ${g}`).join("
-") || "  (尚無)"}
+${existingIepContext.existingSemesterGoals.map((g, i) => `  (${i + 1}) ${g}`).join("\n") || "  (尚無)"}
 ※請延續上述學年教育目標脈絡（若既有學年目標切合本科目請直接沿用或自然擴充），並確保本次新擬定的學期目標聚焦於本教材新進度，**與上方已建立的學期目標縱向進階銜接且絕不重複**！` : ""}
 
 ${iepRubricRules}
