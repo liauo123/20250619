@@ -45,7 +45,14 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
 #qrBox{background:#fff;padding:14px;border-radius:16px;display:inline-block;margin:8px 0}
 .playerCloud{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;min-height:180px;align-content:flex-start}
 .playerChip{background:#fff;border:2px solid #cbd5e1;padding:10px 16px;border-radius:999px;font-weight:900;font-size:17px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 10px rgba(0,0,0,.05);animation:popIn .25s ease}
-.playerChip.left{opacity:.45;border-style:dashed}
+.playerChip.left{opacity:.52;border-style:dashed;background:#f8fafc}
+.micAlertPill{display:inline-flex;align-items:center;gap:3px;background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:900}
+.stuFallbackSelect{padding:3px 7px;border-radius:8px;border:1.5px solid #c4b5fd;background:#faf5ff;color:var(--purple-dark);font-size:12px;font-weight:900;cursor:pointer;font-family:inherit}
+.stuPresenceBtn{padding:3px 8px;border-radius:999px;font-size:12px;font-weight:900;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;cursor:pointer}
+.stuPresenceBtn.isOffline{background:#dcfce7;color:#166534;border-color:#86efac}
+.liveStuBadge.offline{opacity:.52;border-style:dashed;background:#f1f5f9;color:#64748b}
+.activeResumeBox{background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #f59e0b;border-radius:14px;padding:14px 16px;margin-bottom:16px;display:grid;gap:10px}
+.activeResumeRow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #fcd34d;border-radius:11px;padding:10px 12px}
 .kickBtn{background:#fee2e2;color:var(--red);padding:2px 7px;border-radius:999px;font-size:12px;margin-left:4px}
 @keyframes popIn{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}
 
@@ -272,6 +279,7 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
         <button id="hostLoginBtn" class="btnPrimary">登入</button>
       </div>
     </div>
+    <div id="activeRoomsResumeBox" class="activeResumeBox hidden"></div>
     <div id="quizPickerBox" class="hidden">
       <h2 style="margin-top:0;color:var(--purple)">選擇要主持的題庫</h2>
       <div id="hostQuizList" style="display:grid;gap:10px"></div>
@@ -302,7 +310,10 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
         <div id="hostIepGroupBar" class="hostIepBar">
           <div class="hostModeSwitchRow">
             <span id="hostLobbyModePill" class="hostModeBadge">📊 本場模式：正式評量（結束自動寫入 IEP 評量表）</span>
-            <button id="hostTogglePracticeModeBtn" type="button" class="btnLight" style="padding:6px 13px;font-size:12.5px;border:1.5px solid #38bdf8;background:#f0f9ff;color:#0369a1">🎮 切換為純練習（不記入 IEP）</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <button id="hostToggleScoringModeBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:12.5px;border:1.5px solid #86efac;background:#f0fdf4;color:#166534" title="遠端與正式評量預設按正確度計分（答對固定 1000 分，不扣朗讀與輔具操作時間）；教室純練習預設開啟搶答速度分">🎯 計分：按正確度（答對 1000 分）</button>
+              <button id="hostTogglePracticeModeBtn" type="button" class="btnLight" style="padding:6px 13px;font-size:12.5px;border:1.5px solid #38bdf8;background:#f0f9ff;color:#0369a1">🎮 切換為純練習（不記入 IEP）</button>
+            </div>
           </div>
           <div id="hostClassGroupFieldWrap" class="hostIepField">
             <label for="hostClassGroupInput">🏫 施測班級／組別（區隔不同班級同座號學生）</label>
@@ -344,11 +355,28 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
     </div>
 
     <section id="remoteProgress" class="card hidden" aria-labelledby="remoteProgressHeading">
-      <h2 id="remoteProgressHeading" style="margin:0 0 10px">參加人員完成題數</h2>
-      <table class="progressTable">
-        <thead><tr><th scope="col">參加人員</th><th scope="col">已完成 / 總題數</th></tr></thead>
-        <tbody id="remoteProgressRows"></tbody>
-      </table>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <div>
+          <h2 id="remoteProgressHeading" style="margin:0">參加人員完成題數</h2>
+          <div id="remoteSummaryPill" style="font-size:13px;font-weight:800;color:var(--muted);margin-top:3px">正在同步作答狀態…</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="remoteManualCollectBtn" type="button" class="btnDanger" style="padding:9px 16px;font-size:14px">⏹ 手動收題並結算成績</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="progressTable" style="table-layout:auto">
+          <thead>
+            <tr>
+              <th scope="col">參加人員</th>
+              <th scope="col">語音題備援</th>
+              <th scope="col">連線狀態處理</th>
+              <th scope="col">已完成 / 總題數</th>
+            </tr>
+          </thead>
+          <tbody id="remoteProgressRows"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- 作答中計時與人數 -->
@@ -684,6 +712,93 @@ let lastReveal = -1;
 let soundEnabled = true;
 let pendingCreatePracticeFlag = null;
 let activeSessionPracticeOnly = false;
+let userExplicitScoringPref = null; // null(自動) | "accuracy" | "speed"
+
+function parsePlayerOnlineStatus(raw) {
+  const tokens = String(raw || "online").split("|").map(s => s.trim()).filter(Boolean);
+  const first = tokens[0] || "online";
+  const presence = ["left", "offline", "action_video"].includes(first) ? first : "online";
+  let fallback = "";
+  let micIssue = false;
+  for (let i = 1; i < tokens.length; i++) {
+    if (tokens[i] === "fb:choice") fallback = "choice";
+    else if (tokens[i] === "fb:hw") fallback = "hw";
+    else if (tokens[i] === "mic:err") micIssue = true;
+  }
+  return { presence, fallback, micIssue, isOfflineOrLeft: presence === "left" || presence === "offline" };
+}
+
+function composePlayerOnlineStatus({ presence = "online", fallback = "", micIssue = false } = {}) {
+  const base = ["left", "offline", "action_video"].includes(presence) ? presence : "online";
+  const parts = [base];
+  if (fallback === "choice" || fallback === "hw") parts.push("fb:" + fallback);
+  if (micIssue) parts.push("mic:err");
+  return parts.join("|");
+}
+
+function isPlayerOfflineOrLeft(player) {
+  return parsePlayerOnlineStatus(player?.onlineStatus).isOfflineOrLeft;
+}
+
+function getOnlineParticipatingPlayers(list = players) {
+  return list.filter(p => !isPlayerOfflineOrLeft(p));
+}
+
+function roomHasVoiceQuestion(r = room) {
+  if (!Array.isArray(r?.questions)) return false;
+  return r.questions.some(q => parseQuestionModeFromObj(q, r).voiceAnswer);
+}
+
+function isAccuracyScoringActive(liveRoom = room) {
+  if (userExplicitScoringPref === "accuracy") return true;
+  if (userExplicitScoringPref === "speed") return false;
+  return Boolean(liveRoom?.playMode === "remote" || !activeSessionPracticeOnly);
+}
+
+function accuracyPoints(answer, correct) {
+  return answer?.choiceIndex === correct ? 1000 : 0;
+}
+
+function scoreQuestionAnswer(answer, correct, startedAt, liveRoom = room) {
+  return isAccuracyScoringActive(liveRoom)
+    ? accuracyPoints(answer, correct)
+    : standardPoints(answer, correct, startedAt);
+}
+
+async function setStudentVoiceFallback(playerId, nextFallback) {
+  if (!roomRef || !activePlayersMap.has(playerId)) return;
+  const p = activePlayersMap.get(playerId);
+  const parsed = parsePlayerOnlineStatus(p.onlineStatus);
+  const nextStatus = composePlayerOnlineStatus({ ...parsed, fallback: nextFallback });
+  p.onlineStatus = nextStatus;
+  rebuildMergedHostPlayers();
+  scheduleLobbyRender();
+  scheduleLiveQuestionUi();
+  try {
+    await roomRef.collection("players").doc(playerId).update({ onlineStatus: nextStatus });
+  } catch (err) {
+    notice("更新學生備援模式失敗：" + firestoreMessage(err));
+  }
+}
+
+async function toggleStudentOfflineStatus(playerId) {
+  if (!roomRef || !activePlayersMap.has(playerId)) return;
+  const p = activePlayersMap.get(playerId);
+  const parsed = parsePlayerOnlineStatus(p.onlineStatus);
+  const nextPresence = parsed.isOfflineOrLeft ? "online" : "offline";
+  const nextStatus = composePlayerOnlineStatus({ ...parsed, presence: nextPresence });
+  p.onlineStatus = nextStatus;
+  rebuildMergedHostPlayers();
+  setControls();
+  scheduleLobbyRender();
+  scheduleLiveQuestionUi();
+  try {
+    await roomRef.collection("players").doc(playerId).update({ onlineStatus: nextStatus });
+    if (room?.status === "question") maybeReveal();
+  } catch (err) {
+    notice("更新學生連線狀態失敗：" + firestoreMessage(err));
+  }
+}
 const virtualActionPlayersMap = new Map();
 const actionCompletenessByKey = new Map();
 let actionPassThresholdPct = (() => {
@@ -1477,14 +1592,27 @@ function setControls() {
   $("endAllBtn").classList.toggle("hidden", !canFinish);
   $("endAllBtn").disabled = busy || !canFinish;
   const canStartWithoutPhones = roomHasActionEvalQuestion(room);
-  $("startGameBtn").disabled = busy || (!canStartWithoutPhones && (!playersReady || !players.length));
-  for (const id of ["revealNowBtn", "stageNextQuestionBtn", "nextStepBtn", "nextQuestionBtn", "previewIepBtn", "exportWordBtn", "endRoomBtn", "finishCleanupBtn"]) {
-    $(id).disabled = busy;
+  const onlinePlayers = getOnlineParticipatingPlayers();
+  $("startGameBtn").disabled = busy || (!canStartWithoutPhones && (!playersReady || !onlinePlayers.length));
+  for (const id of ["revealNowBtn", "remoteManualCollectBtn", "stageNextQuestionBtn", "nextStepBtn", "nextQuestionBtn", "previewIepBtn", "exportWordBtn", "endRoomBtn", "finishCleanupBtn"]) {
+    if ($(id)) $(id).disabled = busy;
   }
   const classroom = room && (room.playMode || "classroom") === "classroom";
   if (classroom) {
     $("revealNowBtn").disabled = busy || room.status === "reveal";
     $("stageNextQuestionBtn").disabled = busy || room.currentIndex + 1 >= room.questions.length;
+  } else if (room) {
+    $("revealNowBtn").disabled = busy || !["question", "grading"].includes(room.status);
+  }
+}
+
+function maybeResumePendingGrading() {
+  if (busy || !room || !playersReady || !answersReady || isHomeworkRoomObj(room)) return;
+  if (room.status === "grading") {
+    if (room.selfPaced) finishRemoteRoom();
+    else closeQuestion(false, "reveal");
+  } else if (room.status === "question") {
+    maybeReveal();
   }
 }
 
@@ -1709,7 +1837,7 @@ async function runMicroSyncTick() {
         seenIds.add(doc.id);
         const d = { ...doc.data({ serverTimestamps: "estimate" }), id: doc.id };
         const prev = activePlayersMap.get(doc.id);
-        if (!prev || prev.displayName !== d.displayName || prev.seatNumber !== d.seatNumber) {
+        if (!prev || prev.displayName !== d.displayName || prev.seatNumber !== d.seatNumber || prev.onlineStatus !== d.onlineStatus) {
           activePlayersMap.set(doc.id, d);
           changed = true;
         }
@@ -1845,9 +1973,9 @@ function attachRoom(ref, keys) {
     rebuildMergedHostPlayers();
     if (room?.status === "lobby") scheduleLobbyRender();
     if (room?.playMode === "remote" && ["question", "grading", "reveal"].includes(room.status)) scheduleLiveQuestionUi();
-    if (room?.status === "question") {
+    if (room?.status === "question" || room?.status === "grading") {
       scheduleLiveQuestionUi();
-      maybeReveal();
+      maybeResumePendingGrading();
     }
     if (room?.status === "reveal") renderRevealStudentResults();
   }, error => notice("讀取玩家失敗：" + error.message));
@@ -1865,8 +1993,21 @@ function attachRoom(ref, keys) {
         const d = change.doc.data({ serverTimestamps: "estimate" });
         const existed = activeAnswersMap.has(change.doc.id);
         activeAnswersMap.set(change.doc.id, d);
-        if (!existed && change.type === "added" && room?.status === "question" && d.qIndex === room.currentIndex) {
-          newlyAddedCurrentQ = true;
+        if (!existed && change.type === "added") {
+          if (room?.status === "question" && d.qIndex === room.currentIndex) {
+            newlyAddedCurrentQ = true;
+          }
+          const p = d?.uid ? activePlayersMap.get(d.uid) : null;
+          if (p && isPlayerOfflineOrLeft(p) && room?.status === "question") {
+            const isFreshAns = room.selfPaced ? (d.qIndex > (p.lastScoredIndex ?? -1)) : (d.qIndex === room.currentIndex);
+            if (isFreshAns) {
+              const parsed = parsePlayerOnlineStatus(p.onlineStatus);
+              const restored = composePlayerOnlineStatus({ ...parsed, presence: "online" });
+              p.onlineStatus = restored;
+              rebuildMergedHostPlayers();
+              ref.collection("players").doc(d.uid).update({ onlineStatus: restored }).catch(() => {});
+            }
+          }
         }
       }
     }
@@ -1876,8 +2017,8 @@ function attachRoom(ref, keys) {
       playAnswerArriveTone();
     }
     scheduleLiveQuestionUi();
-    if (room.status === "question" || (room.playMode === "remote" && room.selfPaced)) {
-      maybeReveal();
+    if (["question", "grading"].includes(room.status) || (room.playMode === "remote" && room.selfPaced)) {
+      maybeResumePendingGrading();
     }
   }, error => notice("讀取作答失敗：" + error.message));
 
@@ -1921,6 +2062,22 @@ function attachRoom(ref, keys) {
   startActiveMicroSync();
 }
 
+function createVoiceFallbackSelectEl(playerId, currentFallback) {
+  const sel = document.createElement("select");
+  sel.className = "stuFallbackSelect";
+  sel.title = "為此學生開啟語音題作答備援（保留題目朗讀與麥克風，同時開放點選或手寫）";
+  for (const [val, text] of [["", "🎙 預設語音"], ["choice", "👆 點選備援"], ["hw", "✍️ 手寫備援"]]) {
+    const opt = document.createElement("option");
+    opt.value = val;
+    opt.textContent = text;
+    if (val === currentFallback) opt.selected = true;
+    sel.append(opt);
+  }
+  sel.onclick = e => e.stopPropagation();
+  sel.onchange = () => setStudentVoiceFallback(playerId, sel.value);
+  return sel;
+}
+
 function renderLobby() {
   ensureRoomIepContextLoaded();
   preloadRoomQuestionsImages(room.questions, 0, 2, 1000, 640);
@@ -1929,45 +2086,74 @@ function renderLobby() {
   const quizTitleStr = cleanRoomTitle(room.title) + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
   if ($("lobbyQuizTitle").textContent !== quizTitleStr) $("lobbyQuizTitle").textContent = quizTitleStr;
   const hasActionQ = roomHasActionEvalQuestion(room);
+  const hasVoiceQ = roomHasVoiceQuestion(room);
+  const onlineCnt = getOnlineParticipatingPlayers().length;
+  const offlineCnt = players.length - onlineCnt;
   const pCountStr = hasActionQ && players.length === 0
     ? "🏃 含動作評量題：可直接點右側開始並依座號匯入學生影片（目前手機連線：0 人）"
-    : ("目前等待人數：" + players.length + " 人");
+    : (`目前在線等待：${onlineCnt} 人` + (offlineCnt > 0 ? `（另標記離線／離開 ${offlineCnt} 人）` : ""));
   if ($("lobbyPlayerCount").textContent !== pCountStr) $("lobbyPlayerCount").textContent = pCountStr;
-  $("startGameBtn").textContent = (hasActionQ && players.length === 0) ? "🚀 進入動作評量" : "🚀 開始遊戲";
+  $("startGameBtn").textContent = (hasActionQ && onlineCnt === 0) ? "🚀 進入動作評量" : "🚀 開始遊戲";
 
   const order = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99) || a.id.localeCompare(b.id));
   const cloud = $("playerCloud");
+  if (cloud.contains(document.activeElement) && document.activeElement?.tagName === "SELECT") {
+    setControls();
+    return;
+  }
+
   const desiredNodes = order.map(player => {
     let chipObj = lobbyChipByUid.get(player.id);
     const lblText = playerLabel(player);
+    const st = parsePlayerOnlineStatus(player.onlineStatus);
+    const sig = `${lblText}|${st.presence}|${st.fallback}|${st.micIssue ? 1 : 0}|${hasVoiceQ ? 1 : 0}`;
     if (!chipObj) {
       const row = document.createElement("div");
       row.className = "playerChip";
+      chipObj = { row, sig: "" };
+      lobbyChipByUid.set(player.id, chipObj);
+    }
+    if (chipObj.sig !== sig) {
+      chipObj.sig = sig;
+      chipObj.row.classList.toggle("left", st.isOfflineOrLeft);
       const label = document.createElement("span");
+      label.textContent = (st.isOfflineOrLeft ? "🚫 " : "") + lblText;
+      const parts = [label];
+      if (st.micIssue) {
+        const micBadge = document.createElement("span");
+        micBadge.className = "micAlertPill";
+        micBadge.textContent = "🔇 語音受限";
+        parts.push(micBadge);
+      }
+      if (hasVoiceQ && st.presence !== "action_video") {
+        parts.push(createVoiceFallbackSelectEl(player.id, st.fallback));
+      }
+      if (st.presence !== "action_video") {
+        const presBtn = document.createElement("button");
+        presBtn.type = "button";
+        presBtn.className = "stuPresenceBtn" + (st.isOfflineOrLeft ? " isOffline" : "");
+        presBtn.textContent = st.isOfflineOrLeft ? "恢復參與" : "標記離線";
+        presBtn.onclick = () => toggleStudentOfflineStatus(player.id);
+        parts.push(presBtn);
+      }
       const kick = document.createElement("button");
       kick.type = "button";
       kick.className = "kickBtn";
       kick.textContent = "✕";
-      row.append(label, kick);
-      chipObj = { row, label, kick, lastLabel: "" };
-      lobbyChipByUid.set(player.id, chipObj);
+      kick.setAttribute("aria-label", "移除 " + (player.displayName || "玩家"));
+      kick.onclick = () => run(async () => {
+        if (room?.status !== "lobby") return;
+        const batch = db.batch();
+        if (player.seatNumber) batch.delete(roomRef.collection("seats").doc(String(player.seatNumber)));
+        batch.delete(roomRef.collection("players").doc(player.id));
+        await batch.commit();
+      });
+      parts.push(kick);
+      chipObj.row.replaceChildren(...parts);
     }
-    if (chipObj.lastLabel !== lblText) {
-      chipObj.lastLabel = lblText;
-      chipObj.label.textContent = lblText;
-      chipObj.kick.setAttribute("aria-label", "移除 " + (player.displayName || "玩家"));
-    }
-    chipObj.kick.onclick = () => run(async () => {
-      if (room?.status !== "lobby") return;
-      const batch = db.batch();
-      if (player.seatNumber) batch.delete(roomRef.collection("seats").doc(String(player.seatNumber)));
-      batch.delete(roomRef.collection("players").doc(player.id));
-      await batch.commit();
-    });
     return chipObj.row;
   });
 
-  // 僅在順序或人數變動時調整節點位置，複用既有 DOM 避免多人同時進房重建卡頓
   let sameOrder = cloud.children.length === desiredNodes.length;
   if (sameOrder) {
     for (let i = 0; i < desiredNodes.length; i++) {
@@ -1999,28 +2185,81 @@ function refreshRemoteProgress() {
 
 function renderRemoteProgress() {
   const rows = $("remoteProgressRows");
+  const sumPill = $("remoteSummaryPill");
+  if (rows.contains(document.activeElement) && document.activeElement?.tagName === "SELECT") return;
+
   if (!playersReady || !answersReady || !players.length) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 2;
+    cell.colSpan = 4;
     cell.textContent = !playersReady || !answersReady ? "正在同步作答進度…" : "目前尚無參加人員";
     row.append(cell);
     rows.replaceChildren(row);
+    if (sumPill) sumPill.textContent = !playersReady || !answersReady ? "正在同步作答進度…" : "等待學生加入中";
     return;
   }
 
   const total = room.questions.length;
+  const hasVoiceQ = roomHasVoiceQuestion(room);
   const completedByPlayer = remoteAnswersByPlayer(remoteAnswers, total);
   const order = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99));
+  let onlineCnt = 0, offlineCnt = 0, finishedAllCnt = 0;
+
   rows.replaceChildren(...order.map(player => {
+    const st = parsePlayerOnlineStatus(player.onlineStatus);
+    const doneCnt = completedByPlayer.get(player.id)?.size || 0;
+    if (st.isOfflineOrLeft) offlineCnt++;
+    else {
+      onlineCnt++;
+      if (doneCnt >= total) finishedAllCnt++;
+    }
+
     const row = document.createElement("tr");
-    const name = document.createElement("td");
-    const count = document.createElement("td");
-    name.textContent = playerLabel(player);
-    count.textContent = (completedByPlayer.get(player.id)?.size || 0) + " / " + total;
-    row.append(name, count);
+    if (st.isOfflineOrLeft) row.style.opacity = "0.56";
+
+    const nameTd = document.createElement("td");
+    const nameSpan = document.createElement("span");
+    nameSpan.style.fontWeight = "900";
+    nameSpan.textContent = (st.isOfflineOrLeft ? "🚫 " : "") + playerLabel(player);
+    nameTd.append(nameSpan);
+    if (st.micIssue) {
+      const micTag = document.createElement("span");
+      micTag.className = "micAlertPill";
+      micTag.style.marginLeft = "6px";
+      micTag.textContent = "🔇 語音受限";
+      nameTd.append(micTag);
+    }
+
+    const fbTd = document.createElement("td");
+    if (hasVoiceQ && st.presence !== "action_video") {
+      fbTd.append(createVoiceFallbackSelectEl(player.id, st.fallback));
+    } else {
+      fbTd.textContent = "—";
+      fbTd.style.color = "var(--muted)";
+    }
+
+    const presTd = document.createElement("td");
+    if (st.presence !== "action_video") {
+      const presBtn = document.createElement("button");
+      presBtn.type = "button";
+      presBtn.className = "stuPresenceBtn" + (st.isOfflineOrLeft ? " isOffline" : "");
+      presBtn.textContent = st.isOfflineOrLeft ? "恢復參與" : "標記離線／缺席";
+      presBtn.onclick = () => toggleStudentOfflineStatus(player.id);
+      presTd.append(presBtn);
+    } else {
+      presTd.textContent = "動作影片";
+    }
+
+    const countTd = document.createElement("td");
+    countTd.textContent = `${doneCnt} / ${total}`;
+    row.append(nameTd, fbTd, presTd, countTd);
     return row;
   }));
+
+  const scoringNote = isAccuracyScoringActive(room) ? "🎯 按正確度計分（每題 1000 分）" : "⚡ 搶答速度計分";
+  if (sumPill) {
+    sumPill.textContent = `在線 ${onlineCnt} 人（已完成全卷 ${finishedAllCnt} 人）${offlineCnt > 0 ? `・離線／缺席 ${offlineCnt} 人` : ""} ｜ ${scoringNote}`;
+  }
 }
 
 function updateAnsweredCount() {
@@ -2028,11 +2267,12 @@ function updateAnsweredCount() {
   for (const a of answers) {
     if (a?.uid) answered.add(a.uid);
   }
-  let doneCount = 0;
-  for (const p of players) {
-    if (answered.has(p.id)) doneCount++;
+  const onlineList = getOnlineParticipatingPlayers();
+  let doneOnlineCount = 0;
+  for (const p of onlineList) {
+    if (answered.has(p.id)) doneOnlineCount++;
   }
-  const countText = doneCount + " / " + players.length;
+  const countText = doneOnlineCount + " / " + onlineList.length;
   const countEl = $("answeredCount");
   if (countEl && countEl.textContent !== countText) {
     countEl.textContent = countText;
@@ -2053,12 +2293,14 @@ function renderLiveStudentStrip(answeredSet = null) {
   );
   strip.classList.toggle("hidden", !isClassroomQuestion);
   if (!isClassroomQuestion) return;
+  if (container.contains(document.activeElement) && document.activeElement?.tagName === "SELECT") return;
 
+  const curQ = room.questions?.[room.currentIndex];
+  const showVoiceFbCtrl = Boolean(parseQuestionModeFromObj(curQ, room).voiceAnswer || roomHasVoiceQuestion(room));
   const answered = answeredSet || new Set(answers.map(a => a.uid));
   const ordered = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99) || a.id.localeCompare(b.id));
-  const orderKey = ordered.map(p => p.id + ":" + playerLabel(p)).join("|");
+  const orderKey = ordered.map(p => p.id).join("|");
 
-  // 僅當班級名單變動時掛載一次徽章容器；多人同時送出答案期間 0 節點拆建，僅原地切換變動學生的 .done 狀態！
   if (liveStripOrderKey !== orderKey || container.children.length !== ordered.length) {
     liveStripOrderKey = orderKey;
     const nodes = ordered.map(p => {
@@ -2068,8 +2310,7 @@ function renderLiveStudentStrip(answeredSet = null) {
         el.className = "liveStuBadge";
         liveBadgeElByUid.set(p.id, el);
       }
-      el.dataset.done = "";
-      el.dataset.lbl = playerLabel(p);
+      el.dataset.sig = "";
       return el;
     });
     container.replaceChildren(...nodes);
@@ -2078,12 +2319,38 @@ function renderLiveStudentStrip(answeredSet = null) {
   for (const p of ordered) {
     const el = liveBadgeElByUid.get(p.id);
     if (!el) continue;
-    const doneFlag = answered.has(p.id) ? "1" : "0";
-    if (el.dataset.done !== doneFlag) {
-      el.dataset.done = doneFlag;
-      const isDone = doneFlag === "1";
+    const isDone = answered.has(p.id);
+    const st = parsePlayerOnlineStatus(p.onlineStatus);
+    const sig = `${isDone ? 1 : 0}|${playerLabel(p)}|${st.presence}|${st.fallback}|${st.micIssue ? 1 : 0}|${showVoiceFbCtrl ? 1 : 0}`;
+    if (el.dataset.sig !== sig) {
+      el.dataset.sig = sig;
       el.classList.toggle("done", isDone);
-      el.textContent = (isDone ? "✓ " : "⏳ ") + (el.dataset.lbl || playerLabel(p));
+      el.classList.toggle("offline", !isDone && st.isOfflineOrLeft);
+      const txt = document.createElement("span");
+      const icon = isDone ? "✓ " : st.isOfflineOrLeft ? "🚫 " : "⏳ ";
+      txt.textContent = icon + playerLabel(p);
+      const children = [txt];
+      if (st.micIssue) {
+        const m = document.createElement("span");
+        m.className = "micAlertPill";
+        m.textContent = "🔇語音受限";
+        children.push(m);
+      }
+      if (showVoiceFbCtrl && st.presence !== "action_video") {
+        children.push(createVoiceFallbackSelectEl(p.id, st.fallback));
+      }
+      if (st.presence !== "action_video") {
+        const offBtn = document.createElement("button");
+        offBtn.type = "button";
+        offBtn.className = "stuPresenceBtn" + (st.isOfflineOrLeft ? " isOffline" : "");
+        offBtn.style.padding = "1px 7px";
+        offBtn.style.fontSize = "11px";
+        offBtn.textContent = st.isOfflineOrLeft ? "恢復" : "離線";
+        offBtn.title = st.isOfflineOrLeft ? "恢復納入本題等待名單" : "標記為離線／缺席，不卡住全班自動揭曉";
+        offBtn.onclick = () => toggleStudentOfflineStatus(p.id);
+        children.push(offBtn);
+      }
+      el.replaceChildren(...children);
     }
   }
 }
@@ -2095,10 +2362,12 @@ function maybeReveal() {
   }
   const curQ = room?.questions?.[room?.currentIndex];
   if (curQ && parseQuestionModeFromObj(curQ, room).actionEval) return;
+  const onlinePlayers = getOnlineParticipatingPlayers();
   if (busy || room?.status !== "question" ||
-      (room.playMode !== "remote" && room.narrationDoneIndex !== room.currentIndex) || !answersReady || !playersReady || !players.length) return;
+      (room.playMode !== "remote" && room.narrationDoneIndex !== room.currentIndex) ||
+      !answersReady || !playersReady || !onlinePlayers.length) return;
   const answered = new Set(answers.map(answer => answer.uid));
-  if (players.every(player => answered.has(player.id))) closeQuestion();
+  if (onlinePlayers.every(player => answered.has(player.id))) closeQuestion();
 }
 
 function startQuestion(index) {
@@ -2133,8 +2402,12 @@ function renderQuestion() {
   $("remoteProgress").classList.toggle("hidden", isClassroom);
   $("liveHud").classList.toggle("hidden", room.selfPaced || room.status !== "question");
   if (room.selfPaced || room.status !== "question") $("liveStudentStrip")?.classList.add("hidden");
-  $("revealNowBtn").classList.toggle("hidden", !isClassroom && (isReveal || room.selfPaced));
-  $("revealNowBtn").textContent = room.status === "grading" ? "繼續結算本題" : isClassroom ? "提前揭曉答案" : "⏹ 結束本題作答";
+  $("revealNowBtn").classList.toggle("hidden", isClassroom ? false : !["question", "grading"].includes(room.status));
+  $("revealNowBtn").textContent = room.status === "grading"
+    ? "⚡ 接續完成結算"
+    : isClassroom
+      ? "⏹ 手動收題並揭曉"
+      : "⏹ 手動收題並結算";
   $("stageNextQuestionBtn").classList.toggle("hidden", !isClassroom);
   $("nextStepBtn").classList.toggle("hidden", !isClassroom && !isReveal);
   $("nextStepBtn").textContent = isClassroom ? "查看即時排行榜" : room.currentIndex + 1 === room.questions.length ? "🏆 查看最終頒獎台" : "📊 查看即時排行榜";
@@ -2397,10 +2670,16 @@ function remoteAnswersByPlayer(entries, total) {
 }
 
 function maybeGradeRemote() {
-  if (busy || isHomeworkRoomObj(room) || room.status !== "question" || !answersReady || !playersReady || !players.length) return;
+  if (busy || isHomeworkRoomObj(room) || !["question", "grading"].includes(room?.status) || !answersReady || !playersReady) return;
+  if (room.status === "grading") {
+    return finishRemoteRoom();
+  }
+  if (!players.length) return;
   const index = remoteAnswersByPlayer(remoteAnswers, room.questions.length);
   const pending = players.filter(player => index.get(player.id)?.has((player.lastScoredIndex ?? -1) + 1));
-  if (!pending.length && !players.every(player => player.lastScoredIndex === room.questions.length - 1)) return;
+  const onlinePlayers = getOnlineParticipatingPlayers();
+  const allOnlineCompleted = onlinePlayers.length > 0 && onlinePlayers.every(player => player.lastScoredIndex === room.questions.length - 1);
+  if (!pending.length && !allOnlineCompleted) return;
   const seenPlayers = players;
   const seenAnswers = remoteAnswers;
   return run(async () => {
@@ -2416,6 +2695,7 @@ async function gradeRemoteAnswers(ref, liveRoom, answerIndex, members, expectedS
   if (room?.status && room.status !== expectedStatus) return;
   const batch = db.batch();
   let writeCount = 0;
+  const memUpdates = [];
   for (const item of members) {
     const player = typeof item.data === "function" ? { ...item.data(), id: item.id } : item;
     if (!player?.id) continue;
@@ -2433,25 +2713,36 @@ async function gradeRemoteAnswers(ref, liveRoom, answerIndex, members, expectedS
         Number.isFinite(previousTime) ? previousTime + REMOTE_FEEDBACK_MS : undefined;
       const correct = correctIndexes[index];
       const passed = answer.choiceIndex === correct;
-      lastPoints = standardPoints(answer, correct, startedAt);
+      lastPoints = scoreQuestionAnswer(answer, correct, startedAt, liveRoom);
       totalScore += lastPoints;
       correctCount += Number(passed);
       streak = passed ? streak + 1 : 0;
       index++;
     }
-    batch.update(ref.collection("players").doc(player.id), {
-      totalScore, correctCount, streak, lastPoints, lastScoredIndex: index - 1
-    });
+    const upd = { totalScore, correctCount, streak, lastPoints, lastScoredIndex: index - 1 };
+    batch.update(ref.collection("players").doc(player.id), upd);
+    memUpdates.push([player.id, upd]);
     writeCount++;
   }
-  if (writeCount > 0) await batch.commit();
+  if (writeCount > 0) {
+    await batch.commit();
+    for (const [pid, upd] of memUpdates) {
+      if (activePlayersMap.has(pid)) {
+        activePlayersMap.set(pid, { ...activePlayersMap.get(pid), ...upd });
+      }
+    }
+    rebuildMergedHostPlayers();
+  }
 }
 
 function finishRemoteRoom() {
   return run(async () => {
     const ref = roomRef;
     if (!room?.selfPaced || !["question", "grading"].includes(room.status)) return;
-    if (room.status === "question") await ref.update({ status: "grading" });
+    if (room.status === "question") {
+      await ref.update({ status: "grading" });
+      if (roomRef === ref && room) room = { ...room, status: "grading" };
+    }
     let livePlayers = players;
     let liveAllAnswers = remoteAnswers;
     if (!playersReady || !answersReady) {
@@ -2584,7 +2875,7 @@ function closeQuestion(finishAll = false, destination = "reveal") {
       const compPct = actionCompletenessByKey.get(`${index}_${player.id}`);
       const points = (isActionQ && Number.isFinite(compPct))
         ? Math.round(Math.max(0, Math.min(100, compPct)) * 10)
-        : standardPoints(ans, correct, startedAt);
+        : scoreQuestionAnswer(ans, correct, startedAt, room);
       return {
         ...player,
         totalScore: Number(player.totalScore || 0) + points,
@@ -2902,7 +3193,9 @@ function renderRoom() {
       renderQuestion();
       if (room.status === "question") {
         startPrepareCountdown();
-        maybeReveal();
+        maybeResumePendingGrading();
+      } else if (room.status === "grading") {
+        maybeResumePendingGrading();
       }
     } else if (["leaderboard", "finished"].includes(room.status)) {
       const final = room.status === "finished";
@@ -4526,7 +4819,8 @@ function saveRoomIepOverride() {
     sessionStorage.setItem(roomOverrideStorageKey(roomRef.id), JSON.stringify({
       classGroup: activeSessionClassGroup,
       subjectName: activeSessionSubjectName,
-      practiceOnly: Boolean(activeSessionPracticeOnly)
+      practiceOnly: Boolean(activeSessionPracticeOnly),
+      scoringPref: userExplicitScoringPref
     }));
     localStorage.setItem("kahootHostRoomPracticeV1:" + roomRef.id, activeSessionPracticeOnly ? "1" : "0");
     if (activeSessionClassGroup) {
@@ -4560,6 +4854,14 @@ function syncHostLobbyPracticeUI() {
   }
   cgWrap?.classList.toggle("hidden", activeSessionPracticeOnly);
   sbWrap?.classList.toggle("hidden", activeSessionPracticeOnly);
+  const scBtn = $("hostToggleScoringModeBtn");
+  if (scBtn) {
+    const accOn = isAccuracyScoringActive(room);
+    scBtn.textContent = accOn ? "🎯 計分：按正確度（答對 1000 分）" : "⚡ 計分：搶答速度分（500～1000 分）";
+    scBtn.style.borderColor = accOn ? "#86efac" : "#fcd34d";
+    scBtn.style.background = accOn ? "#f0fdf4" : "#fffbeb";
+    scBtn.style.color = accOn ? "#166534" : "#b45309";
+  }
 }
 
 function syncHostFinishPracticeOrIepUI(customPracticeNote = "") {
@@ -4640,6 +4942,10 @@ async function ensureRoomIepContextLoaded() {
   activeSessionSubjectName = override?.subjectName
     ? String(override.subjectName).trim()
     : (String(meta.subjectName || "").trim() || cleanTitle);
+
+  userExplicitScoringPref = (override?.scoringPref === "accuracy" || override?.scoringPref === "speed")
+    ? override.scoringPref
+    : null;
 
   if (typeof override?.practiceOnly === "boolean") {
     activeSessionPracticeOnly = override.practiceOnly;
@@ -4849,9 +5155,30 @@ function handleHostIepGroupEdit(fromFinishBox = false) {
 
 $("hostTogglePracticeModeBtn").onclick = () => {
   activeSessionPracticeOnly = !activeSessionPracticeOnly;
+  userExplicitScoringPref = null;
   syncHostIepInputsUI();
   saveRoomIepOverride();
 };
+
+$("hostToggleScoringModeBtn").onclick = () => {
+  userExplicitScoringPref = isAccuracyScoringActive(room) ? "speed" : "accuracy";
+  syncHostIepInputsUI();
+  saveRoomIepOverride();
+};
+
+const confirmAndCollectRemote = () => {
+  if (!room?.selfPaced) return closeQuestion();
+  if (room.status === "question") {
+    const total = room.questions?.length || 0;
+    const completedMap = remoteAnswersByPlayer(remoteAnswers, total);
+    const unfinishedOnline = getOnlineParticipatingPlayers().filter(p => (completedMap.get(p.id)?.size || 0) < total);
+    if (unfinishedOnline.length > 0 && !confirm(`目前尚有 ${unfinishedOnline.length} 位在線學生未完成全部題目，確定立即手動收題並結算成績嗎？（未完成題目將記為未作答）`)) {
+      return;
+    }
+  }
+  finishRemoteRoom();
+};
+$("remoteManualCollectBtn").onclick = confirmAndCollectRemote;
 
 async function revokeCurrentRoomFromIepLedger() {
   if (!teacher || !roomRef?.id) return;
@@ -5009,6 +5336,7 @@ async function setup(reconnect = false) {
   $("retrySetupBtn").disabled = true;
   $("retrySetupBtn").classList.add("hidden");
   $("backToEditor").classList.add("hidden");
+  $("activeRoomsResumeBox")?.classList.add("hidden");
   $("quizPickerBox").classList.add("hidden");
   notice();
   $("setupStatus").textContent = "正在連線並讀取題庫…";
@@ -5053,7 +5381,54 @@ async function loadSetup() {
     }
     return;
   }
-  const query = await getQueryFresh(db.collection("quizzes").where("teacherId", "==", teacher.uid));
+  const [query, activeRoomsSnap] = await Promise.all([
+    getQueryFresh(db.collection("quizzes").where("teacherId", "==", teacher.uid)),
+    getQueryFresh(db.collection("rooms").where("teacherId", "==", teacher.uid)).catch(() => ({ docs: [] }))
+  ]);
+  const resumeBox = $("activeRoomsResumeBox");
+  const unfinishedRooms = (activeRoomsSnap.docs || [])
+    .map(d => ({ id: d.id, ...d.data() }))
+    .filter(r => r.status !== "closed" && !isHomeworkRoomObj(r))
+    .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+
+  if (resumeBox) {
+    if (unfinishedRooms.length) {
+      resumeBox.classList.remove("hidden");
+      const statusMap = { lobby: "等待室", question: "作答進行中", grading: "結算待續傳", reveal: "已揭曉本題", leaderboard: "排行榜", finished: "已結算待匯出/關房" };
+      resumeBox.innerHTML = `<div style="font-size:15px;font-weight:900;color:#b45309">⚡ 偵測到尚未關閉的房間（重開主持頁可直接接續計分與收題）</div>`;
+      for (const r of unfinishedRooms.slice(0, 5)) {
+        const row = document.createElement("div");
+        row.className = "activeResumeRow";
+        const info = document.createElement("div");
+        info.style.cssText = "font-size:14px;font-weight:900;color:var(--ink)";
+        info.textContent = `PIN ${r.id}｜${cleanRoomTitle(r.title) || "未命名"}（${r.playMode === "remote" ? "遠端" : "教室"}・${statusMap[r.status] || r.status}）`;
+        const btns = document.createElement("div");
+        btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+        const resumeBtn = document.createElement("button");
+        resumeBtn.type = "button";
+        resumeBtn.className = "btnGreen";
+        resumeBtn.style.cssText = "padding:7px 13px;font-size:13px";
+        resumeBtn.textContent = "⚡ 接續主持與計分";
+        resumeBtn.onclick = () => run(async () => {
+          const ref = db.collection("rooms").doc(r.id);
+          const keySnap = await getDocFresh(ref.collection("private").doc("key"));
+          const keys = keySnap.data()?.correctIndexes;
+          if (!Array.isArray(keys)) throw new Error("此房間缺少正解資料。");
+          const url = new URL(location.href);
+          url.searchParams.set("room", r.id);
+          history.replaceState(null, "", url);
+          resumeBox.classList.add("hidden");
+          attachRoom(ref, keys);
+        });
+        btns.append(resumeBtn);
+        row.append(info, btns);
+        resumeBox.append(row);
+      }
+    } else {
+      resumeBox.classList.add("hidden");
+      resumeBox.replaceChildren();
+    }
+  }
   $("setupStatus").textContent = "";
   $("quizPickerBox").classList.remove("hidden");
   const sortedDocs = [...query.docs].sort((a, b) => {
@@ -7293,6 +7668,7 @@ auth.onAuthStateChanged(user => {
     $("endAllBtn").classList.add("hidden");
     $("retrySetupBtn").classList.add("hidden");
     $("backToEditor").classList.add("hidden");
+    $("activeRoomsResumeBox")?.classList.add("hidden");
     $("quizPickerBox").classList.add("hidden");
     $("setupStatus").textContent = "請先登入教師帳號。";
     showView("setupView");
@@ -7318,7 +7694,10 @@ $("copyJoinUrlBtn").onclick = async () => {
   }
 };
 $("startGameBtn").onclick = () => { unlockAudio(); primeClassroomSpeech(); startQuestion(0); };
-$("revealNowBtn").onclick = () => closeQuestion();
+$("revealNowBtn").onclick = () => {
+  if (room?.selfPaced) confirmAndCollectRemote();
+  else closeQuestion();
+};
 $("endAllBtn").onclick = () => closeQuestion(true);
 $("stageNextQuestionBtn").onclick = () => closeQuestion(false, "next");
 $("nextStepBtn").onclick = () => {

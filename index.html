@@ -640,7 +640,7 @@ img{image-orientation:from-image}
           <h2 id="editorHeading" class="sectionTitleUnified">📝 編輯評量題庫（手動建立／修改題目與作答模式）</h2>
           <div class="modeChecks" role="group" aria-label="作答顯示模式">
             <label class="modeCheckLabel"><input id="modeClassroom" type="checkbox" checked> 教室內使用</label>
-            <label class="modeCheckLabel"><input id="modeRemote" type="checkbox"> 遠端使用</label>
+            <label class="modeCheckLabel" title="遠端使用預設按正確度計分（每題答對固定 1000 分，不扣朗讀與輔具操作時間）"><input id="modeRemote" type="checkbox"> 遠端使用</label>
             <label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
             <label class="modeCheckLabel"><input id="fuzzyVoice" type="checkbox" aria-describedby="voiceAnswerHint"> 特教模糊語音容錯</label>
             <label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
@@ -1598,9 +1598,10 @@ function updateVoiceHint() {
   const hintEl = $("voiceAnswerHint");
   hintEl.classList.toggle("hidden", !voiceOn);
   if (voiceOn) {
-    hintEl.textContent = fuzzyOn
+    hintEl.textContent = (fuzzyOn
       ? "已啟用「語音辨識 ＋ 特教模糊語音容錯」：學生端須說出答案內容（若選項為英文將自動切換 en-US 英語收音與發音容錯；亦支援數學小數、負數、分數口語及中英雙語朗讀）。"
-      : "啟用「語音辨識」後，學生端須說出答案內容（若選項為英文將自動切換 en-US 英語收音與雙語朗讀；亦支援數學小數／負數／分數口語比對；如需發音容錯請加勾「特教模糊語音容錯」）。";
+      : "啟用「語音辨識」後，學生端須說出答案內容（若選項為英文將自動切換 en-US 英語收音與雙語朗讀；亦支援數學小數／負數／分數口語比對；如需發音容錯請加勾「特教模糊語音容錯」）。") +
+      " 若個別學生裝置不支援麥克風或辨識受限，老師可隨時於主持畫面為該生開啟「點選」或「手寫」作答備援。";
   }
 }
 

@@ -50,55 +50,58 @@ button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
 .padBtn.selectedChoice{outline:5px solid #fde047;outline-offset:1px;transform:scale(1.02)}
 /* 作答單頁自適應鎖定（無論是否有題目圖片、四色選項、語音或手寫，皆自動依視窗縮放同屏顯示） */
-html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;overscroll-behavior:none}
-.wrap.inGame.playFitActive{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
-.playFitActive #playView{flex:1;min-height:0;overflow:hidden}
-.playFitActive .topHud{flex-shrink:0;padding:clamp(3px,.7dvh,7px) 10px;margin-bottom:clamp(3px,.7dvh,6px)}
-.playFitActive #playStatus{flex-shrink:0;padding:4px 10px;margin:0 0 4px!important;font-size:12px}
-.playFitActive #studentQuestion{flex-shrink:0;max-height:30dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow-y:auto;padding:5px 8px!important;margin:0 0 5px!important}
-.playFitActive.isHomeworkSession #studentQuestion{max-height:23dvh}
-.playFitActive #studentQuestionImg{display:block;width:auto;max-width:100%;max-height:clamp(68px,18dvh,185px)!important;object-fit:contain;margin:2px auto 0!important;border-radius:10px;background:#fff;padding:2px}
-.playFitActive.isHomeworkSession #studentQuestionImg{max-height:clamp(56px,12dvh,115px)!important}
-.playFitActive .studentVideo{height:auto;max-height:15dvh;margin:2px auto}
-.playFitActive .answerControls{flex:1;min-height:0;overflow:hidden}
-.playFitActive #voiceAnswerPanel,.playFitActive #photoCapturePanel{flex:1;min-height:0;margin:0}
-.photoCapturePanel{flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.2dvh,10px);background:#fff;border:2px solid #86efac;border-radius:18px;padding:clamp(8px,1.6vmin,14px);box-shadow:0 6px 20px rgba(22,163,74,.1);overflow:hidden}
+html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;overscroll-behavior-y:none}
+.wrap.inGame.playFitActive{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.playFitActive #playView{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.playFitActive .topHud{position:sticky;top:0;z-index:15;flex-shrink:0;padding:clamp(4px,.8dvh,8px) 10px;margin-bottom:clamp(4px,.8dvh,7px)}
+.playFitActive #playStatus{flex-shrink:0;padding:4px 10px;margin:0 0 5px!important;font-size:12px}
+.playFitActive #studentQuestion{flex-shrink:0;display:block;max-height:38dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;text-align:center;padding:7px 10px!important;margin:0 0 7px!important}
+.playFitActive.isHomeworkSession #studentQuestion{max-height:34dvh}
+.playFitActive #studentQuestionImg{display:block;width:auto;max-width:100%;max-height:clamp(80px,22dvh,210px)!important;object-fit:contain;margin:4px auto 0!important;border-radius:10px;background:#fff;padding:2px}
+.playFitActive .studentVideo{height:auto;max-height:min(26dvh,220px);margin:4px auto}
+.playFitActive .answerControls{flex:1 0 auto;min-height:0;overflow:visible;gap:8px}
+.playFitActive #voiceAnswerPanel{flex:1 0 auto;min-height:0;margin:0}
+.playFitActive #voiceAnswerPanel.compactVoiceBar{flex:0 0 auto;padding:10px 12px;gap:8px}
+.voiceFallbackNotice{font-size:13px;font-weight:900;color:#166534;background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:5px 10px}
+.hwSelfRescueBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.hwSelfRescueBtn{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:900;background:#f0f9ff;color:#0369a1;border:1.5px solid #38bdf8}
+.photoCapturePanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.2dvh,10px);background:#fff;border:2px solid #86efac;border-radius:18px;padding:clamp(8px,1.6vmin,14px);box-shadow:0 6px 20px rgba(22,163,74,.1);overflow:visible}
 .photoPanelTopRow{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
 .photoPeerBadge{font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}
 .photoPeerBadge.ok{background:#dcfce7;color:#166534;border-color:#86efac}
-.photoViewportBox{flex:1;min-height:140px;max-height:42dvh;background:#0f172a;border-radius:14px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}
+.photoViewportBox{flex:1 0 auto;min-height:160px;max-height:42dvh;background:#0f172a;border-radius:14px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}
 #photoCamVideo,#photoPreviewImg{width:100%;height:100%;object-fit:contain;display:block}
 .photoCamFallbackHint{color:#e2e8f0;font-size:14px;font-weight:800;text-align:center;padding:16px;line-height:1.5}
-.photoBtnRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.photoBtnRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}
 .btnSnapPrimary{flex:1.5;min-width:175px;min-height:50px;background:var(--green);color:#fff;font-size:18px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(38,137,12,.28)}
 .btnPhotoSub{flex:0.8;min-width:115px;min-height:46px;background:#f1f5f9;color:var(--ink);border:1.5px solid #cbd5e1;font-size:13.5px;padding:8px 12px;border-radius:12px}
 .photoStatusBanner{padding:8px 12px;border-radius:11px;background:#f0fdf4;color:#166534;border:1.5px solid #86efac;font-size:14px;font-weight:900;text-align:center;line-height:1.4}
 .photoStatusBanner.retry{background:#fffbeb;color:#b45309;border-color:#fcd34d;animation:answerShake .4s ease-in-out}
 .photoStatusBanner.checking{background:#faf5ff;color:#6b21a8;border-color:#d8b4fe}
 
-.handwritingPanel{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"cands" "bar" "pad" "foot";gap:clamp(4px,1dvh,10px);background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:clamp(6px,1.4vmin,12px);box-shadow:0 6px 20px rgba(70,23,143,.09);overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.handwritingPanel{flex:1 0 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(204px,1fr) auto;grid-template-areas:"cands" "bar" "pad" "foot";gap:clamp(5px,1dvh,10px);background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:clamp(7px,1.5vmin,12px);box-shadow:0 6px 20px rgba(70,23,143,.09);overflow:visible;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .handwritingPanel.writingActive .hwCandidateSection,.handwritingPanel.writingActive .hwWrittenBar,.handwritingPanel.writingActive .hwCanvasFooter{pointer-events:none}
 .hwCandidateSection{grid-area:cands;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:12px;padding:clamp(4px,.9dvh,9px) clamp(6px,1.4vmin,11px);min-width:0}
 .hwSectionLabel{font-size:clamp(11px,1.8vmin,13px);font-weight:900;color:var(--purple);margin-bottom:clamp(2px,.5dvh,5px);line-height:1.2}
 .hwCandidates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,.9vmin,8px);min-height:clamp(32px,5.4dvh,46px);align-items:center}
 @media(min-width:680px){.hwCandidates{grid-template-columns:repeat(10,minmax(0,1fr))}}
 .hwCandidates .hwHint{grid-column:1/-1;text-align:center}
-.hwCandBtn{width:100%;min-width:0;background:#fff;color:var(--purple-dark);border:1.5px solid #c4b5fd;padding:clamp(2px,.6dvh,6px) 2px;min-height:clamp(30px,5.2dvh,44px);border-radius:10px;font-size:clamp(15px,2.7vmin,20px);font-weight:900;line-height:1.1;box-shadow:0 2px 5px rgba(70,23,143,.07);touch-action:manipulation}
+.hwCandBtn{width:100%;min-width:0;background:#fff;color:var(--purple-dark);border:1.5px solid #c4b5fd;padding:clamp(2px,.6dvh,6px) 2px;min-height:clamp(32px,5.2dvh,44px);border-radius:10px;font-size:clamp(15px,2.7vmin,20px);font-weight:900;line-height:1.1;box-shadow:0 2px 5px rgba(70,23,143,.07);touch-action:manipulation}
 .hwCandBtn:active,.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}
 .hwQuickSymbolsBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:5px;border-top:1px dashed #c4b5fd}
 .hwQuickSymLabel{font-size:11.5px;font-weight:900;color:var(--purple);white-space:nowrap}
 .hwSymBtn{background:#ede9fe;color:var(--purple-dark);border:1.5px solid #a78bfa;border-radius:8px;padding:3px 10px;min-height:28px;font-size:14.5px;font-weight:900;line-height:1.1;cursor:pointer;touch-action:manipulation}
 .hwSymBtn:active{background:var(--purple);color:#fff}
-.hwWrittenBar{grid-area:bar;display:flex;align-items:center;gap:clamp(5px,1.2vmin,8px);flex-wrap:nowrap;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(4px,.8dvh,8px) clamp(8px,1.5vmin,12px);min-height:clamp(36px,6dvh,48px);min-width:0}
+.hwWrittenBar{grid-area:bar;position:sticky;top:44px;bottom:max(4px,env(safe-area-inset-bottom));z-index:12;display:flex;align-items:center;gap:clamp(5px,1.2vmin,8px);flex-wrap:nowrap;background:rgba(248,250,252,.97);border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(5px,.9dvh,8px) clamp(8px,1.5vmin,12px);min-height:clamp(40px,6dvh,48px);min-width:0;box-shadow:0 3px 10px rgba(15,23,42,.08)}
 .hwWrittenLabel{font-size:clamp(12px,2vmin,13px);font-weight:900;color:var(--muted);white-space:nowrap;flex-shrink:0}
 .hwWrittenText{flex:1;min-width:0;font-size:clamp(16px,2.8vmin,21px);font-weight:1000;color:var(--purple-dark);letter-spacing:.04em;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .hwWrittenText::-webkit-scrollbar{display:none}
 .hwActions{display:flex;gap:clamp(4px,1vmin,8px);flex-wrap:nowrap;align-items:center;flex-shrink:0}
-.hwBtnTool{background:#e2e8f0;color:var(--ink);padding:clamp(5px,.9dvh,8px) clamp(8px,1.5vmin,12px);border-radius:9px;font-size:clamp(12px,2vmin,13px);white-space:nowrap;touch-action:manipulation}
-.hwBtnConfirm{background:var(--green);color:#fff;padding:clamp(5px,1dvh,9px) clamp(10px,1.8vmin,16px);border-radius:10px;font-size:clamp(13px,2.2vmin,15px);white-space:nowrap;box-shadow:0 3px 8px rgba(38,137,12,.24);touch-action:manipulation}
-.hwCanvasWrap{grid-area:pad;position:relative;width:100%;height:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px;background:#f8fafc;border-radius:14px;overflow:hidden;touch-action:none}
-.hwCanvasStage{position:relative;width:100%;height:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
-#handwritingCanvas{position:absolute;inset:0;margin:auto;width:204px;height:204px;max-width:calc(100% - 4px);max-height:calc(100% - 4px);aspect-ratio:1/1;border:2.5px solid #7c3aed;border-radius:14px;background:#faf5ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;display:block;box-shadow:0 4px 14px rgba(124,58,237,.12),inset 0 2px 8px rgba(70,23,143,.06)}
+.hwBtnTool{background:#e2e8f0;color:var(--ink);padding:clamp(6px,1dvh,8px) clamp(9px,1.5vmin,12px);border-radius:9px;font-size:clamp(12px,2vmin,13px);white-space:nowrap;touch-action:manipulation}
+.hwBtnConfirm{background:var(--green);color:#fff;padding:clamp(7px,1.1dvh,10px) clamp(12px,2vmin,18px);border-radius:10px;font-size:clamp(13.5px,2.2vmin,15.5px);white-space:nowrap;box-shadow:0 3px 8px rgba(38,137,12,.26);touch-action:manipulation}
+.hwCanvasWrap{grid-area:pad;position:relative;width:100%;min-height:204px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;padding:4px;background:#f8fafc;border-radius:14px;overflow:visible}
+.hwCanvasStage{position:relative;width:100%;min-height:196px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible}
+#handwritingCanvas{position:relative;margin:auto;width:204px;height:204px;max-width:calc(100% - 4px);aspect-ratio:1/1;border:2.5px solid #7c3aed;border-radius:14px;background:#faf5ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;display:block;box-shadow:0 4px 14px rgba(124,58,237,.12),inset 0 2px 8px rgba(70,23,143,.06)}
 .hwCanvasFooter{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-width:0}
 .hwFooterBtns{display:flex;gap:6px;flex-shrink:0}
 .hwHint{font-size:clamp(11px,1.9vmin,13px);font-weight:800;color:var(--muted);line-height:1.25}
@@ -118,9 +121,9 @@ html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-heig
 
   .playFitActive #playView.hasQuestionCard:not(.hidden){display:grid!important;grid-template-columns:minmax(0,.86fr) minmax(0,1.34fr);grid-template-rows:auto auto minmax(0,1fr);gap:6px}
   .playFitActive #playView.hasQuestionCard .topHud,.playFitActive #playView.hasQuestionCard #playStatus{grid-column:1/-1}
-  .playFitActive #playView.hasQuestionCard #studentQuestion{grid-column:1;grid-row:3;max-height:100%;height:100%;min-height:0;margin:0!important}
+  .playFitActive #playView.hasQuestionCard #studentQuestion{grid-column:1;grid-row:3;max-height:100%;height:100%;min-height:0;margin:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch}
   .playFitActive #playView.hasQuestionCard #studentQuestionImg{max-height:min(56dvh,250px)!important}
-  .playFitActive #playView.hasQuestionCard #answerControls,.playFitActive #playView.hasQuestionCard #submittedBanner,.playFitActive #playView.hasQuestionCard #resultBanner,.playFitActive #playView.hasQuestionCard #countdownBanner{grid-column:2;grid-row:3;height:100%;min-height:0}
+  .playFitActive #playView.hasQuestionCard #answerControls,.playFitActive #playView.hasQuestionCard #submittedBanner,.playFitActive #playView.hasQuestionCard #resultBanner,.playFitActive #playView.hasQuestionCard #countdownBanner{grid-column:2;grid-row:3;height:100%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 }
 .wrongReviewBox{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;text-align:left;line-height:1.55;max-height:28dvh;overflow-y:auto}
 .padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}
@@ -172,8 +175,8 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
 #startVoiceBtn.needsManualTap{background:var(--green);font-size:19px;padding:14px 26px;animation:pulse 1.2s infinite;box-shadow:0 0 0 5px rgba(38,137,12,.22)}
 #voiceAnswerStatus{font-size:15px;margin:8px 0 0;font-weight:900;color:var(--purple);line-height:1.45}
 #studentQuestion a{font-size:12px;display:inline-block}
-.inGame .padGrid{flex:1;min-height:0;height:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(8px,1.8vmin,16px);padding:3px}
-.inGame .padBtn{min-width:0;min-height:0;padding:clamp(8px,1.6vmin,16px);gap:clamp(4px,1dvh,10px);box-shadow:0 5px 0 rgba(0,0,0,.24);overflow:hidden}
+.inGame .padGrid{flex:1 0 auto;min-height:clamp(210px,38dvh,340px);height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(92px,1fr);gap:clamp(8px,1.8vmin,16px);padding:3px}
+.inGame .padBtn{min-width:0;min-height:92px;padding:clamp(8px,1.6vmin,16px);gap:clamp(4px,1dvh,10px);box-shadow:0 5px 0 rgba(0,0,0,.24);overflow:visible}
 .inGame .padLabel{font-size:clamp(22px,min(6.2vw,5.2dvh),44px);font-weight:1000;line-height:1.22;overflow-wrap:anywhere}
 .inGame .padBtn.longOptText:not(.hasOptImg) .padLabel{font-size:clamp(17px,min(4.5vw,3.8dvh),30px);font-weight:900;line-height:1.25}
 .inGame .padBtn.hasOptImg .padLabel{font-size:clamp(15px,min(4vw,3dvh),25px);font-weight:900;line-height:1.18;flex-shrink:0}
@@ -278,13 +281,18 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
         <p id="actionEvalStudentMsg" style="font-size:15.5px;font-weight:800;line-height:1.55;margin:0;color:#334155">請觀看老師的操作動作示範並進行實作，本題將由老師把拍攝的操作影片匯入大螢幕統一評量計分！</p>
         <button id="hwActionSelfCheckBtn" type="button" class="hidden" style="padding:13px 24px;border-radius:14px;background:#0d9488;color:#fff;font-size:16px;font-weight:1000;box-shadow:0 4px 12px rgba(13,148,136,.28)">✓ 我已照著示範影片完成動作練習！</button>
       </div>
-      <div id="voiceAnswerPanel" class="fullBanner bannerWait hidden" style="background:#fff;color:var(--ink);border:2px solid #ddd6fe;box-shadow:0 6px 20px rgba(70,23,143,.09);gap:14px">
+      <div id="voiceAnswerPanel" class="fullBanner bannerWait hidden" style="background:#fff;color:var(--ink);border:2px solid #ddd6fe;box-shadow:0 6px 20px rgba(70,23,143,.09);gap:12px">
         <div id="voicePanelTitle" style="font-size:18px;font-weight:900;color:var(--purple)">🎙 語音辨識作答</div>
         <div>
           <span id="voiceListeningAnimation" class="hidden" role="img" aria-label="麥克風收音中"><i></i><i></i><i></i><i></i><i></i></span>
           <button id="startVoiceBtn" type="button">🎙 開始說答案</button>
         </div>
-        <p id="voiceAnswerStatus" style="font-size:16px">請直接說出「答案的文字內容」。</p>
+        <p id="voiceAnswerStatus" style="font-size:15.5px;margin:0">請直接說出「答案的文字內容」。</p>
+        <div id="voiceFallbackNotice" class="voiceFallbackNotice hidden"></div>
+        <div id="hwVoiceSelfRescueBar" class="hwSelfRescueBar hidden">
+          <button id="hwFallbackChoiceBtn" type="button" class="hwSelfRescueBtn">👆 改用點選選項作答</button>
+          <button id="hwFallbackHwBtn" type="button" class="hwSelfRescueBtn">✍️ 改用手寫板作答</button>
+        </div>
       </div>
 
       <div id="photoCapturePanel" class="photoCapturePanel hidden">
@@ -459,6 +467,45 @@ let voiceSubmitting = false;
 let hwSubmitting = false;
 let photoSubmitting = false;
 let actionSelfSubmitting = false;
+let padSubmitting = false;
+let localHwVoiceFallback = "";
+
+function parsePlayerOnlineStatus(raw) {
+  const tokens = String(raw || "online").split("|").map(s => s.trim()).filter(Boolean);
+  const first = tokens[0] || "online";
+  const presence = ["left", "offline", "action_video"].includes(first) ? first : "online";
+  let fallback = "";
+  let micIssue = false;
+  for (let i = 1; i < tokens.length; i++) {
+    if (tokens[i] === "fb:choice") fallback = "choice";
+    else if (tokens[i] === "fb:hw") fallback = "hw";
+    else if (tokens[i] === "mic:err") micIssue = true;
+  }
+  return { presence, fallback, micIssue, isOfflineOrLeft: presence === "left" || presence === "offline" };
+}
+
+function composePlayerOnlineStatus({ presence = "online", fallback = "", micIssue = false } = {}) {
+  const base = ["left", "offline", "action_video"].includes(presence) ? presence : "online";
+  const parts = [base];
+  if (fallback === "choice" || fallback === "hw") parts.push("fb:" + fallback);
+  if (micIssue) parts.push("mic:err");
+  return parts.join("|");
+}
+
+function getActiveVoiceFallback() {
+  const teacherFb = parsePlayerOnlineStatus(player?.onlineStatus).fallback;
+  return teacherFb || (isHomeworkSession ? localHwVoiceFallback : "");
+}
+
+function reportStudentMicIssue(hasIssue) {
+  if (!playerRef || !player) return;
+  const parsed = parsePlayerOnlineStatus(player.onlineStatus);
+  const targetFlag = Boolean(hasIssue);
+  if (parsed.micIssue === targetFlag) return;
+  const nextStatus = composePlayerOnlineStatus({ ...parsed, micIssue: targetFlag });
+  player.onlineStatus = nextStatus;
+  playerRef.update({ onlineStatus: nextStatus }).catch(() => {});
+}
 const VOICE_STD_HINT = "請直接說出「答案的文字內容」。";
 const VOICE_FUZZY_HINT = "請直接說出「答案的文字內容」（已開啟特教模糊語音容錯）。";
 
@@ -1531,7 +1578,7 @@ function fitHandwritingCanvas() {
   const w = stage.clientWidth;
   const h = stage.clientHeight;
   if (w <= 0 || h <= 0) return;
-  const side = Math.max(76, Math.floor(Math.min(w - 4, h - 4, 420)));
+  const side = Math.max(168, Math.floor(Math.min(w - 6, Math.max(196, h - 6), 380)));
   const px = side + "px";
   if (canvas.style.width !== px) canvas.style.width = px;
   if (canvas.style.height !== px) canvas.style.height = px;
@@ -1814,8 +1861,8 @@ function updateHandwritingCandidates(question) {
 
   // 攔截手機／平板在畫布與周邊保護區的預設觸控捲動與多指手勢，避免吃掉筆跡或誤觸
   const blockTouchScroll = e => {
-    if (e.target === canvas || e.target === wrap || e.target === stage) {
-      if (e.cancelable) e.preventDefault();
+    if (e.target === canvas && e.cancelable) {
+      e.preventDefault();
     }
   };
   wrap.addEventListener("touchstart", blockTouchScroll, { passive: false });
@@ -2728,6 +2775,7 @@ function resetSession(message, preservePin = false) {
   clearResultSyncPull();
   remoteIndex = null;
   isHomeworkSession = false;
+  localHwVoiceFallback = "";
   hwMasterQuestions = [];
   hwRoundFinished = false;
   hwLastRoundWrongOrigIndices = [];
@@ -2932,19 +2980,23 @@ async function joinRoom() {
           await freshMember.set(freshPayload);
           joinedOptimisticPlayer = { ...freshPayload, joinedAt: Date.now() };
         } else if (playerSnap.exists) {
-          if (playerSnap.data().onlineStatus === "left") {
-            await member.update({ onlineStatus: "online" }).catch(() => {});
+          const prevSt = parsePlayerOnlineStatus(playerSnap.data().onlineStatus);
+          const restoredOnline = composePlayerOnlineStatus({ ...prevSt, presence: "online" });
+          if (prevSt.isOfflineOrLeft) {
+            await member.update({ onlineStatus: restoredOnline }).catch(() => {});
           }
-          joinedOptimisticPlayer = { ...playerSnap.data(), totalScore: 0, correctCount: 0, lastScoredIndex: -1, onlineStatus: "online" };
+          joinedOptimisticPlayer = { ...playerSnap.data(), totalScore: 0, correctCount: 0, lastScoredIndex: -1, onlineStatus: restoredOnline };
         } else {
           await member.set(newPlayerPayload);
           joinedOptimisticPlayer = { ...newPlayerPayload, joinedAt: Date.now() };
         }
       } else if (playerSnap.exists) {
-        if (playerSnap.data().onlineStatus === "left") {
-          await member.update({ onlineStatus: "online" });
+        const prevSt = parsePlayerOnlineStatus(playerSnap.data().onlineStatus);
+        const restoredOnline = composePlayerOnlineStatus({ ...prevSt, presence: "online" });
+        if (prevSt.isOfflineOrLeft) {
+          await member.update({ onlineStatus: restoredOnline });
         }
-        joinedOptimisticPlayer = { ...playerSnap.data(), onlineStatus: "online" };
+        joinedOptimisticPlayer = { ...playerSnap.data(), onlineStatus: restoredOnline };
       } else {
         if (rData.status !== "lobby") throw new Error("遊戲已開始，請等下一場。");
         if (seatSnap?.exists && seatSnap.data()?.uid !== student.uid) {
@@ -3033,7 +3085,8 @@ function setPlaySections({ countdown = false, choices = false, waiting = false, 
   const isHwMode = !isVoiceMode && qMode.handwritingInput;
   const isPhotoMode = !isVoiceMode && !isHwMode && qMode.photoCapture;
   const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
-  const showPads = choices && !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode;
+  const vFb = isVoiceMode ? getActiveVoiceFallback() : "";
+  const showPads = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode) || vFb === "choice");
   $("countdownBanner").classList.toggle("hidden", !countdown);
   $("answerControls").classList.toggle("hidden", !choices);
   $("padGrid").classList.toggle("hidden", !showPads);
@@ -3489,14 +3542,15 @@ function render() {
     }
 
     const isVoiceMode = qMode.voiceAnswer;
+    const vFallback = isVoiceMode ? getActiveVoiceFallback() : "";
     const isHwMode = !isVoiceMode && qMode.handwritingInput;
     const isPhotoMode = !isVoiceMode && !isHwMode && qMode.photoCapture;
     const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
     const voiceEnabled = choices && isVoiceMode;
-    const hwEnabled = choices && isHwMode;
+    const hwEnabled = choices && (isHwMode || (isVoiceMode && vFallback === "hw"));
     const photoEnabled = choices && isPhotoMode;
     const actionEnabled = choices && isActionMode;
-    const padsEnabled = choices && !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode;
+    const padsEnabled = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode) || (isVoiceMode && vFallback === "choice"));
 
     $("actionEvalStudentPanel")?.classList.toggle("hidden", !actionEnabled);
     if (actionEnabled) {
@@ -3568,18 +3622,27 @@ function render() {
     }
 
     $("voiceAnswerPanel").classList.toggle("hidden", !voiceEnabled);
+    $("voiceAnswerPanel").classList.toggle("compactVoiceBar", Boolean(voiceEnabled && vFallback));
     if (voiceEnabled) {
+      const fbNotice = $("voiceFallbackNotice");
+      if (fbNotice) {
+        fbNotice.classList.toggle("hidden", !vFallback);
+        if (vFallback === "choice") fbNotice.textContent = "✅ 已開啟「點選選項備援」：可開口說答案，或直接點選下方選項作答！";
+        else if (vFallback === "hw") fbNotice.textContent = "✅ 已開啟「手寫輸入備援」：可開口說答案，或在下方手寫板寫字送出！";
+      }
       const isEnVoiceQ = detectQuestionSpeechLocale(question) === "en-US";
       $("voicePanelTitle").textContent = isEnVoiceQ
         ? (qMode.fuzzyVoice ? "🎙 英語語音辨識（en-US・特教發音容錯）" : "🎙 英語語音辨識作答 (en-US)")
         : (qMode.fuzzyVoice ? "🎙 語音辨識作答（特教模糊容錯）" : "🎙 語音辨識作答");
       const supported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
       $("startVoiceBtn").disabled = !supported || !answerReady;
+      $("hwVoiceSelfRescueBar")?.classList.toggle("hidden", !(isHomeworkSession && !supported));
       if (!supported) {
+        reportStudentMicIssue(true);
         const isInApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent || "");
-        $("voiceAnswerStatus").textContent = isInApp
-          ? "⚠️ LINE／社群內建瀏覽器不支援語音辨識，請點右上角選單「以預設瀏覽器（Chrome／Safari）開啟」！"
-          : "⚠️ 此瀏覽器不支援語音辨識，請改用 Chrome、Edge 或 Safari 瀏覽器開啟。";
+        $("voiceAnswerStatus").textContent = (isInApp
+          ? "⚠️ LINE／社群內建瀏覽器不支援語音收音，請點右上角「以預設瀏覽器開啟」"
+          : "⚠️ 此瀏覽器不支援語音收音") + (vFallback ? "，請直接使用下方備援作答！" : (isHomeworkSession ? "，請點下方按鈕改用點選或手寫作答！" : "（已自動通知老師為你開啟點選或手寫備援）。"));
       } else {
         syncVoiceQuestionContext(index);
         if (!voiceRecognition && !voiceCustomStatus) {
@@ -5056,7 +5119,9 @@ function startVoiceAnswer(fromUserTap = false) {
   if (!SpeechInput || !voiceAnswerAvailable(index)) return;
 
   if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
-    setVoiceUiStatus("⚠️ 語音辨識需要 HTTPS 安全連線，請使用 https:// 網址開啟此頁面。", true);
+    reportStudentMicIssue(true);
+    if (isHomeworkSession) $("hwVoiceSelfRescueBar")?.classList.remove("hidden");
+    setVoiceUiStatus("⚠️ 語音辨識需要 HTTPS 安全連線，請使用 https:// 網址開啟或請老師開啟備援。", true);
     return;
   }
 
@@ -5082,6 +5147,7 @@ function startVoiceAnswer(fromUserTap = false) {
     pendingInterimChoice = -1;
     clearTimeout(interimCommitTimer);
     stopVoiceRecognition(false);
+    reportStudentMicIssue(false);
     $("startVoiceBtn").classList.remove("needsManualTap", "listeningActive");
     const matchedLabel = String(room.questions?.[index]?.options?.[choice] || "所選答案").trim();
     setVoiceUiStatus(`✅ 已辨識答案「${matchedLabel}」，正在送出…`, true);
@@ -5093,9 +5159,11 @@ function startVoiceAnswer(fromUserTap = false) {
     }
   };
 
-  const promptManualTap = msg => {
+  const promptManualTap = (msg, reportIssue = true) => {
     keepRelistening = false;
     stopVoiceRecognition(false);
+    if (reportIssue) reportStudentMicIssue(true);
+    if (isHomeworkSession) $("hwVoiceSelfRescueBar")?.classList.remove("hidden");
     const btn = $("startVoiceBtn");
     btn.textContent = "🎙 點此開始說答案";
     btn.classList.add("needsManualTap");
@@ -5771,28 +5839,51 @@ $("hwActionSelfCheckBtn").onclick = async () => {
   }
 };
 
-$("padGrid").onclick = event => {
+$("hwFallbackChoiceBtn").onclick = () => {
+  localHwVoiceFallback = localHwVoiceFallback === "choice" ? "" : "choice";
+  render();
+};
+$("hwFallbackHwBtn").onclick = () => {
+  localHwVoiceFallback = localHwVoiceFallback === "hw" ? "" : "hw";
+  render();
+};
+
+$("padGrid").onclick = async event => {
   const qMode = getEffectiveQuestionMode();
-  if (qMode.voiceAnswer || qMode.handwritingInput || qMode.photoCapture || qMode.actionEval) return;
+  const allowChoiceFallback = qMode.voiceAnswer && getActiveVoiceFallback() === "choice";
+  if ((qMode.voiceAnswer && !allowChoiceFallback) || qMode.handwritingInput || qMode.photoCapture || qMode.actionEval) return;
   const button = event.target.closest(".padBtn");
   if (!button || button.disabled) return;
-  return submitChoice(Number(button.dataset.choice));
+  padSubmitting = true;
+  try {
+    return await submitChoice(Number(button.dataset.choice));
+  } finally {
+    padSubmitting = false;
+  }
 };
 
 async function submitChoice(choice) {
   const qMode = getEffectiveQuestionMode();
   const isVoiceMode = qMode.voiceAnswer;
+  const vFallback = isVoiceMode ? getActiveVoiceFallback() : "";
   const isHwMode = !isVoiceMode && qMode.handwritingInput;
   const isPhotoMode = !isVoiceMode && !isHwMode && qMode.photoCapture;
   const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
-  if (isVoiceMode && !voiceSubmitting) return;
+  if (isVoiceMode && !voiceSubmitting && !(vFallback === "choice" && padSubmitting) && !(vFallback === "hw" && hwSubmitting)) return;
   if (isHwMode && !hwSubmitting) return;
   if (isPhotoMode && !photoSubmitting) return;
   if (isActionMode && !actionSelfSubmitting) return;
+  if (!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !padSubmitting) return;
   const index = activeQuestionIndex();
   if (!Number.isInteger(choice) || choice < -1 || choice > 3 ||
       room?.status !== "question" || !answerReady || answer ||
       index !== answerIndex || sendingIndex === index) return;
+  if (player && parsePlayerOnlineStatus(player.onlineStatus).presence === "offline") {
+    const st = parsePlayerOnlineStatus(player.onlineStatus);
+    const onlineStr = composePlayerOnlineStatus({ ...st, presence: "online" });
+    player.onlineStatus = onlineStr;
+    playerRef?.update({ onlineStatus: onlineStr }).catch(() => {});
+  }
   unlockAudio();
   if (room?.playMode === "remote" || isHomeworkSession) primeQuestionSpeech();
   stopVoiceRecognition();
@@ -6000,7 +6091,8 @@ function closePlayPage(reason = "遊戲已結束，搶答畫面已自動關閉�
 
 $("leaveBtn").onclick = () => {
   const ref = playerRef;
-  try { ref?.update({ onlineStatus: "left" }).catch(() => {}); } catch {}
+  const prevSt = parsePlayerOnlineStatus(player?.onlineStatus);
+  try { ref?.update({ onlineStatus: composePlayerOnlineStatus({ ...prevSt, presence: "left" }) }).catch(() => {}); } catch {}
   closePlayPage("已離開遊戲，搶答畫面已自動關閉。");
 };
 
@@ -6051,16 +6143,23 @@ async function init() {
           ready: true,
           roomStatus: aData.status || "",
           memberExists: member.exists,
-          memberLeft: Boolean(member.exists && member.data().onlineStatus === "left"),
+          memberLeft: Boolean(member.exists && parsePlayerOnlineStatus(member.data().onlineStatus).presence === "left"),
           isHomework: isHw,
           title: aData.title || ""
         };
         applyHomeworkJoinBannerUI(isHw, aData.title || "", aData.status || "");
       }
-      if (!roomRef && active.exists && active.data().status !== "closed" && member.exists && member.data().onlineStatus !== "left") {
+      if (!roomRef && active.exists && active.data().status !== "closed" && member.exists && parsePlayerOnlineStatus(member.data().onlineStatus).presence !== "left") {
+        const mData = member.data({ serverTimestamps: "estimate" });
+        const mSt = parsePlayerOnlineStatus(mData.onlineStatus);
+        if (mSt.presence === "offline") {
+          const restored = composePlayerOnlineStatus({ ...mSt, presence: "online" });
+          mData.onlineStatus = restored;
+          ref.collection("players").doc(student.uid).update({ onlineStatus: restored }).catch(() => {});
+        }
         $("pinInput").value = "";
         $("nameInput").value = "";
-        connect(ref, member.data({ serverTimestamps: "estimate" }));
+        connect(ref, mData);
         return;
       }
     }
