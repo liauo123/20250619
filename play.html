@@ -78,6 +78,19 @@ html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-heig
 .photoStatusBanner{padding:8px 12px;border-radius:11px;background:#f0fdf4;color:#166534;border:1.5px solid #86efac;font-size:14px;font-weight:900;text-align:center;line-height:1.4}
 .photoStatusBanner.retry{background:#fffbeb;color:#b45309;border-color:#fcd34d;animation:answerShake .4s ease-in-out}
 .photoStatusBanner.checking{background:#faf5ff;color:#6b21a8;border-color:#d8b4fe}
+.canvasDrawPanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:8px;background:#fff;border:2px solid #c4b5fd;border-radius:18px;padding:clamp(8px,1.6vmin,13px);box-shadow:0 6px 20px rgba(109,40,217,.1);overflow:visible}
+.canvasToolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 8px}
+.drawPaletteGroup,.drawToolGroup{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.drawColorBtn{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;padding:0;touch-action:manipulation}
+.drawColorBtn.active{transform:scale(1.16);box-shadow:0 0 0 3px var(--purple)}
+.drawToolBtn{padding:5px 10px;min-height:32px;border-radius:9px;font-size:12.5px;font-weight:900;background:#fff;color:var(--ink);border:1.5px solid #cbd5e1;touch-action:manipulation}
+.drawToolBtn.active{background:var(--purple);color:#fff;border-color:var(--purple)}
+.drawBoardStage{position:relative;width:100%;max-width:600px;aspect-ratio:4/3;max-height:48dvh;margin:0 auto;background:#fff;border:2.5px solid #7c3aed;border-radius:14px;overflow:hidden;box-shadow:inset 0 2px 8px rgba(15,23,42,.05)}
+.drawBoardStage.hasGrid{background-image:linear-gradient(to right,rgba(148,163,184,.18) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.18) 1px,transparent 1px);background-size:30px 30px}
+#drawEvalUnderlayImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:.28;z-index:1;padding:4px}
+#drawEvalCanvas{position:relative;z-index:2;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.canvasSubmitRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}
+.btnCanvasSubmit{flex:1;min-height:50px;background:var(--purple);color:#fff;font-size:17.5px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(70,23,143,.28)}
 
 .handwritingPanel{flex:1 0 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(204px,1fr) auto;grid-template-areas:"cands" "bar" "pad" "foot";gap:clamp(5px,1dvh,10px);background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:clamp(7px,1.5vmin,12px);box-shadow:0 6px 20px rgba(70,23,143,.09);overflow:visible;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .handwritingPanel.writingActive .hwCandidateSection,.handwritingPanel.writingActive .hwWrittenBar,.handwritingPanel.writingActive .hwCanvasFooter{pointer-events:none}
@@ -312,6 +325,42 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
           <input id="nativePhotoInput" type="file" accept="image/*" capture="environment" class="hidden">
         </div>
         <div id="photoVerifyStatus" class="photoStatusBanner">請拍下與題目相符的照片，未符合可重複再拍直到通過！</div>
+      </div>
+
+      <div id="canvasDrawPanel" class="canvasDrawPanel hidden">
+        <div class="photoPanelTopRow">
+          <span id="canvasPanelTitle" style="font-size:16px;font-weight:900;color:var(--purple)">🎨 畫布繪圖評量</span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button id="drawToggleTraceOpacityBtn" type="button" class="drawToolBtn hidden" style="padding:3px 9px;min-height:26px;font-size:11.5px">👁️ 底圖：淺色</button>
+            <span id="canvasPeerBadge" class="photoPeerBadge ok">🟢 官方雲端傳圖就緒</span>
+          </div>
+        </div>
+        <div class="canvasToolbar">
+          <div id="drawColorPalette" class="drawPaletteGroup" aria-label="畫筆顏色">
+            <button type="button" class="drawColorBtn active" data-color="#1e293b" style="background:#1e293b" aria-label="黑色"></button>
+            <button type="button" class="drawColorBtn" data-color="#e21b3c" style="background:#e21b3c" aria-label="紅色"></button>
+            <button type="button" class="drawColorBtn" data-color="#1368ce" style="background:#1368ce" aria-label="藍色"></button>
+            <button type="button" class="drawColorBtn" data-color="#16a34a" style="background:#16a34a" aria-label="綠色"></button>
+            <button type="button" class="drawColorBtn" data-color="#d97706" style="background:#d97706" aria-label="橘黃色"></button>
+            <button type="button" class="drawColorBtn" data-color="#7c3aed" style="background:#7c3aed" aria-label="紫色"></button>
+          </div>
+          <div class="drawToolGroup">
+            <button type="button" class="drawToolBtn" data-size="4">細</button>
+            <button type="button" class="drawToolBtn active" data-size="9">中</button>
+            <button type="button" class="drawToolBtn" data-size="16">粗</button>
+            <button id="drawEraserBtn" type="button" class="drawToolBtn">🧽 橡皮擦</button>
+            <button id="drawUndoBtn" type="button" class="drawToolBtn">↶ 退一筆</button>
+            <button id="drawClearBtn" type="button" class="drawToolBtn" style="color:#dc2626;border-color:#fca5a5">🗑️ 清空</button>
+          </div>
+        </div>
+        <div id="drawBoardStage" class="drawBoardStage hasGrid">
+          <img id="drawEvalUnderlayImg" class="hidden" referrerpolicy="no-referrer" alt="淺色基準底圖">
+          <canvas id="drawEvalCanvas" width="720" height="540" aria-label="畫布評量繪圖區"></canvas>
+        </div>
+        <div class="canvasSubmitRow">
+          <button id="submitCanvasDrawBtn" type="button" class="btnCanvasSubmit">🎨 送出畫布作品比對</button>
+        </div>
+        <div id="canvasVerifyStatus" class="photoStatusBanner">請對照上方題目與基準圖在畫布作畫，未通過時會保留筆跡讓你直接補畫修改！</div>
       </div>
 
       <div id="handwritingPanel" class="handwritingPanel hidden">
@@ -559,6 +608,8 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   const isHwTrace = Boolean(isHw && flags.handwritingTrace);
   const isPhoto = Boolean(!isVoice && !isHw && flags.photoCapture);
   const isAction = Boolean(!isVoice && !isHw && !isPhoto && flags.actionEval);
+  const isCanvas = Boolean(!isVoice && !isHw && !isPhoto && !isAction && (flags.canvasDraw || flags.canvasTrace));
+  const isCanvasTrace = Boolean(isCanvas && flags.canvasTrace);
   let code = "\u200B"; // choice (四色點選)
   if (isFuzzy) code = "\u200B\u200B\u200B";
   else if (isVoice) code = "\u200B\u200B";
@@ -566,6 +617,8 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   else if (isHw) code = "\u200C";
   else if (isPhoto) code = "\u200C\u200C";
   else if (isAction) code = "\u200C\u200C\u200B";
+  else if (isCanvasTrace) code = "\u200C\u200C\u200C\u200B";
+  else if (isCanvas) code = "\u200C\u200C\u200C";
   const gSlot = Number.isInteger(Number(flags.goalSlot)) && Number(flags.goalSlot) >= 0 && Number(flags.goalSlot) <= 30
     ? Number(flags.goalSlot)
     : -1;
@@ -588,35 +641,43 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   if (match) {
     const code = match[1];
     if (code === "\u200B\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "voice_fuzzy", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "voice_fuzzy", explicit: true };
     }
     if (code === "\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "voice", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "voice", explicit: true };
     }
     if (code === "\u200C\u200B") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: true, photoCapture: false, actionEval: false, goalSlot, mode: "handwriting_trace", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: true, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "handwriting_trace", explicit: true };
     }
     if (code === "\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "handwriting", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "handwriting", explicit: true };
     }
     if (code === "\u200C\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: true, actionEval: false, goalSlot, mode: "photo", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: true, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "photo", explicit: true };
     }
     if (code === "\u200C\u200C\u200B") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: true, goalSlot, mode: "action", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: true, canvasDraw: false, canvasTrace: false, goalSlot, mode: "action", explicit: true };
     }
-    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "choice", explicit: true };
+    if (code === "\u200C\u200C\u200C\u200B") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: true, canvasTrace: true, goalSlot, mode: "canvas_trace", explicit: true };
+    }
+    if (code === "\u200C\u200C\u200C") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: true, canvasTrace: false, goalSlot, mode: "canvas", explicit: true };
+    }
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "choice", explicit: true };
   }
 
-  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.handwritingTrace === "boolean" || typeof q.photoCapture === "boolean" || typeof q.actionEval === "boolean")) {
+  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.handwritingTrace === "boolean" || typeof q.photoCapture === "boolean" || typeof q.actionEval === "boolean" || typeof q.canvasDraw === "boolean" || typeof q.canvasTrace === "boolean")) {
     const v = Boolean(q.voiceAnswer || q.fuzzyVoice);
     const fz = Boolean(v && q.fuzzyVoice);
     const hw = Boolean(!v && (q.handwritingInput || q.handwritingTrace));
     const hwt = Boolean(hw && q.handwritingTrace);
     const ph = Boolean(!v && !hw && q.photoCapture);
     const ac = Boolean(!v && !hw && !ph && q.actionEval);
-    const mode = fz ? "voice_fuzzy" : v ? "voice" : hwt ? "handwriting_trace" : hw ? "handwriting" : ph ? "photo" : ac ? "action" : "choice";
-    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, handwritingTrace: hwt, photoCapture: ph, actionEval: ac, goalSlot, mode, explicit: true };
+    const cv = Boolean(!v && !hw && !ph && !ac && (q.canvasDraw || q.canvasTrace));
+    const cvt = Boolean(cv && q.canvasTrace);
+    const mode = fz ? "voice_fuzzy" : v ? "voice" : hwt ? "handwriting_trace" : hw ? "handwriting" : ph ? "photo" : ac ? "action" : cvt ? "canvas_trace" : cv ? "canvas" : "choice";
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, handwritingTrace: hwt, photoCapture: ph, actionEval: ac, canvasDraw: cv, canvasTrace: cvt, goalSlot, mode, explicit: true };
   }
 
   const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
@@ -625,8 +686,10 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   const fbHwt = Boolean(fbHw && fallbackRoomOrQuiz && fallbackRoomOrQuiz.handwritingTrace === true);
   const fbPh = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && fallbackRoomOrQuiz.photoCapture === true);
   const fbAc = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && !fbPh && fallbackRoomOrQuiz.actionEval === true);
-  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHwt ? "handwriting_trace" : fbHw ? "handwriting" : fbPh ? "photo" : fbAc ? "action" : "choice";
-  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, handwritingTrace: fbHwt, photoCapture: fbPh, actionEval: fbAc, goalSlot, mode: fbMode, explicit: false };
+  const fbCv = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && !fbPh && !fbAc && (fallbackRoomOrQuiz.canvasDraw === true || fallbackRoomOrQuiz.canvasTrace === true));
+  const fbCvt = Boolean(fbCv && fallbackRoomOrQuiz && fallbackRoomOrQuiz.canvasTrace === true);
+  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHwt ? "handwriting_trace" : fbHw ? "handwriting" : fbPh ? "photo" : fbAc ? "action" : fbCvt ? "canvas_trace" : fbCv ? "canvas" : "choice";
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, handwritingTrace: fbHwt, photoCapture: fbPh, actionEval: fbAc, canvasDraw: fbCv, canvasTrace: fbCvt, goalSlot, mode: fbMode, explicit: false };
 }
 
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
@@ -2606,7 +2669,7 @@ function buildHomeworkRoundQuestions(masterQs, origIndicesToInclude = null, shuf
     const safeCorrect = (origCorrect >= 0 && origCorrect <= 3) ? origCorrect : 0;
 
     let perm = [0, 1, 2, 3];
-    if (shuffleChoiceOptions && !qMode.voiceAnswer && !qMode.handwritingInput && !qMode.photoCapture) {
+    if (shuffleChoiceOptions && !qMode.voiceAnswer && !qMode.handwritingInput && !qMode.photoCapture && !qMode.canvasDraw) {
       const validSlots = [0, 1, 2, 3].filter(i =>
         Boolean(String(baseQ.options?.[i] || "").trim() || mediaId(baseQ.optionImageDriveIds?.[i]))
       );
@@ -2776,6 +2839,8 @@ function resetSession(message, preservePin = false) {
   remoteIndex = null;
   isHomeworkSession = false;
   localHwVoiceFallback = "";
+  drawActiveQuestionKey = "";
+  drawEvalStrokes = [];
   hwMasterQuestions = [];
   hwRoundFinished = false;
   hwLastRoundWrongOrigIndices = [];
@@ -3085,8 +3150,9 @@ function setPlaySections({ countdown = false, choices = false, waiting = false, 
   const isHwMode = !isVoiceMode && qMode.handwritingInput;
   const isPhotoMode = !isVoiceMode && !isHwMode && qMode.photoCapture;
   const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
+  const isCanvasMode = !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && Boolean(qMode.canvasDraw);
   const vFb = isVoiceMode ? getActiveVoiceFallback() : "";
-  const showPads = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode) || vFb === "choice");
+  const showPads = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode) || vFb === "choice");
   $("countdownBanner").classList.toggle("hidden", !countdown);
   $("answerControls").classList.toggle("hidden", !choices);
   $("padGrid").classList.toggle("hidden", !showPads);
@@ -3140,9 +3206,10 @@ function showHomeworkInstantFeedback(index, isCorrect, questionObj, isPhotoSubmi
   $("studentQuestion").classList.add("hidden");
   const banner = $("resultBanner");
   banner.className = "fullBanner remoteFeedback " + (isCorrect ? "bannerCorrect" : "bannerWrong");
-  $("resultIcon").textContent = isPhotoSubmitted ? "📸" : (isCorrect ? "✓" : "✕");
+  const isCanvasHwQ = Boolean(parseQuestionModeFromObj(questionObj, room).canvasDraw);
+  $("resultIcon").textContent = isPhotoSubmitted ? (isCanvasHwQ ? "🎨" : "📸") : (isCorrect ? "✓" : "✕");
   $("resultTitle").textContent = isPhotoSubmitted
-    ? "實作照片已上傳！"
+    ? (isCanvasHwQ ? "畫布作品已上傳！" : "實作照片已上傳！")
     : (isCorrect ? "答對了！太棒了！" : "再記一下喔！");
   $("resultPoints").textContent = isCorrect ? ("+" + (player?.lastPoints || 1000) + " 分") : "正解提示";
 
@@ -3493,13 +3560,13 @@ function render() {
   }
 
   // 遠端模式完整顯示題目圖文影音；教室內模式若有題目圖片或為「拍照實作模式」，同步自適應顯示題目參考圖文供學生對照拍攝
-  const showStudentQCard = isRemote || (choicesOpen && (hasQuestionImg || qMode.photoCapture || qMode.actionEval));
+  const showStudentQCard = isRemote || (choicesOpen && (hasQuestionImg || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
   $("studentQuestion").classList.toggle("hidden", !showStudentQCard);
   $("playView").classList.toggle("hasQuestionCard", showStudentQCard);
 
   if (showStudentQCard) {
     $("studentQuestionText").textContent = qCleanText;
-    $("studentQuestionText").classList.toggle("hidden", !(isRemote || qMode.photoCapture || qMode.actionEval));
+    $("studentQuestionText").classList.toggle("hidden", !(isRemote || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
     const picture = $("studentQuestionImg");
     const link = $("studentDriveLink");
     link.classList.add("hidden");
@@ -3546,11 +3613,13 @@ function render() {
     const isHwMode = !isVoiceMode && qMode.handwritingInput;
     const isPhotoMode = !isVoiceMode && !isHwMode && qMode.photoCapture;
     const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
+    const isCanvasMode = !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && Boolean(qMode.canvasDraw);
     const voiceEnabled = choices && isVoiceMode;
     const hwEnabled = choices && (isHwMode || (isVoiceMode && vFallback === "hw"));
     const photoEnabled = choices && isPhotoMode;
     const actionEnabled = choices && isActionMode;
-    const padsEnabled = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode) || (isVoiceMode && vFallback === "choice"));
+    const canvasEnabled = choices && isCanvasMode;
+    const padsEnabled = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode) || (isVoiceMode && vFallback === "choice"));
 
     $("actionEvalStudentPanel")?.classList.toggle("hidden", !actionEnabled);
     if (actionEnabled) {
@@ -3560,7 +3629,9 @@ function render() {
         : "請觀看大螢幕的示範影片進行實作操作，本題由老師將拍攝的操作影片匯入主持端統一評量計分！";
     }
 
-    $("countdownSubText").textContent = isPhotoMode
+    $("countdownSubText").textContent = isCanvasMode
+      ? "倒數結束後開啟畫布作畫比對"
+      : isPhotoMode
       ? "倒數結束後開啟相機拍照作答"
       : isVoiceMode
         ? "倒數結束後開始語音作答"
@@ -3568,7 +3639,9 @@ function render() {
           ? "倒數結束後顯示手寫輸入板"
           : "倒數結束後顯示選項";
     if (waitingForNarration) {
-      $("submittedMessage").textContent = isPhotoMode
+      $("submittedMessage").textContent = isCanvasMode
+        ? "題目念完後將倒數 3 秒並開啟畫布作畫比對"
+        : isPhotoMode
         ? "題目念完後將倒數 3 秒並開啟相機拍照比對"
         : isVoiceMode
           ? "題目念完後將倒數 3 秒並開啟語音作答"
@@ -3652,12 +3725,16 @@ function render() {
       }
     }
 
-    if (isPhotoMode) watchStudentPhotoDocForQuestion(index);
+    if (isPhotoMode || isCanvasMode) watchStudentPhotoDocForQuestion(index);
     $("photoCapturePanel").classList.toggle("hidden", !photoEnabled);
     if (photoEnabled) {
       syncPhotoCapturePanelForQuestion(index);
     } else {
       stopPhotoCamera();
+    }
+    $("canvasDrawPanel")?.classList.toggle("hidden", !canvasEnabled);
+    if (canvasEnabled) {
+      syncCanvasDrawPanelForQuestion(index, question, qMode);
     }
     return;
   }
@@ -3682,13 +3759,13 @@ function render() {
   clearResultSyncPull();
   playStatus();
   setPlaySections({ result: true });
-  const passedByPhotoScore = Boolean(qMode.photoCapture && Number(player?.lastPoints || 0) > 0 && player?.lastScoredIndex === index);
+  const passedByPhotoScore = Boolean((qMode.photoCapture || qMode.canvasDraw) && Number(player?.lastPoints || 0) > 0 && player?.lastScoredIndex === index);
   const correct = passedByPhotoScore || (answer?.choiceIndex === room.revealedAnswer);
   const hasAttempted = Boolean(answer || passedByPhotoScore || photoAttemptedQuestionIdx === index);
   recordQuestionOutcome(index, Boolean(correct));
   $("resultBanner").className = "fullBanner " + (correct ? "bannerCorrect" : hasAttempted ? "bannerWrong" : "bannerWait");
   $("resultIcon").textContent = correct ? "✓" : hasAttempted ? "✕" : "⏱";
-  $("resultTitle").textContent = correct ? (qMode.photoCapture ? "拍照比對通過！" : "答對了！") : hasAttempted ? "尚未通過比對" : "本題未作答";
+  $("resultTitle").textContent = correct ? (qMode.canvasDraw ? "畫布比對通過！" : qMode.photoCapture ? "拍照比對通過！" : "答對了！") : hasAttempted ? "尚未通過比對" : "本題未作答";
   $("resultPoints").textContent = "+" + (player.lastPoints || 0) + " 分";
   showOptionImage($("resultImage"), question.optionImageDriveIds?.[room.revealedAnswer]);
   const revealedText = question.options[room.revealedAnswer] || "正確圖片選項";
@@ -5404,14 +5481,16 @@ function currentPhotoDocRef(index) {
 }
 
 function updateStudentPeerBadge(isError = false, text = "") {
-  const badge = $("photoPeerBadge");
-  if (!badge) return;
-  if (isError) {
-    badge.className = "photoPeerBadge";
-    badge.textContent = text || "⚠️ 待老師啟用拍照規則";
-  } else {
-    badge.className = "photoPeerBadge ok";
-    badge.textContent = text || "🟢 官方雲端傳圖就緒";
+  for (const id of ["photoPeerBadge", "canvasPeerBadge"]) {
+    const badge = $(id);
+    if (!badge) continue;
+    if (isError) {
+      badge.className = "photoPeerBadge";
+      badge.textContent = text || "⚠️ 待老師啟用拍照規則";
+    } else {
+      badge.className = "photoPeerBadge ok";
+      badge.textContent = text || "🟢 官方雲端傳圖就緒";
+    }
   }
 }
 
@@ -5527,11 +5606,19 @@ function watchStudentPhotoDocForQuestion(index) {
 
     if (status === "pending_teacher") {
       photoAwaitingVerify = true;
-      setPhotoVerifyBanner(data.feedback || "📤 照片已顯示在大螢幕，請等待老師確認！", "checking");
-      // 允許學生在老師尚未按之前，若自己覺得拍歪了也可按系統相機重拍
-      $("snapPhotoBtn").disabled = false;
-      $("snapPhotoBtn").textContent = "🔄 重新拍攝覆蓋";
-      $("pickNativePhotoBtn").disabled = false;
+      const isCv = Boolean(getEffectiveQuestionMode().canvasDraw);
+      if (isCv) {
+        setCanvasVerifyBanner(data.feedback || "🎨 畫布作品已顯示在大螢幕，請等待老師確認！（亦可直接補畫修改再送出覆蓋）", "checking");
+        if ($("submitCanvasDrawBtn")) {
+          $("submitCanvasDrawBtn").disabled = false;
+          $("submitCanvasDrawBtn").textContent = "🔄 修改後重新送出覆蓋";
+        }
+      } else {
+        setPhotoVerifyBanner(data.feedback || "📤 照片已顯示在大螢幕，請等待老師確認！", "checking");
+        $("snapPhotoBtn").disabled = false;
+        $("snapPhotoBtn").textContent = "🔄 重新拍攝覆蓋";
+        $("pickNativePhotoBtn").disabled = false;
+      }
       return;
     }
 
@@ -5610,17 +5697,23 @@ function compressVideoOrImgToPhotoDataUrl(sourceEl, srcW, srcH) {
   return out;
 }
 
-async function dispatchStudentPhotoForVerification(jpegDataUrl) {
+async function dispatchStudentPhotoForVerification(jpegDataUrl, fromCanvasMode = false) {
   const index = activeQuestionIndex();
   if (!jpegDataUrl || !room || room.status !== "question" || answer) return;
+  const isCanvas = Boolean(fromCanvasMode || getEffectiveQuestionMode().canvasDraw);
 
   if (isHomeworkSession) {
     const qObj = room.questions?.[index];
     const origIdx = Number.isInteger(qObj?._origIdx) ? qObj._origIdx : index;
     const encodedQi = hwRound * 1000 + origIdx;
     const origCorrect = Number.isInteger(qObj?._origCorrectIdx) ? qObj._origCorrectIdx : 0;
-    $("snapPhotoBtn").disabled = true;
-    $("snapPhotoBtn").textContent = "⏳ 正在上傳作業照片…";
+    if (isCanvas && $("submitCanvasDrawBtn")) {
+      $("submitCanvasDrawBtn").disabled = true;
+      $("submitCanvasDrawBtn").textContent = "⏳ 正在上傳畫布作品…";
+    } else {
+      $("snapPhotoBtn").disabled = true;
+      $("snapPhotoBtn").textContent = "⏳ 正在上傳作業照片…";
+    }
     try {
       await roomRef.collection("photos").doc(`${student.uid}_${encodedQi}`).set({
         uid: student.uid,
@@ -5660,17 +5753,23 @@ async function dispatchStudentPhotoForVerification(jpegDataUrl) {
   photoAttemptedQuestionIdx = index;
   const attemptId = `${student.uid}_${index}_${photoAttemptCounter}_${Date.now()}`;
 
-  // 顯示剛剛拍下的照片預覽，等待主持端比對結果
-  $("photoCamVideo").classList.add("hidden");
-  $("photoCamFallbackHint").classList.add("hidden");
-  const prevImg = $("photoPreviewImg");
-  prevImg.src = jpegDataUrl;
-  prevImg.classList.remove("hidden");
-
-  $("snapPhotoBtn").disabled = true;
-  $("snapPhotoBtn").textContent = "⏳ 正在上傳至大螢幕…";
-  $("pickNativePhotoBtn").disabled = true;
-  setPhotoVerifyBanner("☁️ 正在透過官方加密通道傳送照片至大螢幕…", "checking");
+  if (isCanvas) {
+    if ($("submitCanvasDrawBtn")) {
+      $("submitCanvasDrawBtn").disabled = true;
+      $("submitCanvasDrawBtn").textContent = "⏳ 正在傳送作品至大螢幕…";
+    }
+    setCanvasVerifyBanner("☁️ 正在傳送畫布作品至大螢幕進行比對…", "checking");
+  } else {
+    $("photoCamVideo").classList.add("hidden");
+    $("photoCamFallbackHint").classList.add("hidden");
+    const prevImg = $("photoPreviewImg");
+    prevImg.src = jpegDataUrl;
+    prevImg.classList.remove("hidden");
+    $("snapPhotoBtn").disabled = true;
+    $("snapPhotoBtn").textContent = "⏳ 正在上傳至大螢幕…";
+    $("pickNativePhotoBtn").disabled = true;
+    setPhotoVerifyBanner("☁️ 正在透過官方加密通道傳送照片至大螢幕…", "checking");
+  }
 
   const payload = {
     uid: student.uid,
@@ -5690,22 +5789,40 @@ async function dispatchStudentPhotoForVerification(jpegDataUrl) {
   try {
     await currentPhotoDocRef(index).set(payload);
     updateStudentPeerBadge(false, "🟢 已送達大螢幕比對中");
-    $("snapPhotoBtn").textContent = "⏳ AI 比對確認中…";
-    setPhotoVerifyBanner("📤 照片已顯示在大螢幕，正在自動比對是否符合目標…", "checking");
+    if (isCanvas) {
+      if ($("submitCanvasDrawBtn")) $("submitCanvasDrawBtn").textContent = "⏳ AI／老師比對確認中…";
+      setCanvasVerifyBanner("📤 畫布作品已顯示在大螢幕，正在自動比對是否符合目標…", "checking");
+    } else {
+      $("snapPhotoBtn").textContent = "⏳ AI 比對確認中…";
+      setPhotoVerifyBanner("📤 照片已顯示在大螢幕，正在自動比對是否符合目標…", "checking");
+    }
   } catch (err) {
     photoAwaitingVerify = false;
-    $("snapPhotoBtn").disabled = false;
-    $("snapPhotoBtn").textContent = "📷 重新拍照送出";
-    $("pickNativePhotoBtn").disabled = false;
-    if (err?.code === "permission-denied") {
-      updateStudentPeerBadge(true, "⚠️ 待開放 Firestore 規則");
-      setPhotoVerifyBanner("⚠️ 傳送被拒絕：請老師在主持畫面點「📋 複製 Firestore 規則」貼至 Firebase 後台並按發布！", "retry");
+    if (isCanvas) {
+      if ($("submitCanvasDrawBtn")) {
+        $("submitCanvasDrawBtn").disabled = false;
+        $("submitCanvasDrawBtn").textContent = "🎨 重新送出畫布作品";
+      }
+      setCanvasVerifyBanner(
+        err?.code === "permission-denied"
+          ? "⚠️ 傳送被拒絕：請老師在主持畫面點「📋 複製 Firestore 規則」貼至 Firebase 後台發布！"
+          : "⚠️ 網路不穩傳送未完成，作品已保留，請再按一次送出！",
+        "retry"
+      );
     } else {
-      setPhotoVerifyBanner("⚠️ 網路不穩傳送未完成，請再按一次拍照重傳！", "retry");
-    }
-    if (photoStream && photoStream.active) {
-      $("photoPreviewImg").classList.add("hidden");
-      $("photoCamVideo").classList.remove("hidden");
+      $("snapPhotoBtn").disabled = false;
+      $("snapPhotoBtn").textContent = "📷 重新拍照送出";
+      $("pickNativePhotoBtn").disabled = false;
+      if (err?.code === "permission-denied") {
+        updateStudentPeerBadge(true, "⚠️ 待開放 Firestore 規則");
+        setPhotoVerifyBanner("⚠️ 傳送被拒絕：請老師在主持畫面點「📋 複製 Firestore 規則」貼至 Firebase 後台並按發布！", "retry");
+      } else {
+        setPhotoVerifyBanner("⚠️ 網路不穩傳送未完成，請再按一次拍照重傳！", "retry");
+      }
+      if (photoStream && photoStream.active) {
+        $("photoPreviewImg").classList.add("hidden");
+        $("photoCamVideo").classList.remove("hidden");
+      }
     }
   }
 }
@@ -5714,12 +5831,17 @@ async function handleHostPhotoResult(msg) {
   const index = activeQuestionIndex();
   if (!room || msg.qIndex !== index) return;
   photoAwaitingVerify = false;
+  const isCanvas = Boolean(getEffectiveQuestionMode().canvasDraw);
 
   if (msg.approved) {
     if (answer) return;
-    updateStudentPeerBadge(false, "🟢 拍照比對已通過");
-    setPhotoVerifyBanner(`✅ 比對通過！${msg.feedback || "完全符合目標！"}`);
-    stopPhotoCamera();
+    updateStudentPeerBadge(false, isCanvas ? "🟢 畫布比對已通過" : "🟢 拍照比對已通過");
+    if (isCanvas) {
+      setCanvasVerifyBanner(`✅ 比對通過！${msg.feedback || "畫得很棒，完全符合目標！"}`);
+    } else {
+      setPhotoVerifyBanner(`✅ 比對通過！${msg.feedback || "完全符合目標！"}`);
+      stopPhotoCamera();
+    }
     playFeedback(true);
     const targetChoice = Number.isInteger(msg.choiceIndex) && msg.choiceIndex >= 0 && msg.choiceIndex <= 3
       ? msg.choiceIndex
@@ -5731,22 +5853,29 @@ async function handleHostPhotoResult(msg) {
       photoSubmitting = false;
     }
   } else {
-    // 若老師在大螢幕手動按了「🔄 請重拍」，即使先前已送出答案也同步解鎖讓學生重拍！
     if (answer && room.status === "question") {
       answer = null;
       sendingIndex = -1;
     }
     updateStudentPeerBadge(false, "🟢 官方雲端傳圖就緒");
     playFeedback(false);
-    $("snapPhotoBtn").disabled = false;
-    $("snapPhotoBtn").textContent = "📷 再拍一次送出比對";
-    $("pickNativePhotoBtn").disabled = false;
-    setPhotoVerifyBanner(`❌ 尚未符合：${msg.feedback || "請對準目標物品再拍一次喔！"}`, "retry");
-    if (photoStream && photoStream.active) {
-      $("photoPreviewImg").classList.add("hidden");
-      $("photoCamVideo").classList.remove("hidden");
+    if (isCanvas) {
+      if ($("submitCanvasDrawBtn")) {
+        $("submitCanvasDrawBtn").disabled = false;
+        $("submitCanvasDrawBtn").textContent = "🎨 修改完成，再次送出比對";
+      }
+      setCanvasVerifyBanner(`❌ 還差一點點：${msg.feedback || "已為你保留畫布筆跡，請直接補畫修改後再按送出喔！"}`, "retry");
     } else {
-      startLivePhotoCamera();
+      $("snapPhotoBtn").disabled = false;
+      $("snapPhotoBtn").textContent = "📷 再拍一次送出比對";
+      $("pickNativePhotoBtn").disabled = false;
+      setPhotoVerifyBanner(`❌ 尚未符合：${msg.feedback || "請對準目標物品再拍一次喔！"}`, "retry");
+      if (photoStream && photoStream.active) {
+        $("photoPreviewImg").classList.add("hidden");
+        $("photoCamVideo").classList.remove("hidden");
+      } else {
+        startLivePhotoCamera();
+      }
     }
     render();
   }
@@ -5848,10 +5977,263 @@ $("hwFallbackHwBtn").onclick = () => {
   render();
 };
 
+/* ============================================================================
+ * 🎨 學生端「畫布評量」多色繪圖＋淺色基準底圖描繪／圈選＋保留筆跡重試引擎
+ * ============================================================================ */
+let drawEvalStrokes = [];
+let drawCurrentStroke = null;
+let drawActivePointerId = null;
+let drawBrushColor = "#1e293b";
+let drawBrushSize = 9;
+let drawEraserOn = false;
+let drawActiveQuestionKey = "";
+let drawTraceOpacityIdx = 0;
+const DRAW_TRACE_OPACITIES = [0.28, 0.50, 0.12];
+const DRAW_TRACE_LABELS = ["👁️ 底圖：淺色", "👁️ 底圖：清晰", "👁️ 底圖：極淡"];
+let drawTraceCorsImg = null;
+let drawTraceCorsKey = "";
+
+const drawStrokeLayerCanvas = document.createElement("canvas");
+drawStrokeLayerCanvas.width = 720;
+drawStrokeLayerCanvas.height = 540;
+
+function setCanvasVerifyBanner(text, mode = "") {
+  const el = $("canvasVerifyStatus");
+  if (!el) return;
+  el.textContent = text;
+  el.className = "photoStatusBanner" + (mode ? " " + mode : "");
+}
+
+function renderStrokesOntoContext(targetCtx, width, height) {
+  targetCtx.clearRect(0, 0, width, height);
+  const all = drawCurrentStroke ? [...drawEvalStrokes, drawCurrentStroke] : drawEvalStrokes;
+  for (const st of all) {
+    if (!st?.points?.length) continue;
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = st.eraser ? "destination-out" : "source-over";
+    targetCtx.strokeStyle = st.eraser ? "rgba(0,0,0,1)" : st.color;
+    targetCtx.fillStyle = st.eraser ? "rgba(0,0,0,1)" : st.color;
+    targetCtx.lineWidth = st.size;
+    targetCtx.lineCap = "round";
+    targetCtx.lineJoin = "round";
+    if (st.points.length === 1) {
+      targetCtx.beginPath();
+      targetCtx.arc(st.points[0].x, st.points[0].y, st.size / 2, 0, Math.PI * 2);
+      targetCtx.fill();
+    } else {
+      targetCtx.beginPath();
+      targetCtx.moveTo(st.points[0].x, st.points[0].y);
+      for (let i = 1; i < st.points.length; i++) targetCtx.lineTo(st.points[i].x, st.points[i].y);
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+}
+
+function redrawDrawEvalCanvas() {
+  const canvas = $("drawEvalCanvas");
+  if (!canvas) return;
+  renderStrokesOntoContext(canvas.getContext("2d"), canvas.width, canvas.height);
+}
+
+function loadCorsUnderlayForExport(qKey, question) {
+  if (drawTraceCorsKey === qKey) return;
+  drawTraceCorsKey = qKey;
+  drawTraceCorsImg = null;
+  const dId = mediaId(question?.imageDriveId);
+  const b64 = typeof question?.imageBase64 === "string" && question.imageBase64.startsWith("data:image/") ? question.imageBase64 : "";
+  const urls = [...(b64 ? [b64] : []), ...driveImageCandidates(dId, 800)];
+  if (!urls.length) return;
+  let idx = 0;
+  const tryNext = () => {
+    if (drawTraceCorsKey !== qKey || idx >= urls.length) return;
+    const im = new Image();
+    if (!urls[idx].startsWith("data:")) im.crossOrigin = "anonymous";
+    im.onload = () => {
+      if (drawTraceCorsKey === qKey && im.naturalWidth > 0) drawTraceCorsImg = im;
+    };
+    im.onerror = () => { idx++; tryNext(); };
+    im.src = urls[idx];
+  };
+  tryNext();
+}
+
+function syncCanvasDrawPanelForQuestion(index, question, qMode) {
+  watchStudentPhotoDocForQuestion(index);
+  const key = (roomRef?.id || "") + ":" + index;
+  const isTrace = Boolean(qMode?.canvasTrace);
+
+  $("canvasPanelTitle").textContent = isTrace ? "🖼️ 畫布描繪／圈選評量" : "🎨 畫布繪圖評量";
+  $("drawBoardStage")?.classList.toggle("hasGrid", !isTrace);
+  $("drawToggleTraceOpacityBtn")?.classList.toggle("hidden", !isTrace);
+
+  const underlayEl = $("drawEvalUnderlayImg");
+  if (isTrace && underlayEl) {
+    const dId = mediaId(question?.imageDriveId);
+    const b64 = question?.imageBase64 || "";
+    setSmartDriveImg(underlayEl, dId, b64, 800);
+    underlayEl.style.opacity = String(DRAW_TRACE_OPACITIES[drawTraceOpacityIdx]);
+    loadCorsUnderlayForExport(key, question);
+  } else if (underlayEl) {
+    underlayEl.classList.add("hidden");
+  }
+
+  if (drawActiveQuestionKey !== key) {
+    drawActiveQuestionKey = key;
+    photoAwaitingVerify = false;
+    photoAttemptCounter = 0;
+    handledDecisionKey = "";
+    drawEvalStrokes = [];
+    drawCurrentStroke = null;
+    drawActivePointerId = null;
+    redrawDrawEvalCanvas();
+    $("submitCanvasDrawBtn").disabled = false;
+    $("submitCanvasDrawBtn").textContent = "🎨 送出畫布作品比對";
+    setCanvasVerifyBanner(
+      isTrace
+        ? "請直接在上方淺色基準底圖上描邊、連線、塗色或圈出正確目標後按送出！"
+        : "請對照上方題目與基準圖在畫布作畫，未通過時會保留筆跡讓你直接補畫修改！"
+    );
+  }
+}
+
+function exportCompositeDrawEvalJpeg(isTrace) {
+  const out = document.createElement("canvas");
+  out.width = 720;
+  out.height = 540;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 720, 540);
+
+  if (isTrace && drawTraceCorsImg && drawTraceCorsImg.naturalWidth > 0) {
+    try {
+      const iw = drawTraceCorsImg.naturalWidth, ih = drawTraceCorsImg.naturalHeight;
+      const pad = 8;
+      const scale = Math.min((720 - pad * 2) / iw, (540 - pad * 2) / ih);
+      const dw = Math.round(iw * scale), dh = Math.round(ih * scale);
+      ctx.save();
+      ctx.globalAlpha = 0.30;
+      ctx.drawImage(drawTraceCorsImg, Math.round((720 - dw) / 2), Math.round((540 - dh) / 2), dw, dh);
+      ctx.restore();
+    } catch {}
+  }
+
+  renderStrokesOntoContext(drawStrokeLayerCanvas.getContext("2d"), 720, 540);
+  ctx.drawImage(drawStrokeLayerCanvas, 0, 0);
+  let jpeg = out.toDataURL("image/jpeg", 0.82);
+  if (jpeg.length > 380000) jpeg = out.toDataURL("image/jpeg", 0.68);
+  return jpeg;
+}
+
+(() => {
+  const canvas = $("drawEvalCanvas");
+  if (!canvas) return;
+  const blockCanvasScroll = e => { if (e.target === canvas && e.cancelable) e.preventDefault(); };
+  canvas.addEventListener("touchstart", blockCanvasScroll, { passive: false });
+  canvas.addEventListener("touchmove", blockCanvasScroll, { passive: false });
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+  const getPt = e => {
+    const r = canvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(canvas.width, (e.clientX - r.left) * (canvas.width / Math.max(1, r.width)))),
+      y: Math.max(0, Math.min(canvas.height, (e.clientY - r.top) * (canvas.height / Math.max(1, r.height))))
+    };
+  };
+
+  canvas.addEventListener("pointerdown", e => {
+    if (answer || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (drawActivePointerId !== null && drawActivePointerId !== e.pointerId && e.pointerType !== "pen") return;
+    e.preventDefault();
+    drawActivePointerId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    drawCurrentStroke = {
+      color: drawBrushColor,
+      size: drawEraserOn ? Math.max(22, drawBrushSize * 2.2) : drawBrushSize,
+      eraser: drawEraserOn,
+      points: [getPt(e)]
+    };
+    redrawDrawEvalCanvas();
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!drawCurrentStroke || e.pointerId !== drawActivePointerId) return;
+    e.preventDefault();
+    const pt = getPt(e);
+    const pts = drawCurrentStroke.points;
+    const last = pts[pts.length - 1];
+    if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 1.8) {
+      pts.push(pt);
+      redrawDrawEvalCanvas();
+    }
+  });
+
+  const finishStroke = e => {
+    if (!drawCurrentStroke || (e && e.pointerId !== undefined && e.pointerId !== drawActivePointerId)) return;
+    if (drawCurrentStroke.points.length) drawEvalStrokes.push(drawCurrentStroke);
+    drawCurrentStroke = null;
+    drawActivePointerId = null;
+    redrawDrawEvalCanvas();
+  };
+  canvas.addEventListener("pointerup", finishStroke);
+  canvas.addEventListener("pointercancel", finishStroke);
+
+  $("drawColorPalette")?.addEventListener("click", e => {
+    const btn = e.target.closest(".drawColorBtn");
+    if (!btn) return;
+    drawBrushColor = btn.dataset.color || "#1e293b";
+    drawEraserOn = false;
+    $("drawEraserBtn")?.classList.remove("active");
+    document.querySelectorAll("#drawColorPalette .drawColorBtn").forEach(b => b.classList.toggle("active", b === btn));
+  });
+
+  document.querySelectorAll(".drawToolGroup .drawToolBtn[data-size]").forEach(btn => {
+    btn.onclick = () => {
+      drawBrushSize = Number(btn.dataset.size) || 9;
+      drawEraserOn = false;
+      $("drawEraserBtn")?.classList.remove("active");
+      document.querySelectorAll(".drawToolGroup .drawToolBtn[data-size]").forEach(b => b.classList.toggle("active", b === btn));
+    };
+  });
+
+  $("drawEraserBtn").onclick = () => {
+    drawEraserOn = !drawEraserOn;
+    $("drawEraserBtn").classList.toggle("active", drawEraserOn);
+  };
+  $("drawUndoBtn").onclick = () => {
+    if (!drawEvalStrokes.length) return;
+    drawEvalStrokes.pop();
+    redrawDrawEvalCanvas();
+  };
+  $("drawClearBtn").onclick = () => {
+    if (!drawEvalStrokes.length) return;
+    drawEvalStrokes = [];
+    drawCurrentStroke = null;
+    redrawDrawEvalCanvas();
+  };
+  $("drawToggleTraceOpacityBtn").onclick = () => {
+    drawTraceOpacityIdx = (drawTraceOpacityIdx + 1) % DRAW_TRACE_OPACITIES.length;
+    const img = $("drawEvalUnderlayImg");
+    if (img) img.style.opacity = String(DRAW_TRACE_OPACITIES[drawTraceOpacityIdx]);
+    $("drawToggleTraceOpacityBtn").textContent = DRAW_TRACE_LABELS[drawTraceOpacityIdx];
+  };
+  $("submitCanvasDrawBtn").onclick = async () => {
+    if (answer) return;
+    unlockAudio();
+    if (!drawEvalStrokes.length) {
+      setCanvasVerifyBanner("👆 請先在畫布上畫出圖案（或描繪／圈選目標），再按送出比對喔！", "retry");
+      return;
+    }
+    const qMode = getEffectiveQuestionMode();
+    const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace));
+    await dispatchStudentPhotoForVerification(jpegUrl, true);
+  };
+})();
+
 $("padGrid").onclick = async event => {
   const qMode = getEffectiveQuestionMode();
   const allowChoiceFallback = qMode.voiceAnswer && getActiveVoiceFallback() === "choice";
-  if ((qMode.voiceAnswer && !allowChoiceFallback) || qMode.handwritingInput || qMode.photoCapture || qMode.actionEval) return;
+  if ((qMode.voiceAnswer && !allowChoiceFallback) || qMode.handwritingInput || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw) return;
   const button = event.target.closest(".padBtn");
   if (!button || button.disabled) return;
   padSubmitting = true;
@@ -5867,7 +6249,7 @@ async function submitChoice(choice) {
   const isVoiceMode = qMode.voiceAnswer;
   const vFallback = isVoiceMode ? getActiveVoiceFallback() : "";
   const isHwMode = !isVoiceMode && qMode.handwritingInput;
-  const isPhotoMode = !isVoiceMode && !isHwMode && qMode.photoCapture;
+  const isPhotoMode = !isVoiceMode && !isHwMode && (qMode.photoCapture || qMode.canvasDraw);
   const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
   if (isVoiceMode && !voiceSubmitting && !(vFallback === "choice" && padSubmitting) && !(vFallback === "hw" && hwSubmitting)) return;
   if (isHwMode && !hwSubmitting) return;

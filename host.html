@@ -966,6 +966,8 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   const isHwTrace = Boolean(isHw && flags.handwritingTrace);
   const isPhoto = Boolean(!isVoice && !isHw && flags.photoCapture);
   const isAction = Boolean(!isVoice && !isHw && !isPhoto && flags.actionEval);
+  const isCanvas = Boolean(!isVoice && !isHw && !isPhoto && !isAction && (flags.canvasDraw || flags.canvasTrace));
+  const isCanvasTrace = Boolean(isCanvas && flags.canvasTrace);
   let code = "\u200B"; // choice (四色點選)
   if (isFuzzy) code = "\u200B\u200B\u200B";
   else if (isVoice) code = "\u200B\u200B";
@@ -973,6 +975,8 @@ function encodeQuestionModeInText(cleanText, flags = {}) {
   else if (isHw) code = "\u200C";
   else if (isPhoto) code = "\u200C\u200C";
   else if (isAction) code = "\u200C\u200C\u200B";
+  else if (isCanvasTrace) code = "\u200C\u200C\u200C\u200B";
+  else if (isCanvas) code = "\u200C\u200C\u200C";
   const gSlot = Number.isInteger(Number(flags.goalSlot)) && Number(flags.goalSlot) >= 0 && Number(flags.goalSlot) <= 30
     ? Number(flags.goalSlot)
     : -1;
@@ -995,35 +999,43 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   if (match) {
     const code = match[1];
     if (code === "\u200B\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "voice_fuzzy", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: true, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "voice_fuzzy", explicit: true };
     }
     if (code === "\u200B\u200B") {
-      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "voice", explicit: true };
+      return { cleanText, voiceAnswer: true, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "voice", explicit: true };
     }
     if (code === "\u200C\u200B") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: true, photoCapture: false, actionEval: false, goalSlot, mode: "handwriting_trace", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: true, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "handwriting_trace", explicit: true };
     }
     if (code === "\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "handwriting", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: true, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "handwriting", explicit: true };
     }
     if (code === "\u200C\u200C") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: true, actionEval: false, goalSlot, mode: "photo", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: true, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "photo", explicit: true };
     }
     if (code === "\u200C\u200C\u200B") {
-      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: true, goalSlot, mode: "action", explicit: true };
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: true, canvasDraw: false, canvasTrace: false, goalSlot, mode: "action", explicit: true };
     }
-    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, goalSlot, mode: "choice", explicit: true };
+    if (code === "\u200C\u200C\u200C\u200B") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: true, canvasTrace: true, goalSlot, mode: "canvas_trace", explicit: true };
+    }
+    if (code === "\u200C\u200C\u200C") {
+      return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: true, canvasTrace: false, goalSlot, mode: "canvas", explicit: true };
+    }
+    return { cleanText, voiceAnswer: false, fuzzyVoice: false, handwritingInput: false, handwritingTrace: false, photoCapture: false, actionEval: false, canvasDraw: false, canvasTrace: false, goalSlot, mode: "choice", explicit: true };
   }
 
-  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.handwritingTrace === "boolean" || typeof q.photoCapture === "boolean" || typeof q.actionEval === "boolean")) {
+  if (q && (typeof q.voiceAnswer === "boolean" || typeof q.fuzzyVoice === "boolean" || typeof q.handwritingInput === "boolean" || typeof q.handwritingTrace === "boolean" || typeof q.photoCapture === "boolean" || typeof q.actionEval === "boolean" || typeof q.canvasDraw === "boolean" || typeof q.canvasTrace === "boolean")) {
     const v = Boolean(q.voiceAnswer || q.fuzzyVoice);
     const fz = Boolean(v && q.fuzzyVoice);
     const hw = Boolean(!v && (q.handwritingInput || q.handwritingTrace));
     const hwt = Boolean(hw && q.handwritingTrace);
     const ph = Boolean(!v && !hw && q.photoCapture);
     const ac = Boolean(!v && !hw && !ph && q.actionEval);
-    const mode = fz ? "voice_fuzzy" : v ? "voice" : hwt ? "handwriting_trace" : hw ? "handwriting" : ph ? "photo" : ac ? "action" : "choice";
-    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, handwritingTrace: hwt, photoCapture: ph, actionEval: ac, goalSlot, mode, explicit: true };
+    const cv = Boolean(!v && !hw && !ph && !ac && (q.canvasDraw || q.canvasTrace));
+    const cvt = Boolean(cv && q.canvasTrace);
+    const mode = fz ? "voice_fuzzy" : v ? "voice" : hwt ? "handwriting_trace" : hw ? "handwriting" : ph ? "photo" : ac ? "action" : cvt ? "canvas_trace" : cv ? "canvas" : "choice";
+    return { cleanText, voiceAnswer: v, fuzzyVoice: fz, handwritingInput: hw, handwritingTrace: hwt, photoCapture: ph, actionEval: ac, canvasDraw: cv, canvasTrace: cvt, goalSlot, mode, explicit: true };
   }
 
   const fbFuzzy = Boolean(fallbackRoomOrQuiz && (fallbackRoomOrQuiz.fuzzyVoice === true || String(fallbackRoomOrQuiz.title || "").includes("\u200B")));
@@ -1032,8 +1044,10 @@ function parseQuestionModeFromObj(q, fallbackRoomOrQuiz = null) {
   const fbHwt = Boolean(fbHw && fallbackRoomOrQuiz && fallbackRoomOrQuiz.handwritingTrace === true);
   const fbPh = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && fallbackRoomOrQuiz.photoCapture === true);
   const fbAc = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && !fbPh && fallbackRoomOrQuiz.actionEval === true);
-  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHwt ? "handwriting_trace" : fbHw ? "handwriting" : fbPh ? "photo" : fbAc ? "action" : "choice";
-  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, handwritingTrace: fbHwt, photoCapture: fbPh, actionEval: fbAc, goalSlot, mode: fbMode, explicit: false };
+  const fbCv = Boolean(fallbackRoomOrQuiz && !fbVoice && !fbHw && !fbPh && !fbAc && (fallbackRoomOrQuiz.canvasDraw === true || fallbackRoomOrQuiz.canvasTrace === true));
+  const fbCvt = Boolean(fbCv && fallbackRoomOrQuiz && fallbackRoomOrQuiz.canvasTrace === true);
+  const fbMode = fbFuzzy ? "voice_fuzzy" : fbVoice ? "voice" : fbHwt ? "handwriting_trace" : fbHw ? "handwriting" : fbPh ? "photo" : fbAc ? "action" : fbCvt ? "canvas_trace" : fbCv ? "canvas" : "choice";
+  return { cleanText, voiceAnswer: fbVoice, fuzzyVoice: fbFuzzy, handwritingInput: fbHw, handwritingTrace: fbHwt, photoCapture: fbPh, actionEval: fbAc, canvasDraw: fbCv, canvasTrace: fbCvt, goalSlot, mode: fbMode, explicit: false };
 }
 
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
@@ -1218,6 +1232,8 @@ function summarizeQuestionsModeLabel(obj, quizId = "") {
     if (only === "handwriting") return "・手寫輸入";
     if (only === "photo") return "・拍照實作";
     if (only === "action") return "・動作評量";
+    if (only === "canvas_trace") return "・畫布評量(淺色基準底圖)";
+    if (only === "canvas") return "・畫布評量";
     return "";
   }
   const names = [];
@@ -1228,6 +1244,8 @@ function summarizeQuestionsModeLabel(obj, quizId = "") {
   if (modes.has("handwriting")) names.push("手寫");
   if (modes.has("photo")) names.push("拍照");
   if (modes.has("action")) names.push("動作評量");
+  if (modes.has("canvas_trace")) names.push("畫布(底圖)");
+  if (modes.has("canvas")) names.push("畫布");
   return `・單題混合(${names.join("/")})`;
 }
 
@@ -1655,7 +1673,7 @@ async function createRoom(quizId, forcePractice = null) {
       const qMode = parseQuestionModeFromObj(q, quiz);
       const roomQText = (qMode.handwritingInput && qMode.handwritingTrace)
         ? encodeQuestionModeInText(qMode.cleanText, { ...qMode, traceChoiceIdx: keys[qIdx] })
-        : q.text;
+        : (qMode.explicit ? encodeQuestionModeInText(qMode.cleanText, qMode) : q.text);
       return {
         text: roomQText,
         imageBase64: safeInlineB64,
@@ -2440,7 +2458,7 @@ function renderQuestion() {
   syncStageVideo(question.videoDriveId);
 
   // 教室內使用：若為「📸 拍照實作」或「🏃 動作評量」則隱藏四色選項改顯示對應實作工作台；其餘模式顯示選項色卡
-  const isPhotoQ = Boolean(qMode.photoCapture);
+  const isPhotoQ = Boolean(qMode.photoCapture || qMode.canvasDraw);
   const isActionQ = Boolean(qMode.actionEval);
   $("optionsGrid").classList.toggle("hidden", isPhotoQ || isActionQ);
   $("livePromptText").textContent = isActionQ
@@ -2589,6 +2607,10 @@ function showOpenQuestion() {
   const qMode = parseQuestionModeFromObj(curQ, room);
   $("livePromptText").textContent = qMode.actionEval
     ? "🏃 動作評量模式：請老師依學生座號匯入拍攝好的操作動作影片，一起進行 AI 比對評量並寫入紀錄。"
+    : qMode.canvasDraw
+      ? (qMode.canvasTrace
+          ? "🖼️ 不限時作答，請學生在手機淺色基準底圖上描繪、連線或圈出目標送出（未通過保留筆跡可直接補畫）。"
+          : "🎨 不限時作答，請學生對照基準圖在手機畫布畫出圖案送出（未通過保留筆跡可直接補畫）。")
     : qMode.photoCapture
       ? "📸 不限時作答，請學生用相機拍下符合題目的照片送出（未符合可重拍直到通過）。"
       : qMode.voiceAnswer
@@ -4225,7 +4247,7 @@ function recordSessionIntoIepLedger(uid, payload) {
       let subFuzzy = false;
       for (const qi of qIdxList) {
         const pm = parseQuestionModeFromObj(evalQs[qi], null);
-        if (pm.photoCapture || pm.actionEval) subModes.add("D");
+        if (pm.photoCapture || pm.actionEval || pm.canvasDraw) { subModes.add("D"); if (pm.canvasTrace) subFuzzy = true; }
         else if (pm.handwritingInput) { subModes.add("A"); if (pm.handwritingTrace) subFuzzy = true; }
         else if (pm.voiceAnswer) { subModes.add("B"); if (pm.fuzzyVoice) subFuzzy = true; }
         else subModes.add("C");
@@ -5003,7 +5025,7 @@ async function syncCurrentRoomToIepLedger(ranksInput = null) {
   if (evalQs.length) {
     for (const qItem of evalQs) {
       const pm = parseQuestionModeFromObj(qItem, room);
-      if (pm.photoCapture || pm.actionEval) methodSet.add("D");
+      if (pm.photoCapture || pm.actionEval || pm.canvasDraw) { methodSet.add("D"); if (pm.canvasTrace) hasAnyFuzzy = true; }
       else if (pm.handwritingInput) {
         methodSet.add("A");
         if (pm.handwritingTrace) hasAnyFuzzy = true;
@@ -5674,6 +5696,9 @@ function refreshOpenHostPhotoZoomModalUI() {
 
 function openHostPhotoZoomModal(uid, qIndex) {
   activeZoomPhotoCtx = { uid, qIndex };
+  if (parseQuestionModeFromObj(room?.questions?.[qIndex], room).canvasDraw) {
+    photoCompareRefOn = true;
+  }
   photoZoomScale = 1;
   photoZoomRotDeg = 0;
   photoZoomPanX = 0;
@@ -6168,12 +6193,18 @@ function computeLocalVisualSimilarity(refDataUrl, stuDataUrl) {
 
 async function verifyStudentPhotoViaGeminiOrFallback(qIndex, question, correctOptText, studentDataUrl) {
   const apiKey = getHostGeminiKey();
+  const qMode = parseQuestionModeFromObj(question, room);
+  const isCanvasQ = Boolean(qMode.canvasDraw);
+  const isCanvasTraceQ = Boolean(qMode.canvasTrace);
   const refDataUrl = await getQuestionReferenceJpegBase64(qIndex, question);
   const stuB64 = String(studentDataUrl || "").split(",")[1] || "";
-  if (!stuB64) return { status: "retry", approved: false, feedback: "照片讀取失敗，請再拍一張！" };
+  if (!stuB64) {
+    return { status: "retry", approved: false, feedback: isCanvasQ ? "畫布作品讀取失敗，請再按一次送出！" : "照片讀取失敗，請再拍一張！" };
+  }
 
-  const qClean = stripQuestionModeTag(question?.text || "");
-  const cleanTarget = (correctOptText && correctOptText !== "符合題目基準照片之目標物")
+  const qClean = qMode.cleanText;
+  const defaultPlaceholders = ["符合題目基準照片之目標物", "繪出符合題目基準圖片之圖案", "於基準底圖正確描繪或圈選標示目標"];
+  const cleanTarget = (correctOptText && !defaultPlaceholders.includes(correctOptText))
     ? correctOptText
     : "";
 
@@ -6181,29 +6212,39 @@ async function verifyStudentPhotoViaGeminiOrFallback(qIndex, question, correctOp
     const schema = {
       type: "OBJECT",
       properties: {
-        approved: { type: "BOOLEAN", description: "學生拍攝的照片主體是否符合題目基準照片或指定目標物品／動作" },
-        feedback: { type: "STRING", description: "給特教／國小學生的溫暖簡短回饋（繁體中文20字內；通過寫鼓勵話語，未通過明確提示該拍什麼再試一次）" }
+        approved: { type: "BOOLEAN", description: isCanvasQ ? "學生在畫布繪製／描繪／圈選的圖案結構或標示位置是否符合基準圖片與題目要求" : "學生拍攝的照片主體是否符合題目基準照片或指定目標物品／動作" },
+        feedback: { type: "STRING", description: "給特教／國小學生的溫暖簡短回饋（繁體中文22字內；通過寫鼓勵話語，未通過明確提示該補畫／修改哪裡或拍什麼）" }
       },
       required: ["approved", "feedback"]
     };
 
     const parts = [];
     if (refDataUrl && refDataUrl.includes(",")) {
-      parts.push({ text: "【圖1：教師設定的題目基準照片（目標範本）】" });
+      parts.push({ text: isCanvasQ ? "【圖1：教師設定的題目基準圖片（目標範本）】" : "【圖1：教師設定的題目基準照片（目標範本）】" });
       parts.push({ inlineData: { mimeType: "image/jpeg", data: refDataUrl.split(",")[1] } });
     }
-    parts.push({ text: "【學生剛剛用相機實拍上傳的照片】" });
+    parts.push({ text: isCanvasQ ? `【圖2：學生在數位畫布手繪送出的作品${isCanvasTraceQ ? "（背景含半透明淺色基準底圖，鮮明筆跡為學生作答）" : ""}】` : "【學生剛剛用相機實拍上傳的照片】" });
     parts.push({ inlineData: { mimeType: "image/jpeg", data: stuB64 } });
-    parts.push({
-      text: `你是一位親切專業的台灣特教老師，正在進行課堂實作拍照評量。
+
+    const promptText = isCanvasQ
+      ? `你是一位親切專業且具特教同理心的台灣特教老師，正在評量學生的「數位畫布繪圖／標示實作」。
+- 題目指令：「${qClean || (isCanvasTraceQ ? "請在底圖上描繪或圈選指定目標" : "請對照基準圖片在畫布畫出目標圖案")}」
+${cleanTarget ? `- 繪圖檢核要領：「${cleanTarget}」` : ""}
+${refDataUrl ? "- 已附上【圖1：教師基準圖片】供結構與位置對照。" : ""}
+
+請判斷【學生畫布作品】是否達成題目要求：
+1. **特教手繪友善原則**：請聚焦檢核「幾何形狀輪廓結構、關鍵部件完整性、${isCanvasTraceQ ? "在底圖上圈選／連線／塗色／描邊的相對位置是否正確、" : ""}或題目指定的顏色／數量」。完全容許特教生因精細動作限制造成的線條微抖、筆觸粗細不均或比例略歪，只要核心形狀特徵或圈選標示位置正確，請務必判定 approved = true！
+2. 若畫布幾乎空白、隨意亂塗鴉與目標無關、畫錯成其他形狀／漏掉關鍵部件、或圈錯成錯誤部位，請判定 approved = false，並在 feedback 溫和具體提示「哪個部位或形狀需要補畫／重圈」（22字內，學生端會保留原筆跡直接修改）。`
+      : `你是一位親切專業的台灣特教老師，正在進行課堂實作拍照評量。
 - 題目指令：「${qClean || "請拍下指定目標物品"}」
 ${cleanTarget ? `- 目標物品／動作說明：「${cleanTarget}」` : ""}
 ${refDataUrl ? "- 已附上【圖1：題目基準照片】作為比對範本。" : ""}
 
 請判斷【學生實拍照片】是否符合題目要求：
 1. 只要照片中有清楚拍到與基準照片相同類別的真實物品／圖卡／指定動作（忽略教室桌面背景、學生的手拿著物品、光線色差或拍攝角度不同），請務必判定 approved = true！
-2. 若照片全黑／極度模糊無法辨識、完全沒拍到目標、或拍成其他錯誤物品，請判定 approved = false，並在 feedback 溫和告訴學生原因與「請對準某某目標再拍一次喔！」（20字內）。`
-    });
+2. 若照片全黑／極度模糊無法辨識、完全沒拍到目標、或拍成其他錯誤物品，請判定 approved = false，並在 feedback 溫和告訴學生原因與「請對準某某目標再拍一次喔！」（20字內）。`;
+
+    parts.push({ text: promptText });
 
     let prefModel = "gemini-3.5-flash-lite";
     try {
@@ -6239,23 +6280,37 @@ ${refDataUrl ? "- 已附上【圖1：題目基準照片】作為比對範本。"
           return {
             status: ok ? "passed" : "retry",
             approved: ok,
-            feedback: String(parsed?.feedback || (ok ? "拍得很清楚，完全符合目標！" : "尚未拍到目標物品，請再拍一次喔！")).trim()
+            feedback: String(parsed?.feedback || (ok ? (isCanvasQ ? "畫得很棒，完全符合目標！" : "拍得很清楚，完全符合目標！") : (isCanvasQ ? "圖案還差一點點，請補畫修改後再送出喔！" : "尚未拍到目標物品，請再拍一次喔！"))).trim()
           };
         }
       } catch {}
     }
   }
 
+  if (isCanvasQ) {
+    return {
+      status: "pending_teacher",
+      approved: false,
+      feedback: "🎨 畫布作品已傳送至大螢幕！請等待老師檢視確認（老師亦可設定 AI 金鑰啟用自動審圖）。"
+    };
+  }
+
   if (refDataUrl) {
     const sim = await computeLocalVisualSimilarity(refDataUrl, studentDataUrl);
-    if (sim >= 0.78) {
-      return { status: "passed", approved: true, feedback: "畫面特徵與基準照片相符，通過！" };
+    if (sim >= 0.70) {
+      return { status: "passed", approved: true, feedback: "畫面特徵與基準照片相符！" };
     }
+    return {
+      status: "pending_teacher",
+      approved: false,
+      feedback: "📤 照片已送達大螢幕！因尚未啟用 AI 視覺金鑰，請等待老師在大螢幕點選確認。"
+    };
   }
+
   return {
     status: "pending_teacher",
-    approved: null,
-    feedback: "照片已送達大螢幕，請老師點下方按鈕確認（或點右上角設定 AI 金鑰自動比對）"
+    approved: false,
+    feedback: "📤 照片已顯示在大螢幕！請等待老師確認是否通過。"
   };
 }
 
@@ -6358,12 +6413,16 @@ function renderHostPhotoWall() {
   const curQ = room.questions?.[qIdx];
   const qMode = parseQuestionModeFromObj(curQ, room);
   const hasAnyPhotoInRoom = Array.from(photoWallByQ.values()).some(m => m.size > 0);
-  const anyPhotoModeInQuiz = (room.questions || []).some(q => parseQuestionModeFromObj(q, room).photoCapture);
+  const anyPhotoModeInQuiz = (room.questions || []).some(q => {
+    const m = parseQuestionModeFromObj(q, room);
+    return m.photoCapture || m.canvasDraw;
+  });
+  const isCanvasCurQ = Boolean(qMode.canvasDraw);
   const qMap = photoWallByQ.get(qIdx);
 
   const shouldShow = Boolean(
     ["question", "grading", "reveal"].includes(room.status) &&
-    (isRemote ? (anyPhotoModeInQuiz || hasAnyPhotoInRoom) : (qMode.photoCapture || (qMap && qMap.size > 0)))
+    (isRemote ? (anyPhotoModeInQuiz || hasAnyPhotoInRoom) : (qMode.photoCapture || qMode.canvasDraw || (qMap && qMap.size > 0)))
   );
 
   panel.classList.toggle("hidden", !shouldShow);
@@ -6375,11 +6434,17 @@ function renderHostPhotoWall() {
   const correctChoice = Number.isInteger(correctIndexes?.[qIdx]) ? correctIndexes[qIdx] : 0;
   const rawTarget = String(curQ?.options?.[correctChoice] || "").trim();
   const targetBadge = $("hostPhotoTargetBadge");
+  if ($("hostPhotoWallTitle")) {
+    $("hostPhotoWallTitle").textContent = isCanvasCurQ ? "🎨 學生即時畫布評量作品牆" : "📸 學生即時拍照實作牆";
+  }
   if (targetBadge) {
     if (isRemote) {
-      targetBadge.textContent = "🌐 遠端拍照實作即時監看牆";
+      targetBadge.textContent = "🌐 遠端拍照／畫布實作即時監看牆";
     } else {
-      const cleanTarget = rawTarget && rawTarget !== "符合題目基準照片之目標物" ? rawTarget : "對照上方題目基準照片";
+      const placeholders = ["符合題目基準照片之目標物", "繪出符合題目基準圖片之圖案", "於基準底圖正確描繪或圈選標示目標"];
+      const cleanTarget = (rawTarget && !placeholders.includes(rawTarget))
+        ? rawTarget
+        : (isCanvasCurQ ? "對照上方基準圖片檢查形狀結構或標示位置" : "對照上方題目基準照片");
       targetBadge.textContent = `🎯 核對目標：${cleanTarget}`;
     }
   }
@@ -6456,7 +6521,8 @@ function renderHostPhotoWall() {
     nameSpan.textContent = lbl;
     const attSpan = document.createElement("span");
     attSpan.className = "stuPhotoAttemptTag";
-    attSpan.textContent = ph ? `第 ${ph.attempts} 拍` : "尚未拍攝";
+    const itemIsCanvas = parseQuestionModeFromObj(room.questions?.[itemQIdx], room).canvasDraw;
+    attSpan.textContent = ph ? (itemIsCanvas ? `第 ${ph.attempts} 次送出` : `第 ${ph.attempts} 拍`) : (itemIsCanvas ? "尚未送出" : "尚未拍攝");
     head.append(nameSpan, attSpan);
 
     const thumbWrap = document.createElement("div");
@@ -6474,7 +6540,7 @@ function renderHostPhotoWall() {
     } else {
       const empty = document.createElement("div");
       empty.className = "stuPhotoEmptyHint";
-      empty.textContent = "📷 等待學生拍照上傳…";
+      empty.textContent = itemIsCanvas ? "🎨 等待學生繪製送出…" : "📷 等待學生拍照上傳…";
       thumbWrap.append(empty);
     }
 
@@ -6499,15 +6565,15 @@ function renderHostPhotoWall() {
       passBtn.textContent = isPassed ? "✓ 已通過" : "✓ 判定通過";
       passBtn.disabled = isPassed;
       passBtn.onclick = () => {
-        writeHostPhotoDecisionToFirestore(roomRef, docId, itemQIdx, stu.id, true, "老師已確認照片符合目標！", ph.attemptId || "", false);
+        writeHostPhotoDecisionToFirestore(roomRef, docId, itemQIdx, stu.id, true, itemIsCanvas ? "老師已確認畫布作品符合目標！" : "老師已確認照片符合目標！", ph.attemptId || "", false);
       };
 
       const retryBtn = document.createElement("button");
       retryBtn.type = "button";
       retryBtn.className = "btnDanger";
-      retryBtn.textContent = "🔄 請重拍";
+      retryBtn.textContent = itemIsCanvas ? "🔄 請修改重畫" : "🔄 請重拍";
       retryBtn.onclick = () => {
-        writeHostPhotoDecisionToFirestore(roomRef, docId, itemQIdx, stu.id, false, "請對準目標物品再重拍一張喔！", ph.attemptId || "", false);
+        writeHostPhotoDecisionToFirestore(roomRef, docId, itemQIdx, stu.id, false, itemIsCanvas ? "請對照基準圖補畫修改後再送出喔！" : "請對準目標物品再重拍一張喔！", ph.attemptId || "", false);
       };
 
       actions.append(passBtn, retryBtn);
