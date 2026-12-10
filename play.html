@@ -377,7 +377,10 @@ button:focus-visible{outline:3px solid #111827;outline-offset:3px}
       <div id="resultPoints" style="font-size:24px;font-weight:900;background:rgba(0,0,0,.2);padding:8px 20px;border-radius:999px">+0 分</div>
       <p id="resultSub" style="margin-top:14px;opacity:.92;font-size:18px;font-weight:800;line-height:1.45">請看大螢幕排行榜</p>
       <img id="resultImage" class="hidden" referrerpolicy="no-referrer" alt="正解圖片">
-      <button id="hwNextQuestionBtn" type="button" class="hidden" style="margin-top:14px;padding:11px 24px;border-radius:999px;background:#fff;color:#1e293b;font-size:16px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.2)">下一題 ▶</button>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+        <button id="hwReplayAnswerSpeechBtn" type="button" class="hidden" style="padding:11px 18px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;border:1.5px solid rgba(255,255,255,.65);font-size:15px;font-weight:900">🔊 重聽正解</button>
+        <button id="hwNextQuestionBtn" type="button" class="hidden" style="padding:11px 24px;border-radius:999px;background:#fff;color:#1e293b;font-size:16px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.2)">下一題 ▶</button>
+      </div>
     </div>
   </section>
 
@@ -2102,13 +2105,18 @@ function speakRemoteQuestion(index, text, replay = false) {
     if (part === segments.length) {
       remoteUtterance = null;
       remoteNarrationCompletedKey = key;
+      speechPrimed = true;
       button.textContent = "🔊 朗讀題目";
       maybeStartVoiceAnswer();
       return;
     }
+    if (part === 0) {
+      try { speech.cancel(); } catch {}
+    }
     const seg = segments[part];
     const utterance = new SpeechSynthesisUtterance(seg.text);
     utterance.lang = seg.lang;
+    utterance.volume = 1;
     utterance.rate = seg.lang === "en-US" ? 0.94 : 1.0;
     const matchedVoice = getPreferredSpeechVoice(speech, seg.lang);
     if (matchedVoice) utterance.voice = matchedVoice;
@@ -2116,11 +2124,13 @@ function speakRemoteQuestion(index, text, replay = false) {
     const active = () => remoteUtterance === utterance;
     const clearStartTimer = () => {
       if (!active()) return;
+      speechPrimed = true;
       clearTimeout(remoteSpeechTimer);
       remoteSpeechTimer = null;
     };
-    const onError = () => {
+    const onError = ev => {
       if (!active()) return;
+      if (ev?.error === "interrupted" || ev?.error === "canceled") return;
       stopRemoteSpeech();
       remoteNarrationFailedKey = key;
       button.textContent = "🔊 點此朗讀題目";
@@ -2134,24 +2144,101 @@ function speakRemoteQuestion(index, text, replay = false) {
       speakPart(part + 1);
     };
     utterance.onerror = onError;
-    // 僅偵測尚未啟動的朗讀，已開始的長題目完整念完。
-    remoteSpeechTimer = setTimeout(onError, 8000);
+    // 若因手機瀏覽器自動播放政策阻擋未能在 1.5 秒內發聲，立即釋放狀態並提示點擊朗讀；一旦開始發聲則不限時完整唸完
+    remoteSpeechTimer = setTimeout(() => onError({ error: "not-allowed" }), 1500);
     try {
       speech.resume?.();
       speech.speak(utterance);
     } catch {
-      onError();
+      onError({});
     }
   }
-  speakPart(0);
+
+  const voices = speech.getVoices?.() || [];
+  if (!voices.length && "onvoiceschanged" in speech) {
+    let launched = false;
+    const launch = () => {
+      if (launched) return;
+      launched = true;
+      clearTimeout(vTimer);
+      speakPart(0);
+    };
+    const vTimer = setTimeout(launch, 280);
+    speech.addEventListener("voiceschanged", launch, { once: true });
+  } else {
+    speakPart(0);
+  }
+}
+
+// 回家作業答錯訂正時：自動以中英雙語引擎唸出「答錯了，正確答案是：XXX」
+function speakHomeworkCorrectionAnswer(correctText, onFinished = null) {
+  stopRemoteSpeech();
+  const cleanAns = String(correctText || "").trim();
+  const speech = window.speechSynthesis;
+  if (!cleanAns || !speech || typeof SpeechSynthesisUtterance === "undefined") {
+    onFinished?.();
+    return;
+  }
+  const ansSegs = splitBilingualNarrationSegments(cleanAns);
+  const allSegs = [{ text: "答錯了，正確答案是：", lang: "zh-TW" }, ...ansSegs];
+
+  function speakIdx(i) {
+    if (i >= allSegs.length) {
+      remoteUtterance = null;
+      onFinished?.();
+      return;
+    }
+    if (i === 0) {
+      try { speech.cancel(); } catch {}
+    }
+    const seg = allSegs[i];
+    const u = new SpeechSynthesisUtterance(seg.text);
+    u.lang = seg.lang;
+    u.volume = 1;
+    u.rate = seg.lang === "en-US" ? 0.92 : 1.0;
+    const v = getPreferredSpeechVoice(speech, seg.lang);
+    if (v) u.voice = v;
+    remoteUtterance = u;
+    const isCur = () => remoteUtterance === u;
+    const clearGuard = () => {
+      if (!isCur()) return;
+      speechPrimed = true;
+      clearTimeout(remoteSpeechTimer);
+      remoteSpeechTimer = null;
+    };
+    const failOrNext = ev => {
+      if (!isCur()) return;
+      clearGuard();
+      if (ev?.error === "interrupted" || ev?.error === "canceled") return;
+      remoteUtterance = null;
+      onFinished?.();
+    };
+    u.onstart = clearGuard;
+    u.onboundary = clearGuard;
+    u.onend = () => {
+      if (!isCur()) return;
+      clearGuard();
+      speakIdx(i + 1);
+    };
+    u.onerror = failOrNext;
+    remoteSpeechTimer = setTimeout(() => failOrNext({ error: "timeout" }), 1800);
+    try {
+      speech.resume?.();
+      speech.speak(u);
+    } catch {
+      failOrNext({});
+    }
+  }
+  speakIdx(0);
 }
 
 function retryRemoteNarration() {
   const index = activeQuestionIndex();
-  if (room?.playMode !== "remote" || room.status !== "question" || answer ||
+  const isRemoteOrHw = room?.playMode === "remote" || isHomeworkSession;
+  if (!isRemoteOrHw || room?.status !== "question" || answer ||
       sendingIndex === index || voiceRecognition || remoteUtterance ||
       remoteNarrationFailedKey !== remoteQuestionKey(index)) return;
-  const question = room.questions[index];
+  const question = room.questions?.[index];
   if (question) speakRemoteQuestion(index, stripQuestionModeTag(question.text), true);
 }
 
@@ -2166,12 +2253,17 @@ $("studentReloadVideoBtn").onclick = () => {
   syncStudentVideo(currentStudentVid, curMode);
 };
 $("readQuestionBtn").onclick = () => {
+  unlockAudio();
+  primeQuestionSpeech();
   const index = activeQuestionIndex();
   const question = room?.questions?.[index];
-  if (voiceRecognition) return;
-  if (room?.playMode === "remote" && room.status === "question" && question) {
-    speakRemoteQuestion(index, stripQuestionModeTag(question.text), true);
+  const isRemoteOrHw = room?.playMode === "remote" || isHomeworkSession;
+  if (!isRemoteOrHw || room?.status !== "question" || !question) return;
+  if (voiceRecognition) {
+    voiceAutoIndex = -1;
+    stopVoiceRecognition(false);
   }
+  speakRemoteQuestion(index, stripQuestionModeTag(question.text), true);
 };
 
 let localPrepareKey = "";
@@ -2508,6 +2600,7 @@ function startNewHomeworkPracticeRound({ onlyWrong = false, shuffleOpts = false 
   remoteFeedbackTimer = null;
   hwAdvanceNextFn = null;
   $("hwNextQuestionBtn")?.classList.add("hidden");
+  $("hwReplayAnswerSpeechBtn")?.classList.add("hidden");
 
   const subset = (onlyWrong && hwLastRoundWrongOrigIndices.length)
     ? [...hwLastRoundWrongOrigIndices]
@@ -2641,6 +2734,7 @@ function resetSession(message, preservePin = false) {
   hwAdvanceNextFn = null;
   $("hwFinishActions")?.classList.add("hidden");
   $("hwNextQuestionBtn")?.classList.add("hidden");
+  $("hwReplayAnswerSpeechBtn")?.classList.add("hidden");
   stopRoom?.();
   stopPlayer?.();
   stopAnswer?.();
@@ -2963,6 +3057,7 @@ function showRemoteFeedback(index) {
   setPlaySections({ result: true });
   $("studentQuestion").classList.add("hidden");
   $("hwNextQuestionBtn")?.classList.add("hidden");
+  $("hwReplayAnswerSpeechBtn")?.classList.add("hidden");
   const banner = $("resultBanner");
   banner.className = "fullBanner remoteFeedback " + (correct ? "bannerCorrect" : "bannerWrong");
   $("resultIcon").textContent = correct ? "✓" : "✕";
@@ -3014,11 +3109,17 @@ function showHomeworkInstantFeedback(index, isCorrect, questionObj, isPhotoSubmi
   playFeedback(isCorrect);
 
   const nextBtn = $("hwNextQuestionBtn");
+  const replayAnsBtn = $("hwReplayAnswerSpeechBtn");
+  let minDelayDone = false;
+  let speechDone = true;
+
   const advanceNow = () => {
     clearTimeout(remoteFeedbackTimer);
     remoteFeedbackTimer = null;
     hwAdvanceNextFn = null;
+    stopRemoteSpeech();
     nextBtn?.classList.add("hidden");
+    replayAnsBtn?.classList.add("hidden");
     answer = null;
     if (isLast) {
       hwRoundFinished = true;
@@ -3038,18 +3139,56 @@ function showHomeworkInstantFeedback(index, isCorrect, questionObj, isPhotoSubmi
     nextBtn.textContent = isLast ? "查看練習成果 ▶" : (isCorrect ? "下一題 ▶" : "記住了，下一題 ▶");
     nextBtn.classList.remove("hidden");
   }
-  remoteFeedbackTimer = setTimeout(advanceNow, isCorrect ? 1150 : 2900);
+
+  if (!isCorrect && !isPhotoSubmitted && correctText) {
+    speechDone = false;
+    if (replayAnsBtn) {
+      replayAnsBtn.classList.remove("hidden");
+      replayAnsBtn.onclick = () => {
+        clearTimeout(remoteFeedbackTimer);
+        minDelayDone = true;
+        speechDone = false;
+        speakHomeworkCorrectionAnswer(correctText, () => {
+          speechDone = true;
+        });
+      };
+    }
+    setTimeout(() => {
+      if (hwAdvanceNextFn !== advanceNow) return;
+      speakHomeworkCorrectionAnswer(correctText, () => {
+        speechDone = true;
+        if (minDelayDone && hwAdvanceNextFn === advanceNow) {
+          remoteFeedbackTimer = setTimeout(advanceNow, 450);
+        }
+      });
+    }, 220);
+    remoteFeedbackTimer = setTimeout(() => {
+      minDelayDone = true;
+      if (speechDone && hwAdvanceNextFn === advanceNow) {
+        advanceNow();
+      } else if (hwAdvanceNextFn === advanceNow) {
+        remoteFeedbackTimer = setTimeout(advanceNow, 4800);
+      }
+    }, 3200);
+  } else {
+    replayAnsBtn?.classList.add("hidden");
+    remoteFeedbackTimer = setTimeout(advanceNow, isCorrect ? 1150 : 2900);
+  }
 }
 
 $("hwNextQuestionBtn").onclick = () => {
+  unlockAudio();
+  primeQuestionSpeech();
   if (typeof hwAdvanceNextFn === "function") hwAdvanceNextFn();
 };
 $("hwRetryAllBtn").onclick = () => {
   unlockAudio();
+  primeQuestionSpeech();
   startNewHomeworkPracticeRound({ onlyWrong: false, shuffleOpts: true });
 };
 $("hwRetryWrongBtn").onclick = () => {
   unlockAudio();
+  primeQuestionSpeech();
   startNewHomeworkPracticeRound({ onlyWrong: true, shuffleOpts: true });
 };
 $("hwSwitchSeatBtn").onclick = async () => {
@@ -4875,7 +5014,7 @@ function stopVoiceRecognition(forceAbort = false) {
 }
 
 function activeQuestionIndex() {
-  return room?.selfPaced ? remoteIndex : room?.currentIndex;
+  return (room?.selfPaced || isHomeworkSession) ? remoteIndex : room?.currentIndex;
 }
 
 function voiceAnswerAvailable(index) {
@@ -4885,13 +5024,13 @@ function voiceAnswerAvailable(index) {
     Number.isInteger(index) && index === activeQuestionIndex() && index === answerIndex &&
     answerReady && !answer && sendingIndex !== index &&
     !isStillInPrepareCountdown(index) &&
-    (room.playMode === "remote" || room.narrationDoneIndex === index);
+    (room.playMode === "remote" || isHomeworkSession || room.narrationDoneIndex === index);
 }
 
 function maybeStartVoiceAnswer() {
   const index = activeQuestionIndex();
   if (voiceRecognition || remoteUtterance || voiceAutoIndex === index || !voiceAnswerAvailable(index)) return;
-  if (room.playMode === "remote") {
+  if (room.playMode === "remote" || isHomeworkSession) {
     const rKey = remoteQuestionKey(index);
     if (remoteNarrationCompletedKey !== rKey && remoteNarrationFailedKey !== rKey && window.speechSynthesis) return;
   }
@@ -5655,6 +5794,7 @@ async function submitChoice(choice) {
       room?.status !== "question" || !answerReady || answer ||
       index !== answerIndex || sendingIndex === index) return;
   unlockAudio();
+  if (room?.playMode === "remote" || isHomeworkSession) primeQuestionSpeech();
   stopVoiceRecognition();
 
   if (isHomeworkSession) {
@@ -5806,10 +5946,18 @@ $("joinBtn").onclick = joinRoom;
 for (const id of ["pinInput", "nameInput"]) {
   $(id).onkeydown = event => { if (event.key === "Enter") joinRoom(); };
 }
-document.addEventListener("click", () => {
+const unlockSpeechAndAudioOnUserGesture = () => {
   unlockAudio();
+  const idx = activeQuestionIndex();
+  const willRetryNow = (room?.playMode === "remote" || isHomeworkSession) &&
+    room?.status === "question" && !answer && sendingIndex !== idx &&
+    !voiceRecognition && !remoteUtterance &&
+    remoteNarrationFailedKey === remoteQuestionKey(idx);
+  if (!speechPrimed && !remoteUtterance && !willRetryNow) primeQuestionSpeech();
   retryRemoteNarration();
-});
+};
+document.addEventListener("click", unlockSpeechAndAudioOnUserGesture);
+document.addEventListener("pointerdown", unlockSpeechAndAudioOnUserGesture, { passive: true });
 let playPageClosing = false;
 function closePlayPage(reason = "遊戲已結束，搶答畫面已自動關閉。") {
   if (playPageClosing) return;

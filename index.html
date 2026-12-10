@@ -663,7 +663,7 @@ img{image-orientation:from-image}
         <button id="copyFirestoreRulesBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:12px;white-space:nowrap;border:1.5px solid #c4b5fd">📋 複製 Firestore 規則</button>
       </div>
       <div id="actionEvalHint" class="status hidden" style="background:#f0fdfa;border:1.5px solid #5eead4;color:#0f766e">
-        🏃 啟用「<b>動作評量</b>」後，請在題目媒體區放入「<b>教師操作動作示範影片</b>」（支援 MP4／MOV／WebM，系統會自動擷取 6 格連續動作基準分鏡供 AI 比對）；進入主持端（host）後<b>免學生手機連線</b>，老師可直接依不同學生座號（1～30 號）匯入拍攝好的學生操作動作影片，一鍵一起進行 AI 動作評量並寫入 IEP 紀錄！
+        🏃 啟用「<b>動作評量</b>」後，請在題目媒體區放入「<b>教師操作動作示範影片</b>」（支援 MP4／MOV／WebM，系統會自動擷取 12 格高清時序基準並解析步驟檢核要領供 AI 動作完整度評量）；進入主持端（host）後<b>免學生手機連線</b>，老師可直接依不同學生座號（1～30 號）匯入拍攝好的學生操作動作影片，一鍵一起進行 AI 動作評量並寫入 IEP 紀錄！
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
@@ -2620,7 +2620,7 @@ function renderQuestions() {
 
       <input type="text" class="qTextInput" data-idx="${idx}" value="${esc(q.text)}" placeholder="${q.actionEval ? "輸入操作動作評量指令（例：請依示範影片完成車窗擦拭動作）" : q.photoCapture ? "輸入拍照任務指令（例：請找出圖片中的物品並拍下來）" : "輸入題目問題（點此可按 Ctrl+V 貼上題目圖片）"}">
       ${q.photoCapture ? `<div class="photoModeBanner">📸 <b>拍照實作模式已啟用：</b>請在下方圖片區放入「<b>基準照片</b>」（學生手機將顯示此照片作為比對目標，主持端會自動以基準照＋勾選「正解」的目標說明比對學生實拍照；未符合時學生可重複重拍直到通過）。</div>` : ""}
-      ${q.actionEval ? `<div class="actionModeBanner">🏃 <b>動作評量模式已啟用：</b>請在下方媒體區放入「<b>教師操作動作示範影片</b>」（支援 MP4 / MOV / WebM，系統會自動抽取 6 格連續動作基準分鏡；若已連結 Google 雲端硬碟將同步上傳原片供大螢幕播放），並可在下方勾選「正解」的欄位填寫動作檢核要領。進入 <b>主持端（host）</b> 後即可依學生座號批次匯入學生動作影片一起評量並寫入 IEP！${(q.videoDriveId && q.imageBase64) ? `<div style="margin-top:4px;font-weight:900;color:#15803d">✅ 已建立本題 6 格教師示範動作基準分鏡（供主持端 AI 自動動作比對）</div>` : ""}</div>` : ""}
+      ${q.actionEval ? `<div class="actionModeBanner">🏃 <b>動作評量模式已啟用：</b>請在下方媒體區放入「<b>教師操作動作示範影片</b>」（支援 MP4 / MOV / WebM，系統會自動抽取 12 格高清連續動作基準並解析步驟要領；若已連結 Google 雲端硬碟將同步上傳原片供大螢幕播放），並可在下方勾選「正解」的欄位填寫動作檢核要領。進入 <b>主持端（host）</b> 後即可依學生座號批次匯入學生動作影片一起評量並寫入 IEP！${(q.videoDriveId && q.imageBase64) ? `<div style="margin-top:4px;font-weight:900;color:#15803d">✅ 已建立本題 12 格高清教師示範動作基準（供主持端 AI 動作完整度評量）</div>` : ""}</div>` : ""}
 
       <div class="imgDrop unifiedMediaDrop" tabindex="0" data-idx="${idx}">
         <input type="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v" class="qMediaInput hidden" data-idx="${idx}">
@@ -2700,8 +2700,8 @@ async function applyOptionImageFile(q, opt, file, fileInputEl) {
   }
 }
 
-// 從示範動作影片自動均勻抽取 6 格時序關鍵畫面（#1 起手 ～ #6 完成）合成為 2x3 連續分鏡圖，供主持端 AI 動作比對免受跨網域限制！
-async function extractActionFilmstripFromVideoFile(videoFile, frameCount = 6) {
+// 從示範動作影片自動均勻抽取 12 格高清時序關鍵畫面（4x3 網格）並支援由 Gemini 原生影片直傳自動解析分步驟動作檢核要領
+async function extractActionFilmstripFromVideoFile(videoFile, frameCount = 12) {
   return new Promise(resolve => {
     if (!videoFile) return resolve("");
     const objUrl = URL.createObjectURL(videoFile);
@@ -2718,7 +2718,7 @@ async function extractActionFilmstripFromVideoFile(videoFile, frameCount = 6) {
       try { URL.revokeObjectURL(objUrl); } catch {}
       resolve(val || "");
     };
-    const guardTimer = setTimeout(() => finish(""), 10000);
+    const guardTimer = setTimeout(() => finish(""), 14000);
 
     const seekTo = sec => new Promise(res => {
       let done = false;
@@ -2738,28 +2738,27 @@ async function extractActionFilmstripFromVideoFile(videoFile, frameCount = 6) {
         const dur = Number.isFinite(vid.duration) && vid.duration > 0.2 ? vid.duration : 3.0;
         const vw = vid.videoWidth || 640;
         const vh = vid.videoHeight || 360;
-        const cols = 3, rows = 2;
-        const tileW = 240, tileH = 164, gap = 6;
+        const cols = 4, rows = Math.ceil(frameCount / cols);
+        const tileW = 240, tileH = 156, gap = 6;
         const canvas = document.createElement("canvas");
         canvas.width = cols * tileW + (cols + 1) * gap;
-        canvas.height = rows * tileH + (rows + 1) * gap + 24;
+        canvas.height = rows * tileH + (rows + 1) * gap + 26;
         const ctx = canvas.getContext("2d");
         ctx.fillStyle = "#0f172a";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         ctx.fillStyle = "#e2e8f0";
         ctx.font = '800 13px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-        ctx.fillText("🎬 動作時序連續分鏡（#1 起手 ➔ #6 完成）", gap + 4, 17);
+        ctx.fillText(`🎬 教師示範動作 12 格高清時序基準（#1 起手 ➔ #${frameCount} 完成，總長 ${dur.toFixed(1)} 秒）`, gap + 4, 18);
 
-        const labels = ["#1 起手", "#2 過程", "#3 過程", "#4 過程", "#5 過程", "#6 完成"];
         for (let i = 0; i < frameCount; i++) {
-          const ratio = frameCount <= 1 ? 0.5 : (0.08 + (0.84 * i) / (frameCount - 1));
-          const targetSec = Math.max(0, Math.min(Math.max(0, dur - 0.05), dur * ratio));
+          const ratio = frameCount <= 1 ? 0.5 : (0.05 + (0.90 * i) / (frameCount - 1));
+          const targetSec = Math.max(0, Math.min(Math.max(0, dur - 0.04), dur * ratio));
           await seekTo(targetSec);
           const col = i % cols;
           const row = Math.floor(i / cols);
           const dx = gap + col * (tileW + gap);
-          const dy = 24 + gap + row * (tileH + gap);
+          const dy = 26 + gap + row * (tileH + gap);
 
           ctx.fillStyle = "#020617";
           ctx.fillRect(dx, dy, tileW, tileH);
@@ -2768,11 +2767,11 @@ async function extractActionFilmstripFromVideoFile(videoFile, frameCount = 6) {
           const dh = Math.round(vh * scale);
           ctx.drawImage(vid, dx + Math.round((tileW - dw) / 2), dy + Math.round((tileH - dh) / 2), dw, dh);
 
-          ctx.fillStyle = "rgba(15,23,42,0.78)";
-          ctx.fillRect(dx + 4, dy + 4, 92, 20);
+          ctx.fillStyle = "rgba(15,23,42,0.82)";
+          ctx.fillRect(dx + 4, dy + 4, 96, 20);
           ctx.fillStyle = "#5eead4";
           ctx.font = '900 11.5px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-          ctx.fillText(`${labels[i] || ("#" + (i + 1))} ${targetSec.toFixed(1)}s`, dx + 8, dy + 18);
+          ctx.fillText(`#${i + 1} (${targetSec.toFixed(1)}s)`, dx + 8, dy + 18);
         }
         finish(canvas.toDataURL("image/jpeg", 0.74));
       } catch {
@@ -2782,6 +2781,48 @@ async function extractActionFilmstripFromVideoFile(videoFile, frameCount = 6) {
     vid.onerror = () => finish("");
     vid.src = objUrl;
   });
+}
+
+async function autoExtractDemoActionStepsViaGemini(videoFile, filmstripB64, questionText = "") {
+  const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+  if (!apiKey || !videoFile) return "";
+  const parts = [];
+  if (videoFile.size <= 12.5 * 1024 * 1024) {
+    try {
+      const b64 = arrayBufferToBase64(await videoFile.arrayBuffer());
+      const ext = (/\.([a-z0-9]{2,5})$/i.exec(videoFile.name || "")?.[1] || "mp4").toLowerCase();
+      const mime = (videoFile.type && videoFile.type.startsWith("video/"))
+        ? (videoFile.type === "video/x-m4v" ? "video/mp4" : videoFile.type)
+        : (ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : "video/mp4");
+      parts.push({ inlineData: { mimeType: mime, data: b64 } });
+    } catch {}
+  }
+  if (!parts.length && filmstripB64 && filmstripB64.includes(",")) {
+    parts.push({ inlineData: { mimeType: "image/jpeg", data: filmstripB64.split(",")[1] } });
+  }
+  if (!parts.length) return "";
+  parts.push({
+    text: `請觀看這部「教師操作動作示範影片」${questionText ? `（題目指令：${questionText}）` : ""}，將示範的完整操作流程依時間順序拆解為 3～5 個具體可觀察的「步驟檢核要領」（需寫明使用的工具、操作部位、具體移動方向／手勢軌跡與完成收尾狀態，以「1.…；2.…；3.…」濃縮於 75 字內輸出）。`
+  });
+  const schema = {
+    type: "OBJECT",
+    properties: {
+      rubricSteps: { type: "STRING", description: "以 1.…；2.…；3.… 條列的具體動作步驟與軌跡方向檢核要領（繁體中文，75字內）" }
+    },
+    required: ["rubricSteps"]
+  };
+  try {
+    const res = await callGeminiWithFallback({
+      apiKey,
+      preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
+      parts,
+      responseSchema: schema,
+      temperature: 0.1
+    });
+    return String(res?.rubricSteps || "").trim();
+  } catch {
+    return "";
+  }
 }
 
 async function applyUnifiedMediaFile(question, file, fileInputEl) {
@@ -2796,8 +2837,16 @@ async function applyUnifiedMediaFile(question, file, fileInputEl) {
     try {
       if (file.size > 50 * 1024 * 1024 || !file.size) throw new Error("請選擇 50 MB 以內的示範影片（支援 MP4 / MOV / WebM）。");
       $("saveQuizBtn").disabled = true;
-      setStatus("editorStatus", "🎬 正在從示範影片自動擷取 6 格連續動作基準分鏡…");
-      const filmstripB64 = await extractActionFilmstripFromVideoFile(file, 6);
+      setStatus("editorStatus", "🎬 正在從示範影片自動擷取 12 格高清時序基準並解析動作步驟要領…");
+      const filmstripB64 = await extractActionFilmstripFromVideoFile(file, 12);
+      if (question.actionEval) {
+        const cIdx = Number(question.correctIndex || 0);
+        const curRubric = String(question.options?.[cIdx] || "").trim();
+        if (!curRubric || curRubric === "符合教師示範影片之操作動作") {
+          const aiRubric = await autoExtractDemoActionStepsViaGemini(file, filmstripB64, question.text);
+          if (aiRubric) question.options[cIdx] = aiRubric;
+        }
+      }
 
       if (typeof isDriveReady === "function" && isDriveReady()) {
         setStatus("editorStatus", "☁️ 正在上傳教師示範影片至 Google Drive…");
@@ -2812,14 +2861,14 @@ async function applyUnifiedMediaFile(question, file, fileInputEl) {
         question.imageDriveId = "";
         saveDraft();
         renderQuestions();
-        setStatus("editorStatus", "✅ 示範影片已上傳至雲端硬碟，並同步建立 6 格動作基準分鏡！請記得儲存題庫。", "ok");
+        setStatus("editorStatus", "✅ 示範影片已上傳至雲端硬碟，並同步建立 12 格高清動作基準與步驟要領！請記得儲存題庫。", "ok");
       } else if (question.actionEval && filmstripB64) {
         question.videoDriveId = "";
         question.imageBase64 = filmstripB64;
         question.imageDriveId = "";
         saveDraft();
         renderQuestions();
-        setStatus("editorStatus", "✅ 已擷取 6 格示範動作基準分鏡並暫存於題目中（可直接儲存進行 AI 動作評量；若需大螢幕播放完整有聲原片，請先連結 Google 雲端硬碟後再選取影片）。", "ok");
+        setStatus("editorStatus", "✅ 已擷取 12 格高清示範動作基準並暫存於題目中（可直接儲存進行 AI 動作完整度評量；若需大螢幕播放完整有聲原片，請先連結 Google 雲端硬碟後再選取影片）。", "ok");
       } else {
         requireDrive();
       }
@@ -3662,7 +3711,7 @@ async function performSaveEditorQuiz(openHostWindow = null, practiceLaunch = fal
     }
   }
 
-  const pending = questions.filter(q => q.imageBase64);
+  const pending = questions.filter(q => q.imageBase64 && !q.actionEval);
   $("saveQuizBtn").disabled = true;
   $("saveAndHostBtn").disabled = true;
   if ($("saveAndBuildHandoutBtn")) $("saveAndBuildHandoutBtn").disabled = true;
@@ -3683,8 +3732,10 @@ async function performSaveEditorQuiz(openHostWindow = null, practiceLaunch = fal
   }
   if (questions.some(q => q.imageBase64)) {
     for (const q of questions) {
-      if (q.imageBase64 && q.imageBase64.length > 65000) {
-        const compact = await convertAnyImageSourceToJpegDataUrl(q.imageBase64, 480);
+      const limitChars = q.actionEval ? 135000 : 65000;
+      const targetDim = q.actionEval ? 960 : 480;
+      if (q.imageBase64 && q.imageBase64.length > limitChars) {
+        const compact = await convertAnyImageSourceToJpegDataUrl(q.imageBase64, targetDim);
         if (compact) q.imageBase64 = compact;
       }
     }
@@ -14767,14 +14818,31 @@ function recordSessionIntoIepLedger(uid, payload) {
 
     const wrongSet = new Set(Array.isArray(p.wrongIndices) ? p.wrongIndices : []);
     const unansSet = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
+    const stuActionCompMap = (p.actionCompletenessByQ && typeof p.actionCompletenessByQ === "object") ? p.actionCompletenessByQ : {};
 
     if (payload.iepStage === "baseline") {
+      let achievedUnits = 0;
+      let hasAnyActionScore = false;
+      for (let qi = 0; qi < qCount; qi++) {
+        const rawComp = Number(stuActionCompMap[qi]);
+        if (Number.isFinite(rawComp) && parseQuestionModeFromObj(questionsArr[qi], null).actionEval) {
+          hasAnyActionScore = true;
+          achievedUnits += Math.max(0, Math.min(100, rawComp)) / 100;
+        } else if (!wrongSet.has(qi) && !unansSet.has(qi)) {
+          achievedUnits += 1;
+        }
+      }
       const cCount = Number(p.correctCount || 0);
-      const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
+      const pct = qCount > 0
+        ? (hasAnyActionScore ? Math.round((achievedUnits / qCount) * 100) : Math.round((cCount / qCount) * 100))
+        : 0;
       const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
       const wrongQuestions = [...wrongSet].map(qi => {
         const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
-        const tag = unansSet.has(qi) ? "(未作答)" : "";
+        const rawComp = Number(stuActionCompMap[qi]);
+        const tag = Number.isFinite(rawComp)
+          ? `(完整度${Math.round(rawComp)}%)`
+          : (unansSet.has(qi) ? "(未作答)" : "");
         return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
       });
       // 每 1 條起點行為評量項目對應 2 題起點題目（第 i 條對應第 2i+1、2i+2 題），對應題目答對即為「通過」，否則為「不通過」
@@ -14821,30 +14889,48 @@ function recordSessionIntoIepLedger(uid, payload) {
       continue;
     }
 
-    // 針對本場有施測的每一列學期目標，依該目標歸屬題目分別計算每位學生的答對題數、達成率與等級（５～１）並寫入對應列！
+    // 針對本場有施測的每一列學期目標，依該目標歸屬題目（含動作評量完整度 0~100%）分別計算達成率與等級（５～１）並寫入對應列！
     for (const slotIdx of recordedSlots) {
       const slotQs = qIndicesBySlot.get(slotIdx) || [];
       if (!slotQs.length) continue;
       const subTotal = slotQs.length;
       let subCorrect = 0;
+      let subAchievedUnits = 0;
+      let slotHasActionCompleteness = false;
       const subWrongQuestions = [];
 
-      // 若整份題庫全數屬於同一目標且無 wrongIndices 明細，相容直接使用 correctCount
-      if (recordedSlots.length === 1 && !Array.isArray(p.wrongIndices)) {
+      // 若整份題庫全數屬於同一目標且無 wrongIndices 與動作完整度明細，相容直接使用 correctCount
+      if (recordedSlots.length === 1 && !Array.isArray(p.wrongIndices) && !Object.keys(stuActionCompMap).length) {
         subCorrect = Math.min(subTotal, Number(p.correctCount || 0));
+        subAchievedUnits = subCorrect;
       } else {
         for (const qi of slotQs) {
-          if (wrongSet.has(qi)) {
+          const rawComp = Number(stuActionCompMap[qi]);
+          const isActQ = parseQuestionModeFromObj(questionsArr[qi], null).actionEval;
+          if (isActQ && Number.isFinite(rawComp)) {
+            slotHasActionCompleteness = true;
+            const clampedComp = Math.max(0, Math.min(100, Math.round(rawComp)));
+            subAchievedUnits += clampedComp / 100;
+            if (!wrongSet.has(qi)) {
+              subCorrect++;
+            } else {
+              const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
+              subWrongQuestions.push(`第${qi + 1}題(完整度${clampedComp}%)${qTitle ? "「" + qTitle + "」" : ""}`);
+            }
+          } else if (wrongSet.has(qi)) {
             const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
             const tag = unansSet.has(qi) ? "(未作答)" : "";
             subWrongQuestions.push(`第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`);
           } else {
             subCorrect++;
+            subAchievedUnits += 1;
           }
         }
       }
 
-      const subPct = subTotal > 0 ? Math.round((subCorrect / subTotal) * 100) : 0;
+      const subPct = subTotal > 0
+        ? Math.round(((slotHasActionCompleteness ? subAchievedUnits : subCorrect) / subTotal) * 100)
+        : 0;
       const { gradeStr, gradeNum } = accuracyToIepGrade(subPct);
       const attemptRecord = {
         roomPin: payload.roomPin || `manual_${Date.now()}`,
@@ -16926,7 +17012,7 @@ async function refreshHomeworkPracticeAnalytics() {
     const allSeenUids = new Set([...uidProfileMap.keys(), ...roundsByUid.keys()]);
     for (const uid of allSeenUids) {
       const prof = uidProfileMap.get(uid) || { uid, seatNumber: null, displayName: "學生", joinedMs: 0 };
-      const ident = deriveCanonicalStudentIdentity(prof);
+      const ident = resolveCanonicalStudentInfo(prof);
       if (!studentBuckets.has(ident.studentKey)) {
         studentBuckets.set(ident.studentKey, {
           studentKey: ident.studentKey,
@@ -17119,7 +17205,7 @@ function importHomeworkResultsToIepLedger(useBest = true) {
     };
   });
 
-  recordSessionIntoIepLedger(currentUser.uid, {
+  const res = recordSessionIntoIepLedger(currentUser.uid, {
     roomPin: `hw_${activeHwModalPin}`,
     quizId: activeHwModalQuizId,
     classGroup: String(quizObj.classGroup || $("iepClassGroupInput")?.value || "").trim(),
@@ -17144,8 +17230,19 @@ function importHomeworkResultsToIepLedger(useBest = true) {
     shortDateStr,
     qCount,
     questions: qs,
-    players: playersForLedger
+    students: playersForLedger
   });
+
+  if (res?.group && activeHwModalQuizId) {
+    try {
+      const updatedPackedSpec = packIepMetaIntoDriveFolderSpec(
+        quizObj.rawDriveFolderSpecWithEmbed || quizObj.driveFolderSpec || "",
+        null,
+        res.group
+      );
+      db.collection("quizzes").doc(activeHwModalQuizId).update({ driveFolderSpec: updatedPackedSpec }).catch(() => {});
+    } catch {}
+  }
 
   renderIepLedgerPanel();
   refreshEditorLinkedStudentPanel();

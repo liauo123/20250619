@@ -389,10 +389,10 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
       </div>
 
       <div id="hostActionDemoStripBar" class="hidden" style="display:flex;align-items:center;gap:12px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:8px 12px;margin-bottom:10px;flex-wrap:wrap">
-        <img id="hostActionDemoStripImg" alt="教師示範動作6格分鏡" style="height:64px;width:auto;border-radius:8px;border:1px solid #0d9488;cursor:zoom-in;background:#0f172a" title="點擊放大檢視教師示範動作 6 格連續分鏡">
+        <img id="hostActionDemoStripImg" alt="教師示範動作高清連續分鏡" style="height:64px;width:auto;border-radius:8px;border:1px solid #0d9488;cursor:zoom-in;background:#0f172a" title="點擊放大檢視教師示範動作高清連續時序分鏡">
         <div style="font-size:12.5px;font-weight:800;color:#0f766e;line-height:1.5;flex:1;min-width:200px">
-          <b>🎯 教師示範動作 6 格連續分鏡基準已就緒</b>（點擊左圖可放大檢視）<br>
-          <span style="color:var(--muted)">請於下方點選學生座號（或直接將全班多部影片拖曳進來），即可按「🤖 一鍵一起進行 AI 動作評量」！</span>
+          <b>🎯 教師示範動作高清時序基準已就緒</b>（點擊左圖可放大檢視；支援原片動態直傳與分步完整度比對）<br>
+          <span style="color:var(--muted)">請於下方點選學生座號（或將多部影片拖曳進來），按「🤖 一鍵 AI 動作完整度評量」即依完成完整度 % 評定並對應 IEP ５～１ 等級！</span>
         </div>
       </div>
 
@@ -412,8 +412,13 @@ main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;displ
       <div class="hostActionExecBar">
         <div id="hostActionEvalStatusText" style="font-size:13.5px;font-weight:900;color:#0f766e">尚未匯入學生動作影片（請點選上方座號或批次選取影片）</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button id="runBatchActionEvalBtn" type="button" class="btnPrimary" style="padding:9px 16px;font-size:13.5px" disabled>🤖 一鍵一起進行 AI 動作評量</button>
-          <button id="markAllActionPassBtn" type="button" class="btnLight" style="padding:8px 12px;font-size:12.5px;border-color:#86efac;color:#166534;background:#f0fdf4" disabled>✓ 全部設為通過</button>
+          <label style="display:inline-flex;align-items:center;gap:5px;background:#ecfdf5;border:1.5px solid #6ee7b7;padding:5px 10px;border-radius:10px;font-size:12.5px;font-weight:900;color:#065f46" title="學生動作完成完整度達此百分比即判定為通過（預設 80%，修改後全班即時重新判定；寫入 IEP 時直接依各生實際完整度 % 對應 ５～１ 等級）">
+            <span>🎯 通過門檻</span>
+            <input id="hostActionPassThresholdInput" type="number" min="10" max="100" step="5" value="80" style="width:54px;padding:3px 5px;border:1.5px solid #10b981;border-radius:7px;font-size:13px;font-weight:900;text-align:center;background:#fff;color:#065f46">
+            <span>%</span>
+          </label>
+          <button id="runBatchActionEvalBtn" type="button" class="btnPrimary" style="padding:9px 16px;font-size:13.5px" disabled>🤖 一鍵 AI 動作完整度評量</button>
+          <button id="markAllActionPassBtn" type="button" class="btnLight" style="padding:8px 12px;font-size:12.5px;border-color:#86efac;color:#166534;background:#f0fdf4" disabled>✓ 全部設為 100% 通過</button>
           <button id="commitActionEvalResultsBtn" type="button" class="btnGreen" style="padding:9px 16px;font-size:13.5px" disabled>💾 寫入本題評量結果</button>
           <button id="commitActionAndFinishBtn" type="button" class="btnGreen hidden" style="padding:9px 16px;font-size:13.5px;background:#0f766e" disabled>🏆 寫入結果並結算 IEP</button>
         </div>
@@ -680,6 +685,21 @@ let soundEnabled = true;
 let pendingCreatePracticeFlag = null;
 let activeSessionPracticeOnly = false;
 const virtualActionPlayersMap = new Map();
+const actionCompletenessByKey = new Map();
+let actionPassThresholdPct = (() => {
+  try {
+    const saved = Number(localStorage.getItem("kahootActionPassThresholdV1"));
+    return (Number.isFinite(saved) && saved >= 10 && saved <= 100) ? Math.round(saved) : 80;
+  } catch { return 80; }
+})();
+
+function buildActionRosterDocPayload() {
+  return {
+    players: Array.from(virtualActionPlayersMap.values()),
+    actionCompleteness: Object.fromEntries(actionCompletenessByKey.entries()),
+    passThreshold: actionPassThresholdPct
+  };
+}
 
 function roomHasActionEvalQuestion(r = room) {
   if (!Array.isArray(r?.questions)) return false;
@@ -1875,7 +1895,18 @@ function attachRoom(ref, keys) {
 
   ref.collection("private").doc("actionRoster").get().then(rSnap => {
     if (roomRef !== ref || !rSnap.exists) return;
-    const list = rSnap.data()?.players;
+    const rData = rSnap.data() || {};
+    if (Number.isFinite(Number(rData.passThreshold)) && Number(rData.passThreshold) >= 10 && Number(rData.passThreshold) <= 100) {
+      actionPassThresholdPct = Math.round(Number(rData.passThreshold));
+      if ($("hostActionPassThresholdInput")) $("hostActionPassThresholdInput").value = String(actionPassThresholdPct);
+    }
+    if (rData.actionCompleteness && typeof rData.actionCompleteness === "object") {
+      for (const [k, v] of Object.entries(rData.actionCompleteness)) {
+        const num = Number(v);
+        if (Number.isFinite(num)) actionCompletenessByKey.set(k, Math.max(0, Math.min(100, Math.round(num))));
+      }
+    }
+    const list = rData.players;
     if (Array.isArray(list)) {
       for (const vp of list) {
         if (vp?.id) virtualActionPlayersMap.set(vp.id, vp);
@@ -2231,18 +2262,24 @@ function renderRevealStudentResults() {
     nameEl.textContent = playerLabel(p);
 
     if (ans && Number.isInteger(ans.choiceIndex)) {
+      const actComp = actionCompletenessByKey.get(`${room.currentIndex}_${p.id}`);
+      const isActQ = parseQuestionModeFromObj(room.questions?.[room.currentIndex], room).actionEval;
       if (ans.choiceIndex === correctChoice) {
         rightCount++;
         chip.className = "studentResultChip right";
-        stateEl.textContent = "✓ 答對";
+        stateEl.textContent = (isActQ && Number.isFinite(actComp)) ? `✓ 達標（完整度 ${actComp}%）` : "✓ 答對";
       } else {
         wrongCount++;
         chip.className = "studentResultChip wrong";
-        const pickedOptText = ans.choiceIndex >= 0
-          ? String(room.questions?.[room.currentIndex]?.options?.[ans.choiceIndex] || "").trim()
-          : "";
-        const shortPicked = pickedOptText.length > 8 ? pickedOptText.slice(0, 8) + "…" : pickedOptText;
-        stateEl.textContent = shortPicked ? `✕ 答錯（${shortPicked}）` : "✕ 答錯";
+        if (isActQ && Number.isFinite(actComp)) {
+          stateEl.textContent = `✕ 未達標（完整度 ${actComp}%）`;
+        } else {
+          const pickedOptText = ans.choiceIndex >= 0
+            ? String(room.questions?.[room.currentIndex]?.options?.[ans.choiceIndex] || "").trim()
+            : "";
+          const shortPicked = pickedOptText.length > 8 ? pickedOptText.slice(0, 8) + "…" : pickedOptText;
+          stateEl.textContent = shortPicked ? `✕ 答錯（${shortPicked}）` : "✕ 答錯";
+        }
       }
     } else {
       const phAttempt = photoWallByQ.get(room.currentIndex)?.get(p.id);
@@ -2449,7 +2486,12 @@ function computeRanksFromMemory(playersList, allAnswersList, qCountOverride = nu
     const pMap = ansByUid.get(p.id) || new Map();
     const wrongIndices = [];
     const unansweredIndices = [];
+    const actionCompletenessByQ = { ...(p.actionCompletenessByQ || {}) };
     for (let qi = 0; qi < qCount; qi++) {
+      const compKey = `${qi}_${p.id}`;
+      if (actionCompletenessByKey.has(compKey)) {
+        actionCompletenessByQ[qi] = actionCompletenessByKey.get(compKey);
+      }
       const choice = pMap.get(qi);
       if (choice === undefined || choice === null) {
         unansweredIndices.push(qi);
@@ -2458,7 +2500,7 @@ function computeRanksFromMemory(playersList, allAnswersList, qCountOverride = nu
         wrongIndices.push(qi);
       }
     }
-    return { ...p, id: p.id, wrongIndices, unansweredIndices, choicesMap: pMap, evaluatedCount: qCount };
+    return { ...p, id: p.id, wrongIndices, unansweredIndices, choicesMap: pMap, actionCompletenessByQ, evaluatedCount: qCount };
   });
   return rankPlayers(members);
 }
@@ -2538,7 +2580,11 @@ function closeQuestion(finishAll = false, destination = "reveal") {
       if ((player.lastScoredIndex ?? -1) >= index) return { ...player };
       const ans = answerByUid.get(player.id);
       const passed = ans?.choiceIndex === correct;
-      const points = standardPoints(ans, correct, startedAt);
+      const isActionQ = parseQuestionModeFromObj(room.questions?.[index], room).actionEval;
+      const compPct = actionCompletenessByKey.get(`${index}_${player.id}`);
+      const points = (isActionQ && Number.isFinite(compPct))
+        ? Math.round(Math.max(0, Math.min(100, compPct)) * 10)
+        : standardPoints(ans, correct, startedAt);
       return {
         ...player,
         totalScore: Number(player.totalScore || 0) + points,
@@ -2582,10 +2628,8 @@ function closeQuestion(finishAll = false, destination = "reveal") {
             hasVirtual = true;
           }
         }
-        if (hasVirtual) {
-          batch.set(roomRef.collection("private").doc("actionRoster"), {
-            players: Array.from(virtualActionPlayersMap.values())
-          });
+        if (hasVirtual || actionCompletenessByKey.size > 0) {
+          batch.set(roomRef.collection("private").doc("actionRoster"), buildActionRosterDocPayload());
         }
         rebuildMergedHostPlayers();
         batch.update(roomRef, roomUpdatePayload);
@@ -2617,10 +2661,8 @@ function closeQuestion(finishAll = false, destination = "reveal") {
         hasVirtualMid = true;
       }
     }
-    if (hasVirtualMid) {
-      batch.set(roomRef.collection("private").doc("actionRoster"), {
-        players: Array.from(virtualActionPlayersMap.values())
-      });
+    if (hasVirtualMid || actionCompletenessByKey.size > 0) {
+      batch.set(roomRef.collection("private").doc("actionRoster"), buildActionRosterDocPayload());
     }
     rebuildMergedHostPlayers();
     batch.update(roomRef, roomUpdatePayload);
@@ -2655,9 +2697,19 @@ async function readRanksWithAssessment(forceServer = false) {
     roomRef.collection("private").doc("actionRoster").get().catch(() => null)
   ]);
   const realList = playerSnap.docs.map(doc => ({ ...doc.data({ serverTimestamps: "estimate" }), id: doc.id }));
-  if (rosterSnap && rosterSnap.exists && Array.isArray(rosterSnap.data()?.players)) {
-    for (const vp of rosterSnap.data().players) {
-      if (vp?.id && !virtualActionPlayersMap.has(vp.id)) virtualActionPlayersMap.set(vp.id, vp);
+  if (rosterSnap && rosterSnap.exists) {
+    const rData = rosterSnap.data() || {};
+    if (rData.actionCompleteness && typeof rData.actionCompleteness === "object") {
+      for (const [k, v] of Object.entries(rData.actionCompleteness)) {
+        if (!actionCompletenessByKey.has(k) && Number.isFinite(Number(v))) {
+          actionCompletenessByKey.set(k, Math.max(0, Math.min(100, Math.round(Number(v)))));
+        }
+      }
+    }
+    if (Array.isArray(rData.players)) {
+      for (const vp of rData.players) {
+        if (vp?.id && !virtualActionPlayersMap.has(vp.id)) virtualActionPlayersMap.set(vp.id, vp);
+      }
     }
   }
   const realSeats = new Set(realList.map(p => Number(p.seatNumber)).filter(n => Number.isInteger(n) && n >= 1));
@@ -2691,10 +2743,8 @@ async function saveFinalRanks(extraRoomUpdate = null) {
         hasVirtual = true;
       }
     }
-    if (hasVirtual) {
-      batch.set(roomRef.collection("private").doc("actionRoster"), {
-        players: Array.from(virtualActionPlayersMap.values())
-      });
+    if (hasVirtual || actionCompletenessByKey.size > 0) {
+      batch.set(roomRef.collection("private").doc("actionRoster"), buildActionRosterDocPayload());
     }
     if (attachRoomUpd && extraRoomUpdate) batch.update(roomRef, extraRoomUpdate);
     await batch.commit();
@@ -2818,7 +2868,8 @@ function renderLeaderboard(ranked, final, index) {
         const unans = new Set(Array.isArray(player.unansweredIndices) ? player.unansweredIndices : []);
         const detail = wrongs.map(qi => {
           const title = stripQuestionModeTag(room?.questions?.[qi]?.text || "");
-          const tag = unans.has(qi) ? "（未作答）" : "";
+          const actComp = Number(player.actionCompletenessByQ?.[qi]);
+          const tag = Number.isFinite(actComp) ? `（完整度 ${Math.round(actComp)}%）` : (unans.has(qi) ? "（未作答）" : "");
           return `第 ${qi + 1} 題${tag}${title ? "：" + title : ""}`;
         }).join("；");
         note.className = "wrongSummaryLine";
@@ -3934,14 +3985,31 @@ function recordSessionIntoIepLedger(uid, payload) {
 
     const wrongSet = new Set(Array.isArray(p.wrongIndices) ? p.wrongIndices : []);
     const unansSet = new Set(Array.isArray(p.unansweredIndices) ? p.unansweredIndices : []);
+    const stuActionCompMap = (p.actionCompletenessByQ && typeof p.actionCompletenessByQ === "object") ? p.actionCompletenessByQ : {};
 
     if (payload.iepStage === "baseline") {
+      let achievedUnits = 0;
+      let hasAnyActionScore = false;
+      for (let qi = 0; qi < qCount; qi++) {
+        const rawComp = Number(stuActionCompMap[qi]);
+        if (Number.isFinite(rawComp) && parseQuestionModeFromObj(questionsArr[qi], null).actionEval) {
+          hasAnyActionScore = true;
+          achievedUnits += Math.max(0, Math.min(100, rawComp)) / 100;
+        } else if (!wrongSet.has(qi) && !unansSet.has(qi)) {
+          achievedUnits += 1;
+        }
+      }
       const cCount = Number(p.correctCount || 0);
-      const pct = qCount > 0 ? Math.round((cCount / qCount) * 100) : 0;
+      const pct = qCount > 0
+        ? (hasAnyActionScore ? Math.round((achievedUnits / qCount) * 100) : Math.round((cCount / qCount) * 100))
+        : 0;
       const { gradeStr, gradeNum } = accuracyToIepGrade(pct);
       const wrongQuestions = [...wrongSet].map(qi => {
         const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
-        const tag = unansSet.has(qi) ? "(未作答)" : "";
+        const rawComp = Number(stuActionCompMap[qi]);
+        const tag = Number.isFinite(rawComp)
+          ? `(完整度${Math.round(rawComp)}%)`
+          : (unansSet.has(qi) ? "(未作答)" : "");
         return `第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`;
       });
       // 每 1 條起點行為評量項目對應 2 題起點題目（第 i 條對應第 2i+1、2i+2 題），對應題目答對即為「通過」，否則為「不通過」
@@ -3988,30 +4056,48 @@ function recordSessionIntoIepLedger(uid, payload) {
       continue;
     }
 
-    // 針對本場有施測的每一列學期目標，依該目標歸屬題目分別計算每位學生的答對題數、達成率與等級（５～１）並寫入對應列！
+    // 針對本場有施測的每一列學期目標，依該目標歸屬題目（含動作評量完整度 0~100%）分別計算達成率與等級（５～１）並寫入對應列！
     for (const slotIdx of recordedSlots) {
       const slotQs = qIndicesBySlot.get(slotIdx) || [];
       if (!slotQs.length) continue;
       const subTotal = slotQs.length;
       let subCorrect = 0;
+      let subAchievedUnits = 0;
+      let slotHasActionCompleteness = false;
       const subWrongQuestions = [];
 
-      // 若整份題庫全數屬於同一目標且無 wrongIndices 明細，相容直接使用 correctCount
-      if (recordedSlots.length === 1 && !Array.isArray(p.wrongIndices)) {
+      // 若整份題庫全數屬於同一目標且無 wrongIndices 與動作完整度明細，相容直接使用 correctCount
+      if (recordedSlots.length === 1 && !Array.isArray(p.wrongIndices) && !Object.keys(stuActionCompMap).length) {
         subCorrect = Math.min(subTotal, Number(p.correctCount || 0));
+        subAchievedUnits = subCorrect;
       } else {
         for (const qi of slotQs) {
-          if (wrongSet.has(qi)) {
+          const rawComp = Number(stuActionCompMap[qi]);
+          const isActQ = parseQuestionModeFromObj(questionsArr[qi], null).actionEval;
+          if (isActQ && Number.isFinite(rawComp)) {
+            slotHasActionCompleteness = true;
+            const clampedComp = Math.max(0, Math.min(100, Math.round(rawComp)));
+            subAchievedUnits += clampedComp / 100;
+            if (!wrongSet.has(qi)) {
+              subCorrect++;
+            } else {
+              const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
+              subWrongQuestions.push(`第${qi + 1}題(完整度${clampedComp}%)${qTitle ? "「" + qTitle + "」" : ""}`);
+            }
+          } else if (wrongSet.has(qi)) {
             const qTitle = stripQuestionModeTag(questionsArr[qi]?.text || "");
             const tag = unansSet.has(qi) ? "(未作答)" : "";
             subWrongQuestions.push(`第${qi + 1}題${tag}${qTitle ? "「" + qTitle + "」" : ""}`);
           } else {
             subCorrect++;
+            subAchievedUnits += 1;
           }
         }
       }
 
-      const subPct = subTotal > 0 ? Math.round((subCorrect / subTotal) * 100) : 0;
+      const subPct = subTotal > 0
+        ? Math.round(((slotHasActionCompleteness ? subAchievedUnits : subCorrect) / subTotal) * 100)
+        : 0;
       const { gradeStr, gradeNum } = accuracyToIepGrade(subPct);
       const attemptRecord = {
         roomPin: payload.roomPin || `manual_${Date.now()}`,
@@ -6060,10 +6146,12 @@ function renderHostPhotoWall() {
 }
 
 /* ============================================================================
- * 🏃 主持端「動作評量」依學生座號匯入動作影片、批次 AI 時序動作比對與成績／IEP 寫入引擎
+ * 🏃 主持端「動作評量」原生動態影片直傳 ＋ 14 幀獨立高清時序分析 ＋ 分步驟完整度（0~100% 對應 IEP ５~１）引擎
  * ============================================================================ */
 const actionVideosByQ = new Map();
 const localDemoStripOverrideByQ = new Map();
+const localDemoVideoFileByQ = new Map();
+const localDemoFramesByQ = new Map();
 let pendingActionSingleSeatTarget = 0;
 let actionBatchRunning = false;
 let actionRenderedQIndex = -1;
@@ -6078,8 +6166,67 @@ function clearHostActionEvalMemory() {
   }
   actionVideosByQ.clear();
   localDemoStripOverrideByQ.clear();
+  localDemoVideoFileByQ.clear();
+  localDemoFramesByQ.clear();
+  actionCompletenessByKey.clear();
   actionBatchRunning = false;
   actionRenderedQIndex = -1;
+}
+
+function setHostActionPassThreshold(nextVal) {
+  const clamped = Math.max(10, Math.min(100, Math.round(Number(nextVal) || 80)));
+  actionPassThresholdPct = clamped;
+  if ($("hostActionPassThresholdInput") && Number($("hostActionPassThresholdInput").value) !== clamped) {
+    $("hostActionPassThresholdInput").value = String(clamped);
+  }
+  try { localStorage.setItem("kahootActionPassThresholdV1", String(clamped)); } catch {}
+  if (room) {
+    const qMap = actionVideosByQ.get(room.currentIndex);
+    if (qMap) {
+      for (const item of qMap.values()) {
+        if (Number.isFinite(item.completenessScore)) {
+          item.approved = item.completenessScore >= actionPassThresholdPct;
+          item.status = item.approved ? "passed" : "failed";
+          item.committed = false;
+        }
+      }
+    }
+    renderHostActionEvalPanel(true);
+  }
+}
+
+function hostArrayBufferToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  const chunk = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function normalizeVideoMimeForGemini(file) {
+  const rawType = String(file?.type || "").toLowerCase();
+  const ext = (/\.([a-z0-9]{2,5})$/i.exec(file?.name || "")?.[1] || "").toLowerCase();
+  if (rawType === "video/mp4" || rawType === "video/x-m4v" || ext === "mp4" || ext === "m4v") return "video/mp4";
+  if (rawType === "video/webm" || ext === "webm") return "video/webm";
+  if (rawType === "video/quicktime" || ext === "mov") return "video/quicktime";
+  return rawType.startsWith("video/") ? rawType : "video/mp4";
+}
+
+async function readVideoAsInlinePartIfEligible(videoFile, maxBytes = 13 * 1024 * 1024) {
+  if (!videoFile || !videoFile.size || videoFile.size > maxBytes) return null;
+  try {
+    const b64 = hostArrayBufferToBase64(await videoFile.arrayBuffer());
+    return {
+      inlineData: {
+        mimeType: normalizeVideoMimeForGemini(videoFile),
+        data: b64
+      }
+    };
+  } catch {
+    return null;
+  }
 }
 
 function getKnownStudentNameForSeat(seatNum) {
@@ -6121,9 +6268,10 @@ function parseSeatNumberFromVideoFilename(fileName) {
   return 0;
 }
 
-async function extractHostActionFilmstripDataUrl(videoFile, frameCount = 6, titlePrefix = "學生實作動作") {
+// 同時產出：(1) 10~14 張獨立 640px 高清時序關鍵幀（供大檔或編碼備援精準逐幀分析）＋ (2) 高清總覽預覽條（供老師介面點擊放大檢視）
+async function extractHostActionFramesAndOverview(videoFile, titlePrefix = "學生實作動作", maxFrames = 14) {
   return new Promise(resolve => {
-    if (!videoFile) return resolve("");
+    if (!videoFile) return resolve({ filmstripDataUrl: "", frames: [], durationSec: 0 });
     const objUrl = URL.createObjectURL(videoFile);
     const vid = document.createElement("video");
     vid.muted = true;
@@ -6136,9 +6284,9 @@ async function extractHostActionFilmstripDataUrl(videoFile, frameCount = 6, titl
       clearTimeout(guardTimer);
       try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch {}
       try { URL.revokeObjectURL(objUrl); } catch {}
-      resolve(val || "");
+      resolve(val || { filmstripDataUrl: "", frames: [], durationSec: 0 });
     };
-    const guardTimer = setTimeout(() => finish(""), 11000);
+    const guardTimer = setTimeout(() => finish(null), 16000);
 
     const seekTo = sec => new Promise(res => {
       let done = false;
@@ -6158,48 +6306,71 @@ async function extractHostActionFilmstripDataUrl(videoFile, frameCount = 6, titl
         const dur = Number.isFinite(vid.duration) && vid.duration > 0.2 ? vid.duration : 3.0;
         const vw = vid.videoWidth || 640;
         const vh = vid.videoHeight || 360;
-        const cols = 3, rows = 2;
-        const tileW = 256, tileH = 174, gap = 6;
-        const canvas = document.createElement("canvas");
-        canvas.width = cols * tileW + (cols + 1) * gap;
-        canvas.height = rows * tileH + (rows + 1) * gap + 26;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const frameCount = Math.max(10, Math.min(maxFrames, Math.ceil(dur * 1.5)));
 
+        const singleScale = Math.min(1, 640 / Math.max(vw, vh));
+        const sw = Math.max(1, Math.round(vw * singleScale));
+        const sh = Math.max(1, Math.round(vh * singleScale));
+        const singleCanvas = document.createElement("canvas");
+        singleCanvas.width = sw;
+        singleCanvas.height = sh;
+        const sCtx = singleCanvas.getContext("2d");
+
+        const cols = 4, rows = Math.ceil(frameCount / cols);
+        const tileW = 260, tileH = 170, gap = 6;
+        const stripCanvas = document.createElement("canvas");
+        stripCanvas.width = cols * tileW + (cols + 1) * gap;
+        stripCanvas.height = rows * tileH + (rows + 1) * gap + 26;
+        const ctx = stripCanvas.getContext("2d");
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, stripCanvas.width, stripCanvas.height);
         ctx.fillStyle = "#e2e8f0";
         ctx.font = '800 13px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-        ctx.fillText(`🎬 ${titlePrefix}｜時序連續分鏡（#1 起手 ➔ #6 完成，總長 ${dur.toFixed(1)} 秒）`, gap + 4, 18);
+        ctx.fillText(`🎬 ${titlePrefix}｜高密度連續動作時序檢視（共 ${frameCount} 幀，總長 ${dur.toFixed(1)} 秒）`, gap + 4, 18);
 
-        const labels = ["#1 起手", "#2 過程", "#3 過程", "#4 過程", "#5 過程", "#6 完成"];
+        const frames = [];
         for (let i = 0; i < frameCount; i++) {
-          const ratio = frameCount <= 1 ? 0.5 : (0.08 + (0.84 * i) / (frameCount - 1));
-          const targetSec = Math.max(0, Math.min(Math.max(0, dur - 0.05), dur * ratio));
+          const ratio = frameCount <= 1 ? 0.5 : (0.04 + (0.92 * i) / (frameCount - 1));
+          const targetSec = Math.max(0, Math.min(Math.max(0, dur - 0.04), dur * ratio));
           await seekTo(targetSec);
+
+          sCtx.fillStyle = "#000000";
+          sCtx.fillRect(0, 0, sw, sh);
+          sCtx.drawImage(vid, 0, 0, sw, sh);
+          const frameDataUrl = singleCanvas.toDataURL("image/jpeg", 0.82);
+          const b64 = frameDataUrl.split(",")[1] || "";
+          if (b64) {
+            frames.push({ index: i + 1, timeSec: Number(targetSec.toFixed(2)), b64 });
+          }
+
           const col = i % cols;
           const row = Math.floor(i / cols);
           const dx = gap + col * (tileW + gap);
           const dy = 26 + gap + row * (tileH + gap);
-
           ctx.fillStyle = "#020617";
           ctx.fillRect(dx, dy, tileW, tileH);
-          const scale = Math.min(tileW / vw, tileH / vh);
-          const dw = Math.round(vw * scale);
-          const dh = Math.round(vh * scale);
+          const tScale = Math.min(tileW / vw, tileH / vh);
+          const dw = Math.round(vw * tScale);
+          const dh = Math.round(vh * tScale);
           ctx.drawImage(vid, dx + Math.round((tileW - dw) / 2), dy + Math.round((tileH - dh) / 2), dw, dh);
 
-          ctx.fillStyle = "rgba(15,23,42,0.8)";
-          ctx.fillRect(dx + 4, dy + 4, 98, 21);
+          ctx.fillStyle = "rgba(15,23,42,0.82)";
+          ctx.fillRect(dx + 4, dy + 4, 92, 20);
           ctx.fillStyle = "#5eead4";
-          ctx.font = '900 12px "Noto Sans TC","Microsoft JhengHei",sans-serif';
-          ctx.fillText(`${labels[i] || ("#" + (i + 1))} ${targetSec.toFixed(1)}s`, dx + 8, dy + 19);
+          ctx.font = '900 11.5px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+          ctx.fillText(`#${i + 1} ${targetSec.toFixed(1)}s`, dx + 8, dy + 18);
         }
-        finish(canvas.toDataURL("image/jpeg", 0.80));
+
+        finish({
+          filmstripDataUrl: stripCanvas.toDataURL("image/jpeg", 0.80),
+          frames,
+          durationSec: dur
+        });
       } catch {
-        finish("");
+        finish(null);
       }
     };
-    vid.onerror = () => finish("");
+    vid.onerror = () => finish(null);
     vid.src = objUrl;
   });
 }
@@ -6211,15 +6382,13 @@ async function getActionDemoReferenceStripForQuestion(qIndex, question) {
   return await getQuestionReferenceJpegBase64(qIndex, question);
 }
 
-async function verifyStudentActionVideoViaGemini(qIndex, question, correctOptText, stuFilmstripUrl, studentLabel) {
+async function verifyStudentActionVideoViaGemini(qIndex, question, correctOptText, item, studentLabel) {
   const apiKey = getHostGeminiKey();
-  const demoStripUrl = await getActionDemoReferenceStripForQuestion(qIndex, question);
-  const stuB64 = String(stuFilmstripUrl || "").split(",")[1] || "";
-  if (!stuB64) {
-    return { status: "failed", approved: false, matchScore: 0, feedback: "無法解析此影片畫面，請確認影片格式（建議 MP4 / MOV）。" };
+  if (!item?.file && !item?.frames?.length && !item?.filmstripDataUrl) {
+    return { status: "failed", approved: false, completenessScore: 0, stepChecklist: [], feedback: "無法解析此影片畫面，請確認影片格式（建議 MP4 / MOV / WebM）。" };
   }
   if (!apiKey) {
-    return { status: "pending", approved: null, matchScore: null, feedback: "尚未設定 AI 金鑰，請觀看上方影片後直接點「✓ 通過」或「✕ 未通過」（亦可點右上設定金鑰一鍵 AI 評量）。" };
+    return { status: "pending", approved: null, completenessScore: null, stepChecklist: [], feedback: "尚未設定 AI 金鑰，請觀看影片後直接輸入完整度 % 或點「✓ 設為達標／✕ 設未達標」評定。" };
   }
 
   const qClean = stripQuestionModeTag(question?.text || "");
@@ -6227,84 +6396,173 @@ async function verifyStudentActionVideoViaGemini(qIndex, question, correctOptTex
     ? correctOptText
     : "";
 
+  const demoFile = localDemoVideoFileByQ.get(qIndex) || null;
+  const demoFrames = localDemoFramesByQ.get(qIndex) || [];
+  const demoStripUrl = await getActionDemoReferenceStripForQuestion(qIndex, question);
+
+  const stuInlineVideoPart = await readVideoAsInlinePartIfEligible(item.file, 13 * 1024 * 1024);
+  const canSendBothNativeVideos = Boolean(
+    demoFile && stuInlineVideoPart &&
+    demoFile.size <= 5.5 * 1024 * 1024 &&
+    (demoFile.size + (item.file?.size || 0)) <= 12.5 * 1024 * 1024
+  );
+  const demoInlineVideoPart = canSendBothNativeVideos
+    ? await readVideoAsInlinePartIfEligible(demoFile, 5.5 * 1024 * 1024)
+    : null;
+
   const schema = {
     type: "OBJECT",
     properties: {
-      approved: { type: "BOOLEAN", description: "學生影片中的操作動作步驟、姿勢軌跡或工具操作是否符合教師示範動作與題目要求" },
-      matchScore: { type: "INTEGER", description: "動作符合度百分比 (0~100)" },
-      feedback: { type: "STRING", description: "繁體中文具體動作觀察評語（28字內，指出學生做得正確的步驟或哪個動作環節需加強）" }
+      stepChecklist: {
+        type: "ARRAY",
+        description: "將目標操作動作拆解為 3～5 個有序步驟，逐一檢核學生在影片中的動作正確性與完成狀態",
+        items: {
+          type: "OBJECT",
+          properties: {
+            stepName: { type: "STRING", description: "步驟簡稱（12字內，如：1.雙手握海綿沾水、2.由上往下擦拭車窗）" },
+            status: {
+              type: "STRING",
+              enum: ["completed", "partial", "wrong_action", "omitted"],
+              description: "completed=工具/部位/移動軌跡正確且完整執行(100%權重)；partial=方向正確但未做完、範圍明顯不足或中途停頓(50%權重)；wrong_action=拿錯工具、擦錯部位、動作方向錯誤或僅靜止擺拍未實際操作(0%權重)；omitted=完全漏做未執行(0%權重)"
+            },
+            note: { type: "STRING", description: "12字內觀察說明" }
+          },
+          required: ["stepName", "status", "note"]
+        }
+      },
+      completenessScore: {
+        type: "INTEGER",
+        description: "學生完成正確動作全流程的客觀完整度百分比 (0~100)，必須嚴格等於 stepChecklist 各步驟權重 (completed=100, partial=50, wrong_action=0, omitted=0) 的平均值"
+      },
+      feedback: {
+        type: "STRING",
+        description: "繁體中文具體動作評量觀察評語（34字內，明確指出已完成哪些正確動作及哪個步驟未完成或動作錯誤）"
+      }
     },
-    required: ["approved", "matchScore", "feedback"]
+    required: ["stepChecklist", "completenessScore", "feedback"]
   };
 
-  const parts = [];
-  if (demoStripUrl && demoStripUrl.includes(",")) {
-    parts.push({ text: "【圖1：教師操作動作示範影片之 6 格時序連續分鏡（#1 起手 ➔ #6 完成）】" });
-    parts.push({ inlineData: { mimeType: "image/jpeg", data: demoStripUrl.split(",")[1] } });
-  }
-  parts.push({ text: `【圖2：${studentLabel} 實作操作動作影片之 6 格時序連續分鏡（#1 起手 ➔ #6 完成）】` });
-  parts.push({ inlineData: { mimeType: "image/jpeg", data: stuB64 } });
-  parts.push({
-    text: `你是一位專業且具同理心的台灣特殊教育實作評量教師，正在評量學生的操作動作影片。
-- 評量題目指令：「${qClean || "請完成教師示範之操作動作"}」
-${cleanCriteria ? `- 動作檢核要領：「${cleanCriteria}」` : ""}
-${demoStripUrl ? "- 已提供【圖1：教師示範動作 6 格時序連續分鏡】作為標準動作對照。" : ""}
+  const buildRequestParts = useNativeStudentVideo => {
+    const p = [];
+    let hasDemoVisual = false;
+    if (demoInlineVideoPart && useNativeStudentVideo) {
+      hasDemoVisual = true;
+      p.push({ text: "【基準教材：教師標準操作動作示範動態影片】" });
+      p.push(demoInlineVideoPart);
+    } else if (demoFrames.length) {
+      hasDemoVisual = true;
+      p.push({ text: `【基準教材：教師標準操作動作示範之 ${demoFrames.length} 幀高清連續時序畫面】` });
+      for (const df of demoFrames) {
+        p.push({ text: `[教師示範 #${df.index}/${demoFrames.length}｜t=${df.timeSec}s]` });
+        p.push({ inlineData: { mimeType: "image/jpeg", data: df.b64 } });
+      }
+    } else if (demoStripUrl && demoStripUrl.includes(",")) {
+      hasDemoVisual = true;
+      p.push({ text: "【基準教材：教師標準操作動作時序基準分鏡圖】" });
+      p.push({ inlineData: { mimeType: "image/jpeg", data: demoStripUrl.split(",")[1] } });
+    }
 
-請仔細比對【${studentLabel} 的 6 格時序連續分鏡】從 #1 起手、#2~#5 過程到 #6 完成的動作變化：
-1. **特教友善評量原則**：只要學生有實際執行與示範影片／檢核要領相符的核心操作動作、手部操作工具動作或肢體姿勢軌跡（容許拍攝角度不同、背景不同、左右手鏡像模仿或因特教生精細／粗大動作限制造成的幅度略小），請判定 approved = true（matchScore 給 75~100），並於 feedback 具體肯定其完成的動作細節！
-2. 若影片中學生完全靜止未做動作、做錯成完全不同的動作／拿錯工具、或漏掉關鍵操作步驟，請判定 approved = false（matchScore 給 0~65），並於 feedback 具體說明缺少或錯誤的動作環節（28字內）。`
-  });
+    if (useNativeStudentVideo && stuInlineVideoPart) {
+      p.push({ text: `【受評學生影片：${studentLabel} 的真實操作動態影片（請觀察完整連續動態軌跡、工具互動與方向）】` });
+      p.push(stuInlineVideoPart);
+    } else if (Array.isArray(item.frames) && item.frames.length) {
+      p.push({ text: `【受評學生時序畫面：${studentLabel} 的 ${item.frames.length} 幀高清連續時序影格（總長 ${(item.durationSec || 0).toFixed(1)} 秒）】` });
+      for (const sf of item.frames) {
+        p.push({ text: `[學生實作 #${sf.index}/${item.frames.length}｜t=${sf.timeSec}s]` });
+        p.push({ inlineData: { mimeType: "image/jpeg", data: sf.b64 } });
+      }
+    } else if (item.filmstripDataUrl && item.filmstripDataUrl.includes(",")) {
+      p.push({ text: `【受評學生分鏡：${studentLabel} 的動作時序分鏡】` });
+      p.push({ inlineData: { mimeType: "image/jpeg", data: item.filmstripDataUrl.split(",")[1] } });
+    }
+
+    p.push({
+      text: `你是一位嚴謹專業且具特教實務經驗的台灣特殊教育實作評量教師，請以「學生完成正確動作的完整度（0～100%）」為標準進行評量。
+- 評量題目指令：「${qClean || "請完成教師示範之操作動作"}」
+${cleanCriteria ? `- 標準動作步驟與檢核要領：「${cleanCriteria}」` : ""}
+${hasDemoVisual ? "- 上方已附上【教師標準操作動作示範】供逐步驟對照。" : ""}
+
+【嚴格評量與完整度計分規則】
+1. **先拆解步驟再逐一核對動態軌跡**：請依示範動作與檢核要領拆解出 3～5 個有序步驟填入 stepChecklist，嚴格觀察學生影片中的**真實連續動作位移、操作方向、工具握持與作用部位**：
+   - 步驟動作方向正確且完整做到位 ➔ \`"completed"\`（該步計 100%）
+   - 工具與方向正確，但範圍明顯不足、只做幾下就中途停頓或未徹底收尾 ➔ \`"partial"\`（該步計 50%）
+   - **動作不正確**（拿錯工具、作用在錯誤部位、擦拭／操作方向與要求明顯不符、或只拿著工具靜止對鏡頭擺拍而無實際連續操作位移） ➔ \`"wrong_action"\`（該步計 0%）
+   - 漏做未執行該步驟 ➔ \`"omitted"\`（該步計 0%）
+2. **客觀計算 completenessScore (0~100)**：必須等於所有步驟得分的平均值（四捨五入為整數）。若學生全程靜止未操作或做的是完全無關的錯誤動作，completenessScore 最高不得超過 15。
+3. **特教合理視角容錯（不扣分項）**：不因拍攝角度不同、背景差異、左右手慣用手鏡像、或因特教生動作速度較慢而扣分；唯獨針對「動作本身是否正確」與「完成了多少比例的步驟流程」據實計分！`
+    });
+    return p;
+  };
 
   let prefModel = "gemini-3.5-flash-lite";
   try {
     const storedM = localStorage.getItem(HOST_GEMINI_MODEL_STORAGE) || "";
     if (storedM && !/^gemini-(?:1\.|2\.0-|2\.5-flash|3\.8-)/i.test(storedM)) prefModel = storedM;
   } catch {}
-  const modelsToTry = [prefModel, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
+  const modelsToTry = [prefModel, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"]
     .filter((v, i, a) => v && a.indexOf(v) === i);
 
+  const attemptModes = stuInlineVideoPart ? [true, false] : [false];
   let lastErrMsg = "";
-  for (const modelName of modelsToTry) {
-    try {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts }],
-          generationConfig: {
-            temperature: 0.15,
-            responseMimeType: "application/json",
-            responseSchema: schema
+
+  for (const useNativeVid of attemptModes) {
+    const reqParts = buildRequestParts(useNativeVid);
+    for (const modelName of modelsToTry) {
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: reqParts }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: "application/json",
+              responseSchema: schema
+            }
+          })
+        });
+        if (!res.ok) {
+          let errDetail = `HTTP ${res.status}`;
+          try { const ej = await res.json(); errDetail = ej?.error?.message || errDetail; } catch {}
+          lastErrMsg = errDetail;
+          if (res.status === 400 && useNativeVid) break;
+          continue;
+        }
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim() || "";
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const steps = Array.isArray(parsed?.stepChecklist) ? parsed.stepChecklist : [];
+          let calcScore = Number(parsed?.completenessScore);
+          if (!Number.isFinite(calcScore) && steps.length) {
+            const sumW = steps.reduce((acc, s) => acc + (s.status === "completed" ? 100 : s.status === "partial" ? 50 : 0), 0);
+            calcScore = Math.round(sumW / steps.length);
           }
-        })
-      });
-      if (!res.ok) {
-        try { const ej = await res.json(); lastErrMsg = ej?.error?.message || `HTTP ${res.status}`; } catch {}
-        continue;
+          const sc = Math.max(0, Math.min(100, Math.round(Number.isFinite(calcScore) ? calcScore : 0)));
+          const ok = sc >= actionPassThresholdPct;
+          const modeTag = useNativeVid ? "🎬原片動態分析" : `🎞️${item.frames?.length || 12}幀高清時序分析`;
+          return {
+            status: ok ? "passed" : "failed",
+            approved: ok,
+            completenessScore: sc,
+            analysisModeLabel: modeTag,
+            stepChecklist: steps,
+            feedback: String(parsed?.feedback || (ok ? `動作正確且流程完整（完整度 ${sc}%）！` : `動作完整度 ${sc}%，部分步驟尚待加強。`)).trim()
+          };
+        }
+      } catch (e) {
+        lastErrMsg = e?.message || "";
       }
-      const data = await res.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim() || "";
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const ok = parsed?.approved === true;
-        const sc = Math.max(0, Math.min(100, Math.round(Number(parsed?.matchScore ?? (ok ? 88 : 40)))));
-        return {
-          status: ok ? "passed" : "failed",
-          approved: ok,
-          matchScore: sc,
-          feedback: String(parsed?.feedback || (ok ? "操作動作步驟完整，符合示範要求！" : "動作步驟尚未完整符合示範。")).trim()
-        };
-      }
-    } catch (e) {
-      lastErrMsg = e?.message || "";
     }
   }
+
   return {
     status: "pending",
     approved: null,
-    matchScore: null,
-    feedback: `⚠️ AI 連線忙碌（${lastErrMsg ? lastErrMsg.slice(0, 36) : "請檢查金鑰額度"}），可直接點下方按鈕由老師人工評定或稍後重評。`
+    completenessScore: null,
+    stepChecklist: [],
+    feedback: `⚠️ AI 連線忙碌（${lastErrMsg ? lastErrMsg.slice(0, 36) : "請檢查金鑰額度"}），可直接輸入完整度 % 由老師評定或稍後重評。`
   };
 }
 
@@ -6369,10 +6627,14 @@ async function importStudentActionVideosForCurrentQ(fileList, explicitSeat = 0) 
       file,
       videoBlobUrl: blobUrl,
       filmstripDataUrl: "",
+      frames: [],
+      durationSec: 0,
       status: "extracting",
       approved: null,
-      matchScore: null,
-      feedback: "🎞️ 正在抽取 6 格動作時序畫面…",
+      completenessScore: null,
+      analysisModeLabel: "",
+      stepChecklist: [],
+      feedback: "🎞️ 正在準備動態影片與高密度時序影格…",
       committed: false
     };
     qMap.set(entryId, entry);
@@ -6383,13 +6645,16 @@ async function importStudentActionVideosForCurrentQ(fileList, explicitSeat = 0) 
   const toExtract = [...qMap.values()].filter(it => !it.filmstripDataUrl && it.file);
   for (const item of toExtract) {
     const lbl = `#${item.seatNumber} ${item.displayName}`;
-    const strip = await extractHostActionFilmstripDataUrl(item.file, 6, lbl);
-    item.filmstripDataUrl = strip;
+    const extracted = await extractHostActionFramesAndOverview(item.file, lbl, 14);
+    item.filmstripDataUrl = extracted.filmstripDataUrl || "";
+    item.frames = extracted.frames || [];
+    item.durationSec = extracted.durationSec || 0;
     if (item.status === "extracting") {
-      item.status = strip ? "ready" : "failed";
-      item.feedback = strip
-        ? "✅ 影片已就緒，可點上方「🤖 一鍵一起進行 AI 動作評量」或手動評定"
-        : "⚠️ 無法從此影片抽取畫面，請直接播放影片人工評定或改轉 MP4 格式";
+      const canDirectVid = item.file.size <= 13 * 1024 * 1024;
+      item.status = (item.filmstripDataUrl || canDirectVid) ? "ready" : "failed";
+      item.feedback = (item.filmstripDataUrl || canDirectVid)
+        ? `✅ 影片已就緒（${canDirectVid ? "支援原片動態直傳 AI 分析" : `已建立 ${item.frames.length} 幀高清時序序列`}），請點上方 AI 評量或輸入完整度 %`
+        : "⚠️ 無法解碼此影片畫面，請直接播放影片人工輸入完整度 % 或改轉 MP4 格式";
     }
     renderHostActionEvalPanel(true);
   }
@@ -6408,7 +6673,7 @@ async function runBatchAiActionEvaluation(onlySingleEntryId = "") {
   if (!getHostGeminiKey()) {
     $("hostActionAiKeyBar")?.classList.remove("hidden");
     $("hostActionGeminiKeyInput")?.focus();
-    notice("請先在動作評量面板貼上 Gemini API Key 再執行 AI 自動評量（或直接觀看影片點擊「✓ 通過／✕ 未通過」人工評定）。");
+    notice("請先貼上 Gemini API Key 再執行 AI 動作完整度評量（或直接在卡片輸入完整度 % 人工評定）。");
     return;
   }
 
@@ -6422,23 +6687,31 @@ async function runBatchAiActionEvaluation(onlySingleEntryId = "") {
     let done = 0;
     for (const item of targets) {
       item.status = "evaluating";
-      item.feedback = `🤖 AI 正在比對動作時序分鏡（${done + 1} / ${targets.length}）…`;
+      const isDirect = item.file && item.file.size <= 13 * 1024 * 1024;
+      item.feedback = `🤖 AI 正在${isDirect ? "觀看完整動態影片" : "逐幀分析高清時序影格"}檢核動作正確性與完整度（${done + 1} / ${targets.length}）…`;
       item.committed = false;
       renderHostActionEvalPanel(true);
 
-      if (!item.filmstripDataUrl && item.file) {
-        item.filmstripDataUrl = await extractHostActionFilmstripDataUrl(item.file, 6, `#${item.seatNumber} ${item.displayName}`);
+      if (!item.frames?.length && item.file) {
+        const ex = await extractHostActionFramesAndOverview(item.file, `#${item.seatNumber} ${item.displayName}`, 14);
+        item.filmstripDataUrl = ex.filmstripDataUrl || "";
+        item.frames = ex.frames || [];
+        item.durationSec = ex.durationSec || 0;
       }
       const res = await verifyStudentActionVideoViaGemini(
         qIdx,
         question,
         correctOptText,
-        item.filmstripDataUrl,
+        item,
         `#${item.seatNumber} ${item.displayName}`
       );
       item.status = res.status;
-      item.approved = res.approved;
-      item.matchScore = res.matchScore;
+      item.completenessScore = res.completenessScore;
+      item.approved = Number.isFinite(res.completenessScore)
+        ? (res.completenessScore >= actionPassThresholdPct)
+        : res.approved;
+      item.analysisModeLabel = res.analysisModeLabel || "";
+      item.stepChecklist = Array.isArray(res.stepChecklist) ? res.stepChecklist : [];
       item.feedback = res.feedback;
       done++;
       renderHostActionEvalPanel(true);
@@ -6459,10 +6732,10 @@ async function commitCurrentQuestionActionEvaluations(andFinishAll = false) {
     return;
   }
 
-  const ungraded = entries.filter(e => typeof e.approved !== "boolean");
+  const ungraded = entries.filter(e => typeof e.approved !== "boolean" && !Number.isFinite(e.completenessScore));
   if (ungraded.length > 0) {
     const seatsStr = ungraded.map(e => `#${e.seatNumber}`).join("、");
-    notice(`尚有 ${ungraded.length} 位學生（${seatsStr}）未完成評定！請先點「🤖 一鍵一起進行 AI 動作評量」或在卡片點選「✓ 通過／✕ 未通過」。`);
+    notice(`尚有 ${ungraded.length} 位學生（${seatsStr}）未完成評定！請先點「🤖 一鍵 AI 動作完整度評量」或在卡片輸入完整度 %。`);
     return;
   }
 
@@ -6470,10 +6743,15 @@ async function commitCurrentQuestionActionEvaluations(andFinishAll = false) {
 
   await run(async () => {
     const batch = db.batch();
-    let touchedVirtual = false;
 
     for (const item of entries) {
       const seatNum = Number(item.seatNumber);
+      const compPct = Number.isFinite(item.completenessScore)
+        ? Math.max(0, Math.min(100, Math.round(item.completenessScore)))
+        : (item.approved ? 100 : 0);
+      item.completenessScore = compPct;
+      item.approved = compPct >= actionPassThresholdPct;
+
       const realPlayer = Array.from(activePlayersMap.values()).find(p => Number(p.seatNumber) === seatNum);
       let targetUid = "";
 
@@ -6497,8 +6775,9 @@ async function commitCurrentQuestionActionEvaluations(andFinishAll = false) {
         prevVp.seatNumber = seatNum;
         prevVp.displayName = knownName;
         virtualActionPlayersMap.set(targetUid, prevVp);
-        touchedVirtual = true;
       }
+
+      actionCompletenessByKey.set(`${qIdx}_${targetUid}`, compPct);
 
       const choiceVal = item.approved ? correctChoice : -1;
       const ansDocId = `${targetUid}_${qIdx}`;
@@ -6518,11 +6797,8 @@ async function commitCurrentQuestionActionEvaluations(andFinishAll = false) {
       item.committed = true;
     }
 
-    if (touchedVirtual) {
-      batch.set(roomRef.collection("private").doc("actionRoster"), {
-        players: Array.from(virtualActionPlayersMap.values())
-      });
-    }
+    batch.set(roomRef.collection("private").doc("actionRoster"), buildActionRosterDocPayload());
+
     await batch.commit();
     playersReady = true;
     answersReady = true;
@@ -6538,7 +6814,7 @@ function updateHostActionAiKeyUI() {
   const k = getHostGeminiKey();
   const btn = $("toggleActionAiKeyBtn");
   const inp = $("hostActionGeminiKeyInput");
-  if (btn) btn.textContent = k ? "🤖 AI 動作比對已啟用（點擊修改）" : "🤖 設定 AI 動作評量金鑰";
+  if (btn) btn.textContent = k ? "🤖 AI 動作完整度評量已啟用（點擊修改）" : "🤖 設定 AI 動作評量金鑰";
   if (inp && document.activeElement !== inp) inp.value = k;
 }
 
@@ -6554,14 +6830,18 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
   if (!shouldShow) return;
 
   updateHostActionAiKeyUI();
+  if ($("hostActionPassThresholdInput") && document.activeElement !== $("hostActionPassThresholdInput")) {
+    $("hostActionPassThresholdInput").value = String(actionPassThresholdPct);
+  }
 
   const correctChoice = Number.isInteger(correctIndexes?.[qIdx]) ? correctIndexes[qIdx] : 0;
   const rawCriteria = String(curQ?.options?.[correctChoice] || "").trim();
-  const cleanCriteria = (rawCriteria && rawCriteria !== "符合教師示範影片之操作動作") ? rawCriteria : "依教師示範動作影片步驟完成操作";
+  const cleanCriteria = (rawCriteria && rawCriteria !== "符合教師示範影片之操作動作") ? rawCriteria : "依教師示範動作影片之完整步驟與方向完成操作";
   if ($("hostActionTargetBadge")) {
     $("hostActionTargetBadge").textContent = `🎯 檢核要領：${cleanCriteria}`;
   }
 
+  const hasLocalDemoVid = localDemoVideoFileByQ.has(qIdx);
   const localOverrideStrip = localDemoStripOverrideByQ.get(qIdx) || "";
   const inlineStrip = (typeof curQ?.imageBase64 === "string" && curQ.imageBase64.startsWith("data:image/")) ? curQ.imageBase64 : "";
   const demoDriveId = mediaId(curQ?.imageDriveId);
@@ -6570,23 +6850,23 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
   const demoBar = $("hostActionDemoStripBar");
   const demoImg = $("hostActionDemoStripImg");
 
-  if (effectiveDemoStrip || demoDriveId) {
+  if (effectiveDemoStrip || demoDriveId || hasLocalDemoVid) {
     if (demoBadge) {
       demoBadge.className = "hostPeerPill ok";
-      demoBadge.textContent = "🟢 教師示範基準分鏡已就緒";
+      demoBadge.textContent = hasLocalDemoVid ? "🟢 本機教師示範原片＋高清時序基準已就緒" : "🟢 教師示範基準已就緒";
     }
     demoBar?.classList.remove("hidden");
     if (demoImg) {
       if (effectiveDemoStrip) {
         if (demoImg.getAttribute("src") !== effectiveDemoStrip) demoImg.src = effectiveDemoStrip;
-      } else {
-        setSmartDriveImg(demoImg, demoDriveId, "", 800);
+      } else if (demoDriveId) {
+        setSmartDriveImg(demoImg, demoDriveId, "", 1000);
       }
       demoImg.onclick = () => {
         photoZoomListCache = [{
           uid: "__DEMO__",
           qIndex: qIdx,
-          label: "🎯 教師示範動作 6 格連續分鏡基準",
+          label: "🎯 教師示範動作高清連續分鏡基準",
           photoEntry: { imageDataUrl: demoImg.src, attempts: 1, status: "passed", feedback: cleanCriteria },
           isPassed: true
         }];
@@ -6598,8 +6878,8 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
     if (demoBadge) {
       demoBadge.className = "hostPeerPill";
       demoBadge.textContent = mediaId(curQ?.videoDriveId)
-        ? "🎬 可點右側「載入本機教師示範影片」強化 AI 逐格比對"
-        : "📋 依文字檢核要領比對（可載入本機示範影片）";
+        ? "🎬 建議點右側「載入本機教師示範影片」啟用雙動態原片精準比對"
+        : "📋 依文字檢核要領評量（可點右側載入本機教師示範影片）";
     }
   }
 
@@ -6623,10 +6903,11 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
         else if (matched.approved === false) cls += " failed";
       }
       btn.className = cls;
+      const compTag = (matched && Number.isFinite(matched.completenessScore)) ? `(${matched.completenessScore}%)` : "";
       const prefix = matched ? (matched.approved === true ? "✓ " : matched.approved === false ? "✕ " : "🎬 ") : "＋ ";
-      btn.textContent = `${prefix}${s}號${stuName ? " " + stuName : ""}`;
+      btn.textContent = `${prefix}${s}號${compTag}${stuName ? " " + stuName : ""}`;
       btn.title = matched
-        ? `座號 ${s} 號已載入「${matched.fileName}」，點擊可更換影片`
+        ? `座號 ${s} 號已載入「${matched.fileName}」${compTag ? "・完整度 " + matched.completenessScore + "%" : ""}，點擊可更換影片`
         : `點擊選取座號 ${s} 號${stuName ? "（" + stuName + "）" : ""}的操作動作影片`;
       btn.disabled = actionBatchRunning;
       btn.onclick = () => {
@@ -6649,9 +6930,9 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
     if (!entries.length) {
       stText.textContent = "尚未匯入學生動作影片（請點選上方 1～30 號座號或批次拖曳影片）";
     } else if (actionBatchRunning) {
-      stText.textContent = `⏳ 正在批次進行 AI 動作比對中（共 ${entries.length} 位學生）…`;
+      stText.textContent = `⏳ AI 正在觀看學生動態影片檢核動作正確性與完成完整度（共 ${entries.length} 位）…`;
     } else {
-      stText.textContent = `📊 已匯入 ${entries.length} 位學生影片 ｜ ✓ 通過 ${passCnt} 人・✕ 未通過 ${failCnt} 人${pendCnt > 0 ? `・⏳ 待評量 ${pendCnt} 人` : "（全員已評定，請點右側寫入結果！）"}`;
+      stText.textContent = `📊 已匯入 ${entries.length} 人（門檻 ${actionPassThresholdPct}%）｜✓ 達標 ${passCnt} 人・✕ 未達標 ${failCnt} 人${pendCnt > 0 ? `・⏳ 待評 ${pendCnt} 人` : "（全員已評定，寫入結果將依完整度 % 對應 IEP ５～１ 等級！）"}`;
     }
   }
 
@@ -6672,7 +6953,7 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
   const cardsGrid = $("hostActionCardsGrid");
   if (!cardsGrid) return;
   if (!entries.length) {
-    cardsGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-weight:800;padding:24px;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:14px">👆 請點選上方 <b>1～30 號座號按鈕</b> 或按「<b>📁 批次選取多部學生影片</b>」匯入拍攝好的學生操作動作影片</div>`;
+    cardsGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-weight:800;padding:24px;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:14px">👆 請點選上方 <b>1～30 號座號按鈕</b> 或按「<b>📁 批次選取多部學生影片</b>」匯入學生操作動作影片（AI 將直接分析完整動態影片並計算 0～100% 動作完整度）</div>`;
     return;
   }
 
@@ -6681,7 +6962,7 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
     .map(e => ({
       uid: e.entryId,
       qIndex: qIdx,
-      label: `#${e.seatNumber} ${e.displayName}（動作6格分鏡）`,
+      label: `#${e.seatNumber} ${e.displayName}（高密度動作時序檢視）`,
       photoEntry: {
         imageDataUrl: e.filmstripDataUrl,
         attempts: 1,
@@ -6706,7 +6987,7 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
     head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px";
 
     const seatSel = document.createElement("select");
-    seatSel.style.cssText = "padding:4px 8px;border-radius:8px;border:1.5px solid #94a3b8;font-size:13.5px;font-weight:900;background:#fff;color:#0f172a;max-width:175px";
+    seatSel.style.cssText = "padding:4px 8px;border-radius:8px;border:1.5px solid #94a3b8;font-size:13.5px;font-weight:900;background:#fff;color:#0f172a;max-width:170px";
     seatSel.disabled = actionBatchRunning;
     for (let s = 1; s <= 30; s++) {
       const opt = document.createElement("option");
@@ -6726,12 +7007,13 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
 
     const rightHead = document.createElement("div");
     rightHead.style.cssText = "display:flex;align-items:center;gap:5px;min-width:0";
-    if (Number.isFinite(item.matchScore)) {
+    if (Number.isFinite(item.completenessScore)) {
+      const iepG = accuracyToIepGrade(item.completenessScore);
       const scPill = document.createElement("span");
       scPill.className = "stuPhotoAttemptTag";
-      scPill.style.background = item.approved ? "#dcfce7" : "#fee2e2";
-      scPill.style.color = item.approved ? "#166534" : "#991b1b";
-      scPill.textContent = `符合 ${item.matchScore}%`;
+      scPill.style.background = item.approved ? "#dcfce7" : "#fef3c7";
+      scPill.style.color = item.approved ? "#166534" : "#b45309";
+      scPill.textContent = `完整度 ${item.completenessScore}% ➔ 等級${iepG.gradeStr}`;
       rightHead.append(scPill);
     }
     const delBtn = document.createElement("button");
@@ -6751,7 +7033,7 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
 
     const fileLine = document.createElement("div");
     fileLine.style.cssText = "font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
-    fileLine.textContent = `🎞️ 檔案：${item.fileName}${item.committed ? "（💾 已寫入本題成績）" : ""}`;
+    fileLine.textContent = `🎞️ ${item.fileName}${item.analysisModeLabel ? `（${item.analysisModeLabel}）` : ""}${item.committed ? "・💾已寫入" : ""}`;
 
     const vidBox = document.createElement("div");
     vidBox.className = "stuActionVideoBox";
@@ -6768,19 +7050,68 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
       const stripImg = document.createElement("img");
       stripImg.className = "stuActionStripThumb";
       stripImg.src = item.filmstripDataUrl;
-      stripImg.alt = "動作6格時序分鏡";
-      stripImg.title = "🔍 點擊放大檢視 6 格連續動作分鏡（可並排對照教師示範基準圖）";
+      stripImg.alt = "高密度動作時序分鏡";
+      stripImg.title = "🔍 點擊放大檢視高密度連續動作時序畫面";
       stripImg.onclick = () => openHostPhotoZoomModal(item.entryId, qIdx);
       card.append(stripImg);
+    }
+
+    const compBarRow = document.createElement("div");
+    compBarRow.style.cssText = "display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:5px 8px";
+    const pctVal = Number.isFinite(item.completenessScore) ? item.completenessScore : 0;
+    const barOuter = document.createElement("div");
+    barOuter.style.cssText = "flex:1;height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden";
+    const barInner = document.createElement("div");
+    barInner.style.cssText = `height:100%;width:${pctVal}%;background:${item.approved ? "#16a34a" : pctVal >= 60 ? "#f59e0b" : "#ef4444"};transition:width .25s ease`;
+    barOuter.append(barInner);
+
+    const pctInput = document.createElement("input");
+    pctInput.type = "number";
+    pctInput.min = "0";
+    pctInput.max = "100";
+    pctInput.step = "5";
+    pctInput.placeholder = "--";
+    pctInput.value = Number.isFinite(item.completenessScore) ? String(item.completenessScore) : "";
+    pctInput.title = "教師可直接輸入或微調此學生的動作完成完整度 (0~100%)，自動依門檻判定通過並對應 IEP ５～１ 等級";
+    pctInput.style.cssText = "width:54px;padding:3px 4px;border:1.5px solid #94a3b8;border-radius:7px;font-size:13px;font-weight:900;text-align:center";
+    pctInput.disabled = actionBatchRunning;
+    pctInput.onchange = () => {
+      const v = Math.max(0, Math.min(100, Math.round(Number(pctInput.value) || 0)));
+      item.completenessScore = v;
+      item.approved = v >= actionPassThresholdPct;
+      item.status = item.approved ? "passed" : "failed";
+      item.committed = false;
+      renderHostActionEvalPanel(true);
+    };
+    const pctUnit = document.createElement("span");
+    pctUnit.style.cssText = "font-size:12px;font-weight:900;color:#334155";
+    pctUnit.textContent = "%";
+    compBarRow.append(barOuter, pctInput, pctUnit);
+    card.append(compBarRow);
+
+    if (Array.isArray(item.stepChecklist) && item.stepChecklist.length) {
+      const stepWrap = document.createElement("div");
+      stepWrap.style.cssText = "display:flex;flex-wrap:wrap;gap:4px";
+      for (const st of item.stepChecklist) {
+        const pill = document.createElement("span");
+        const isOk = st.status === "completed";
+        const isPart = st.status === "partial";
+        pill.style.cssText = `font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;border:1px solid ${isOk ? "#86efac" : isPart ? "#fcd34d" : "#fca5a5"};background:${isOk ? "#dcfce7" : isPart ? "#fef9c3" : "#fee2e2"};color:${isOk ? "#166534" : isPart ? "#92400e" : "#991b1b"}`;
+        const icon = isOk ? "✓" : isPart ? "△" : "✕";
+        pill.textContent = `${icon} ${st.stepName || "步驟"}`;
+        if (st.note) pill.title = st.note;
+        stepWrap.append(pill);
+      }
+      card.append(stepWrap);
     }
 
     const fbDiv = document.createElement("div");
     fbDiv.className = "stuPhotoStatusLine";
     fbDiv.style.color = item.approved === true ? "#15803d" : item.approved === false ? "#b91c1c" : "#334155";
     fbDiv.textContent = item.approved === true
-      ? `✓ 通過：${item.feedback || "動作符合示範要求"}`
+      ? `✓ 達標（${item.completenessScore}%）：${item.feedback || "動作完整符合示範要求"}`
       : item.approved === false
-        ? `✕ 未通過：${item.feedback || "動作尚未符合要求"}`
+        ? `✕ 未達門檻（${Number.isFinite(item.completenessScore) ? item.completenessScore + "%" : "未過"}）：${item.feedback || "動作完整度尚待加強"}`
         : (item.feedback || "待評量");
     card.append(fbDiv);
 
@@ -6790,13 +7121,16 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
     const passBtn = document.createElement("button");
     passBtn.type = "button";
     passBtn.className = "btnGreen";
-    passBtn.textContent = item.approved === true ? "✓ 已判通過" : "✓ 通過";
+    passBtn.textContent = item.approved === true ? "✓ 已達標" : "✓ 設為達標";
     passBtn.disabled = actionBatchRunning;
     passBtn.onclick = () => {
+      if (!Number.isFinite(item.completenessScore) || item.completenessScore < actionPassThresholdPct) {
+        item.completenessScore = Number.isFinite(item.completenessScore) ? actionPassThresholdPct : 100;
+      }
       item.approved = true;
       item.status = "passed";
       if (!item.feedback || item.feedback.startsWith("尚未") || item.feedback.startsWith("✅ 影片已就緒")) {
-        item.feedback = "教師已確認操作動作符合目標！";
+        item.feedback = `教師確認操作動作達標（完整度 ${item.completenessScore}%）！`;
       }
       item.committed = false;
       renderHostActionEvalPanel(true);
@@ -6805,13 +7139,16 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
     const failBtn = document.createElement("button");
     failBtn.type = "button";
     failBtn.className = "btnDanger";
-    failBtn.textContent = item.approved === false ? "✕ 已判未過" : "✕ 未通過";
+    failBtn.textContent = item.approved === false ? "✕ 未達標" : "✕ 設未達標";
     failBtn.disabled = actionBatchRunning;
     failBtn.onclick = () => {
+      if (!Number.isFinite(item.completenessScore) || item.completenessScore >= actionPassThresholdPct) {
+        item.completenessScore = Math.max(0, Math.min(55, actionPassThresholdPct - 15));
+      }
       item.approved = false;
       item.status = "failed";
-      if (!item.feedback || item.feedback.startsWith("✅ 影片已就緒") || item.feedback.includes("符合目標")) {
-        item.feedback = "教師評定操作動作尚待加強。";
+      if (!item.feedback || item.feedback.startsWith("✅ 影片已就緒") || item.feedback.includes("達標")) {
+        item.feedback = `教師評定動作完整度未達 ${actionPassThresholdPct}% 門檻。`;
       }
       item.committed = false;
       renderHostActionEvalPanel(true);
@@ -6822,7 +7159,7 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
     aiOneBtn.className = "btnLight";
     aiOneBtn.style.flex = "0.75";
     aiOneBtn.textContent = "🤖 AI評";
-    aiOneBtn.title = "單獨對此學生影片執行 AI 動作比對";
+    aiOneBtn.title = "單獨對此學生影片執行 AI 動態完整度分析";
     aiOneBtn.disabled = actionBatchRunning;
     aiOneBtn.onclick = () => runBatchAiActionEvaluation(item.entryId);
 
@@ -6831,6 +7168,10 @@ function renderHostActionEvalPanel(forceRebuildCards = false) {
     return card;
   }));
 }
+
+$("hostActionPassThresholdInput")?.addEventListener("change", e => {
+  setHostActionPassThreshold(e.target.value);
+});
 
 $("toggleActionAiKeyBtn").onclick = () => {
   updateHostActionAiKeyUI();
@@ -6858,10 +7199,12 @@ $("hostActionDemoVideoInput").onchange = async e => {
   if (!file || !room) return;
   const qIdx = room.currentIndex;
   const badge = $("hostActionDemoBadge");
-  if (badge) badge.textContent = "⏳ 正在從示範影片抽取 6 格基準分鏡…";
-  const strip = await extractHostActionFilmstripDataUrl(file, 6, "教師示範動作基準");
-  if (strip) {
-    localDemoStripOverrideByQ.set(qIdx, strip);
+  if (badge) badge.textContent = "⏳ 正在載入本機教師示範原片並建立高清時序基準…";
+  localDemoVideoFileByQ.set(qIdx, file);
+  const ex = await extractHostActionFramesAndOverview(file, "教師示範動作基準", 10);
+  if (ex.filmstripDataUrl || ex.frames.length) {
+    if (ex.filmstripDataUrl) localDemoStripOverrideByQ.set(qIdx, ex.filmstripDataUrl);
+    if (ex.frames.length) localDemoFramesByQ.set(qIdx, ex.frames);
     const nativeEl = $("stageNativeVideo");
     if (nativeEl) {
       $("stageVideo")?.classList.add("hidden");
@@ -6917,10 +7260,11 @@ $("markAllActionPassBtn").onclick = () => {
   if (!room || actionBatchRunning) return;
   const qMap = getOrInitActionMapForQ(room.currentIndex);
   for (const item of qMap.values()) {
+    item.completenessScore = 100;
     item.approved = true;
     item.status = "passed";
     if (!item.feedback || item.feedback.startsWith("✅ 影片已就緒") || item.feedback.startsWith("尚未")) {
-      item.feedback = "教師已確認操作動作符合目標！";
+      item.feedback = "教師確認操作動作完整達標（100%）！";
     }
     item.committed = false;
   }
