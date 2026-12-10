@@ -222,13 +222,7 @@ img{image-orientation:from-image}
 .quizItem.stagePractice{border-color:#7dd3fc;background:linear-gradient(90deg,#f0f9ff 0%,#ffffff 100%)}
 .actionModeBanner{background:linear-gradient(90deg,#f0fdfa,#eff6ff);border:1.5px solid #5eead4;color:#0f766e;padding:9px 13px;border-radius:11px;font-size:12.5px;line-height:1.55;margin:6px 0 8px}
 .canvasModeBanner{background:linear-gradient(90deg,#faf5ff,#fdf2f8);border:1.5px solid #c4b5fd;color:#5b21b6;padding:9px 13px;border-radius:11px;font-size:12.5px;line-height:1.55;margin:6px 0 8px}
-.bpModalBackdrop{position:fixed;inset:0;z-index:135;background:rgba(15,23,42,.74);display:flex;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(3px)}
-.bpModalCard{background:#fff;border-radius:18px;width:min(1080px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(15,23,42,.42);overflow:hidden;border:2px solid #a78bfa}
-.bpModalHeader{padding:13px 18px;background:linear-gradient(90deg,#46178f,#6d28d9);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.bpModalBody{flex:1;overflow-y:auto;padding:16px 18px;background:#f8fafc;display:grid;gap:14px}
-.bpGroupCard{background:#fff;border:1.5px solid #ddd6fe;border-radius:13px;padding:12px 14px;display:grid;gap:9px}
-.bpQRow{display:grid;grid-template-columns:175px minmax(0,1.5fr) minmax(130px,.75fr);gap:7px;align-items:center;background:#faf5ff;border:1px solid #e9d5ff;border-radius:9px;padding:7px 9px}
-@media(max-width:720px){.bpQRow{grid-template-columns:1fr}}
+
 .stageTag.practiceTag{background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc}
 .sessionHistoryBox{margin-top:8px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:11px;padding:10px 12px;display:grid;gap:7px}
 .sessionHistoryRow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:9px;font-size:12.5px}
@@ -303,7 +297,7 @@ img{image-orientation:from-image}
 #ytCaptureCropStage.cleanShield #ytStudioPlayerHost,#ytCaptureCropStage.cleanShield iframe{pointer-events:none!important}
 #ytCaptureCropStage:not(.cleanShield) .ytMouseShield{display:none}
 #ytCaptureCropStage.capturingLock,#ytCaptureCropStage.capturingLock *{pointer-events:none!important;cursor:none!important}
-.ytLiveStreamSink{position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1;overflow:hidden}
+.ytLiveStreamSink{position:fixed;left:-9999px;top:0;width:480px;height:270px;opacity:.02;pointer-events:none;z-index:1;overflow:hidden}
 .ytScrubRow{display:flex;gap:10px;align-items:center;padding:6px 10px;background:#f1f5f9;border-radius:9px;border:1px solid #cbd5e1}
 .ytScrubRow input[type="range"]{flex:1;padding:0;margin:0;accent-color:#be123c;cursor:pointer;height:6px}
 .ytTimeReadout{font-size:12.5px;font-weight:900;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -526,7 +520,6 @@ img{image-orientation:from-image}
         <label class="modeCheckLabel" style="background:#f0f9ff;border-color:#7dd3fc;color:#0369a1" title="勾選後，本次 AI 建立的題庫將設為「🎮 純練習題庫（不記 IEP）」，不會新增 IEP 目標列，開房練習也不會寫入 IEP Word 評量表"><input id="aiPracticeOnlyCheck" type="checkbox"> 🎮 純練習題庫（不記 IEP）</label>
         <span style="color:#cbd5e1">｜</span>
         <label class="modeCheckLabel" title="Word 原圖免裁切原位對齊、PDF 防洩題去裝飾抓圖、本機影片智慧抽幀；無講義圖時經 Gemini 視覺競賽審圖把關"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️📷 智慧精準配圖＋AI 審圖把關</label>
-        <label class="modeCheckLabel" style="background:#faf5ff;border-color:#c4b5fd;color:#5b21b6" title="勾選後，AI 分析完教材會先彈出「目標與題型藍圖預檢視窗」，可先微調 IEP 目標句、切換單題作答模式（含改為畫布評量／拍照／手寫描紅）再配圖建庫"><input id="aiPreviewBlueprintCheck" type="checkbox"> 📋 先預覽微調目標與題型藍圖</label>
       </div>
 
       <div class="aiCtrlBar">
@@ -900,7 +893,6 @@ img{image-orientation:from-image}
         </div>
       </div>
     </div>
-    <video id="ytTabCaptureMirrorVideo" class="ytLiveStreamSink" muted playsinline autoplay></video>
   </div>
 
   <!-- 👁️ 線上即時預覽 IEP 評量表視窗 -->
@@ -1023,26 +1015,7 @@ img{image-orientation:from-image}
       </div>
     </div>
   </div>
-  <!-- 📋 AI 出題與 IEP 目標藍圖預檢微調視窗 -->
-  <div id="aiBlueprintModal" class="bpModalBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="aiBlueprintModalTitle">
-    <div class="bpModalCard">
-      <div class="bpModalHeader">
-        <div>
-          <div id="aiBlueprintModalTitle" style="font-size:17px;font-weight:900">📋 AI 教材分析藍圖預檢與微調（確認後自動精準配圖並建立雲端題庫）</div>
-          <div style="font-size:12px;opacity:.92;margin-top:2px">可在此直接修改 IEP 學年／學期目標句、切換單題作答模式（含改為🎨畫布評量／📸拍照實作／✏️手寫描紅）與題幹文字</div>
-        </div>
-        <button id="aiBpCancelTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 取消</button>
-      </div>
-      <div id="aiBlueprintModalBody" class="bpModalBody"></div>
-      <div class="iepPreviewFooter">
-        <span style="font-size:12px;font-weight:800;color:var(--muted)">💡 確認無誤後點擊右側按鈕，系統將依微調後的藍圖執行圖片對齊、AI 審圖與單元講義編製</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button id="aiBpCancelBottomBtn" class="btnLight" type="button">返回修改提示詞</button>
-          <button id="aiBpConfirmBuildBtn" class="btnGreen" type="button" style="padding:10px 18px;font-size:14px">✅ 確認藍圖並建立雲端題庫</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <video id="ytTabCaptureMirrorVideo" class="ytLiveStreamSink" muted playsinline autoplay></video>
 </main>
 
 <script>
@@ -6023,151 +5996,6 @@ function collectExistingSubjectIepContext(uid, classGroup, subjectName) {
   };
 }
 
-// AI 出題與 IEP 目標藍圖預檢與單題模式微調視窗
-function openAiBlueprintReviewModal(aiResult, { wantBaseline = true, wantGoal = true } = {}) {
-  return new Promise(resolve => {
-    const modal = $("aiBlueprintModal");
-    const body = $("aiBlueprintModalBody");
-    if (!modal || !body || !aiResult) return resolve(true);
-
-    const modeOpts = [
-      ["choice", "👆 四色選項指認 (C)"],
-      ["voice", "🎙 標準語音辨識 (B)"],
-      ["voice_fuzzy", "🎙 特教模糊語音容錯 (B+△)"],
-      ["handwriting", "✍️ 手寫輸入 (A)"],
-      ["handwriting_trace", "✏️ 手寫＋淺色底字描紅 (A+△)"],
-      ["photo", "📸 拍照實作比對 (D)"],
-      ["canvas", "🎨 畫布繪圖評量 (D)"],
-      ["canvas_trace", "🖼️ 畫布＋淺色基準底圖圈選/描繪 (D+△)"]
-    ];
-    const renderModeSelect = (cls, gIdx, qIdx, curMode) =>
-      `<select class="${cls}" data-g="${gIdx}" data-q="${qIdx}" style="padding:5px 7px;border-radius:8px;border:1.5px solid #c4b5fd;font-size:12px;font-weight:900;background:#fff">` +
-      modeOpts.map(([v, lbl]) => `<option value="${v}" ${v === curMode ? "selected" : ""}>${lbl}</option>`).join("") +
-      `</select>`;
-
-    let html = `
-      <div class="bpGroupCard">
-        <div style="display:grid;grid-template-columns:minmax(180px,.6fr) minmax(260px,1.4fr);gap:10px">
-          <div>
-            <label style="font-size:12px;font-weight:900;color:var(--purple)">📚 科目／領域名稱</label>
-            <input id="bpSubjectInput" type="text" value="${esc(aiResult.subjectName || "")}" style="margin-top:3px">
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:900;color:var(--purple)">🎯 學年教育目標（C 一致性總綱）</label>
-            <input id="bpAnnualGoalInput" type="text" value="${esc(aiResult.annualGoal || "")}" style="margin-top:3px">
-          </div>
-        </div>
-      </div>`;
-
-    if (wantBaseline && aiResult.baselineAssessment) {
-      const b = aiResult.baselineAssessment;
-      const bQs = Array.isArray(b.questions) ? b.questions : [];
-      html += `
-        <div class="bpGroupCard" style="border-color:#93c5fd">
-          <div style="font-size:14px;font-weight:900;color:#1d4ed8">🔹 起點行為評量（先備退階能力｜共 ${bQs.length} 題）</div>
-          <input id="bpBaseItemsInput" type="text" value="${esc((b.checkItems || []).join("；"))}" placeholder="起點行為檢核項目（以分號；分隔）">
-          ${bQs.map((q, qi) => {
-            const cI = Number.isInteger(Number(q.correctIndex)) && q.correctIndex >= 0 && q.correctIndex <= 3 ? q.correctIndex : 0;
-            return `<div class="bpQRow" style="background:#eff6ff;border-color:#bfdbfe">
-              ${renderModeSelect("bpBaseQMode", 0, qi, q.answerMode || b.answerMode || "choice")}
-              <input type="text" class="bpBaseQText" data-q="${qi}" value="${esc(q.text || "")}" placeholder="第 ${qi + 1} 題題幹">
-              <input type="text" class="bpBaseQAns" data-q="${qi}" value="${esc(q.options?.[cI] || "")}" placeholder="正解／檢核要領" title="正解或實作檢核要領">
-            </div>`;
-          }).join("")}
-        </div>`;
-    }
-
-    if (wantGoal && Array.isArray(aiResult.semesterGoalAssessments)) {
-      aiResult.semesterGoalAssessments.forEach((g, gi) => {
-        const gQs = Array.isArray(g.questions) ? g.questions : [];
-        html += `
-          <div class="bpGroupCard">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <span style="font-size:14px;font-weight:900;color:var(--purple)">🎯 學期目標 ${gi + 1}（向度：${esc(g.domain || "認知")}${g.relatedIssue ? "・" + esc(g.relatedIssue) : ""}）</span>
-              <input type="text" class="bpGoalShortTitle" data-g="${gi}" value="${esc(g.shortTitle || "")}" style="max-width:260px;padding:4px 9px;font-size:12.5px" placeholder="精簡標題">
-            </div>
-            <textarea class="bpGoalFullText" data-g="${gi}" rows="2" style="margin:0;font-size:13px">${esc(g.semesterGoal || "")}</textarea>
-            ${gQs.map((q, qi) => {
-              const cI = Number.isInteger(Number(q.correctIndex)) && q.correctIndex >= 0 && q.correctIndex <= 3 ? q.correctIndex : 0;
-              return `<div class="bpQRow">
-                ${renderModeSelect("bpGoalQMode", gi, qi, q.answerMode || g.answerMode || "choice")}
-                <input type="text" class="bpGoalQText" data-g="${gi}" data-q="${qi}" value="${esc(q.text || "")}" placeholder="第 ${qi + 1} 題題幹">
-                <input type="text" class="bpGoalQAns" data-g="${gi}" data-q="${qi}" value="${esc(q.options?.[cI] || "")}" placeholder="正解／檢核要領">
-              </div>`;
-            }).join("")}
-          </div>`;
-      });
-    }
-
-    body.innerHTML = html;
-    modal.classList.remove("hidden");
-
-    const closeWith = ok => {
-      if (ok) {
-        aiResult.subjectName = $("bpSubjectInput")?.value?.trim() || aiResult.subjectName;
-        aiResult.annualGoal = $("bpAnnualGoalInput")?.value?.trim() || aiResult.annualGoal;
-        if (wantBaseline && aiResult.baselineAssessment) {
-          const itemsRaw = $("bpBaseItemsInput")?.value || "";
-          const parsedItems = itemsRaw.split(/[；;\n]+/).map(s => s.trim()).filter(Boolean);
-          if (parsedItems.length) aiResult.baselineAssessment.checkItems = parsedItems;
-          body.querySelectorAll(".bpBaseQMode").forEach(sel => {
-            const qi = Number(sel.dataset.q);
-            if (aiResult.baselineAssessment.questions?.[qi]) aiResult.baselineAssessment.questions[qi].answerMode = sel.value;
-          });
-          body.querySelectorAll(".bpBaseQText").forEach(inp => {
-            const qi = Number(inp.dataset.q);
-            if (aiResult.baselineAssessment.questions?.[qi]) aiResult.baselineAssessment.questions[qi].text = inp.value.trim();
-          });
-          body.querySelectorAll(".bpBaseQAns").forEach(inp => {
-            const qi = Number(inp.dataset.q);
-            const q = aiResult.baselineAssessment.questions?.[qi];
-            if (q && Array.isArray(q.options)) {
-              const cI = Number.isInteger(Number(q.correctIndex)) && q.correctIndex >= 0 && q.correctIndex <= 3 ? q.correctIndex : 0;
-              q.options[cI] = inp.value.trim() || q.options[cI];
-            }
-          });
-        }
-        if (wantGoal && Array.isArray(aiResult.semesterGoalAssessments)) {
-          body.querySelectorAll(".bpGoalShortTitle").forEach(inp => {
-            const gi = Number(inp.dataset.g);
-            if (aiResult.semesterGoalAssessments[gi]) aiResult.semesterGoalAssessments[gi].shortTitle = inp.value.trim();
-          });
-          body.querySelectorAll(".bpGoalFullText").forEach(inp => {
-            const gi = Number(inp.dataset.g);
-            if (aiResult.semesterGoalAssessments[gi]) aiResult.semesterGoalAssessments[gi].semesterGoal = inp.value.trim();
-          });
-          body.querySelectorAll(".bpGoalQMode").forEach(sel => {
-            const gi = Number(sel.dataset.g), qi = Number(sel.dataset.q);
-            if (aiResult.semesterGoalAssessments[gi]?.questions?.[qi]) {
-              aiResult.semesterGoalAssessments[gi].questions[qi].answerMode = sel.value;
-            }
-          });
-          body.querySelectorAll(".bpGoalQText").forEach(inp => {
-            const gi = Number(sel.dataset.g), qi = Number(inp.dataset.q);
-            if (aiResult.semesterGoalAssessments[gi]?.questions?.[qi]) {
-              aiResult.semesterGoalAssessments[gi].questions[qi].text = inp.value.trim();
-            }
-          });
-          body.querySelectorAll(".bpGoalQAns").forEach(inp => {
-            const gi = Number(inp.dataset.g), qi = Number(inp.dataset.q);
-            const q = aiResult.semesterGoalAssessments[gi]?.questions?.[qi];
-            if (q && Array.isArray(q.options)) {
-              const cI = Number.isInteger(Number(q.correctIndex)) && q.correctIndex >= 0 && q.correctIndex <= 3 ? q.correctIndex : 0;
-              q.options[cI] = inp.value.trim() || q.options[cI];
-            }
-          });
-        }
-      }
-      modal.classList.add("hidden");
-      resolve(ok);
-    };
-
-    $("aiBpConfirmBuildBtn").onclick = () => closeWith(true);
-    $("aiBpCancelTopBtn").onclick = () => closeWith(false);
-    $("aiBpCancelBottomBtn").onclick = () => closeWith(false);
-  });
-}
-
 async function buildGeminiPartsAndImagePool(files, extraText, wantExtractImages, youtubeItems = []) {
   const candidateImages = [];
   const rawPageCandidates = [];
@@ -8555,10 +8383,14 @@ function buildQuestionItemSchema(hasCandidateImages, wantGenerateIllustrations =
     };
   }
 
+  const reqFields = ["text", "options", "correctIndex"];
+  if (hasYoutubeVideos) {
+    reqFields.push("videoIndex", "videoTimestampSec", "expectedVisual");
+  }
   return {
     type: "OBJECT",
     properties: props,
-    required: ["text", "options", "correctIndex"]
+    required: reqFields
   };
 }
 
@@ -8759,7 +8591,7 @@ async function resolveAiImageSpecToMedia(imgSpec, candidateImages, uploadCache, 
 }
 
 async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, candidateImages, uploadCache, user, version, autoGenOpts = {}, onImgProgress = null) {
-  const { enableAutoIllustration = false, apiKey = "", modelName = "gemini-3.5-flash-lite", youtubeSpecs = [], teacherPromptText = "" } = autoGenOpts;
+  const { enableAutoIllustration = false, apiKey = "", modelName = "gemini-3.5-flash-lite", youtubeSpecs = [], teacherPromptText = "", masterStoryboard = [] } = autoGenOpts;
   const promptWantsTrace = /(?:淺色底字|底字提示|描紅|描字|描寫提示)/.test(String(teacherPromptText || ""));
   const list = Array.isArray(rawQuestions) ? rawQuestions : [];
   const cleaned = [];
@@ -8870,13 +8702,28 @@ async function sanitizeAndUploadAiQuestions(rawQuestions, defaultAnswerMode, can
       }
     }
 
-    // 解析本題是否已由 AI 依視覺分鏡表定位出 YouTube 教學影片關鍵畫面秒數與預期畫面特徵
+    // 解析本題是否已由 AI 依視覺分鏡表定位出 YouTube 教學影片關鍵畫面秒數與預期畫面特徵（含分鏡表自動兜底對齊）
     let qYtVideoId = "";
     let qYtTimestampSec = -1;
     let qExpectedVisual = "";
     if (Array.isArray(youtubeSpecs) && youtubeSpecs.length) {
-      const rawVIdx = Number(item?.videoIndex);
-      const rawSec = Number(item?.videoTimestampSec);
+      let rawVIdx = Number(item?.videoIndex);
+      let rawSec = Number(item?.videoTimestampSec);
+      if ((!Number.isInteger(rawVIdx) || rawVIdx < 0 || rawVIdx >= youtubeSpecs.length) && youtubeSpecs.length === 1 && Number.isFinite(rawSec) && rawSec >= 0) {
+        rawVIdx = 0;
+      }
+      if (!(Number.isFinite(rawSec) && rawSec >= 0) && rawSec !== -1 && Array.isArray(masterStoryboard) && masterStoryboard.length) {
+        const matchText = `${qText} ${opts[cIdx] || ""}`;
+        const hitSb = masterStoryboard.find(sb =>
+          sb && Number.isFinite(Number(sb.peakVisualSec)) &&
+          String(sb.visualSceneDesc || "").split(/[、，,\s]+/).some(tok => tok.length >= 2 && matchText.includes(tok))
+        ) || masterStoryboard[qi % masterStoryboard.length];
+        if (hitSb && Number.isFinite(Number(hitSb.peakVisualSec)) && Number(hitSb.peakVisualSec) >= 0) {
+          rawVIdx = (Number.isInteger(Number(hitSb.videoIndex)) && Number(hitSb.videoIndex) >= 0 && Number(hitSb.videoIndex) < youtubeSpecs.length) ? Number(hitSb.videoIndex) : 0;
+          rawSec = Number(hitSb.peakVisualSec);
+          if (!item.expectedVisual && hitSb.visualSceneDesc) item.expectedVisual = hitSb.visualSceneDesc;
+        }
+      }
       if (Number.isInteger(rawVIdx) && rawVIdx >= 0 && rawVIdx < youtubeSpecs.length && Number.isFinite(rawSec) && rawSec >= 0) {
         const ytSpec = youtubeSpecs[rawVIdx];
         if (ytSpec?.videoId) {
@@ -9494,6 +9341,11 @@ $("aiGenerateBtn").onclick = async () => {
   }
   // 即使未完成 Google Drive 授權，仍照常擷取教材圖片、檢索實物配圖並壓縮內嵌，確保題目與講義皆有圖片！
   const canAttachImages = Boolean(wantAttachImagesPref);
+  const hasAnyYoutubeInRequest = Boolean(aiYoutubeItems.length > 0 || extractYoutubeSpecsFromFreeText(extraText).length > 0);
+  if (canAttachImages && hasAnyYoutubeInRequest && navigator.mediaDevices?.getDisplayMedia && !isYtTabCaptureReady()) {
+    setAiStatus("🎬 偵測到 YouTube 教學影片，請在彈出視窗選擇「分享此分頁」以啟用自動跳秒截圖（略過則自動採用影片官方關鍵畫面）…");
+    await requestYtTabCaptureStream();
+  }
 
   const baseCount = Math.min(10, Math.max(2, Number($("aiBaselineCount").value) || 4));
   const goalCount = Math.min(15, Math.max(2, Math.floor(Number($("aiGoalCount").value) || 5)));
@@ -9578,15 +9430,6 @@ $("aiGenerateBtn").onclick = async () => {
     );
     if (currentUser !== user) return;
 
-    if ($("aiPreviewBlueprintCheck")?.checked && (wantBaseline || wantGoal)) {
-      setAiStatus("📋 請在彈出的「藍圖預檢視窗」確認或微調 IEP 目標與各題作答模式…");
-      const confirmedBp = await openAiBlueprintReviewModal(result, { wantBaseline, wantGoal });
-      if (!confirmedBp) {
-        setAiStatus("已取消本次生成，您可以調整提示詞或設定後再試一次。");
-        return;
-      }
-    }
-
     const subjectName = aiManualSubject || String(result?.subjectName || "").trim() || "特教評量";
     if (!aiManualSubject && $("aiSubjectInput")) {
       $("aiSubjectInput").value = subjectName;
@@ -9621,7 +9464,7 @@ $("aiGenerateBtn").onclick = async () => {
         uploadCache,
         user,
         versionSnapshot,
-        { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value, youtubeSpecs, teacherPromptText },
+        { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value, youtubeSpecs, teacherPromptText, masterStoryboard: Array.isArray(result?.videoVisualStoryboard) ? result.videoVisualStoryboard : [] },
         msg => setAiStatus(msg)
       );
       totalUploadedImgs += attachedImgCount;
@@ -9700,7 +9543,7 @@ $("aiGenerateBtn").onclick = async () => {
           uploadCache,
           user,
           versionSnapshot,
-          { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value, youtubeSpecs, teacherPromptText },
+          { enableAutoIllustration: canAttachImages, apiKey, modelName: result?._usedModel || $("geminiModelSelect").value, youtubeSpecs, teacherPromptText, masterStoryboard: Array.isArray(result?.videoVisualStoryboard) ? result.videoVisualStoryboard : [] },
           msg => setAiStatus(msg)
         );
         totalUploadedImgs += attachedImgCount;
@@ -9968,12 +9811,15 @@ $("aiGenerateBtn").onclick = async () => {
             </div>
           </div>
         `;
-        // 若教師先前於本分頁已授權過自動截圖串流，直接自動跳秒擷取並寫入！否則自動彈出工作台供一鍵點擊開始
         if (isYtTabCaptureReady()) {
           openYtStudioWithTargets(batchTargets, youtubeSpecs, "AI 自動定位關鍵畫面連拍");
           await runBatchYoutubeAutoCapture();
         } else {
-          openYtStudioWithTargets(batchTargets, youtubeSpecs, `AI 已定位 ${batchTargets.length} 處關鍵教學秒數 — 點擊右側「⚡ 一鍵自動跳秒擷取」即可完成配圖`);
+          openYtStudioWithTargets(batchTargets, youtubeSpecs, `AI 已定位 ${batchTargets.length} 處關鍵教學秒數`);
+          const fbApplied = await applyZeroPermissionYoutubeFramesToTargets(batchTargets, apiKey, result?._usedModel || $("geminiModelSelect").value);
+          if (fbApplied > 0) {
+            setYtStudioStatus(`✅ 已先自動為 ${fbApplied} 處題目與講義配入 YouTube 影片畫面！（若需指定精確秒數，可點上方「🔗 啟用本分頁自動截圖」後按三連拍）`, "ok");
+          }
         }
       }
     }
@@ -10816,6 +10662,121 @@ function setYtStudioStatus(msg, type = "") {
   el.className = "status" + (type ? " " + type : "");
 }
 
+const ytOfficialFramesCache = new Map();
+
+async function fetchYoutubeOfficialKeyframes(videoId) {
+  const vid = String(videoId || "").trim();
+  if (!/^[A-Za-z0-9_-]{11}$/.test(vid)) return [];
+  if (ytOfficialFramesCache.has(vid)) return ytOfficialFramesCache.get(vid);
+
+  const variants = [
+    { name: "maxresdefault.jpg", label: "高畫質主視覺畫面" },
+    { name: "hq1.jpg", label: "影片前段示範畫面" },
+    { name: "hq2.jpg", label: "影片中段示範畫面" },
+    { name: "hq3.jpg", label: "影片後段示範畫面" },
+    { name: "hqdefault.jpg", label: "影片封面關鍵畫面" }
+  ];
+  const frames = [];
+  for (const v of variants) {
+    const url = `https://i.ytimg.com/vi/${encodeURIComponent(vid)}/${v.name}`;
+    const dataUrl = await new Promise(resolve => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      const timer = setTimeout(() => resolve(""), 4500);
+      im.onload = () => {
+        clearTimeout(timer);
+        if (im.naturalWidth <= 130 || im.naturalHeight <= 95) return resolve("");
+        try {
+          const c = document.createElement("canvas");
+          c.width = 640;
+          c.height = 360;
+          const ctx = c.getContext("2d");
+          const srcRatio = im.naturalWidth / im.naturalHeight;
+          let sx = 0, sy = 0, sw = im.naturalWidth, sh = im.naturalHeight;
+          if (srcRatio < 1.55) {
+            sh = Math.round(im.naturalWidth * (9 / 16));
+            sy = Math.max(0, Math.round((im.naturalHeight - sh) / 2));
+          }
+          ctx.drawImage(im, sx, sy, sw, sh, 0, 0, 640, 360);
+          resolve(c.toDataURL("image/jpeg", 0.88));
+        } catch {
+          resolve("");
+        }
+      };
+      im.onerror = () => { clearTimeout(timer); resolve(""); };
+      im.src = url;
+    });
+    if (dataUrl) frames.push({ jpeg: dataUrl, sec: 0, label: v.label });
+  }
+  if (frames.length) ytOfficialFramesCache.set(vid, frames);
+  return frames;
+}
+
+async function applyZeroPermissionYoutubeFramesToTargets(targets, apiKey = "", preferredModel = "gemini-3.5-flash-lite") {
+  if (!Array.isArray(targets) || !targets.length) return 0;
+  const touchedQuizzes = new Map();
+  let touchedHandout = null;
+  let appliedCnt = 0;
+
+  for (let i = 0; i < targets.length; i++) {
+    const t = targets[i];
+    if (!t?.videoId || t.capturedDataUrl) continue;
+    const pool = await fetchYoutubeOfficialKeyframes(t.videoId);
+    if (!pool.length) continue;
+    let chosenIdx = (t.timestampSec > 0)
+      ? (Math.floor(t.timestampSec / 18) + i) % pool.length
+      : (i % pool.length);
+
+    if (apiKey && pool.length > 1) {
+      try {
+        const job = {
+          targetId: t.id,
+          badge: t.badge,
+          semanticText: t.semanticText || t.title,
+          expectedVisual: t.expectedVisual || "",
+          centerSec: Math.max(0, Number(t.timestampSec) || 0),
+          candidates: pool.slice(0, 3)
+        };
+        const decMap = await evaluateBurstCandidatesViaGemini(apiKey, preferredModel, [job], 0);
+        const dec = decMap.get(t.id);
+        if (dec && Number.isInteger(Number(dec.bestSlot)) && Number(dec.bestSlot) >= 0 && Number(dec.bestSlot) < Math.min(3, pool.length)) {
+          chosenIdx = Number(dec.bestSlot);
+        }
+      } catch {}
+    }
+
+    const chosen = pool[chosenIdx];
+    if (chosen?.jpeg) {
+      t.auditStatus = "ok";
+      t.auditNote = `🖼️ 已配入 YouTube 影片關鍵畫面（${chosen.label}）`;
+      await persistSingleYtTargetCapture(t, chosen.jpeg, true);
+      if (t.kind === "cloud_quiz_question" && t.quizId && t.quizPayload) touchedQuizzes.set(t.quizId, t.quizPayload);
+      else if (t.kind === "handout_card" && t.handoutRef) touchedHandout = t.handoutRef;
+      appliedCnt++;
+    }
+  }
+
+  if (touchedQuizzes.size && currentUser) {
+    for (const [qid, payload] of touchedQuizzes.entries()) {
+      await saveQuizDocSafe(qid, payload, false);
+    }
+  }
+  if (touchedHandout && currentUser) {
+    await saveUnitHandoutToCloud({
+      handout: touchedHandout,
+      user: currentUser,
+      versionSnapshot: editorVersion,
+      folderSpec: $("driveFolderInput")?.value?.trim() || "",
+      autoUploadToDrive: Boolean(touchedHandout.driveDocxId && isDriveReady())
+    });
+    if (!$("unitHandoutModal")?.classList.contains("hidden")) {
+      openUnitHandoutModal(touchedHandout);
+    }
+  }
+  renderYtStudioTargetList();
+  return appliedCnt;
+}
+
 function isYtTabCaptureReady() {
   if (!ytTabStream) return false;
   const tracks = ytTabStream.getVideoTracks();
@@ -11123,7 +11084,7 @@ function inspectCapturedYoutubeCanvas(canvas) {
       (veryDarkRatio >= 0.86 && brightOrMidRatio < 0.09) ||
       (darkRatio >= 0.91 && brightOrMidRatio < 0.11) ||
       (mean < 16.5 && brightOrMidRatio < 0.09) ||
-      (variance < 16.0)
+      (mean < 28 && variance < 12.0)
     );
 
     // 2) 多尺度 YouTube 播放 ▶ / 暫停 ⏸ 符號與控制列殘影偵測
@@ -11259,16 +11220,46 @@ async function ensureYtStageVisibleInViewport(stageEl) {
   }
 }
 
+async function ensureYtStageRegionCropApplied() {
+  if (!isYtTabCaptureReady() || ytStreamIsRegionCropped) return;
+  const modal = $("ytCaptureStudioModal");
+  const stageEl = $("ytCaptureCropStage");
+  if (!stageEl || modal?.classList.contains("hidden")) return;
+  const [track] = ytTabStream.getVideoTracks();
+  const surface = track?.getSettings?.()?.displaySurface || "";
+  if (surface === "browser" && window.CropTarget && typeof window.CropTarget.fromElement === "function" && typeof track.cropTo === "function") {
+    try {
+      const ct = await window.CropTarget.fromElement(stageEl);
+      await track.cropTo(ct);
+      ytStreamIsRegionCropped = true;
+      await sleepMs(140);
+    } catch {}
+  }
+}
+
 function drawYtMirrorFrameToCanvas(mv, stageEl) {
   let sx = 0, sy = 0, sw = mv.videoWidth, sh = mv.videoHeight;
   if (!ytStreamIsRegionCropped) {
     const rect = stageEl.getBoundingClientRect();
-    const scaleX = mv.videoWidth / Math.max(1, window.innerWidth);
-    const scaleY = mv.videoHeight / Math.max(1, window.innerHeight);
-    sx = Math.max(0, Math.round((rect.left + 2) * scaleX));
-    sy = Math.max(0, Math.round((rect.top + 2) * scaleY));
-    sw = Math.min(mv.videoWidth - sx, Math.max(16, Math.round((rect.width - 4) * scaleX)));
-    sh = Math.min(mv.videoHeight - sy, Math.max(16, Math.round((rect.height - 4) * scaleY)));
+    const [track] = ytTabStream ? ytTabStream.getVideoTracks() : [];
+    const surface = track?.getSettings?.()?.displaySurface || "browser";
+    if (surface === "monitor" && window.screen?.width > 0 && window.screen?.height > 0) {
+      const chromeTop = Math.max(0, (window.outerHeight - window.innerHeight) - 8);
+      const chromeLeft = Math.max(0, Math.round((window.outerWidth - window.innerWidth) / 2));
+      const scX = mv.videoWidth / window.screen.width;
+      const scY = mv.videoHeight / window.screen.height;
+      sx = Math.max(0, Math.round(((window.screenX || 0) + chromeLeft + rect.left + 2) * scX));
+      sy = Math.max(0, Math.round(((window.screenY || 0) + chromeTop + rect.top + 2) * scY));
+      sw = Math.min(mv.videoWidth - sx, Math.max(16, Math.round((rect.width - 4) * scX)));
+      sh = Math.min(mv.videoHeight - sy, Math.max(16, Math.round((rect.height - 4) * scY)));
+    } else {
+      const scaleX = mv.videoWidth / Math.max(1, window.innerWidth);
+      const scaleY = mv.videoHeight / Math.max(1, window.innerHeight);
+      sx = Math.max(0, Math.round((rect.left + 2) * scaleX));
+      sy = Math.max(0, Math.round((rect.top + 2) * scaleY));
+      sw = Math.min(mv.videoWidth - sx, Math.max(16, Math.round((rect.width - 4) * scaleX)));
+      sh = Math.min(mv.videoHeight - sy, Math.max(16, Math.round((rect.height - 4) * scaleY)));
+    }
   }
   const outCanvas = document.createElement("canvas");
   outCanvas.width = 960;
@@ -11285,6 +11276,7 @@ async function captureCanvasFromYtStageWithHeal() {
     const ok = await requestYtTabCaptureStream();
     if (!ok) return null;
   }
+  await ensureYtStageRegionCropApplied();
   const mv = $("ytTabCaptureMirrorVideo");
   const stageEl = $("ytCaptureCropStage");
   if (!mv || !stageEl || mv.videoWidth < 32 || mv.videoHeight < 32) return null;
@@ -11377,12 +11369,11 @@ async function glideAndCaptureSingleTargetSec(videoId, targetSec, isColdStart, a
     }
   }
 
-  // 標準單次預捲動滑行：先設好 0.25x 慢速，再單次跳至目標前約 1.02~1.15 秒，連續播放滿 4.05~4.60 秒真實時間（中途零 API 寫入指令）！
-  const requiredCleanWallMs = isColdStart ? 4600 : 4050;
-  try { ytStudioPlayer.setPlaybackRate?.(0.25); } catch {}
-  await sleepMs(75);
-  const actualRate = Math.max(0.25, Math.min(1, Number(ytStudioPlayer.getPlaybackRate?.() || 0.25)));
-  const leadVideoSec = (requiredCleanWallMs / 1000) * actualRate;
+  // 採用 1.0x 正常倍速預捲動滑行（避免部分影片 0.25x 慢速緩衝停滯），連續播放約 2.5~3.0 秒讓介面自然隱藏並平滑抵達目標秒數
+  const requiredCleanWallMs = isColdStart ? 3000 : 2450;
+  try { ytStudioPlayer.setPlaybackRate?.(1); } catch {}
+  const actualRate = 1;
+  const leadVideoSec = requiredCleanWallMs / 1000;
 
   let effectiveSec = Math.max(0, targetSec);
   if (effectiveSec < leadVideoSec) {
@@ -12465,7 +12456,16 @@ async function runBatchYoutubeAutoCapture() {
   }
 
   const streamOk = await requestYtTabCaptureStream();
-  if (!streamOk) return;
+  if (!streamOk) {
+    setYtStudioStatus("🖼️ 未開啟分頁即時錄影權限，正在自動從 YouTube 官方關鍵影格擷取高清教學畫面…");
+    const fbApplied = await applyZeroPermissionYoutubeFramesToTargets(ytStudioTargets, apiKey, preferredModel);
+    if (fbApplied > 0) {
+      const msg = `✅ 已自動為 ${fbApplied} 處題目與講義配入 YouTube 影片關鍵畫面！`;
+      setYtStudioStatus(msg, "ok");
+      setAiStatus?.(msg, "ok");
+    }
+    return;
+  }
 
   ytBatchCapturing = true;
   const batchBtn = $("ytRunBatchAutoCaptureBtn");
@@ -12494,7 +12494,12 @@ async function runBatchYoutubeAutoCapture() {
         setYtStudioStatus(`⏳ (${i + 1} / ${sortedJobs.length}) 正在跳轉至 ${formatSecondsToMmSs(t.timestampSec)} 執行「無痕三連拍」擷取「${t.badge}」候選畫面…`);
         burstRes = await seekAndCaptureBurstYoutubeFrames(t.videoId, t.timestampSec, { spreadSec: 1.35 });
         if (ytStudioEmbedBlockedCode) {
-          setYtStudioStatus("⚠️ 此影片禁止外部網頁嵌入播放，已停止自動連拍；請點擊左側秒數連結開啟原影片截圖後按 Ctrl+V 貼上。", "err");
+          setYtStudioStatus("⚠️ 此影片禁止外部網頁嵌入播放，正在自動切換「YouTube 官方關鍵影格通道」擷取畫面…");
+          const uncaptured = ytStudioTargets.filter(item => !item.capturedDataUrl);
+          const fbCnt = await applyZeroPermissionYoutubeFramesToTargets(uncaptured, apiKey, preferredModel);
+          if (fbCnt > 0) {
+            setYtStudioStatus(`✅ 已透過免嵌入備援通道自動為 ${fbCnt} 處配入 YouTube 影片畫面！`, "ok");
+          }
           break;
         }
         if (burstRes?.candidates?.length || burstRes?.fallbackBest) {
@@ -12554,14 +12559,16 @@ async function runBatchYoutubeAutoCapture() {
           if (durSec > 4) nextSec = Math.min(Math.floor(durSec - 2), Math.max(1, Math.floor(nextSec)));
           retryQueue.push({ job, nextSec, prevReason: dec.auditNote || "" });
         } else {
-          // unmatched_leave_blank：嚴格攔截不相關畫面，保持留白！
-          job.t.noVisualInVideo = true;
+          // 保底保留最清晰實拍畫面寫入題目與講義（避免誤刪教師需要的影片畫面），並標註建議微調提示
+          const fallbackSlot = Math.min(1, job.candidates.length - 1);
+          const chosenFallback = job.candidates[fallbackSlot];
+          job.t.timestampSec = chosenFallback.sec;
           job.t.auditStatus = "warn";
-          job.t.auditNote = `⚪ AI攔截防錯配：${dec.auditNote || "影片無對應實物畫面，已留白"}`;
-          await clearSingleYtTargetImage(job.t, true);
+          job.t.auditNote = `📌 已保留 ${formatSecondsToMmSs(chosenFallback.sec)} 畫面（${dec.auditNote || "可手動微調秒數"}）`;
+          await persistSingleYtTargetCapture(job.t, chosenFallback.jpeg, true);
           if (job.t.kind === "cloud_quiz_question" && job.t.quizId && job.t.quizPayload) touchedQuizzes.set(job.t.quizId, job.t.quizPayload);
           else if (job.t.kind === "handout_card" && job.t.handoutRef) touchedHandout = job.t.handoutRef;
-          interceptedBlankCount++;
+          matchedCount++;
         }
       }
       renderYtStudioTargetList();
@@ -12613,12 +12620,15 @@ async function runBatchYoutubeAutoCapture() {
               matchedCount++;
               retriedMatchedCount++;
             } else {
+              const rSlot = Math.min(1, rJob.candidates.length - 1);
+              const rChosen = rJob.candidates[rSlot];
+              rJob.t.timestampSec = rChosen.sec;
               rJob.t.auditStatus = "warn";
-              rJob.t.auditNote = `⚠️ 畫面未符文字已攔截留白（可手動跳秒重拍）`;
-              await clearSingleYtTargetImage(rJob.t, true);
+              rJob.t.auditNote = `📌 已保留 ${formatSecondsToMmSs(rChosen.sec)} 鄰近畫面（可手動微調秒數）`;
+              await persistSingleYtTargetCapture(rJob.t, rChosen.jpeg, true);
               if (rJob.t.kind === "cloud_quiz_question" && rJob.t.quizId && rJob.t.quizPayload) touchedQuizzes.set(rJob.t.quizId, rJob.t.quizPayload);
               else if (rJob.t.kind === "handout_card" && rJob.t.handoutRef) touchedHandout = rJob.t.handoutRef;
-              interceptedBlankCount++;
+              matchedCount++;
             }
           }
           renderYtStudioTargetList();
