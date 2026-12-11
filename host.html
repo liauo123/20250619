@@ -210,7 +210,6 @@
 <span>🖼️ 牆面大小</span>
 <input id="hostPhotoWallSizeRange" type="range" min="175" max="460" step="15" value="235" aria-label="調整照片牆卡片大小">
 </label>
-<button id="hostPlayRpOpeningBtn" type="button" class="btnBlue hidden" style="padding:6px 12px;font-size:12.5px" title="由大螢幕喇叭朗讀本題對方的第 1 句發問">🔊 大螢幕播放第1句</button>
 <button id="hostCopyRulesBtn" type="button" class="btnLight" style="padding:6px 11px;font-size:12px">📋 複製 Firestore 規則</button>
 <button id="toggleHostAiKeyBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:12.5px">🤖 設定 AI 視覺比對金鑰</button>
 </div>
@@ -465,7 +464,7 @@ return list.filter(p => !isPlayerOfflineOrLeft(p));
 }
 function roomHasVoiceQuestion(r = room) {
 if (!Array.isArray(r?.questions)) return false;
-return r.questions.some(q => { const m = parseQuestionModeFromObj(q, r); return m.voiceAnswer || m.oralRoleplay; });
+return r.questions.some(q => parseQuestionModeFromObj(q, r).voiceAnswer);
 }
 function isAccuracyScoringActive(liveRoom = room) {
 if (userExplicitScoringPref === "accuracy") return true;
@@ -648,7 +647,6 @@ return m ? Math.max(0, Math.min(30, m[1].length - 1)) : -1;
 const QMODE_CODE_TO_NAME = {
 "\u200B\u200B\u200B": "voice_fuzzy",
 "\u200B\u200B": "voice",
-"\u200B\u200C\u200B": "roleplay",
 "\u200C\u200B": "handwriting_trace",
 "\u200C": "handwriting",
 "\u200C\u200C": "photo",
@@ -660,7 +658,6 @@ const QMODE_CODE_TO_NAME = {
 const QMODE_NAME_TO_CODE = Object.fromEntries(Object.entries(QMODE_CODE_TO_NAME).map(([k, v]) => [v, k]));
 function resolveModeNameFromFlags(obj, allowTitleFuzzy = false) {
 if (!obj) return "choice";
-if (obj.oralRoleplay) return "roleplay";
 const fz = Boolean(obj.fuzzyVoice || (allowTitleFuzzy && String(obj.title || "").includes("\u200B")));
 const v = Boolean(obj.voiceAnswer || obj.voiceOnly || fz);
 if (v) return fz ? "voice_fuzzy" : "voice";
@@ -675,7 +672,6 @@ return {
 cleanText,
 voiceAnswer: mode === "voice" || mode === "voice_fuzzy",
 fuzzyVoice: mode === "voice_fuzzy",
-oralRoleplay: mode === "roleplay",
 handwritingInput: mode === "handwriting" || mode === "handwriting_trace",
 handwritingTrace: mode === "handwriting_trace",
 photoCapture: mode === "photo",
@@ -709,113 +705,10 @@ const goalSlot = parseQuestionGoalSlotFromObj(q);
 if (match) {
 return buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
 }
-if (q && ["voiceAnswer", "fuzzyVoice", "oralRoleplay", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace"].some(k => typeof q[k] === "boolean")) {
+if (q && ["voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace"].some(k => typeof q[k] === "boolean")) {
 return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goalSlot, true);
 }
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
-}
-const ROLEPLAY_PAYLOAD_PREFIX = "ROLEPLAY_V1:";
-const ROLEPLAY_SCRIPT_V2_PREFIX = "RP_SCRIPT_V2:";
-function parseRoleplayQuestionSpec(question) {
-const opts = Array.isArray(question?.options) ? question.options : [];
-const rawV2 = String(opts[3] || "").trim();
-if (rawV2.startsWith(ROLEPLAY_SCRIPT_V2_PREFIX)) {
-try {
-const parsed = JSON.parse(rawV2.slice(ROLEPLAY_SCRIPT_V2_PREFIX.length));
-const roleName = String(parsed?.roleName || "情境夥伴").trim().slice(0, 18) || "情境夥伴";
-const passThreshold = Math.max(50, Math.min(95, Number(parsed?.passThreshold) || 80));
-const rawTurns = Array.isArray(parsed?.turns) ? parsed.turns : [];
-const turns = rawTurns
-.map(t => ({
-ai: String(t?.ai || "").trim(),
-stu: String(t?.stu || "").trim()
-}))
-.filter(t => t.ai || t.stu)
-.slice(0, 10);
-if (!turns.length) {
-turns.push({ ai: "歡迎光臨！請問今天需要什麼幫忙嗎？", stu: "你好，請問鮮奶放在哪裡？" });
-}
-for (let i = 0; i < turns.length; i++) {
-if (!turns[i].ai) turns[i].ai = i === 0 ? "你好！請問需要什麼幫忙嗎？" : "好的，請問還有什麼需要嗎？";
-if (!turns[i].stu) turns[i].stu = "謝謝你的幫忙！";
-}
-const closingLine = String(parsed?.closingLine || "").trim() || "太棒了，謝謝你，祝你有美好的一天！";
-return {
-roleName,
-passThreshold,
-turns,
-maxTurns: turns.length,
-openingLine: turns[0].ai,
-closingLine,
-rubric: turns.map((t, idx) => `${idx + 1}.${t.stu}`).join(" → "),
-hints: turns.map(t => t.stu)
-};
-} catch {}
-}
-const rawSpec = String(opts[0] || "").trim();
-let roleName = "情境夥伴";
-let passThreshold = 80;
-const roleMatch = /角色\s*[:：=]\s*([^｜|；;\n]+)/.exec(rawSpec);
-if (roleMatch) roleName = roleMatch[1].trim().slice(0, 18) || "情境夥伴";
-const thMatch = /(?:門檻|相似度)\s*[:：=]\s*(\d+)/.exec(rawSpec);
-if (thMatch) passThreshold = Math.max(50, Math.min(95, Number(thMatch[1]) || 80));
-const openingLine = String(opts[1] || "").trim() || "你好！請問今天有什麼我可以幫忙的嗎？";
-const s1 = String(opts[2] || "").trim();
-const s2 = (!rawV2.startsWith(ROLEPLAY_SCRIPT_V2_PREFIX) ? rawV2 : "");
-const turns = [];
-if (s1 && s1.includes("→")) {
-const aiParts = openingLine.split(/\s*→\s*/).filter(Boolean);
-const stuParts = s1.split(/\s*→\s*/).filter(Boolean);
-const cnt = Math.min(10, Math.max(aiParts.length, stuParts.length));
-for (let i = 0; i < cnt; i++) {
-turns.push({
-ai: aiParts[i] || (i === 0 ? "你好！請問需要什麼幫忙嗎？" : "好的，那接下來呢？"),
-stu: stuParts[i] || stuParts[stuParts.length - 1] || "謝謝你！"
-});
-}
-} else {
-turns.push({ ai: openingLine, stu: s1 || "你好，請問可以幫我嗎？" });
-if (s2) {
-turns.push({ ai: "好的，沒問題喔！還有什麼想告訴我的嗎？", stu: s2 });
-}
-}
-const closingLine = "太棒了，已經幫你處理好囉，祝你有美好的一天！";
-return {
-roleName,
-passThreshold,
-turns,
-maxTurns: turns.length,
-openingLine: turns[0].ai,
-closingLine,
-rubric: turns.map((t, idx) => `${idx + 1}.${t.stu}`).join(" → "),
-hints: turns.map(t => t.stu)
-};
-}
-function serializeRoleplayScriptToOptions(specObj) {
-const roleName = String(specObj?.roleName || "超商店員").trim().slice(0, 18) || "超商店員";
-const passThreshold = Math.max(50, Math.min(95, Number(specObj?.passThreshold) || 80));
-const rawTurns = Array.isArray(specObj?.turns) && specObj.turns.length
-? specObj.turns
-: [{ ai: "歡迎光臨！請問今天想找什麼東西呢？", stu: "你好，請問鮮奶放在哪裡？" }];
-const turns = rawTurns.slice(0, 10).map((t, i) => ({
-ai: String(t?.ai ?? ""),
-stu: String(t?.stu ?? "")
-}));
-const closingLine = String(specObj?.closingLine ?? "不客氣，祝你有美好的一天！");
-const stuSummary = turns.map(t => t.stu.trim()).filter(Boolean).join(" → ") || "完成情境口語回答";
-const firstAi = turns[0]?.ai?.trim() || "你好！請問今天需要什麼幫忙嗎？";
-const metaLine = `角色：${roleName}｜相似度門檻：${passThreshold}%｜共 ${turns.length} 句｜收尾：${closingLine.trim() || "謝謝你！"}`;
-const v2Json = ROLEPLAY_SCRIPT_V2_PREFIX + JSON.stringify({
-roleName,
-passThreshold,
-closingLine,
-turns
-});
-return [stuSummary, firstAi, metaLine, v2Json];
-}
-function parseRoleplayTransportPayload(rawStr) {
-if (typeof rawStr !== "string" || !rawStr.startsWith(ROLEPLAY_PAYLOAD_PREFIX)) return null;
-try { return JSON.parse(rawStr.slice(ROLEPLAY_PAYLOAD_PREFIX.length)); } catch { return null; }
 }
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
 function readLocalDriveImgCache(driveId) {
@@ -971,7 +864,6 @@ if (only === "photo") return "・拍照實作";
 if (only === "action") return "・動作評量";
 if (only === "canvas_trace") return "・畫布評量(淺色基準底圖)";
 if (only === "canvas") return "・畫布評量";
-if (only === "roleplay") return "・口語角色扮演";
 return "";
 }
 const names = [];
@@ -984,7 +876,6 @@ if (modes.has("photo")) names.push("拍照");
 if (modes.has("action")) names.push("動作評量");
 if (modes.has("canvas_trace")) names.push("畫布(底圖)");
 if (modes.has("canvas")) names.push("畫布");
-if (modes.has("roleplay")) names.push("角色扮演");
 return `・單題混合(${names.join("/")})`;
 }
 function cleanRoomTitle(rawTitle) {
@@ -1572,45 +1463,6 @@ return;
 }
 if (room.status === "question") {
 const isAnswerOpen = room.playMode === "remote" || room.narrationDoneIndex === room.currentIndex;
-if (isAnswerOpen && !photoChannelPermDenied && (!window._lastPhotoPollAt || now - window._lastPhotoPollAt >= 1500)) {
-const curQm = parseQuestionModeFromObj(room.questions?.[room.currentIndex], room);
-const needsPhotoPoll = Boolean(room.selfPaced || curQm.oralRoleplay || curQm.photoCapture || curQm.canvasDraw);
-if (needsPhotoPoll) {
-window._lastPhotoPollAt = now;
-ref.collection("photos").get({ source: "server" }).then(pSnap => {
-if (roomRef !== ref || !room) return;
-let changedWall = false;
-for (const doc of pSnap.docs) {
-const docId = doc.id;
-const data = doc.data({ serverTimestamps: "estimate" }) || {};
-const uid = String(data.uid || "").trim();
-const qIndex = Number(data.qIndex);
-const imageDataUrl = typeof data.imageDataUrl === "string" && (data.imageDataUrl.startsWith("data:image/") || data.imageDataUrl.startsWith(ROLEPLAY_PAYLOAD_PREFIX)) ? data.imageDataUrl : "";
-if (!uid || !Number.isInteger(qIndex) || qIndex < 0 || !imageDataUrl) continue;
-const status = String(data.status || "checking");
-const attemptId = String(data.attemptId || `${uid}_${qIndex}_${data.attempts || 1}`);
-if (status === "checking" && processedPhotoAttemptIds.get(docId) !== attemptId) {
-if (!photoWallByQ.has(qIndex)) photoWallByQ.set(qIndex, new Map());
-const pInfo = activePlayersMap.get(uid);
-const entry = {
-docId, uid, qIndex,
-seatNumber: data.seatNumber ?? pInfo?.seatNumber ?? null,
-displayName: data.displayName || pInfo?.displayName || "學生",
-imageDataUrl, status,
-feedback: String(data.feedback || "🔍 AI 正在思考並產生角色回應…"),
-attempts: Math.max(1, Number(data.attempts || 1)),
-attemptId, updatedAt: Date.now()
-};
-photoWallByQ.get(qIndex).set(uid, entry);
-processedPhotoAttemptIds.set(docId, attemptId);
-changedWall = true;
-evaluateStudentPhotoDocOnHost(ref, docId, entry);
-}
-}
-if (changedWall) renderHostPhotoWall();
-}).catch(() => {});
-}
-}
 if (!isAnswerOpen || !players.length || now - lastAnswerPushAt < 750) return;
 if (!room.selfPaced && answers.length >= players.length) return;
 microSyncInFlight = true;
@@ -2148,15 +2000,11 @@ if (driveId) link.classList.remove("hidden");
 });
 }
 syncStageVideo(question.videoDriveId);
-const isPhotoQ = Boolean(qMode.photoCapture || qMode.canvasDraw || qMode.oralRoleplay);
+const isPhotoQ = Boolean(qMode.photoCapture || qMode.canvasDraw);
 const isActionQ = Boolean(qMode.actionEval);
 $("optionsGrid").classList.toggle("hidden", isPhotoQ || isActionQ);
 $("livePromptText").textContent = isActionQ
 ? "🏃 動作評量模式：請於下方依學生座號匯入拍攝好的操作動作影片，一鍵批次 AI 評量並寫入成績與 IEP！"
-: qMode.oralRoleplay
-? (() => { const sp = parseRoleplayQuestionSpec(question); return `💬 ${sp.roleName}第1句發問：「${sp.openingLine}」｜學生回答完自動送出，達 ${sp.passThreshold}% 自動回應下一句！`; })()
-: qMode.canvasDraw
-? "🎨 請學生在手機畫布繪出或圈選目標圖案送出比對！"
 : isPhotoQ
 ? "📸 請學生在手機／平板上對準目標拍下照片送出（未符合可重拍直到通過）！"
 : qMode.voiceAnswer
@@ -2242,8 +2090,7 @@ const stateEl = document.createElement("span");
 nameEl.textContent = playerLabel(p);
 if (ans && Number.isInteger(ans.choiceIndex)) {
 const actComp = actionCompletenessByKey.get(`${room.currentIndex}_${p.id}`);
-const curRevMode = parseQuestionModeFromObj(room.questions?.[room.currentIndex], room);
-const isActQ = Boolean(curRevMode.actionEval || curRevMode.oralRoleplay);
+const isActQ = parseQuestionModeFromObj(room.questions?.[room.currentIndex], room).actionEval;
 if (ans.choiceIndex === correctChoice) {
 rightCount++;
 chip.className = "studentResultChip right";
@@ -2293,8 +2140,6 @@ const curQ = room?.questions?.[room?.currentIndex];
 const qMode = parseQuestionModeFromObj(curQ, room);
 $("livePromptText").textContent = qMode.actionEval
 ? "🏃 動作評量模式：請老師依學生座號匯入拍攝好的操作動作影片，一起進行 AI 比對評量並寫入紀錄。"
-: qMode.oralRoleplay
-? (() => { const sp = parseRoleplayQuestionSpec(curQ); return `💬 ${sp.roleName}第1句發問：「${sp.openingLine}」｜請學生開口回答（共 ${sp.maxTurns} 句，相似度達 ${sp.passThreshold}% 自動送出並接下一句）！`; })()
 : qMode.canvasDraw
 ? (qMode.canvasTrace
 ? "🖼️ 不限時作答，請學生在手機淺色基準底圖上描繪、連線或圈出目標送出（未通過保留筆跡可直接補畫）。"
@@ -2417,11 +2262,7 @@ const startedAt = index === 0 ? liveRoom.questionStartedAt?.toMillis?.() :
 Number.isFinite(previousTime) ? previousTime + REMOTE_FEEDBACK_MS : undefined;
 const correct = correctIndexes[index];
 const passed = answer.choiceIndex === correct;
-const remPm = parseQuestionModeFromObj(liveRoom.questions?.[index], liveRoom);
-const remComp = actionCompletenessByKey.get(`${index}_${player.id}`);
-lastPoints = ((remPm.actionEval || remPm.oralRoleplay) && Number.isFinite(remComp))
-? Math.round(Math.max(0, Math.min(100, remComp)) * 10)
-: scoreQuestionAnswer(answer, correct, startedAt, liveRoom);
+lastPoints = scoreQuestionAnswer(answer, correct, startedAt, liveRoom);
 totalScore += lastPoints;
 correctCount += Number(passed);
 streak = passed ? streak + 1 : 0;
@@ -2568,8 +2409,7 @@ const updatedPlayersForRank = livePlayers.map(player => {
 if ((player.lastScoredIndex ?? -1) >= index) return { ...player };
 const ans = answerByUid.get(player.id);
 const passed = ans?.choiceIndex === correct;
-const closePm = parseQuestionModeFromObj(room.questions?.[index], room);
-const isActionQ = Boolean(closePm.actionEval || closePm.oralRoleplay);
+const isActionQ = parseQuestionModeFromObj(room.questions?.[index], room).actionEval;
 const compPct = actionCompletenessByKey.get(`${index}_${player.id}`);
 const points = (isActionQ && Number.isFinite(compPct))
 ? Math.round(Math.max(0, Math.min(100, compPct)) * 10)
@@ -3775,7 +3615,7 @@ for (const qi of qIdxList) {
 const pm = parseQuestionModeFromObj(evalQs[qi], null);
 if (pm.photoCapture || pm.actionEval || pm.canvasDraw) { subModes.add("D"); if (pm.canvasTrace) subFuzzy = true; }
 else if (pm.handwritingInput) { subModes.add("A"); if (pm.handwritingTrace) subFuzzy = true; }
-else if (pm.voiceAnswer || pm.oralRoleplay) { subModes.add("B"); if (pm.fuzzyVoice) subFuzzy = true; }
+else if (pm.voiceAnswer) { subModes.add("B"); if (pm.fuzzyVoice) subFuzzy = true; }
 else subModes.add("C");
 }
 const subMethod = ["A", "B", "C", "D"].filter(c => subModes.has(c)).join("、") || payload.methodCode || "C";
@@ -3828,8 +3668,7 @@ let achievedUnits = 0;
 let hasAnyActionScore = false;
 for (let qi = 0; qi < qCount; qi++) {
 const rawComp = Number(stuActionCompMap[qi]);
-const qmBase = parseQuestionModeFromObj(questionsArr[qi], null);
-if (Number.isFinite(rawComp) && (qmBase.actionEval || qmBase.oralRoleplay)) {
+if (Number.isFinite(rawComp) && parseQuestionModeFromObj(questionsArr[qi], null).actionEval) {
 hasAnyActionScore = true;
 achievedUnits += Math.max(0, Math.min(100, rawComp)) / 100;
 } else if (!wrongSet.has(qi) && !unansSet.has(qi)) {
@@ -3904,8 +3743,7 @@ subAchievedUnits = subCorrect;
 } else {
 for (const qi of slotQs) {
 const rawComp = Number(stuActionCompMap[qi]);
-const qmSlot = parseQuestionModeFromObj(questionsArr[qi], null);
-const isActQ = Boolean(qmSlot.actionEval || qmSlot.oralRoleplay);
+const isActQ = parseQuestionModeFromObj(questionsArr[qi], null).actionEval;
 if (isActQ && Number.isFinite(rawComp)) {
 slotHasActionCompleteness = true;
 const clampedComp = Math.max(0, Math.min(100, Math.round(rawComp)));
@@ -4296,7 +4134,6 @@ let quizMeta = { ...(loadLocalQuizIepMeta(room.quizId) || {}), ...cachedRoomQuiz
 if (quizMeta.embeddedLedgerGroup) {
 mergeIncomingLedgerGroupIntoLocal(teacher.uid, quizMeta.embeddedLedgerGroup);
 }
-const rpUsedHintsInRoom = Array.from(photoWallByQ.values()).some(m => Array.from(m.values()).some(ph => Number(parseRoleplayTransportPayload(ph?.imageDataUrl)?.usedHintCount || 0) > 0));
 const methodSet = new Set();
 let hasAnyFuzzy = false;
 const evalQs = (room.questions || []).slice(0, Math.max(1, qCount));
@@ -4307,9 +4144,9 @@ if (pm.photoCapture || pm.actionEval || pm.canvasDraw) { methodSet.add("D"); if 
 else if (pm.handwritingInput) {
 methodSet.add("A");
 if (pm.handwritingTrace) hasAnyFuzzy = true;
-} else if (pm.voiceAnswer || pm.oralRoleplay) {
+} else if (pm.voiceAnswer) {
 methodSet.add("B");
-if (pm.fuzzyVoice || (pm.oralRoleplay && rpUsedHintsInRoom)) hasAnyFuzzy = true;
+if (pm.fuzzyVoice) hasAnyFuzzy = true;
 } else {
 methodSet.add("C");
 }
@@ -4781,27 +4618,6 @@ setTimeout(() => { btnEl.textContent = orig; }, 3200);
 prompt("請複製以下完整 Firestore 規則，貼至 Firebase Console -> Firestore Database -> 規則（Rules）並按發布：", HOST_FIRESTORE_RULES_TEXT);
 }
 }
-$("hostPlayRpOpeningBtn").onclick = () => {
-const curQ = room?.questions?.[room?.currentIndex];
-if (!curQ) return;
-const sp = parseRoleplayQuestionSpec(curQ);
-const synth = window.speechSynthesis;
-if (!synth || typeof SpeechSynthesisUtterance === "undefined" || !sp.openingLine) return;
-try {
-if (synth.speaking || synth.pending) synth.cancel();
-setTimeout(() => {
-const u = new SpeechSynthesisUtterance(sp.openingLine);
-const hasCjk = /[\u4e00-\u9fff\u3100-\u312f]/.test(sp.openingLine);
-u.lang = (!hasCjk && /[A-Za-z]/.test(sp.openingLine)) ? "en-US" : "zh-TW";
-const v = u.lang === "en-US" ? getEnglishVoice(synth) : getChineseVoice(synth);
-if (v) u.voice = v;
-u.volume = 1;
-u.rate = u.lang === "en-US" ? 0.94 : 1;
-synth.resume?.();
-synth.speak(u);
-}, 70);
-} catch {}
-};
 $("hostCopyRulesBtn").onclick = e => copyHostFirestoreRules(e.currentTarget);
 $("hostWarnCopyRulesBtn").onclick = e => copyHostFirestoreRules(e.currentTarget);
 $("toggleHostAiKeyBtn").onclick = () => {
@@ -5231,7 +5047,7 @@ continue;
 const data = change.doc.data({ serverTimestamps: "estimate" }) || {};
 const uid = String(data.uid || "").trim();
 const qIndex = Number(data.qIndex);
-const imageDataUrl = typeof data.imageDataUrl === "string" && (data.imageDataUrl.startsWith("data:image/") || data.imageDataUrl.startsWith(ROLEPLAY_PAYLOAD_PREFIX))
+const imageDataUrl = typeof data.imageDataUrl === "string" && data.imageDataUrl.startsWith("data:image/")
 ? data.imageDataUrl
 : "";
 if (!uid || !Number.isInteger(qIndex) || qIndex < 0 || !imageDataUrl) continue;
@@ -5255,10 +5071,6 @@ updatedAt: Date.now()
 };
 qMap.set(uid, entry);
 wallChanged = true;
-const incomingRp = parseRoleplayTransportPayload(imageDataUrl);
-if (incomingRp && Number.isFinite(Number(incomingRp.scorePct))) {
-actionCompletenessByKey.set(`${qIndex}_${uid}`, Math.max(0, Math.min(100, Math.round(Number(incomingRp.scorePct)))));
-}
 if (status === "passed") {
 const correctChoice = Number.isInteger(correctIndexes?.[qIndex]) ? correctIndexes[qIndex] : 0;
 const passKey = `${qIndex}_${uid}`;
@@ -5547,54 +5359,6 @@ reviewedAt: stamp()
 });
 } catch {}
 }
-async function writeHostRoleplayDecisionToFirestore(ref, docId, qIndex, uid, updatedRpState, isFinishedAndPassed, feedbackMsg, attemptId = "") {
-if (!ref || roomRef !== ref) return;
-const correctChoice = Number.isInteger(correctIndexes?.[qIndex]) ? correctIndexes[qIndex] : 0;
-const newStatus = isFinishedAndPassed ? "passed" : "retry";
-const encodedStr = ROLEPLAY_PAYLOAD_PREFIX + JSON.stringify(updatedRpState);
-if (Number.isFinite(Number(updatedRpState?.scorePct))) {
-actionCompletenessByKey.set(`${qIndex}_${uid}`, Math.max(0, Math.min(100, Math.round(Number(updatedRpState.scorePct)))));
-}
-const qMap = photoWallByQ.get(qIndex);
-const entry = qMap?.get(uid);
-if (entry) {
-entry.status = newStatus;
-entry.imageDataUrl = encodedStr;
-entry.feedback = feedbackMsg;
-entry.updatedAt = Date.now();
-}
-if (isFinishedAndPassed) {
-const passKey = `${qIndex}_${uid}`;
-if (!verifiedPhotoPassByQ.has(passKey)) {
-const nowMs = Date.now();
-verifiedPhotoPassByQ.set(passKey, {
-uid,
-qIndex,
-choiceIndex: correctChoice,
-submittedAt: { toMillis: () => nowMs }
-});
-}
-syncCurrentQuestionAnswersFromMap();
-playAnswerArriveTone();
-scheduleLiveQuestionUi();
-renderHostPhotoWall();
-maybeReveal();
-} else {
-renderHostPhotoWall();
-}
-try {
-await ref.collection("photos").doc(docId).update({
-status: newStatus,
-approved: Boolean(isFinishedAndPassed),
-choiceIndex: isFinishedAndPassed ? correctChoice : -1,
-imageDataUrl: encodedStr,
-feedback: feedbackMsg,
-...(attemptId ? { attemptId } : {}),
-reviewedAt: stamp()
-});
-} catch {}
-}
-
 async function evaluateStudentPhotoDocOnHost(ref, docId, entry) {
 let waitRoom = 0;
 while (!room && roomRef === ref && waitRoom < 25) {
@@ -5605,21 +5369,6 @@ if (!room || roomRef !== ref) return;
 const { uid, qIndex, imageDataUrl, attemptId } = entry;
 const question = room.questions?.[qIndex];
 if (!question) return;
-const rpPayload = parseRoleplayTransportPayload(imageDataUrl);
-const qMode = parseQuestionModeFromObj(question, room);
-if (rpPayload && qMode.oralRoleplay) {
-// 口語角色扮演已改為學生端本機 80% 語音相似度即時判定（完全免 API Key、零等待）！主持端僅同步最新對話紀錄與完成分數。
-if (Number.isFinite(Number(rpPayload.scorePct))) {
-actionCompletenessByKey.set(`${qIndex}_${uid}`, Math.max(0, Math.min(100, Math.round(Number(rpPayload.scorePct)))));
-}
-if (rpPayload.completedLocal) {
-const avgPct = Math.max(80, Math.min(100, Math.round(Number(rpPayload.scorePct) || 90)));
-await writeHostRoleplayDecisionToFirestore(ref, docId, qIndex, uid, rpPayload, true, `🎉 全部句子達標通過（平均相似度 ${avgPct}%）！`, attemptId);
-} else {
-renderHostPhotoWall();
-}
-return;
-}
 if (room.status !== "question" && !room.selfPaced) {
 await writeHostPhotoDecisionToFirestore(ref, docId, qIndex, uid, false, "本題已結束作答。", attemptId, false);
 return;
@@ -5648,14 +5397,13 @@ const qMode = parseQuestionModeFromObj(curQ, room);
 const hasAnyPhotoInRoom = Array.from(photoWallByQ.values()).some(m => m.size > 0);
 const anyPhotoModeInQuiz = (room.questions || []).some(q => {
 const m = parseQuestionModeFromObj(q, room);
-return m.photoCapture || m.canvasDraw || m.oralRoleplay;
+return m.photoCapture || m.canvasDraw;
 });
 const isCanvasCurQ = Boolean(qMode.canvasDraw);
-const isRoleplayCurQ = Boolean(qMode.oralRoleplay);
 const qMap = photoWallByQ.get(qIdx);
 const shouldShow = Boolean(
 ["question", "grading", "reveal"].includes(room.status) &&
-(isRemote ? (anyPhotoModeInQuiz || hasAnyPhotoInRoom) : (qMode.photoCapture || qMode.canvasDraw || qMode.oralRoleplay || (qMap && qMap.size > 0)))
+(isRemote ? (anyPhotoModeInQuiz || hasAnyPhotoInRoom) : (qMode.photoCapture || qMode.canvasDraw || (qMap && qMap.size > 0)))
 );
 panel.classList.toggle("hidden", !shouldShow);
 if (!shouldShow) return;
@@ -5665,17 +5413,11 @@ const correctChoice = Number.isInteger(correctIndexes?.[qIdx]) ? correctIndexes[
 const rawTarget = String(curQ?.options?.[correctChoice] || "").trim();
 const targetBadge = $("hostPhotoTargetBadge");
 if ($("hostPhotoWallTitle")) {
-$("hostPhotoWallTitle").textContent = isRoleplayCurQ ? "💬 學生即時口語對話進度牆（免 API Key・本機語音相似度過關）" : isCanvasCurQ ? "🎨 學生即時畫布評量作品牆" : "📸 學生即時拍照實作牆";
+$("hostPhotoWallTitle").textContent = isCanvasCurQ ? "🎨 學生即時畫布評量作品牆" : "📸 學生即時拍照實作牆";
 }
-$("toggleHostAiKeyBtn")?.classList.toggle("hidden", isRoleplayCurQ);
-$("hostPlayRpOpeningBtn")?.classList.toggle("hidden", !isRoleplayCurQ);
-if (isRoleplayCurQ) $("hostPhotoAiKeyBar")?.classList.add("hidden");
 if (targetBadge) {
 if (isRemote) {
-targetBadge.textContent = "🌐 遠端實作／口語對話即時監看牆";
-} else if (isRoleplayCurQ) {
-const rpSpec = parseRoleplayQuestionSpec(curQ);
-targetBadge.textContent = `🎭 角色：${rpSpec.roleName}（共 ${rpSpec.maxTurns} 句・相似度達 ${rpSpec.passThreshold}% 自動過關接下一句）`;
+targetBadge.textContent = "🌐 遠端拍照／畫布實作即時監看牆";
 } else {
 const placeholders = ["符合題目基準照片之目標物", "繪出符合題目基準圖片之圖案", "於基準底圖正確描繪或圈選標示目標"];
 const cleanTarget = (rawTarget && !placeholders.includes(rawTarget))
@@ -5722,7 +5464,7 @@ grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--mut
 return;
 }
 photoZoomListCache = cardsData
-.filter(stu => Boolean(stu.photoEntry?.imageDataUrl && stu.photoEntry.imageDataUrl.startsWith("data:image/")))
+.filter(stu => Boolean(stu.photoEntry?.imageDataUrl))
 .map(stu => ({
 uid: stu.id,
 qIndex: stu.qIndex,
@@ -5750,37 +5492,12 @@ const lbl = (isRemote ? `[第${itemQIdx + 1}題] ` : "") + playerLabel(stu);
 nameSpan.textContent = lbl;
 const attSpan = document.createElement("span");
 attSpan.className = "stuPhotoAttemptTag";
-const itemQMode = parseQuestionModeFromObj(room.questions?.[itemQIdx], room);
-const itemIsCanvas = Boolean(itemQMode.canvasDraw);
-const itemIsRoleplay = Boolean(itemQMode.oralRoleplay);
-const rpData = itemIsRoleplay ? parseRoleplayTransportPayload(ph?.imageDataUrl) : null;
-const rpSpecForCard = itemIsRoleplay ? parseRoleplayQuestionSpec(room.questions?.[itemQIdx]) : null;
-attSpan.textContent = itemIsRoleplay
-? (rpData ? `${rpData.completedLocal ? "✓ 完成" : `第 ${Math.min(rpSpecForCard?.maxTurns || 1, (rpData.turn || 0) + 1)}/${rpData.maxTurns || rpSpecForCard.maxTurns} 句`}${Number.isFinite(Number(rpData.lastSimPct)) ? `・相似度 ${rpData.lastSimPct}%` : ""}` : `第 1/${rpSpecForCard?.maxTurns || 1} 句`)
-: (ph ? (itemIsCanvas ? `第 ${ph.attempts} 次送出` : `第 ${ph.attempts} 拍`) : (itemIsCanvas ? "尚未送出" : "尚未拍攝"));
+const itemIsCanvas = parseQuestionModeFromObj(room.questions?.[itemQIdx], room).canvasDraw;
+attSpan.textContent = ph ? (itemIsCanvas ? `第 ${ph.attempts} 次送出` : `第 ${ph.attempts} 拍`) : (itemIsCanvas ? "尚未送出" : "尚未拍攝");
 head.append(nameSpan, attSpan);
 const thumbWrap = document.createElement("div");
 thumbWrap.className = "stuPhotoThumbWrap";
-if (itemIsRoleplay) {
-thumbWrap.style.cssText = "background:#f8fafc;padding:8px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;align-items:stretch;justify-content:flex-start;text-align:left";
-if (rpData && Array.isArray(rpData.messages) && rpData.messages.length) {
-for (const m of rpData.messages.slice(-5)) {
-const b = document.createElement("div");
-const isStu = m.sender === "student";
-b.style.cssText = isStu
-? "align-self:flex-end;background:#46178f;color:#fff;padding:5px 9px;border-radius:10px;font-size:12.5px;font-weight:800;max-width:92%;line-height:1.35"
-: "align-self:flex-start;background:#e0e7ff;color:#1e1b4b;padding:5px 9px;border-radius:10px;font-size:12px;font-weight:800;max-width:92%;line-height:1.35";
-b.textContent = `${isStu ? "🙋 " : "🤖 "}${m.text}`;
-thumbWrap.append(b);
-}
-} else {
-const empty = document.createElement("div");
-empty.className = "stuPhotoEmptyHint";
-empty.style.color = "#475569";
-empty.textContent = "💬 等待學生開口進行情境對話…";
-thumbWrap.append(empty);
-}
-} else if (ph?.imageDataUrl) {
+if (ph?.imageDataUrl) {
 const img = document.createElement("img");
 img.src = ph.imageDataUrl;
 img.alt = lbl + " 實拍照片";
@@ -5799,35 +5516,15 @@ thumbWrap.append(empty);
 const statusLine = document.createElement("div");
 statusLine.className = "stuPhotoStatusLine";
 statusLine.textContent = isPassed
-? (itemIsRoleplay ? `✓ ${ph?.feedback || `對話完成（完整度 ${rpData?.scorePct ?? 100}%）`}` : `✓ 符合通過！${ph?.feedback ? "（" + ph.feedback + "）" : ""}`)
+? `✓ 符合通過！${ph?.feedback ? "（" + ph.feedback + "）" : ""}`
 : ph
-? `${(ph.status === "retry" && !itemIsRoleplay) ? "✕ " : ""}${ph.feedback || ""}`
-: (itemIsRoleplay ? "尚未送出對話" : "尚未收到照片");
+? `${ph.status === "retry" ? "✕ " : ""}${ph.feedback || ""}`
+: "尚未收到照片";
 card.append(head, thumbWrap, statusLine);
-if (ph && (room.status === "question" || room.selfPaced)) {
+if (ph && room.status === "question") {
 const actions = document.createElement("div");
 actions.className = "stuPhotoActions";
 const docId = ph.docId || `${stu.id}_${itemQIdx}`;
-if (itemIsRoleplay) {
-const doneLocal = Boolean(isPassed || rpData?.completedLocal);
-const passBtn = document.createElement("button");
-passBtn.type = "button";
-passBtn.className = "btnGreen";
-passBtn.textContent = doneLocal ? `✓ 已全部通過(${rpData?.scorePct ?? 100}%)` : "✓ 老師直接給過";
-passBtn.disabled = doneLocal;
-passBtn.onclick = () => {
-const baseRp = rpData || { v: 2, roleName: rpSpecForCard?.roleName || "情境夥伴", turn: rpSpecForCard?.maxTurns || 1, maxTurns: rpSpecForCard?.maxTurns || 1, messages: [] };
-const closedRp = {
-...baseRp,
-completedLocal: true,
-replySeq: Number(baseRp.replySeq || 0) + 1,
-scorePct: Math.max(80, Number(baseRp.scorePct || 85)),
-messages: [...(baseRp.messages || []), { sender: "ai", text: rpSpecForCard?.closingLine || "謝謝你，你的表達很清楚喔！" }]
-};
-writeHostRoleplayDecisionToFirestore(roomRef, docId, itemQIdx, stu.id, closedRp, true, `🎉 老師已輔助確認通過（相似度評定 ${closedRp.scorePct}%）！`, ph?.attemptId || "");
-};
-actions.append(passBtn);
-} else {
 const passBtn = document.createElement("button");
 passBtn.type = "button";
 passBtn.className = "btnGreen";
@@ -5844,7 +5541,6 @@ retryBtn.onclick = () => {
 writeHostPhotoDecisionToFirestore(roomRef, docId, itemQIdx, stu.id, false, itemIsCanvas ? "請對照基準圖補畫修改後再送出喔！" : "請對準目標物品再重拍一張喔！", ph.attemptId || "", false);
 };
 actions.append(passBtn, retryBtn);
-}
 card.append(actions);
 }
 return card;
