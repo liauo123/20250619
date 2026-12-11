@@ -685,7 +685,6 @@ img{image-orientation:from-image}
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button id="autoUprightQuizImgsBtn" class="btnLight" type="button" title="透過 Gemini Vision 自動檢查本題庫所有題目圖片與選項圖片，將橫躺 90° 或上下顛倒的照片一次自動轉正">🔄 AI 自動轉正顛倒圖片</button>
           <button id="shuffleOptionsBtn" class="btnLight" type="button" title="將所有題目的選項重新隨機排列，使正解平均亂數分布於各位置">🔀 正解選項亂數重排</button>
           <button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
         </div>
@@ -2585,18 +2584,84 @@ function rotateDataUrlByDegrees(srcDataUrl, degCw = 90, maxDim = 920) {
   });
 }
 
+const autoUprightCacheByHead = new Map();
+
+// 全自動背景方向校正：若有設定 Gemini API Key，於上傳／貼上／蒐圖／AI配圖時自動偵測物理重力方向（90°/180°/270°）並靜默轉正！
+async function autoUprightJpegDataUrlIfKeySet(jpegDataUrl, contextLabel = "") {
+  if (!jpegDataUrl || !/^data:image\//i.test(jpegDataUrl)) return jpegDataUrl;
+  const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+  if (!apiKey) return jpegDataUrl;
+
+  const sigKey = jpegDataUrl.length + ":" + jpegDataUrl.slice(22, 110) + ":" + jpegDataUrl.slice(-64);
+  if (autoUprightCacheByHead.has(sigKey)) {
+    const cachedDeg = autoUprightCacheByHead.get(sigKey);
+    if (![90, 180, 270].includes(cachedDeg)) return jpegDataUrl;
+    const rotCached = await rotateDataUrlByDegrees(jpegDataUrl, cachedDeg, 960);
+    return rotCached || jpegDataUrl;
+  }
+
+  try {
+    const thumb = await convertAnyImageSourceToJpegDataUrl(jpegDataUrl, 320);
+    const b64 = (thumb || jpegDataUrl).split(",")[1] || "";
+    if (!b64) return jpegDataUrl;
+
+    const orientSchema = {
+      type: "OBJECT",
+      properties: {
+        rotateCwDeg: {
+          type: "INTEGER",
+          description: "檢查照片物理重力方向（觀察地面、車身輪胎、文字、人物站姿或日常物品擺放）：若目前已是正常直立方向請填 0；若橫躺或上下顛倒，填寫需『順時針旋轉幾度（90、180 或 270）』才恢復正常直立正向"
+        }
+      },
+      required: ["rotateCwDeg"]
+    };
+
+    const parts = [
+      { inlineData: { mimeType: "image/jpeg", data: b64 } },
+      {
+        text: `請判斷這張教學圖片${contextLabel ? `（${contextLabel}）` : ""}是否橫躺了 90 度或上下顛倒 180 度。若目前已是正常直立正向請填 rotateCwDeg = 0；若需順時針旋轉 90 / 180 / 270 度才變為正常直立方向，請填對應角度。`
+      }
+    ];
+
+    const res = await Promise.race([
+      callGeminiWithFallback({
+        apiKey,
+        preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
+        parts,
+        responseSchema: orientSchema,
+        temperature: 0.05
+      }),
+      new Promise(resolve => setTimeout(() => resolve(null), 6500))
+    ]);
+
+    const deg = Number(res?.rotateCwDeg || 0);
+    autoUprightCacheByHead.set(sigKey, deg);
+    if ([90, 180, 270].includes(deg)) {
+      const rotated = await rotateDataUrlByDegrees(jpegDataUrl, deg, 960);
+      if (rotated) {
+        const rotSig = rotated.length + ":" + rotated.slice(22, 110) + ":" + rotated.slice(-64);
+        autoUprightCacheByHead.set(rotSig, 0);
+        return rotated;
+      }
+    }
+  } catch {}
+  return jpegDataUrl;
+}
+
 // 圖片僅在瀏覽器草稿中使用 Base64，儲存時上傳 Google Drive（已內建 EXIF 0x0112 方向自動轉正，防止手機拍照順時針／逆時針 90 度顛倒）。
 async function compressImageFile(file) {
   const isImg = file && (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name || ""));
   if (!isImg) {
     throw new Error("請選擇圖片檔案");
   }
+  let rawJpeg = "";
   try {
     const canvas = await decodeBlobToUprightCanvas(file, 760, true);
-    return canvas.toDataURL("image/jpeg", 0.84);
+    rawJpeg = canvas.toDataURL("image/jpeg", 0.84);
   } catch {
     throw new Error("圖片無法解析或壓縮，請改用其他圖片。");
   }
+  return await autoUprightJpegDataUrlIfKeySet(rawJpeg, file?.name || "");
 }
 
 // 本機自動暫存草稿
@@ -7047,7 +7112,7 @@ async function acquireVerifiedRealisticObjectJpeg(apiKey, preferredModel, visual
       visualPlan,
       context
     );
-    if (round1Res.bestJpeg) return round1Res.bestJpeg;
+    if (round1Res.bestJpeg) return await autoUprightJpegDataUrlIfKeySet(round1Res.bestJpeg, subjectZh);
     retryEn = round1Res.retryQueryEn;
     retryZh = round1Res.retryQueryZh;
   }
@@ -7069,7 +7134,7 @@ async function acquireVerifiedRealisticObjectJpeg(apiKey, preferredModel, visual
         refinedPlan,
         context
       );
-      if (round2Res.bestJpeg) return round2Res.bestJpeg;
+      if (round2Res.bestJpeg) return await autoUprightJpegDataUrlIfKeySet(round2Res.bestJpeg, subjectZh);
     }
   }
 
@@ -7214,151 +7279,6 @@ async function generateIllustrationForOptionInEditor(qIdx, optIdx) {
     $("saveQuizBtn").disabled = false;
   }
 }
-
-async function autoFixTiltedImagesInEditorViaGemini() {
-  if (!currentUser || $("saveQuizBtn").disabled || aiGenerating) return;
-  const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
-  if (!apiKey) {
-    setAiGenExpanded(true);
-    $("geminiApiKeyInput")?.focus();
-    return setStatus("editorStatus", "請先在上方貼上 Gemini API Key，才能使用「🔄 AI 自動轉正顛倒圖片」（您也可以直接點擊每張圖片旁的「↺ 左轉90° / ↻ 右轉90°」免金鑰手動轉正）。", "err");
-  }
-
-  const slots = [];
-  for (let qi = 0; qi < questions.length; qi++) {
-    const q = questions[qi];
-    if (!q) continue;
-    if (!q.videoDriveId && (validDriveId(q.imageDriveId) || q.imageBase64)) {
-      slots.push({ qIdx: qi, optIdx: -1, driveId: validDriveId(q.imageDriveId), inlineB64: q.imageBase64 || "", label: `第${qi + 1}題題目圖（${q.text || ""}）` });
-    }
-    for (let oi = 0; oi < 4; oi++) {
-      const oid = validDriveId(q.optionImageDriveIds?.[oi]);
-      if (oid) {
-        slots.push({ qIdx: qi, optIdx: oi, driveId: oid, inlineB64: "", label: `第${qi + 1}題選項${oi + 1}（${q.options?.[oi] || ""}）` });
-      }
-    }
-  }
-
-  if (!slots.length) {
-    return setStatus("editorStatus", "目前編輯器中的題目與選項尚無任何圖片可供檢查。", "err");
-  }
-
-  const hasOptImgs = slots.some(s => s.optIdx >= 0);
-  if (hasOptImgs && !isDriveReady()) {
-    setStatus("editorStatus", "🔗 正在連結 Google 雲端硬碟以讀取並更新選項圖片…");
-    const ok = await requestDriveTokenInteractive();
-    if (!ok) return setStatus("editorStatus", "請先完成 Google 雲端硬碟授權，才能批次更新選項圖片。", "err");
-  }
-
-  const user = currentUser;
-  const version = editorVersion;
-  const btn = $("autoUprightQuizImgsBtn");
-  if (btn) btn.disabled = true;
-  $("saveQuizBtn").disabled = true;
-
-  try {
-    setStatus("editorStatus", `🔍 正在讀取本題庫共 ${slots.length} 張圖片並由 Gemini Vision 檢測方向…`);
-    const hydratedSlots = [];
-    for (let si = 0; si < slots.length; si++) {
-      const s = slots[si];
-      const dataUrl = await hydrateDriveOrInlineImageToDataUrl(s.driveId, s.inlineB64, 840);
-      if (!dataUrl) continue;
-      const thumb = await convertAnyImageSourceToJpegDataUrl(dataUrl, 384);
-      const b64 = (thumb || dataUrl).split(",")[1] || "";
-      if (b64) hydratedSlots.push({ ...s, slotId: si, fullDataUrl: dataUrl, thumbB64: b64 });
-    }
-
-    if (!hydratedSlots.length) {
-      throw new Error("無法讀取現有圖片像素，請先點上方「連結 Google 雲端硬碟」後再試。");
-    }
-
-    const orientSchema = {
-      type: "OBJECT",
-      properties: {
-        items: {
-          type: "ARRAY",
-          items: {
-            type: "OBJECT",
-            properties: {
-              slotId: { type: "INTEGER" },
-              rotateCwDeg: {
-                type: "INTEGER",
-                description: "若照片已正向直立請填 0；若畫面順時針橫躺（例如車頭或物體朝右/朝左橫躺）需順時針轉幾度（90、180 或 270）才能恢復地面在下、天上在上的正常直立方向"
-              }
-            },
-            required: ["slotId", "rotateCwDeg"]
-          }
-        }
-      },
-      required: ["items"]
-    };
-
-    let fixedCount = 0;
-    const CHUNK = 8;
-    for (let off = 0; off < hydratedSlots.length; off += CHUNK) {
-      const chunk = hydratedSlots.slice(off, off + CHUNK);
-      const parts = [];
-      for (const item of chunk) {
-        parts.push({ text: `[圖片 slotId=${item.slotId}｜說明：${item.label}]` });
-        parts.push({ inlineData: { mimeType: "image/jpeg", data: item.thumbB64 } });
-      }
-      parts.push({
-        text: `請檢查上方每張照片的物理重力方向（觀察汽車車身與輪胎地面、車牌文字、日常物品擺放與文字方向）。若照片橫躺了 90 度或上下顛倒 180 度，請填寫需「順時針旋轉幾度（90 / 180 / 270）」才能恢復正常直立正向；若目前已是正常方向請填 0。`
-      });
-
-      const res = await callGeminiWithFallback({
-        apiKey,
-        preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
-        parts,
-        responseSchema: orientSchema,
-        temperature: 0.05
-      });
-
-      const decMap = new Map((res?.items || []).map(x => [Number(x.slotId), Number(x.rotateCwDeg || 0)]));
-      for (const item of chunk) {
-        const deg = decMap.get(item.slotId) || 0;
-        if (![90, 180, 270].includes(deg)) continue;
-        const q = questions[item.qIdx];
-        if (!q) continue;
-        setStatus("editorStatus", `🔄 正在自動轉正「${item.label}」（順時針 ${deg}°）…`);
-        const rotUrl = await rotateDataUrlByDegrees(item.fullDataUrl, deg, 840);
-        if (!rotUrl) continue;
-
-        if (item.optIdx >= 0) {
-          const newId = await uploadDriveImage(rotUrl, user, version);
-          if (!Array.isArray(q.optionImageDriveIds)) q.optionImageDriveIds = ["", "", "", ""];
-          q.optionImageDriveIds[item.optIdx] = newId;
-          fixedCount++;
-        } else if (isDriveReady()) {
-          const newId = await uploadDriveImage(rotUrl, user, version);
-          q.imageDriveId = newId;
-          q.imageBase64 = "";
-          fixedCount++;
-        } else {
-          const compact = await convertAnyImageSourceToJpegDataUrl(rotUrl, 520);
-          q.imageBase64 = compact || rotUrl;
-          q.imageDriveId = "";
-          fixedCount++;
-        }
-      }
-    }
-
-    saveDraft();
-    renderQuestions();
-    if (fixedCount > 0) {
-      setStatus("editorStatus", `🎉 AI 已自動偵測並轉正 ${fixedCount} 張橫躺／顛倒圖片！請記得按「💾 儲存題庫到雲端」保存。`, "ok");
-    } else {
-      setStatus("editorStatus", `✅ AI 已檢查全部 ${hydratedSlots.length} 張圖片，目前皆為正常正向（若個別圖片仍需調整，可直接點圖片旁「↺ 左轉90° / ↻ 右轉90°」）。`, "ok");
-    }
-  } catch (err) {
-    setStatus("editorStatus", "AI 自動轉正圖片失敗：" + (err?.message || err), "err");
-  } finally {
-    if (btn) btn.disabled = false;
-    $("saveQuizBtn").disabled = false;
-  }
-}
-
-$("autoUprightQuizImgsBtn").onclick = () => autoFixTiltedImagesInEditorViaGemini();
 
 /* ============================================================================
  * 🌐 網路蒐圖工具（多圖庫視覺化縮圖檢索 ＋ 雙語智慧擴充 ＋ Google 圖片剪貼簿連動）
@@ -7683,6 +7603,7 @@ async function applyJpegDataUrlToWebSearchTarget(jpegDataUrl, labelDesc = "網�
   $("saveQuizBtn").disabled = true;
 
   try {
+    jpegDataUrl = await autoUprightJpegDataUrlIfKeySet(jpegDataUrl, labelDesc);
     if (optIdx >= 0) {
       if (!isDriveReady()) {
         $("webImgSearchStatusText").textContent = "🔗 選項圖片需存入 Google 雲端硬碟，正在開啟授權…";

@@ -2526,6 +2526,12 @@ function showView(active) {
   for (const id of ["lobbyView", "playView", "finishView"]) {
     $(id).classList.toggle("hidden", id !== active);
   }
+  // 開啟題目網頁（進入等待室或作答中）自動保持螢幕不鎖屏；結束或退回登入／關閉時自動釋放回復省電鎖屏！
+  if (active === "playView" || active === "lobbyView") {
+    acquireStudentScreenWakeLock();
+  } else if (active === "finishView") {
+    releaseStudentScreenWakeLock();
+  }
   window.scrollTo(0, 0);
 }
 
@@ -2599,7 +2605,158 @@ for (let number = 1; number <= 30; number++) {
 
 let liveTakenSeats = new Set();
 let seatsWatchedPin = "";
-let prefetchedJoinInfo = { pin: "", ready: false, roomStatus: "", memberExists: false, memberLeft: false, isHomework: false, title: "" };
+let prefetchedJoinInfo = { pin: "", ready: false, roomStatus: "", memberExists: false, memberLeft: false, isHomework: false, title: "", needsMic: false, needsCamera: false };
+
+/* --- 📱 學生端防螢幕休眠鎖屏（Wake Lock API ＋ 行動裝置隱藏微影格保底，關閉／結束自動回復） --- */
+let activeWakeLockSentinel = null;
+let shouldKeepScreenAwake = false;
+let fallbackKeepAwakeVideo = null;
+let fallbackKeepAwakeCanvasTimer = null;
+let prewarmedMicGranted = false;
+let prewarmedCamGranted = false;
+
+function inspectRoomMediaNeeds(roomObj) {
+  if (!roomObj) return { needsMic: false, needsCamera: false };
+  let needsMic = Boolean(roomObj.voiceAnswer || roomObj.voiceOnly || roomObj.fuzzyVoice);
+  let needsCamera = Boolean(roomObj.photoCapture);
+  const qs = Array.isArray(roomObj.questions) ? roomObj.questions : [];
+  for (const q of qs) {
+    const m = parseQuestionModeFromObj(q, roomObj);
+    if (m.voiceAnswer) needsMic = true;
+    if (m.photoCapture) needsCamera = true;
+  }
+  return { needsMic, needsCamera };
+}
+
+function startFallbackSilentKeepAwake() {
+  if (fallbackKeepAwakeVideo) {
+    fallbackKeepAwakeVideo.play?.().catch(() => {});
+    return;
+  }
+  try {
+    const c = document.createElement("canvas");
+    c.width = 16;
+    c.height = 16;
+    const ctx = c.getContext("2d");
+    if (!ctx || typeof c.captureStream !== "function") return;
+    let toggle = false;
+    const drawTick = () => {
+      toggle = !toggle;
+      ctx.fillStyle = toggle ? "#010101" : "#020202";
+      ctx.fillRect(0, 0, 16, 16);
+    };
+    drawTick();
+    const stream = c.captureStream(1);
+    const v = document.createElement("video");
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.setAttribute("webkit-playsinline", "");
+    v.style.cssText = "position:fixed;left:-9999px;top:0;width:16px;height:16px;opacity:.01;pointer-events:none";
+    v.srcObject = stream;
+    document.body.appendChild(v);
+    v.play?.().catch(() => {});
+    fallbackKeepAwakeVideo = v;
+    clearInterval(fallbackKeepAwakeCanvasTimer);
+    fallbackKeepAwakeCanvasTimer = setInterval(drawTick, 15000);
+  } catch {}
+}
+
+function stopFallbackSilentKeepAwake() {
+  clearInterval(fallbackKeepAwakeCanvasTimer);
+  fallbackKeepAwakeCanvasTimer = null;
+  if (fallbackKeepAwakeVideo) {
+    try {
+      fallbackKeepAwakeVideo.pause?.();
+      const s = fallbackKeepAwakeVideo.srcObject;
+      if (s && typeof s.getTracks === "function") s.getTracks().forEach(t => t.stop());
+      fallbackKeepAwakeVideo.srcObject = null;
+      fallbackKeepAwakeVideo.remove();
+    } catch {}
+    fallbackKeepAwakeVideo = null;
+  }
+}
+
+async function acquireStudentScreenWakeLock() {
+  shouldKeepScreenAwake = true;
+  if (document.visibilityState && document.visibilityState !== "visible") return;
+  if (navigator.wakeLock && typeof navigator.wakeLock.request === "function") {
+    if (activeWakeLockSentinel && !activeWakeLockSentinel.released) return;
+    try {
+      const sentinel = await navigator.wakeLock.request("screen");
+      if (!shouldKeepScreenAwake) {
+        await sentinel.release().catch(() => {});
+        return;
+      }
+      activeWakeLockSentinel = sentinel;
+      sentinel.addEventListener("release", () => {
+        if (activeWakeLockSentinel === sentinel) activeWakeLockSentinel = null;
+      });
+      return;
+    } catch {}
+  }
+  // 舊版 iOS / LINE 內建瀏覽器不支援 navigator.wakeLock 時，以極輕量靜音微影格維持螢幕不鎖屏
+  startFallbackSilentKeepAwake();
+}
+
+async function releaseStudentScreenWakeLock() {
+  shouldKeepScreenAwake = false;
+  stopFallbackSilentKeepAwake();
+  const s = activeWakeLockSentinel;
+  activeWakeLockSentinel = null;
+  if (s) {
+    try { await s.release(); } catch {}
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && shouldKeepScreenAwake) {
+    acquireStudentScreenWakeLock();
+  }
+});
+window.addEventListener("pagehide", () => { releaseStudentScreenWakeLock(); });
+window.addEventListener("beforeunload", () => { releaseStudentScreenWakeLock(); });
+
+// 趁學生點擊「加入房間／開始作業」手勢當下，依本題庫需求一次預先開啟麥克風／鏡頭權限（之後進入各題即可 100% 自動開麥與開鏡，免再點同意！）
+async function prewarmStudentMediaPermissions({ wantMic = false, wantCam = false } = {}) {
+  if (!navigator.mediaDevices?.getUserMedia) return;
+  const needM = Boolean(wantMic && !prewarmedMicGranted);
+  const needC = Boolean(wantCam && !prewarmedCamGranted && !(photoStream && photoStream.active));
+  if (!needM && !needC) return;
+
+  // 若先前已永久授權過，查詢 Permissions API 可直接略過硬體冷啟動耗時；若為 prompt 則趁此手勢一次完成授權
+  try {
+    const constraints = {
+      audio: needM ? true : false,
+      video: needC ? { facingMode: { ideal: photoFacingMode }, width: { ideal: 640 }, height: { ideal: 480 } } : false
+    };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    if (needM) prewarmedMicGranted = true;
+    if (needC) prewarmedCamGranted = true;
+    // 若目前已處於拍照題作答畫面且尚未有相機串流，直接無縫複用此串流免二次開鏡；否則立即釋放硬體指示燈待出題時自動開啟
+    const curMode = room ? getEffectiveQuestionMode() : null;
+    if (needC && !needM && curMode?.photoCapture && room?.status === "question" && !answer && !photoStream) {
+      photoStream = stream;
+    } else {
+      stream.getTracks().forEach(t => t.stop());
+    }
+  } catch {
+    // 若合併請求失敗（例如裝置無鏡頭但有麥克風），拆開個別嘗試避免互相牽連
+    if (needM && needC) {
+      try {
+        const ms = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        prewarmedMicGranted = true;
+        ms.getTracks().forEach(t => t.stop());
+      } catch {}
+      try {
+        const cs = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: photoFacingMode } } });
+        prewarmedCamGranted = true;
+        cs.getTracks().forEach(t => t.stop());
+      } catch {}
+    }
+  }
+}
 let initialAnswerSyncedOnConnect = false;
 
 /* --- 🏠 回家作業自主無限重複練習狀態機 --- */
@@ -2766,6 +2923,7 @@ function watchSeats(pin) {
     }
     const rData = rSnap.data() || {};
     const isHw = isHomeworkRoomObj(rData);
+    const mediaNeeds = inspectRoomMediaNeeds(rData);
     prefetchedJoinInfo = {
       pin,
       ready: true,
@@ -2773,7 +2931,9 @@ function watchSeats(pin) {
       memberExists: prefetchedJoinInfo.pin === pin ? prefetchedJoinInfo.memberExists : false,
       memberLeft: false,
       isHomework: isHw,
-      title: rData.title || ""
+      title: rData.title || "",
+      needsMic: mediaNeeds.needsMic,
+      needsCamera: mediaNeeds.needsCamera
     };
     applyHomeworkJoinBannerUI(isHw, rData.title || "", rData.status || "");
     if (isHw) {
@@ -2822,6 +2982,7 @@ function setPinInUrl(pin) {
 
 function resetSession(message, preservePin = false) {
   generation++;
+  releaseStudentScreenWakeLock();
   clearThreeSecCountdown();
   stopRemoteSpeech();
   spokenRemoteKey = "";
@@ -2978,6 +3139,13 @@ async function joinRoom() {
   }
 
   primeQuestionSpeech();
+  acquireStudentScreenWakeLock();
+  if (prefetchedJoinInfo.pin === pin && (prefetchedJoinInfo.needsMic || prefetchedJoinInfo.needsCamera)) {
+    prewarmStudentMediaPermissions({
+      wantMic: prefetchedJoinInfo.needsMic,
+      wantCam: prefetchedJoinInfo.needsCamera
+    });
+  }
   $("joinBtn").disabled = true;
   joinStatus("正在加入房間…");
   try {
@@ -3027,6 +3195,10 @@ async function joinRoom() {
         throw new Error("找不到此房號，請確認大螢幕顯示的號碼。");
       }
       const rData = roomSnap.data() || {};
+      const rMediaNeeds = inspectRoomMediaNeeds(rData);
+      if (rMediaNeeds.needsMic || rMediaNeeds.needsCamera) {
+        prewarmStudentMediaPermissions({ wantMic: rMediaNeeds.needsMic, wantCam: rMediaNeeds.needsCamera });
+      }
       const isHwRoom = isHomeworkRoomObj(rData);
       if (isHwRoom) {
         if (rData.status === "lobby") {
@@ -6421,6 +6593,15 @@ for (const id of ["pinInput", "nameInput"]) {
 }
 const unlockSpeechAndAudioOnUserGesture = () => {
   unlockAudio();
+  if (room && room.status !== "finished" && room.status !== "closed") {
+    acquireStudentScreenWakeLock();
+    const needs = inspectRoomMediaNeeds(room);
+    if (needs.needsMic || needs.needsCamera) {
+      prewarmStudentMediaPermissions({ wantMic: needs.needsMic, wantCam: needs.needsCamera });
+    }
+  } else if (!room) {
+    acquireStudentScreenWakeLock();
+  }
   const idx = activeQuestionIndex();
   const willRetryNow = (room?.playMode === "remote" || isHomeworkSession) &&
     room?.status === "question" && !answer && sendingIndex !== idx &&
@@ -6436,6 +6617,7 @@ function closePlayPage(reason = "遊戲已結束，搶答畫面已自動關閉�
   if (playPageClosing) return;
   playPageClosing = true;
   generation++;
+  releaseStudentScreenWakeLock();
   clearThreeSecCountdown();
   stopVoiceRecognition(true);
   stopPhotoCamera();
@@ -6485,6 +6667,7 @@ function initialAuthState() {
 }
 
 async function init() {
+  acquireStudentScreenWakeLock();
   const pin = new URLSearchParams(location.search).get("pin") || "";
   if (/^\d{6}$/.test(pin)) {
     $("pinInput").value = pin;
@@ -6520,6 +6703,7 @@ async function init() {
       if (active.exists) {
         const aData = active.data() || {};
         const isHw = isHomeworkRoomObj(aData);
+        const mediaNeeds = inspectRoomMediaNeeds(aData);
         prefetchedJoinInfo = {
           pin,
           ready: true,
@@ -6527,7 +6711,9 @@ async function init() {
           memberExists: member.exists,
           memberLeft: Boolean(member.exists && parsePlayerOnlineStatus(member.data().onlineStatus).presence === "left"),
           isHomework: isHw,
-          title: aData.title || ""
+          title: aData.title || "",
+          needsMic: mediaNeeds.needsMic,
+          needsCamera: mediaNeeds.needsCamera
         };
         applyHomeworkJoinBannerUI(isHw, aData.title || "", aData.status || "");
       }
