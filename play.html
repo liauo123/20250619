@@ -1875,6 +1875,7 @@ clearTimeout(remoteSpeechTimer);
 remoteSpeechTimer = null;
 if (!remoteUtterance) return;
 remoteUtterance = null;
+if (typeof rpUtterance !== "undefined" && rpUtterance) return;
 try { window.speechSynthesis?.cancel(); } catch {}
 }
 function speakRemoteQuestion(index, text, replay = false) {
@@ -2185,6 +2186,7 @@ if (active !== "playView") {
 setHwViewportLock(false);
 stopVoiceRecognition();
 stopRoleplayVoiceInput();
+stopRoleplaySpeech();
 stopPhotoCamera();
 stopStudentVideo();
 clearThreeSecCountdown();
@@ -2627,6 +2629,7 @@ drawEvalStrokes = [];
 rpActiveKey = "";
 rpStateObj = null;
 stopRoleplayVoiceInput();
+stopRoleplaySpeech();
 hwMasterQuestions = [];
 hwRoundFinished = false;
 hwLastRoundWrongOrigIndices = [];
@@ -3490,11 +3493,14 @@ if (roleplayEnabled) {
 syncOralRoleplayPanelForQuestion(index, question);
 } else {
 stopRoleplayVoiceInput();
+stopRoleplaySpeech();
 }
 return;
 }
 setPlayViewportLock(false, false);
 clearThreeSecCountdown();
+stopRoleplayVoiceInput();
+stopRoleplaySpeech();
 stopRemoteSpeech();
 if (room.status === "grading") {
 setPlaySections({ waiting: true });
@@ -5792,9 +5798,16 @@ await dispatchStudentPhotoForVerification(jpegUrl, true);
 let rpActiveKey = "";
 let rpStateObj = null;
 let rpVoiceSession = null;
+let rpUtterance = null;
+let rpSpeechStartTimer = null;
+let rpSpeechGuardTimer = null;
+let rpSpeechSeq = 0;
+let rpAutoplayBlockedText = "";
 let rpAutoSendTimer = null;
 let rpPauseCommitTimer = null;
+let rpTypingAutoSendTimer = null;
 let rpAutoOpenMicTimer = null;
+let rpImeComposing = false;
 let rpSpokenMsgCount = 0;
 let rpTurnPhase = "idle";
 let rpQuietRelistenCount = 0;
@@ -5816,7 +5829,6 @@ const tNorm = normalizeForRoleplaySim(targetStr);
 if (!tNorm.cjk && !tNorm.enWords.length) return 1;
 if (!sNorm.cjk && !sNorm.enWords.length) return 0;
 
-// 純英文句子相似度（支援單字拼寫與發音骨架比對）
 if (!CJK_CHAR_DETECT_RE.test(targetStr) && tNorm.enWords.length > 0) {
 if (!sNorm.enWords.length) return 0;
 const tSkels = tNorm.enWords.map(w => buildEnglishFuzzySkeleton(w) || w);
@@ -5837,7 +5849,6 @@ dp[i][j] = Math.min(dp[i - 1][j - 1] + cost, dp[i - 1][j] + 0.85, dp[i][j - 1] +
 return Math.max(0, Math.min(1, 1 - dp[m][n] / Math.max(m, n)));
 }
 
-// 中文／中英數混合句子音韻與字形相似度（含同音字容錯與禮貌長句視窗比對）
 const sChars = [...sNorm.cjk];
 const tChars = [...tNorm.cjk];
 if (!sChars.length || !tChars.length) return 0;
@@ -5869,7 +5880,7 @@ const targetVariants = String(targetSpecStr || "")
 .map(s => s.trim())
 .filter(Boolean);
 if (!targetVariants.length) return { pct: 100, bestTranscript: cands[0] || "" };
-let bestSim = 0;
+let bestSim = -1;
 let bestTranscript = String(cands[0] || "").trim();
 for (const cand of cands) {
 const cleanCand = String(cand || "").trim();
@@ -5883,7 +5894,7 @@ bestTranscript = cleanCand;
 }
 }
 return {
-pct: Math.max(0, Math.min(100, Math.round(bestSim * 100))),
+pct: bestSim < 0 ? 0 : Math.max(0, Math.min(100, Math.round(bestSim * 100))),
 bestTranscript
 };
 }
@@ -5923,7 +5934,7 @@ btn.textContent = "✅ 全部對話通過";
 } else if (rpVoiceSession) {
 btn.disabled = false;
 btn.classList.add("listening");
-btn.textContent = "🎙 收音中(說完自動關麥)";
+btn.textContent = "🎙 收音中(說完自動送出)";
 } else {
 btn.disabled = false;
 btn.textContent = "🎙 點此開口回答";
@@ -5944,56 +5955,168 @@ clearTimeout(rpAutoSendTimer);
 rpAutoSendTimer = null;
 clearTimeout(rpPauseCommitTimer);
 rpPauseCommitTimer = null;
+clearTimeout(rpTypingAutoSendTimer);
+rpTypingAutoSendTimer = null;
 clearTimeout(rpAutoOpenMicTimer);
 rpAutoOpenMicTimer = null;
 stopRoleplayMicHardwareOnly();
 }
 
+function stopRoleplaySpeech() {
+rpSpeechSeq++;
+clearTimeout(rpSpeechStartTimer);
+rpSpeechStartTimer = null;
+clearTimeout(rpSpeechGuardTimer);
+rpSpeechGuardTimer = null;
+if (!rpUtterance) return;
+rpUtterance = null;
+try { window.speechSynthesis?.cancel(); } catch {}
+}
+
 function speakRoleplayAiText(text, onDone = null) {
 stopRoleplayVoiceInput();
 stopRemoteSpeech();
+stopRoleplaySpeech();
+const mySeq = ++rpSpeechSeq;
 const clean = String(text || "").trim();
 const speech = window.speechSynthesis;
-const finishAndSchedule = () => {
-remoteUtterance = null;
+let finished = false;
+
+const finishAndSchedule = (wasBlocked = false) => {
+if (finished || mySeq !== rpSpeechSeq) return;
+finished = true;
+clearTimeout(rpSpeechStartTimer);
+rpSpeechStartTimer = null;
+clearTimeout(rpSpeechGuardTimer);
+rpSpeechGuardTimer = null;
+rpUtterance = null;
+if (wasBlocked && clean) {
+rpAutoplayBlockedText = clean;
+} else {
+rpAutoplayBlockedText = "";
+speechPrimed = true;
+}
+if (rpTurnPhase === "ai_speaking") {
+rpTurnPhase = "manual_ready";
+}
+const qNow = currentActiveQuestionObj();
+if (qNow && getEffectiveQuestionMode(qNow).oralRoleplay) {
+renderRoleplayChatUI(qNow);
+} else {
+syncRoleplayMicButtonUI();
+}
 if (typeof onDone === "function") {
 clearTimeout(rpAutoOpenMicTimer);
 rpAutoOpenMicTimer = setTimeout(() => {
 rpAutoOpenMicTimer = null;
-onDone();
-}, 280);
+if (mySeq === rpSpeechSeq) onDone(wasBlocked);
+}, wasBlocked ? 60 : 250);
 }
 };
+
 if (!clean || !speech || typeof SpeechSynthesisUtterance === "undefined") {
-finishAndSchedule();
+finishAndSchedule(false);
 return;
 }
-if (rpTurnPhase !== "completed" && !answer) rpTurnPhase = "ai_speaking";
-syncRoleplayMicButtonUI();
+
+if (rpTurnPhase !== "completed" && !answer && !rpStateObj?.completedLocal) {
+rpTurnPhase = "ai_speaking";
+}
+const qInit = currentActiveQuestionObj();
+if (qInit && getEffectiveQuestionMode(qInit).oralRoleplay) renderRoleplayChatUI(qInit);
+else syncRoleplayMicButtonUI();
+
 const segs = splitBilingualNarrationSegments(clean);
+if (!segs.length) {
+finishAndSchedule(false);
+return;
+}
+
 let idx = 0;
 const speakNext = () => {
+if (finished || mySeq !== rpSpeechSeq) return;
 if (idx >= segs.length) {
-finishAndSchedule();
+finishAndSchedule(false);
 return;
 }
-if (idx === 0) { try { speech.cancel(); } catch {} }
+if (idx === 0) {
+try { speech.cancel(); } catch {}
+}
 const seg = segs[idx++];
 const u = new SpeechSynthesisUtterance(seg.text);
 u.lang = seg.lang;
+u.volume = 1;
 u.rate = seg.lang === "en-US" ? 0.94 : 1.0;
 const v = getPreferredSpeechVoice(speech, seg.lang);
 if (v) u.voice = v;
-remoteUtterance = u;
-const estMs = Math.max(4000, Math.min(12500, seg.text.length * 310 + 2200));
-const guard = setTimeout(() => {
-if (remoteUtterance === u) finishAndSchedule();
-}, estMs);
-u.onend = () => { clearTimeout(guard); if (remoteUtterance === u) speakNext(); };
-u.onerror = () => { clearTimeout(guard); if (remoteUtterance === u) finishAndSchedule(); };
-try { speech.resume?.(); speech.speak(u); } catch { clearTimeout(guard); finishAndSchedule(); }
+rpUtterance = u;
+
+let started = false;
+const markStarted = () => {
+if (mySeq !== rpSpeechSeq || rpUtterance !== u) return;
+started = true;
+speechPrimed = true;
+rpAutoplayBlockedText = "";
+clearTimeout(rpSpeechStartTimer);
+rpSpeechStartTimer = null;
 };
+
+u.onstart = markStarted;
+u.onboundary = markStarted;
+u.onend = () => {
+if (mySeq !== rpSpeechSeq || rpUtterance !== u) return;
+clearTimeout(rpSpeechStartTimer);
+clearTimeout(rpSpeechGuardTimer);
 speakNext();
+};
+u.onerror = ev => {
+if (mySeq !== rpSpeechSeq || rpUtterance !== u) return;
+clearTimeout(rpSpeechStartTimer);
+clearTimeout(rpSpeechGuardTimer);
+const errCode = String(ev?.error || "");
+if (errCode === "interrupted" || errCode === "canceled") {
+if (!started) finishAndSchedule(true);
+return;
+}
+finishAndSchedule(errCode === "not-allowed");
+};
+
+clearTimeout(rpSpeechStartTimer);
+rpSpeechStartTimer = setTimeout(() => {
+if (mySeq === rpSpeechSeq && rpUtterance === u && !started) {
+try { speech.cancel(); } catch {}
+finishAndSchedule(true);
+}
+}, 1650);
+
+const estMs = Math.max(4200, Math.min(13000, seg.text.length * 320 + 2400));
+clearTimeout(rpSpeechGuardTimer);
+rpSpeechGuardTimer = setTimeout(() => {
+if (mySeq === rpSpeechSeq && rpUtterance === u) finishAndSchedule(!started);
+}, estMs);
+
+try {
+speech.resume?.();
+speech.speak(u);
+} catch {
+finishAndSchedule(true);
+}
+};
+
+const voices = speech.getVoices?.() || [];
+if (!voices.length && "onvoiceschanged" in speech) {
+let launched = false;
+const launch = () => {
+if (launched || mySeq !== rpSpeechSeq) return;
+launched = true;
+clearTimeout(vWait);
+speakNext();
+};
+const vWait = setTimeout(launch, 260);
+speech.addEventListener("voiceschanged", launch, { once: true });
+} else {
+speakNext();
+}
 }
 
 function renderRoleplayChatUI(question) {
@@ -6010,7 +6133,7 @@ $("rpTurnProgressBadge").textContent = rpStateObj.completedLocal
 : `第 ${curTurnIdx + 1} / ${spec.turns.length} 句`;
 }
 if ($("rpCoachThresholdHint")) {
-$("rpCoachThresholdHint").textContent = `語音相似度達 ${thresh}% 即通過並自動回應下一句`;
+$("rpCoachThresholdHint").textContent = `語音回答完自動送出・相似度達 ${thresh}% 通過並接下一句`;
 }
 
 const box = $("rpChatHistoryBox");
@@ -6025,7 +6148,7 @@ return `<div class="rpBubbleRow ${isStu ? "isStu" : ""}">
 <div class="rpBubble" style="${(isStu && m.passed === false) ? "background:#fff1f2;color:#9f1239;border-color:#fda4af" : ""}">
 <div style="font-size:11.5px;opacity:.82;margin-bottom:2px">${esc(isStu ? "你" : spec.roleName)}${simBadge}</div>
 <div>${esc(m.text)}</div>
-${!isStu ? `<button type="button" class="rpReplayLineBtn" data-rp-msg="${mi}" style="margin-top:4px;padding:2px 8px;font-size:11.5px;border-radius:999px;background:#eef2ff;color:#3730a3">🔊 重聽</button>` : ""}
+${!isStu ? `<button type="button" class="rpReplayLineBtn" data-rp-msg="${mi}" style="margin-top:4px;padding:2px 8px;font-size:11.5px;border-radius:999px;background:#eef2ff;color:#3730a3">🔊 點此發問／重聽</button>` : ""}
 </div>
 </div>`;
 }).join("");
@@ -6042,7 +6165,7 @@ $("rpHintChipsRow")?.classList.add("hidden");
 const variants = String(targetTurn.stu || "").split(/\s*[\/／｜|]\s*/).map(s => s.trim()).filter(Boolean);
 const primarySentence = variants[0] || targetTurn.stu || "謝謝你！";
 if ($("rpCoachStepTag")) $("rpCoachStepTag").textContent = `💡 第 ${curTurnIdx + 1} / ${spec.turns.length} 句要回答的內容`;
-if ($("rpCoachGoalText")) $("rpCoachGoalText").textContent = `請聽「${spec.roleName}」說完後，開口說出下面這句話（相似度達 ${thresh}% 過關）：`;
+if ($("rpCoachGoalText")) $("rpCoachGoalText").textContent = `請聽「${spec.roleName}」發問完後，直接開口唸出下面這句話（說完自動送出，達 ${thresh}% 過關）：`;
 $("rpCoachExampleRow")?.classList.remove("hidden");
 if ($("rpCoachExampleText")) {
 $("rpCoachExampleText").textContent = `🗣️ 「${primarySentence}」`;
@@ -6105,25 +6228,45 @@ submittedAt: stamp()
 
 function startRoleplayVoiceInput(fromUserTap = false) {
 const SpeechInput = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!SpeechInput || answer || rpStateObj?.completedLocal || room?.status !== "question" || !getEffectiveQuestionMode().oralRoleplay) {
+if (!SpeechInput) {
+reportStudentMicIssue(true);
+rpTurnPhase = "manual_ready";
+syncRoleplayMicButtonUI();
+setRoleplayStatusBanner("⚠️ 此瀏覽器不支援語音收音，請改用 Chrome／Safari，或在下方輸入框打字／語音輸入（達 80% 自動送出）！", "warn");
+return;
+}
+if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+reportStudentMicIssue(true);
+rpTurnPhase = "manual_ready";
+syncRoleplayMicButtonUI();
+setRoleplayStatusBanner("⚠️ 語音收音需要 https:// 安全網址，請使用 https 網址開啟，或在下方打字作答。", "warn");
+return;
+}
+if (answer || rpStateObj?.completedLocal || room?.status !== "question" || !getEffectiveQuestionMode().oralRoleplay) {
 rpTurnPhase = (answer || rpStateObj?.completedLocal) ? "completed" : "manual_ready";
 syncRoleplayMicButtonUI();
 return;
 }
 stopRemoteSpeech();
+stopRoleplaySpeech();
 stopRoleplayVoiceInput();
 
 const qObj = currentActiveQuestionObj();
-const curTurnIdx = Math.min((parseRoleplayQuestionSpec(qObj).turns.length || 1) - 1, Math.max(0, Number(rpStateObj?.turn || 0)));
-const targetStuSentence = parseRoleplayQuestionSpec(qObj).turns[curTurnIdx]?.stu || "";
+const spec = parseRoleplayQuestionSpec(qObj);
+const curTurnIdx = Math.min((spec.turns.length || 1) - 1, Math.max(0, Number(rpStateObj?.turn || 0)));
+const targetStuSentence = spec.turns[curTurnIdx]?.stu || "";
+const passThreshold = spec.passThreshold || 80;
 
-let turnAlts = [];
+let latestCandidates = [];
 let turnCapturedText = "";
 let turnCommitted = false;
 
 const commitSpokenSentence = () => {
 if (turnCommitted || answer || rpStateObj?.completedLocal) return;
-const cands = turnAlts.length ? turnAlts : (turnCapturedText ? [turnCapturedText] : []);
+const draftFallback = $("rpDraftInput")?.value?.trim() || "";
+const cands = latestCandidates.length
+? latestCandidates
+: (turnCapturedText ? [turnCapturedText] : (draftFallback ? [draftFallback] : []));
 if (!cands.length || !String(cands[0] || "").trim()) return;
 turnCommitted = true;
 rpQuietRelistenCount = 0;
@@ -6131,7 +6274,7 @@ clearTimeout(rpAutoSendTimer);
 rpAutoSendTimer = null;
 clearTimeout(rpPauseCommitTimer);
 rpPauseCommitTimer = null;
-// 學生說完一句後，立即自動關閉麥克風，並進行本機 80% 相似度比對！
+// 學生回答完立即自動關閉麥克風並自動送出比對！
 stopRoleplayMicHardwareOnly();
 evaluateAndAdvanceLocalRoleplayTurn(cands, "voice");
 };
@@ -6141,44 +6284,67 @@ const session = new SpeechInput();
 const locale = (!CJK_CHAR_DETECT_RE.test(targetStuSentence) && /[A-Za-z]/.test(targetStuSentence))
 ? "en-US"
 : detectQuestionSpeechLocale(qObj);
+const fmtTxt = s => (locale === "en-US" ? String(s || "").trim() : toTraditionalText(String(s || "").trim()));
 session.lang = locale;
 session.continuous = false;
 session.interimResults = true;
-session.maxAlternatives = 4;
+session.maxAlternatives = 5;
 rpVoiceSession = session;
 rpTurnPhase = "student_listening";
 syncRoleplayMicButtonUI();
-setRoleplayStatusBanner("🎙 麥克風已自動開啟！請看著上方黃色卡片唸出這一句（說完自動關麥比對）…", "listening");
+setRoleplayStatusBanner(
+rpAutoplayBlockedText
+? `🎙 麥克風已開啟（若未聽到電腦發問可點氣泡「🔊 點此發問」），請直接唸出上方句子，說完自動送出！`
+: `🎙 麥克風收音中！請直接唸出上方黃色卡片的句子（說完自動關麥並自動送出）…`,
+"listening"
+);
 
 session.onresult = ev => {
-if (rpVoiceSession !== session || turnCommitted || answer) return;
-let sawFinal = false;
-const altBuilders = ["", "", "", ""];
-for (let i = 0; i < ev.results.length; i++) {
-const resItem = ev.results[i];
-if (resItem?.isFinal) sawFinal = true;
-for (let a = 0; a < Math.min(4, resItem.length); a++) {
-const piece = String(resItem[a]?.transcript || "").trim();
-if (piece) {
-altBuilders[a] += (altBuilders[a] && locale === "en-US" ? " " : "") + piece;
+if (rpVoiceSession !== session || turnCommitted || answer || rpStateObj?.completedLocal) return;
+const latestRes = ev.results[ev.results.length - 1];
+if (!latestRes) return;
+const isFinalSeg = Boolean(latestRes.isFinal);
+
+// 同時納入最新片段所有候選與跨片段組合（避免 Android 累加重複 Bug，同時相容桌機分段）
+const cands = [];
+for (let a = 0; a < latestRes.length; a++) {
+const t = fmtTxt(latestRes[a]?.transcript || "");
+if (t && !cands.includes(t)) cands.push(t);
 }
+if (ev.results.length > 1) {
+const segParts = [];
+for (let r = 0; r < ev.results.length; r++) {
+const piece = fmtTxt(ev.results[r]?.[0]?.transcript || "");
+if (piece && segParts[segParts.length - 1] !== piece) segParts.push(piece);
 }
+const joined = segParts.join(locale === "en-US" ? " " : "").trim();
+if (joined && !cands.includes(joined)) cands.push(joined);
 }
-const builtList = altBuilders
-.map(s => s.trim())
-.filter(Boolean)
-.map(s => (locale === "en-US" ? s : toTraditionalText(s)));
-if (builtList.length) {
-turnAlts = builtList;
-turnCapturedText = builtList[0];
+if (!cands.length) return;
+
+latestCandidates = cands;
+const liveEval = evaluateRoleplaySpokenSimilarityPct(cands, targetStuSentence);
+turnCapturedText = liveEval.bestTranscript || cands[0];
 if ($("rpDraftInput")) $("rpDraftInput").value = turnCapturedText;
-}
-clearTimeout(rpPauseCommitTimer);
-if (sawFinal && turnCapturedText.length >= 1) {
+
 clearTimeout(rpAutoSendTimer);
-rpAutoSendTimer = setTimeout(commitSpokenSentence, 200);
-} else if (turnCapturedText.length >= 1) {
-rpPauseCommitTimer = setTimeout(commitSpokenSentence, 1100);
+clearTimeout(rpPauseCommitTimer);
+
+if (liveEval.pct >= passThreshold) {
+setRoleplayStatusBanner(`✅ 已接收：「${turnCapturedText}」（相似度 ${liveEval.pct}% 達標！正在自動送出…）`, "done");
+if (isFinalSeg) {
+commitSpokenSentence();
+return;
+}
+rpAutoSendTimer = setTimeout(commitSpokenSentence, liveEval.pct >= Math.max(92, passThreshold) ? 240 : 480);
+return;
+}
+
+setRoleplayStatusBanner(`👂 正在接收：「${turnCapturedText}」（目前相似度 ${liveEval.pct}%，說完自動送出…）`, "listening");
+if (isFinalSeg) {
+rpAutoSendTimer = setTimeout(commitSpokenSentence, 420);
+} else {
+rpPauseCommitTimer = setTimeout(commitSpokenSentence, 1150);
 }
 };
 
@@ -6196,22 +6362,24 @@ rpTurnPhase = "manual_ready";
 syncRoleplayMicButtonUI();
 setRoleplayStatusBanner(
 fromUserTap
-? "⚠️ 麥克風權限未開啟，請允許權限，或直接在輸入框打字／點「👆 輔助通過此句」。"
-: "👆 請點一下「🎙 點此開口回答」啟動麥克風（之後每句將自動開關麥）！",
+? "⚠️ 麥克風權限未開啟！請點網址列左側鎖頭允許麥克風，或直接在下方輸入框語音輸入／打字（達 80% 自動送出）。"
+: "👆 瀏覽器需要你點一下「🎙 點此開口回答」啟動麥克風（啟動後每句皆自動開關麥並自動送出）！",
 "warn"
 );
 return;
 }
-if ((code === "no-speech" || code === "aborted") && !answer && !rpStateObj?.completedLocal && rpQuietRelistenCount < 2) {
+if ((code === "no-speech" || code === "aborted") && !answer && !rpStateObj?.completedLocal && rpQuietRelistenCount < 15) {
 rpQuietRelistenCount++;
 rpAutoOpenMicTimer = setTimeout(() => {
-if (!rpVoiceSession && !answer && !rpStateObj?.completedLocal && room?.status === "question") startRoleplayVoiceInput(false);
-}, 320);
+if (!rpVoiceSession && !rpUtterance && !answer && !rpStateObj?.completedLocal && room?.status === "question") {
+startRoleplayVoiceInput(false);
+}
+}, 260);
 return;
 }
 rpTurnPhase = "manual_ready";
 syncRoleplayMicButtonUI();
-setRoleplayStatusBanner("👆 準備好後請點「🎙 點此開口回答」說出上方這句話！", "info");
+setRoleplayStatusBanner("👆 準備好說話時，請點一下「🎙 點此開口回答」唸出上方句子（說完自動送出）！", "info");
 };
 
 session.onend = () => {
@@ -6221,11 +6389,13 @@ commitSpokenSentence();
 return;
 }
 stopRoleplayMicHardwareOnly();
-if (!answer && !rpStateObj?.completedLocal && room?.status === "question" && rpQuietRelistenCount < 2) {
+if (!answer && !rpStateObj?.completedLocal && room?.status === "question" && rpQuietRelistenCount < 15) {
 rpQuietRelistenCount++;
 rpAutoOpenMicTimer = setTimeout(() => {
-if (!rpVoiceSession && !answer && !rpStateObj?.completedLocal && room?.status === "question") startRoleplayVoiceInput(false);
-}, 320);
+if (!rpVoiceSession && !rpUtterance && !answer && !rpStateObj?.completedLocal && room?.status === "question") {
+startRoleplayVoiceInput(false);
+}
+}, 260);
 } else {
 rpTurnPhase = "manual_ready";
 syncRoleplayMicButtonUI();
@@ -6237,7 +6407,7 @@ session.start();
 stopRoleplayMicHardwareOnly();
 rpTurnPhase = "manual_ready";
 syncRoleplayMicButtonUI();
-setRoleplayStatusBanner("👆 請點一下「🎙 點此開口回答」開始說這一句！", "info");
+setRoleplayStatusBanner("👆 請點一下「🎙 點此開口回答」啟動麥克風說話（說完自動送出）！", "info");
 }
 }
 
@@ -6250,6 +6420,7 @@ photoAwaitingVerify = false;
 photoAttemptCounter = 0;
 handledDecisionKey = "";
 rpQuietRelistenCount = 0;
+rpAutoplayBlockedText = "";
 const spec = parseRoleplayQuestionSpec(question);
 rpStateObj = {
 v: 2,
@@ -6270,13 +6441,15 @@ rpSpokenMsgCount = 1;
 rpTurnPhase = "ai_speaking";
 if ($("rpDraftInput")) $("rpDraftInput").value = "";
 renderRoleplayChatUI(question);
-updateStudentPeerBadge(false, `🟢 本機比對(${spec.passThreshold}%過關)`);
-setRoleplayStatusBanner(`🔊 「${spec.roleName}」正在說話（麥克風已關閉，唸完自動開啟麥克風）…`, "speaking");
+updateStudentPeerBadge(false, `🟢 本機比對(${spec.passThreshold}%自動過關)`);
+setRoleplayStatusBanner(`🔊 「${spec.roleName}」正在發問第 1 句：「${spec.openingLine}」（唸完自動開啟麥克風）…`, "speaking");
+
 const isRemoteOrHw = room?.playMode === "remote" || isHomeworkSession;
 const cleanStem = stripQuestionModeTag(question?.text || "");
-const introSpeech = (isRemoteOrHw && cleanStem)
-? `${cleanStem}。${spec.roleName}說：${spec.openingLine}`
+const introSpeech = (isRemoteOrHw && cleanStem && cleanStem !== spec.openingLine)
+? `${cleanStem}。${spec.roleName}對你說：${spec.openingLine}`
 : spec.openingLine;
+
 speakRoleplayAiText(introSpeech, () => {
 if (room?.status === "question" && activeQuestionIndex() === index && !answer && !rpStateObj?.completedLocal) {
 startRoleplayVoiceInput(false);
@@ -6287,12 +6460,35 @@ renderRoleplayChatUI(question);
 }
 }
 
+async function finalizeRoleplayAutoSubmitScore(index, qObj) {
+if (answer || room?.status !== "question" || activeQuestionIndex() !== index) return;
+if (isHomeworkSession) {
+await dispatchStudentPhotoForVerification(ROLEPLAY_PAYLOAD_PREFIX + JSON.stringify(rpStateObj), false);
+return;
+}
+mirrorRoleplayProgressToCloudNonBlocking(index);
+let waitReady = 0;
+while (!answerReady && waitReady < 15 && room?.status === "question") {
+await new Promise(r => setTimeout(r, 100));
+waitReady++;
+}
+if (answer || room?.status !== "question" || activeQuestionIndex() !== index) return;
+const origCorrect = Number.isInteger(qObj?._origCorrectIdx) ? qObj._origCorrectIdx : 0;
+photoSubmitting = true;
+try {
+await submitChoice(origCorrect);
+} finally {
+photoSubmitting = false;
+}
+}
+
 async function evaluateAndAdvanceLocalRoleplayTurn(spokenInput, via = "voice") {
 const index = activeQuestionIndex();
 const qObj = room?.questions?.[index];
 if (!rpStateObj || rpStateObj.completedLocal || answer || room?.status !== "question" || !qObj) return;
 unlockAudio();
 stopRoleplayVoiceInput();
+stopRoleplaySpeech();
 stopRemoteSpeech();
 if ($("rpDraftInput")) $("rpDraftInput").value = "";
 
@@ -6322,14 +6518,14 @@ rpStateObj.lastSimPct = simPct;
 photoAttemptedQuestionIdx = index;
 
 if (!isTurnPassed) {
-// 未達 80% 相似度：顯示相似度提示，並在短暫提示後自動重新開啟麥克風讓學生再說一次！
 rpStateObj.messages.push({ sender: "student", text: displaySpoken, via, simPct, passed: false });
 renderRoleplayChatUI(qObj);
 mirrorRoleplayProgressToCloudNonBlocking(index);
 playFeedback(false);
 rpTurnPhase = "manual_ready";
+rpQuietRelistenCount = 0;
 syncRoleplayMicButtonUI();
-setRoleplayStatusBanner(`💡 聽到「${displaySpoken}」相似度 ${simPct}%（達 ${threshold}% 即可通過），請看著上方句子再說一次喔！`, "warn");
+setRoleplayStatusBanner(`💡 已接收「${displaySpoken}」相似度 ${simPct}%（需達 ${threshold}% 過關），1 秒後自動開麥請再說一次！`, "warn");
 clearTimeout(rpAutoOpenMicTimer);
 rpAutoOpenMicTimer = setTimeout(() => {
 if (room?.status === "question" && activeQuestionIndex() === index && !answer && !rpStateObj?.completedLocal) {
@@ -6346,8 +6542,8 @@ rpStateObj.passedSims.push(simPct);
 const nextTurnIdx = curTurnIdx + 1;
 
 if (nextTurnIdx < spec.turns.length) {
-// 還有下一句：立即由教材劇本回應下一句（0 秒零等待），朗讀完自動開啟麥克風！
 rpStateObj.turn = nextTurnIdx;
+rpQuietRelistenCount = 0;
 const nextPartnerLine = spec.turns[nextTurnIdx].ai;
 rpStateObj.messages.push({ sender: "ai", text: nextPartnerLine });
 const avgSoFar = Math.round(rpStateObj.passedSims.reduce((a, b) => a + b, 0) / rpStateObj.passedSims.length);
@@ -6356,7 +6552,7 @@ rpTurnPhase = "ai_speaking";
 tone(659.25, 0.08);
 renderRoleplayChatUI(qObj);
 mirrorRoleplayProgressToCloudNonBlocking(index);
-setRoleplayStatusBanner(`✅ 第 ${curTurnIdx + 1} 句相似度 ${simPct}% 通過！🔊 「${spec.roleName}」正在回應下一句（聽完自動開啟麥克風）…`, "speaking");
+setRoleplayStatusBanner(`✅ 第 ${curTurnIdx + 1} 句相似度 ${simPct}% 自動過關！🔊 「${spec.roleName}」正在回應下一句（聽完自動開麥）…`, "speaking");
 speakRoleplayAiText(nextPartnerLine, () => {
 if (room?.status === "question" && activeQuestionIndex() === index && !answer && !rpStateObj?.completedLocal) {
 startRoleplayVoiceInput(false);
@@ -6365,7 +6561,7 @@ startRoleplayVoiceInput(false);
 return;
 }
 
-// 全部句子皆達 80% 通過：唸出角色收尾語並直接完成計分！
+// 全部句子皆通過：朗讀收尾語並自動送出整題成績！
 rpStateObj.turn = spec.turns.length;
 rpStateObj.completedLocal = true;
 const finalAvgSim = Math.max(threshold, Math.min(100, Math.round(rpStateObj.passedSims.reduce((a, b) => a + b, 0) / rpStateObj.passedSims.length)));
@@ -6374,23 +6570,20 @@ rpStateObj.messages.push({ sender: "ai", text: spec.closingLine });
 rpTurnPhase = "completed";
 renderRoleplayChatUI(qObj);
 updateStudentPeerBadge(false, `🟢 全部通過(${finalAvgSim}%)`);
-setRoleplayStatusBanner(`🎉 太棒了！全部 ${spec.turns.length} 句對話皆達標通過（平均相似度 ${finalAvgSim}%）！`, "done");
+setRoleplayStatusBanner(`🎉 太棒了！全部 ${spec.turns.length} 句對話皆達標通過（平均相似度 ${finalAvgSim}%），正在自動送出成績…`, "done");
 playFeedback(true);
-speakRoleplayAiText(spec.closingLine, null);
 
-if (isHomeworkSession) {
-await dispatchStudentPhotoForVerification(ROLEPLAY_PAYLOAD_PREFIX + JSON.stringify(rpStateObj), false);
-return;
-}
-
-mirrorRoleplayProgressToCloudNonBlocking(index);
-const origCorrect = Number.isInteger(qObj?._origCorrectIdx) ? qObj._origCorrectIdx : 0;
-photoSubmitting = true;
-try {
-await submitChoice(origCorrect);
-} finally {
-photoSubmitting = false;
-}
+let finalSubmitted = false;
+const triggerFinalSubmitOnce = () => {
+if (finalSubmitted) return;
+finalSubmitted = true;
+finalizeRoleplayAutoSubmitScore(index, qObj);
+};
+const maxCloseWait = setTimeout(triggerFinalSubmitOnce, 2200);
+speakRoleplayAiText(spec.closingLine, () => {
+clearTimeout(maxCloseWait);
+triggerFinalSubmitOnce();
+});
 }
 
 $("rpMicToggleBtn").onclick = () => {
@@ -6403,7 +6596,7 @@ evaluateAndAdvanceLocalRoleplayTurn([draftVal], "voice");
 } else {
 rpTurnPhase = "manual_ready";
 syncRoleplayMicButtonUI();
-setRoleplayStatusBanner("🔇 麥克風已暫停，準備好後請點「🎙 點此開口回答」。", "info");
+setRoleplayStatusBanner("🔇 麥克風已暫停，準備好後請點「🎙 點此開口回答」（說完自動送出）。", "info");
 }
 } else {
 rpQuietRelistenCount = 0;
@@ -6411,15 +6604,45 @@ startRoleplayVoiceInput(true);
 }
 };
 $("rpSendTurnBtn").onclick = () => {
+clearTimeout(rpTypingAutoSendTimer);
 const val = $("rpDraftInput")?.value?.trim() || "";
 if (!val) {
-setRoleplayStatusBanner("👆 請先開口說出上方這句話，或輸入文字再按送出喔！", "warn");
+setRoleplayStatusBanner("👆 請先開口說出上方這句話（說完會自動送出），或輸入文字再按送出喔！", "warn");
 return;
 }
 evaluateAndAdvanceLocalRoleplayTurn([val], "text");
 };
+$("rpDraftInput").addEventListener("compositionstart", () => {
+rpImeComposing = true;
+clearTimeout(rpTypingAutoSendTimer);
+});
+$("rpDraftInput").addEventListener("compositionend", () => {
+rpImeComposing = false;
+$("rpDraftInput").dispatchEvent(new Event("input"));
+});
+$("rpDraftInput").addEventListener("input", () => {
+if (rpImeComposing || rpVoiceSession || answer || rpStateObj?.completedLocal || room?.status !== "question") return;
+clearTimeout(rpTypingAutoSendTimer);
+const val = $("rpDraftInput")?.value?.trim() || "";
+if (!val) return;
+const qObj = currentActiveQuestionObj();
+const spec = parseRoleplayQuestionSpec(qObj);
+const curTurnIdx = Math.min(spec.turns.length - 1, Math.max(0, Number(rpStateObj?.turn || 0)));
+const targetStu = spec.turns[curTurnIdx]?.stu || "";
+const thresh = spec.passThreshold || 80;
+const sim = evaluateRoleplaySpokenSimilarityPct([val], targetStu);
+if (sim.pct >= thresh) {
+setRoleplayStatusBanner(`✅ 已輸入「${val}」（相似度 ${sim.pct}% 達標！正在自動送出…）`, "done");
+rpTypingAutoSendTimer = setTimeout(() => {
+const curNow = $("rpDraftInput")?.value?.trim() || "";
+if (curNow && !answer && !rpStateObj?.completedLocal) {
+evaluateAndAdvanceLocalRoleplayTurn([curNow], "text");
+}
+}, 500);
+}
+});
 $("rpDraftInput").addEventListener("keydown", e => {
-if (e.key === "Enter") {
+if (e.key === "Enter" && !rpImeComposing) {
 e.preventDefault();
 $("rpSendTurnBtn").click();
 }
@@ -6428,7 +6651,7 @@ $("rpListenDemoBtn").onclick = () => {
 unlockAudio();
 const ex = $("rpCoachExampleText")?.dataset?.example || "";
 if (!ex || answer || rpStateObj?.completedLocal) return;
-setRoleplayStatusBanner("🔊 正在示範這一句的發音（唸完後會自動開啟麥克風換你說）…", "speaking");
+setRoleplayStatusBanner("🔊 正在示範這一句的發音（唸完後自動開啟麥克風換你說）…", "speaking");
 speakRoleplayAiText(ex, () => {
 if (room?.status === "question" && !answer && !rpStateObj?.completedLocal) {
 startRoleplayVoiceInput(true);
@@ -6445,7 +6668,7 @@ const replayBtn = e.target.closest("button.rpReplayLineBtn");
 if (!replayBtn || !rpStateObj || answer || rpStateObj.completedLocal) return;
 const m = rpStateObj.messages?.[Number(replayBtn.dataset.rpMsg)];
 if (m?.text) {
-setRoleplayStatusBanner("🔊 正在重聽對方剛才說的話（聽完自動開啟麥克風）…", "speaking");
+setRoleplayStatusBanner("🔊 正在朗讀對方的發問（聽完自動開啟麥克風）…", "speaking");
 speakRoleplayAiText(m.text, () => {
 if (room?.status === "question" && !answer && !rpStateObj?.completedLocal) startRoleplayVoiceInput(true);
 });
@@ -6628,23 +6851,41 @@ $("joinBtn").onclick = joinRoom;
 for (const id of ["pinInput", "nameInput"]) {
 $(id).onkeydown = event => { if (event.key === "Enter") joinRoom(); };
 }
-const unlockSpeechAndAudioOnUserGesture = () => {
+const unlockSpeechAndAudioOnUserGesture = e => {
 unlockAudio();
 if (room && room.status !== "finished" && room.status !== "closed") {
 acquireStudentScreenWakeLock();
+if (room.status === "lobby") {
 const needs = inspectRoomMediaNeeds(room);
 if (needs.needsMic || needs.needsCamera) {
 prewarmStudentMediaPermissions({ wantMic: needs.needsMic, wantCam: needs.needsCamera });
+}
 }
 } else if (!room) {
 acquireStudentScreenWakeLock();
 }
 const idx = activeQuestionIndex();
+const isRpActive = Boolean(room?.status === "question" && getEffectiveQuestionMode().oralRoleplay);
+if (isRpActive) {
+if (rpAutoplayBlockedText && !rpUtterance && !answer && !rpStateObj?.completedLocal) {
+const clickedControl = e?.target?.closest?.("#rpMicToggleBtn, #rpSendTurnBtn, #rpUsePrimaryHintBtn, #rpListenDemoBtn, .rpReplayLineBtn, #rpDraftInput");
+if (!clickedControl) {
+const pendingTxt = rpAutoplayBlockedText;
+rpAutoplayBlockedText = "";
+speakRoleplayAiText(pendingTxt, () => {
+if (room?.status === "question" && activeQuestionIndex() === idx && !answer && !rpStateObj?.completedLocal) {
+startRoleplayVoiceInput(true);
+}
+});
+}
+}
+return;
+}
 const willRetryNow = (room?.playMode === "remote" || isHomeworkSession) &&
 room?.status === "question" && !answer && sendingIndex !== idx &&
-!voiceRecognition && !remoteUtterance &&
+!voiceRecognition && !remoteUtterance && !rpUtterance &&
 remoteNarrationFailedKey === remoteQuestionKey(idx);
-if (!speechPrimed && !remoteUtterance && !willRetryNow) primeQuestionSpeech();
+if (!speechPrimed && !remoteUtterance && !rpUtterance && !voiceRecognition && !rpVoiceSession && !willRetryNow) primeQuestionSpeech();
 retryRemoteNarration();
 };
 document.addEventListener("click", unlockSpeechAndAudioOnUserGesture);
@@ -6657,6 +6898,8 @@ generation++;
 releaseStudentScreenWakeLock();
 clearThreeSecCountdown();
 stopVoiceRecognition(true);
+stopRoleplayVoiceInput();
+stopRoleplaySpeech();
 stopPhotoCamera();
 destroyStudentPhotoPeer();
 stopRemoteSpeech();

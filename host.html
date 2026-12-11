@@ -2153,7 +2153,7 @@ $("optionsGrid").classList.toggle("hidden", isPhotoQ || isActionQ);
 $("livePromptText").textContent = isActionQ
 ? "🏃 動作評量模式：請於下方依學生座號匯入拍攝好的操作動作影片，一鍵批次 AI 評量並寫入成績與 IEP！"
 : qMode.oralRoleplay
-? `💬 口語角色扮演（上限 ${parseRoleplayQuestionSpec(question).maxTurns} 輪）：AI 說完自動開麥、學生說完一句自動關麥並依文字提醒對話！`
+? (() => { const sp = parseRoleplayQuestionSpec(question); return `💬 ${sp.roleName}第1句發問：「${sp.openingLine}」｜學生回答完自動送出，達 ${sp.passThreshold}% 自動回應下一句！`; })()
 : qMode.canvasDraw
 ? "🎨 請學生在手機畫布繪出或圈選目標圖案送出比對！"
 : isPhotoQ
@@ -2293,7 +2293,7 @@ const qMode = parseQuestionModeFromObj(curQ, room);
 $("livePromptText").textContent = qMode.actionEval
 ? "🏃 動作評量模式：請老師依學生座號匯入拍攝好的操作動作影片，一起進行 AI 比對評量並寫入紀錄。"
 : qMode.oralRoleplay
-? `💬 口語角色扮演（最多 ${parseRoleplayQuestionSpec(curQ).maxTurns} 輪）：請學生在手機與「${parseRoleplayQuestionSpec(curQ).roleName}」進行情境對話（達標提前自然收尾）。`
+? (() => { const sp = parseRoleplayQuestionSpec(curQ); return `💬 ${sp.roleName}第1句發問：「${sp.openingLine}」｜請學生開口回答（共 ${sp.maxTurns} 句，相似度達 ${sp.passThreshold}% 自動送出並接下一句）！`; })()
 : qMode.canvasDraw
 ? (qMode.canvasTrace
 ? "🖼️ 不限時作答，請學生在手機淺色基準底圖上描繪、連線或圈出目標送出（未通過保留筆跡可直接補畫）。"
