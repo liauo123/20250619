@@ -143,15 +143,15 @@
 <div id="rpChatHistoryBox" class="rpChatBox" aria-live="polite"></div>
 <div id="rpPromptCoachCard" class="rpPromptCoachCard">
 <div class="rpCoachHead">
-<span id="rpCoachStepTag" class="rpCoachTag">💡 這一句要說的內容</span>
-<span style="font-size:11.5px;font-weight:800;color:#92400e">說完一句自動關麥 ➔ AI 回答完自動開麥</span>
+<span id="rpCoachStepTag" class="rpCoachTag">💡 這一句需要回答的句子</span>
+<span id="rpCoachThresholdHint" style="font-size:11.5px;font-weight:900;color:#92400e">語音相似度達 80% 即通過並回應下一句</span>
 </div>
 <div id="rpCoachGoalText" class="rpCoachGoal">請聽對方說完後，有禮貌地回應並說出你的需求</div>
 <div id="rpCoachExampleRow" class="rpCoachExampleRow">
 <div id="rpCoachExampleText" class="rpCoachExampleTxt">🗣️ 你可以這樣說：「你好，請問可以幫我嗎？」</div>
 <div class="rpCoachBtns">
 <button id="rpListenDemoBtn" type="button" class="rpCoachDemoBtn" title="先聽示範發音，唸完會自動幫你開啟麥克風">🔊 聽示範</button>
-<button id="rpUsePrimaryHintBtn" type="button" class="rpHintChip" title="若不便開口，可點此直接送出這句話">👆 直接送出這句</button>
+<button id="rpUsePrimaryHintBtn" type="button" class="rpHintChip" title="若不便開口或發音受限，可點此輔助通過本句">👆 輔助通過此句</button>
 </div>
 </div>
 <div id="rpHintChipsRow" class="rpHintChipsRow hidden"></div>
@@ -441,38 +441,103 @@ return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goa
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
 }
 const ROLEPLAY_PAYLOAD_PREFIX = "ROLEPLAY_V1:";
-function extractRoleplayRubricSteps(rubricText) {
-const src = String(rubricText || "").trim();
-if (!src) return ["禮貌回應對方並說出需求"];
-const numbered = src.split(/(?:^|\s+|[；;｜|、，,])(?:\d+[.、)）]|[①②③④⑤⑥⑦⑧⑨⑩])\s*/).map(s => s.trim()).filter(Boolean);
-if (numbered.length >= 2) return numbered;
-const clauses = src.split(/[；;｜|、]+/).map(s => s.trim()).filter(Boolean);
-return clauses.length ? clauses : [src];
-}
+const ROLEPLAY_SCRIPT_V2_PREFIX = "RP_SCRIPT_V2:";
 function parseRoleplayQuestionSpec(question) {
 const opts = Array.isArray(question?.options) ? question.options : [];
+const rawV2 = String(opts[3] || "").trim();
+if (rawV2.startsWith(ROLEPLAY_SCRIPT_V2_PREFIX)) {
+try {
+const parsed = JSON.parse(rawV2.slice(ROLEPLAY_SCRIPT_V2_PREFIX.length));
+const roleName = String(parsed?.roleName || "情境夥伴").trim().slice(0, 18) || "情境夥伴";
+const passThreshold = Math.max(50, Math.min(95, Number(parsed?.passThreshold) || 80));
+const rawTurns = Array.isArray(parsed?.turns) ? parsed.turns : [];
+const turns = rawTurns
+.map(t => ({
+ai: String(t?.ai || "").trim(),
+stu: String(t?.stu || "").trim()
+}))
+.filter(t => t.ai || t.stu)
+.slice(0, 10);
+if (!turns.length) {
+turns.push({ ai: "歡迎光臨！請問今天需要什麼幫忙嗎？", stu: "你好，請問鮮奶放在哪裡？" });
+}
+for (let i = 0; i < turns.length; i++) {
+if (!turns[i].ai) turns[i].ai = i === 0 ? "你好！請問需要什麼幫忙嗎？" : "好的，請問還有什麼需要嗎？";
+if (!turns[i].stu) turns[i].stu = "謝謝你的幫忙！";
+}
+const closingLine = String(parsed?.closingLine || "").trim() || "太棒了，謝謝你，祝你有美好的一天！";
+return {
+roleName,
+passThreshold,
+turns,
+maxTurns: turns.length,
+openingLine: turns[0].ai,
+closingLine,
+rubric: turns.map((t, idx) => `${idx + 1}.${t.stu}`).join(" → "),
+hints: turns.map(t => t.stu)
+};
+} catch {}
+}
 const rawSpec = String(opts[0] || "").trim();
-let maxTurns = 5;
 let roleName = "情境夥伴";
-let rubric = rawSpec;
-const turnMatch = /(?:輪數|回合|上限)\s*[:：=]\s*(\d+)/.exec(rawSpec);
-if (turnMatch) maxTurns = Math.max(2, Math.min(10, Number(turnMatch[1]) || 5));
+let passThreshold = 80;
 const roleMatch = /角色\s*[:：=]\s*([^｜|；;\n]+)/.exec(rawSpec);
 if (roleMatch) roleName = roleMatch[1].trim().slice(0, 18) || "情境夥伴";
-const rubricMatch = /(?:過關條件|檢核要領|評分標準|目標)\s*[:：=]\s*(.+)$/.exec(rawSpec);
-if (rubricMatch) {
-rubric = rubricMatch[1].trim();
-} else {
-rubric = rawSpec
-.replace(/(?:輪數|回合|上限)\s*[:：=]\s*\d+\s*[｜|；;]?\s*/, "")
-.replace(/角色\s*[:：=]\s*[^｜|；;\n]+\s*[｜|；;]?\s*/, "")
-.trim() || "能切題回應對方並清楚表達需求與禮貌用語";
-}
-const rubricSteps = extractRoleplayRubricSteps(rubric);
+const thMatch = /(?:門檻|相似度)\s*[:：=]\s*(\d+)/.exec(rawSpec);
+if (thMatch) passThreshold = Math.max(50, Math.min(95, Number(thMatch[1]) || 80));
 const openingLine = String(opts[1] || "").trim() || "你好！請問今天有什麼我可以幫忙的嗎？";
-const hints = [String(opts[2] || "").trim(), String(opts[3] || "").trim()].filter(Boolean);
-const firstStepReminder = rubricSteps[0] ? `請對「${roleName}」：${rubricSteps[0]}` : `請聽完「${roleName}」的話後有禮貌地回應`;
-return { maxTurns, roleName, rubric, rubricSteps, firstStepReminder, openingLine, hints };
+const s1 = String(opts[2] || "").trim();
+const s2 = (!rawV2.startsWith(ROLEPLAY_SCRIPT_V2_PREFIX) ? rawV2 : "");
+const turns = [];
+if (s1 && s1.includes("→")) {
+const aiParts = openingLine.split(/\s*→\s*/).filter(Boolean);
+const stuParts = s1.split(/\s*→\s*/).filter(Boolean);
+const cnt = Math.min(10, Math.max(aiParts.length, stuParts.length));
+for (let i = 0; i < cnt; i++) {
+turns.push({
+ai: aiParts[i] || (i === 0 ? "你好！請問需要什麼幫忙嗎？" : "好的，那接下來呢？"),
+stu: stuParts[i] || stuParts[stuParts.length - 1] || "謝謝你！"
+});
+}
+} else {
+turns.push({ ai: openingLine, stu: s1 || "你好，請問可以幫我嗎？" });
+if (s2) {
+turns.push({ ai: "好的，沒問題喔！還有什麼想告訴我的嗎？", stu: s2 });
+}
+}
+const closingLine = "太棒了，已經幫你處理好囉，祝你有美好的一天！";
+return {
+roleName,
+passThreshold,
+turns,
+maxTurns: turns.length,
+openingLine: turns[0].ai,
+closingLine,
+rubric: turns.map((t, idx) => `${idx + 1}.${t.stu}`).join(" → "),
+hints: turns.map(t => t.stu)
+};
+}
+function serializeRoleplayScriptToOptions(specObj) {
+const roleName = String(specObj?.roleName || "超商店員").trim().slice(0, 18) || "超商店員";
+const passThreshold = Math.max(50, Math.min(95, Number(specObj?.passThreshold) || 80));
+const rawTurns = Array.isArray(specObj?.turns) && specObj.turns.length
+? specObj.turns
+: [{ ai: "歡迎光臨！請問今天想找什麼東西呢？", stu: "你好，請問鮮奶放在哪裡？" }];
+const turns = rawTurns.slice(0, 10).map((t, i) => ({
+ai: String(t?.ai ?? ""),
+stu: String(t?.stu ?? "")
+}));
+const closingLine = String(specObj?.closingLine ?? "不客氣，祝你有美好的一天！");
+const stuSummary = turns.map(t => t.stu.trim()).filter(Boolean).join(" → ") || "完成情境口語回答";
+const firstAi = turns[0]?.ai?.trim() || "你好！請問今天需要什麼幫忙嗎？";
+const metaLine = `角色：${roleName}｜相似度門檻：${passThreshold}%｜共 ${turns.length} 句｜收尾：${closingLine.trim() || "謝謝你！"}`;
+const v2Json = ROLEPLAY_SCRIPT_V2_PREFIX + JSON.stringify({
+roleName,
+passThreshold,
+closingLine,
+turns
+});
+return [stuSummary, firstAi, metaLine, v2Json];
 }
 function parseRoleplayTransportPayload(rawStr) {
 if (typeof rawStr !== "string" || !rawStr.startsWith(ROLEPLAY_PAYLOAD_PREFIX)) return null;
@@ -5342,48 +5407,19 @@ if (!room || msg.qIndex !== index) return;
 photoAwaitingVerify = false;
 const curMode = getEffectiveQuestionMode();
 if (curMode.oralRoleplay) {
+// 本機語音相似度模式：學生端不等待主持端回應；唯若老師在大螢幕點擊「✓ 老師直接給過」時，立即協助學生完成過關！
+if (msg.approved && !answer) {
 const qObj = room.questions?.[index];
-stopRoleplayVoiceInput();
-if (msg.rpPayload) {
-rpStateObj = msg.rpPayload;
-}
-const msgs = Array.isArray(rpStateObj?.messages) ? rpStateObj.messages : [];
-let newAiLine = "";
-if (msgs.length > rpSpokenMsgCount) {
-const latestAi = [...msgs.slice(rpSpokenMsgCount)].reverse().find(m => m.sender === "ai");
-if (latestAi?.text) newAiLine = latestAi.text;
-rpSpokenMsgCount = msgs.length;
-}
-if (msg.approved) {
-if (answer) return;
 rpTurnPhase = "completed";
 stopRoleplayVoiceInput();
+if (msg.rpPayload) rpStateObj = msg.rpPayload;
 renderRoleplayChatUI(qObj);
 updateStudentPeerBadge(false, "🟢 情境對話已完成");
-setRoleplayStatusBanner(`✅ ${msg.feedback || "情境對話完成！表現太棒了！"}`, "done");
-if (newAiLine) speakRoleplayAiText(newAiLine, null);
+setRoleplayStatusBanner(`✅ ${msg.feedback || "老師已確認對話完成！表現很棒！"}`, "done");
 playFeedback(true);
 const targetChoice = Number.isInteger(msg.choiceIndex) && msg.choiceIndex >= 0 && msg.choiceIndex <= 3 ? msg.choiceIndex : 0;
 photoSubmitting = true;
 try { await submitChoice(targetChoice); } finally { photoSubmitting = false; }
-} else {
-if (answer && room.status === "question") { answer = null; sendingIndex = -1; }
-rpQuietRelistenCount = 0;
-updateStudentPeerBadge(false, "🟢 AI 回應中");
-if (newAiLine) {
-rpTurnPhase = "ai_speaking";
-renderRoleplayChatUI(qObj);
-setRoleplayStatusBanner(`🔊 「${rpStateObj?.roleName || "對方"}」正在回答你（麥克風已關閉，聽完自動開啟麥克風）…`, "speaking");
-speakRoleplayAiText(newAiLine, () => {
-if (room?.status === "question" && activeQuestionIndex() === index && !answer && !photoAwaitingVerify) {
-startRoleplayVoiceInput(false);
-}
-});
-} else {
-rpTurnPhase = "manual_ready";
-renderRoleplayChatUI(qObj);
-startRoleplayVoiceInput(false);
-}
 }
 return;
 }
@@ -5763,6 +5799,95 @@ let rpSpokenMsgCount = 0;
 let rpTurnPhase = "idle";
 let rpQuietRelistenCount = 0;
 
+function normalizeForRoleplaySim(rawText) {
+const base = normalizeSpokenChoice(String(rawText || ""));
+if (!base) return { cjk: "", enWords: [] };
+const withZhDigits = digitsToChineseText(base)
+.replace(/兩(?=[個瓶杯碗張本支隻條包盒塊元歲次天人位])/g, "二")
+.replace(/^[呃嗯喔啊欸唉]+/g, "")
+.replace(/[，,。．.！？!?、；;：:「」『』（）()【】\[\]"'’“”~～…\-\s]+/g, "");
+const enWords = /[a-z]/i.test(base) ? tokenizeEnglishWords(base) : [];
+return { cjk: withZhDigits, enWords };
+}
+
+function computeSingleRoleplayPairSim(spokenStr, targetStr) {
+const sNorm = normalizeForRoleplaySim(spokenStr);
+const tNorm = normalizeForRoleplaySim(targetStr);
+if (!tNorm.cjk && !tNorm.enWords.length) return 1;
+if (!sNorm.cjk && !sNorm.enWords.length) return 0;
+
+// 純英文句子相似度（支援單字拼寫與發音骨架比對）
+if (!CJK_CHAR_DETECT_RE.test(targetStr) && tNorm.enWords.length > 0) {
+if (!sNorm.enWords.length) return 0;
+const tSkels = tNorm.enWords.map(w => buildEnglishFuzzySkeleton(w) || w);
+const sSkels = sNorm.enWords.map(w => buildEnglishFuzzySkeleton(w) || w);
+const m = sSkels.length, n = tSkels.length;
+const dp = Array.from({ length: m + 1 }, () => new Float32Array(n + 1));
+for (let i = 0; i <= m; i++) dp[i][0] = i * 0.85;
+for (let j = 0; j <= n; j++) dp[0][j] = j * 0.85;
+for (let i = 1; i <= m; i++) {
+for (let j = 1; j <= n; j++) {
+const exactW = sNorm.enWords[i - 1] === tNorm.enWords[j - 1];
+const skelMatch = sSkels[i - 1] && sSkels[i - 1] === tSkels[j - 1];
+const wordSim = exactW ? 1 : skelMatch ? 0.92 : levenshteinSimilarity(sNorm.enWords[i - 1], tNorm.enWords[j - 1]);
+const cost = 1 - wordSim;
+dp[i][j] = Math.min(dp[i - 1][j - 1] + cost, dp[i - 1][j] + 0.85, dp[i][j - 1] + 0.85);
+}
+}
+return Math.max(0, Math.min(1, 1 - dp[m][n] / Math.max(m, n)));
+}
+
+// 中文／中英數混合句子音韻與字形相似度（含同音字容錯與禮貌長句視窗比對）
+const sChars = [...sNorm.cjk];
+const tChars = [...tNorm.cjk];
+if (!sChars.length || !tChars.length) return 0;
+if (sNorm.cjk === tNorm.cjk) return 1;
+if (sNorm.cjk.includes(tNorm.cjk)) {
+const extra = Math.max(0, sChars.length - tChars.length);
+return extra <= 6 ? 1 : Math.max(0.88, 1 - (extra - 6) * 0.02);
+}
+let best = phoneticCharsSimilarity(sChars, tChars);
+if (sChars.length > tChars.length && tChars.length >= 2) {
+const maxWin = Math.min(sChars.length, tChars.length + 2);
+const minWin = Math.max(2, tChars.length - 1);
+for (let w = minWin; w <= maxWin; w++) {
+for (let st = 0; st + w <= sChars.length; st++) {
+const subSim = phoneticCharsSimilarity(sChars.slice(st, st + w), tChars);
+const excessPenalty = Math.max(0, sChars.length - w - 5) * 0.015;
+const adj = Math.max(0, subSim - excessPenalty);
+if (adj > best) best = adj;
+}
+}
+}
+return Math.max(0, Math.min(1, best));
+}
+
+function evaluateRoleplaySpokenSimilarityPct(spokenAlternatives, targetSpecStr) {
+const cands = Array.isArray(spokenAlternatives) ? spokenAlternatives.filter(Boolean) : [String(spokenAlternatives || "")];
+const targetVariants = String(targetSpecStr || "")
+.split(/\s*[\/／｜|]\s*/)
+.map(s => s.trim())
+.filter(Boolean);
+if (!targetVariants.length) return { pct: 100, bestTranscript: cands[0] || "" };
+let bestSim = 0;
+let bestTranscript = String(cands[0] || "").trim();
+for (const cand of cands) {
+const cleanCand = String(cand || "").trim();
+if (!cleanCand) continue;
+for (const tv of targetVariants) {
+const sim = computeSingleRoleplayPairSim(cleanCand, tv);
+if (sim > bestSim) {
+bestSim = sim;
+bestTranscript = cleanCand;
+}
+}
+}
+return {
+pct: Math.max(0, Math.min(100, Math.round(bestSim * 100))),
+bestTranscript
+};
+}
+
 function setRoleplayStatusBanner(text, phaseStyle = "info") {
 const el = $("rpStatusBanner");
 if (!el) return;
@@ -5771,7 +5896,7 @@ el.style.cssText = "";
 if (phaseStyle === "listening") {
 el.className = "photoStatusBanner";
 el.style.cssText = "background:#fef2f2;color:#b91c1c;border-color:#fca5a5";
-} else if (phaseStyle === "waiting" || phaseStyle === "speaking") {
+} else if (phaseStyle === "speaking") {
 el.className = "photoStatusBanner checking";
 } else if (phaseStyle === "warn") {
 el.className = "photoStatusBanner retry";
@@ -5791,21 +5916,17 @@ if (rpTurnPhase === "ai_speaking") {
 btn.disabled = true;
 btn.classList.add("micMutedWait");
 btn.textContent = "🔇 對方說話中…";
-} else if (rpTurnPhase === "sending_wait_ai" || photoAwaitingVerify) {
-btn.disabled = true;
-btn.classList.add("micMutedWait");
-btn.textContent = "🔇 已關麥・等待回答";
 } else if (rpTurnPhase === "completed" || answer) {
 btn.disabled = true;
 btn.classList.add("micMutedWait");
-btn.textContent = "✅ 對話已完成";
+btn.textContent = "✅ 全部對話通過";
 } else if (rpVoiceSession) {
 btn.disabled = false;
 btn.classList.add("listening");
 btn.textContent = "🎙 收音中(說完自動關麥)";
 } else {
 btn.disabled = false;
-btn.textContent = "🎙 點此開口說話";
+btn.textContent = "🎙 點此開口回答";
 }
 }
 
@@ -5847,7 +5968,7 @@ if (!clean || !speech || typeof SpeechSynthesisUtterance === "undefined") {
 finishAndSchedule();
 return;
 }
-rpTurnPhase = (photoAwaitingVerify || answer) ? rpTurnPhase : "ai_speaking";
+if (rpTurnPhase !== "completed" && !answer) rpTurnPhase = "ai_speaking";
 syncRoleplayMicButtonUI();
 const segs = splitBilingualNarrationSegments(clean);
 let idx = 0;
@@ -5864,7 +5985,7 @@ u.rate = seg.lang === "en-US" ? 0.94 : 1.0;
 const v = getPreferredSpeechVoice(speech, seg.lang);
 if (v) u.voice = v;
 remoteUtterance = u;
-const estMs = Math.max(4500, Math.min(13000, seg.text.length * 320 + 2500));
+const estMs = Math.max(4000, Math.min(12500, seg.text.length * 310 + 2200));
 const guard = setTimeout(() => {
 if (remoteUtterance === u) finishAndSchedule();
 }, estMs);
@@ -5875,33 +5996,34 @@ try { speech.resume?.(); speech.speak(u); } catch { clearTimeout(guard); finishA
 speakNext();
 }
 
-function computeCurrentRoleplayPromptGuide(question) {
-const spec = parseRoleplayQuestionSpec(question);
-const nextTurnNum = Math.min(spec.maxTurns, Number(rpStateObj?.turn || 0) + 1);
-const steps = spec.rubricSteps.length ? spec.rubricSteps : [spec.rubric];
-const defaultStep = steps[Math.min(steps.length - 1, Math.max(0, nextTurnNum - 1))] || spec.rubric;
-const goalReminder = String(rpStateObj?.nextStepReminder || "").trim() || `請對「${spec.roleName}」：${defaultStep}`;
-const activeHints = (Array.isArray(rpStateObj?.dynamicHints) && rpStateObj.dynamicHints.length)
-? rpStateObj.dynamicHints.filter(Boolean)
-: spec.hints;
-const primaryExample = activeHints[0] || (nextTurnNum === 1 ? `你好，請問可以幫我嗎？` : `好的，謝謝你的幫忙！`);
-const extraHints = activeHints.slice(1);
-return { nextTurnNum, maxTurns: rpStateObj?.maxTurns || spec.maxTurns, goalReminder, primaryExample, extraHints };
-}
-
 function renderRoleplayChatUI(question) {
 if (!rpStateObj) return;
 const spec = parseRoleplayQuestionSpec(question);
-if ($("rpHeaderRoleBadge")) $("rpHeaderRoleBadge").textContent = `💬 情境對話｜對方：${rpStateObj.roleName || spec.roleName}`;
-if ($("rpTurnProgressBadge")) $("rpTurnProgressBadge").textContent = `第 ${rpStateObj.turn || 0} / ${rpStateObj.maxTurns || spec.maxTurns} 輪`;
+const curTurnIdx = Math.min(spec.turns.length - 1, Math.max(0, Number(rpStateObj.turn || 0)));
+const targetTurn = spec.turns[curTurnIdx] || { ai: spec.openingLine, stu: "謝謝你！" };
+const thresh = spec.passThreshold || 80;
+
+if ($("rpHeaderRoleBadge")) $("rpHeaderRoleBadge").textContent = `💬 情境對話｜對方：${spec.roleName}`;
+if ($("rpTurnProgressBadge")) {
+$("rpTurnProgressBadge").textContent = rpStateObj.completedLocal
+? `✓ 共 ${spec.turns.length} 句全數通過`
+: `第 ${curTurnIdx + 1} / ${spec.turns.length} 句`;
+}
+if ($("rpCoachThresholdHint")) {
+$("rpCoachThresholdHint").textContent = `語音相似度達 ${thresh}% 即通過並自動回應下一句`;
+}
+
 const box = $("rpChatHistoryBox");
 if (box) {
 box.innerHTML = (rpStateObj.messages || []).map((m, mi) => {
 const isStu = m.sender === "student";
+const simBadge = (isStu && Number.isFinite(Number(m.simPct)))
+? `<span style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11.5px;background:${m.passed ? "rgba(255,255,255,.24)" : "#fee2e2"};color:${m.passed ? "#fff" : "#991b1b"}">${m.via === "hint" ? "輔助通過" : `相似度 ${m.simPct}% ${m.passed ? "✓" : "↻"}`}</span>`
+: "";
 return `<div class="rpBubbleRow ${isStu ? "isStu" : ""}">
 <div class="rpAvatar">${isStu ? "🙋" : "🤖"}</div>
-<div class="rpBubble">
-<div style="font-size:11.5px;opacity:.78;margin-bottom:2px">${esc(isStu ? "你" : (rpStateObj.roleName || spec.roleName))}</div>
+<div class="rpBubble" style="${(isStu && m.passed === false) ? "background:#fff1f2;color:#9f1239;border-color:#fda4af" : ""}">
+<div style="font-size:11.5px;opacity:.82;margin-bottom:2px">${esc(isStu ? "你" : spec.roleName)}${simBadge}</div>
 <div>${esc(m.text)}</div>
 ${!isStu ? `<button type="button" class="rpReplayLineBtn" data-rp-msg="${mi}" style="margin-top:4px;padding:2px 8px;font-size:11.5px;border-radius:999px;background:#eef2ff;color:#3730a3">🔊 重聽</button>` : ""}
 </div>
@@ -5910,35 +6032,34 @@ ${!isStu ? `<button type="button" class="rpReplayLineBtn" data-rp-msg="${mi}" st
 box.scrollTop = box.scrollHeight;
 }
 
-const coachCard = $("rpPromptCoachCard");
-if (coachCard) {
-if (rpTurnPhase === "completed" || answer) {
-if ($("rpCoachStepTag")) $("rpCoachStepTag").textContent = "🎉 情境對話目標達成";
-if ($("rpCoachGoalText")) $("rpCoachGoalText").textContent = "太棒了！你已完成所有口語溝通任務！";
+if ($("rpPromptCoachCard")) {
+if (rpTurnPhase === "completed" || rpStateObj.completedLocal || answer) {
+if ($("rpCoachStepTag")) $("rpCoachStepTag").textContent = "🎉 情境對話全數過關";
+if ($("rpCoachGoalText")) $("rpCoachGoalText").textContent = `太棒了！全部 ${spec.turns.length} 句對話皆已通過（平均相似度 ${rpStateObj.scorePct || 100}%）！`;
 $("rpCoachExampleRow")?.classList.add("hidden");
 $("rpHintChipsRow")?.classList.add("hidden");
 } else {
-const guide = computeCurrentRoleplayPromptGuide(question);
-if ($("rpCoachStepTag")) $("rpCoachStepTag").textContent = `💡 第 ${guide.nextTurnNum} 句要說的內容`;
-if ($("rpCoachGoalText")) $("rpCoachGoalText").textContent = guide.goalReminder;
+const variants = String(targetTurn.stu || "").split(/\s*[\/／｜|]\s*/).map(s => s.trim()).filter(Boolean);
+const primarySentence = variants[0] || targetTurn.stu || "謝謝你！";
+if ($("rpCoachStepTag")) $("rpCoachStepTag").textContent = `💡 第 ${curTurnIdx + 1} / ${spec.turns.length} 句要回答的內容`;
+if ($("rpCoachGoalText")) $("rpCoachGoalText").textContent = `請聽「${spec.roleName}」說完後，開口說出下面這句話（相似度達 ${thresh}% 過關）：`;
 $("rpCoachExampleRow")?.classList.remove("hidden");
 if ($("rpCoachExampleText")) {
-$("rpCoachExampleText").textContent = `🗣️ 參考說法：「${guide.primaryExample}」`;
-$("rpCoachExampleText").dataset.example = guide.primaryExample;
+$("rpCoachExampleText").textContent = `🗣️ 「${primarySentence}」`;
+$("rpCoachExampleText").dataset.example = primarySentence;
 }
+const uiLocked = Boolean(answer || rpTurnPhase === "ai_speaking");
 if ($("rpUsePrimaryHintBtn")) {
-$("rpUsePrimaryHintBtn").dataset.rpHint = guide.primaryExample;
-$("rpUsePrimaryHintBtn").disabled = Boolean(photoAwaitingVerify || answer || rpTurnPhase === "ai_speaking");
+$("rpUsePrimaryHintBtn").dataset.rpHint = primarySentence;
+$("rpUsePrimaryHintBtn").disabled = uiLocked;
 }
-if ($("rpListenDemoBtn")) {
-$("rpListenDemoBtn").disabled = Boolean(photoAwaitingVerify || answer || rpTurnPhase === "ai_speaking");
-}
+if ($("rpListenDemoBtn")) $("rpListenDemoBtn").disabled = uiLocked;
 const hintRow = $("rpHintChipsRow");
 if (hintRow) {
-if (guide.extraHints.length) {
+if (variants.length > 1) {
 hintRow.classList.remove("hidden");
-hintRow.innerHTML = `<span style="font-size:12px;font-weight:900;color:#78350f">其他說法：</span>` +
-guide.extraHints.map(h => `<button type="button" class="rpHintChip" data-rp-hint="${esc(h)}">🗣️ ${esc(h)}</button>`).join("");
+hintRow.innerHTML = `<span style="font-size:12px;font-weight:900;color:#78350f">也可這樣說：</span>` +
+variants.slice(1).map(v => `<span style="font-size:12.5px;font-weight:900;color:#3730a3;background:#eef2ff;padding:2px 9px;border-radius:999px;border:1px solid #a5b4fc">「${esc(v)}」</span>`).join("");
 } else {
 hintRow.classList.add("hidden");
 hintRow.innerHTML = "";
@@ -5947,72 +6068,117 @@ hintRow.innerHTML = "";
 }
 }
 
-const locked = Boolean(photoAwaitingVerify || answer || rpTurnPhase === "ai_speaking");
-if ($("rpSendTurnBtn")) $("rpSendTurnBtn").disabled = locked;
-if ($("rpDraftInput")) $("rpDraftInput").disabled = locked;
+const inputLocked = Boolean(answer || rpStateObj.completedLocal || rpTurnPhase === "ai_speaking");
+if ($("rpSendTurnBtn")) $("rpSendTurnBtn").disabled = inputLocked;
+if ($("rpDraftInput")) $("rpDraftInput").disabled = inputLocked;
 syncRoleplayMicButtonUI();
+}
+
+function mirrorRoleplayProgressToCloudNonBlocking(index) {
+if (!roomRef || !student || !rpStateObj) return;
+const targetDocId = isHomeworkSession
+? `${student.uid}_${hwRound * 1000 + (Number.isInteger(room?.questions?.[index]?._origIdx) ? room.questions[index]._origIdx : index)}`
+: `${student.uid}_${index}`;
+const qIdxVal = isHomeworkSession
+? (hwRound * 1000 + (Number.isInteger(room?.questions?.[index]?._origIdx) ? room.questions[index]._origIdx : index))
+: index;
+photoAttemptCounter = Number(rpStateObj.attemptSeq || 1);
+const attemptId = `${student.uid}_${qIdxVal}_${photoAttemptCounter}_${Date.now()}`;
+const encodedPayload = ROLEPLAY_PAYLOAD_PREFIX + JSON.stringify(rpStateObj);
+roomRef.collection("photos").doc(targetDocId).set({
+uid: student.uid,
+seatNumber: player?.seatNumber || null,
+displayName: player?.displayName || "",
+qIndex: qIdxVal,
+attemptId,
+attempts: photoAttemptCounter,
+imageDataUrl: encodedPayload,
+status: "checking",
+approved: null,
+choiceIndex: -1,
+feedback: rpStateObj.completedLocal
+? `全部對話通過（平均相似度 ${rpStateObj.scorePct}%）`
+: `進行至第 ${Math.min(rpStateObj.maxTurns, (rpStateObj.turn || 0) + 1)}/${rpStateObj.maxTurns} 句（最新相似度 ${rpStateObj.lastSimPct ?? 0}%）`,
+submittedAt: stamp()
+}).catch(() => {});
 }
 
 function startRoleplayVoiceInput(fromUserTap = false) {
 const SpeechInput = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (!SpeechInput || photoAwaitingVerify || answer || room?.status !== "question" || !getEffectiveQuestionMode().oralRoleplay) {
-rpTurnPhase = photoAwaitingVerify ? "sending_wait_ai" : answer ? "completed" : "manual_ready";
+if (!SpeechInput || answer || rpStateObj?.completedLocal || room?.status !== "question" || !getEffectiveQuestionMode().oralRoleplay) {
+rpTurnPhase = (answer || rpStateObj?.completedLocal) ? "completed" : "manual_ready";
 syncRoleplayMicButtonUI();
 return;
 }
 stopRemoteSpeech();
 stopRoleplayVoiceInput();
 
+const qObj = currentActiveQuestionObj();
+const curTurnIdx = Math.min((parseRoleplayQuestionSpec(qObj).turns.length || 1) - 1, Math.max(0, Number(rpStateObj?.turn || 0)));
+const targetStuSentence = parseRoleplayQuestionSpec(qObj).turns[curTurnIdx]?.stu || "";
+
+let turnAlts = [];
 let turnCapturedText = "";
 let turnCommitted = false;
 
-const commitSpokenSentence = rawTxt => {
-if (turnCommitted || photoAwaitingVerify || answer) return;
-const finalClean = String(rawTxt || "").trim();
-if (!finalClean) return;
+const commitSpokenSentence = () => {
+if (turnCommitted || answer || rpStateObj?.completedLocal) return;
+const cands = turnAlts.length ? turnAlts : (turnCapturedText ? [turnCapturedText] : []);
+if (!cands.length || !String(cands[0] || "").trim()) return;
 turnCommitted = true;
 rpQuietRelistenCount = 0;
 clearTimeout(rpAutoSendTimer);
 rpAutoSendTimer = null;
 clearTimeout(rpPauseCommitTimer);
 rpPauseCommitTimer = null;
-// 學生說完一句立即自動關閉麥克風，並送出本句對話！
-rpTurnPhase = "sending_wait_ai";
+// 學生說完一句後，立即自動關閉麥克風，並進行本機 80% 相似度比對！
 stopRoleplayMicHardwareOnly();
-sendStudentRoleplayTurn(finalClean, "voice");
+evaluateAndAdvanceLocalRoleplayTurn(cands, "voice");
 };
 
 try {
 const session = new SpeechInput();
-const locale = detectQuestionSpeechLocale(currentActiveQuestionObj());
+const locale = (!CJK_CHAR_DETECT_RE.test(targetStuSentence) && /[A-Za-z]/.test(targetStuSentence))
+? "en-US"
+: detectQuestionSpeechLocale(qObj);
 session.lang = locale;
 session.continuous = false;
 session.interimResults = true;
+session.maxAlternatives = 4;
 rpVoiceSession = session;
 rpTurnPhase = "student_listening";
 syncRoleplayMicButtonUI();
-setRoleplayStatusBanner("🎙 麥克風已自動開啟！請看著上方「這一句要說的內容」說一句話（說完自動關麥送出）…", "listening");
+setRoleplayStatusBanner("🎙 麥克風已自動開啟！請看著上方黃色卡片唸出這一句（說完自動關麥比對）…", "listening");
 
 session.onresult = ev => {
-if (rpVoiceSession !== session || turnCommitted || photoAwaitingVerify || answer) return;
-let combined = "";
+if (rpVoiceSession !== session || turnCommitted || answer) return;
 let sawFinal = false;
+const altBuilders = ["", "", "", ""];
 for (let i = 0; i < ev.results.length; i++) {
-const piece = String(ev.results[i]?.[0]?.transcript || "").trim();
-if (piece) combined += (combined && locale === "en-US" ? " " : "") + piece;
-if (ev.results[i]?.isFinal) sawFinal = true;
+const resItem = ev.results[i];
+if (resItem?.isFinal) sawFinal = true;
+for (let a = 0; a < Math.min(4, resItem.length); a++) {
+const piece = String(resItem[a]?.transcript || "").trim();
+if (piece) {
+altBuilders[a] += (altBuilders[a] && locale === "en-US" ? " " : "") + piece;
 }
-const formatted = combined ? (locale === "en-US" ? combined : toTraditionalText(combined)) : "";
-if (formatted) {
-turnCapturedText = formatted;
-if ($("rpDraftInput")) $("rpDraftInput").value = formatted;
+}
+}
+const builtList = altBuilders
+.map(s => s.trim())
+.filter(Boolean)
+.map(s => (locale === "en-US" ? s : toTraditionalText(s)));
+if (builtList.length) {
+turnAlts = builtList;
+turnCapturedText = builtList[0];
+if ($("rpDraftInput")) $("rpDraftInput").value = turnCapturedText;
 }
 clearTimeout(rpPauseCommitTimer);
 if (sawFinal && turnCapturedText.length >= 1) {
 clearTimeout(rpAutoSendTimer);
-rpAutoSendTimer = setTimeout(() => commitSpokenSentence(turnCapturedText), 220);
+rpAutoSendTimer = setTimeout(commitSpokenSentence, 200);
 } else if (turnCapturedText.length >= 1) {
-rpPauseCommitTimer = setTimeout(() => commitSpokenSentence(turnCapturedText), 1150);
+rpPauseCommitTimer = setTimeout(commitSpokenSentence, 1100);
 }
 };
 
@@ -6020,7 +6186,7 @@ session.onerror = ev => {
 if (rpVoiceSession !== session || turnCommitted) return;
 const code = ev?.error || "";
 if (turnCapturedText.trim().length >= 1) {
-commitSpokenSentence(turnCapturedText);
+commitSpokenSentence();
 return;
 }
 stopRoleplayMicHardwareOnly();
@@ -6030,35 +6196,35 @@ rpTurnPhase = "manual_ready";
 syncRoleplayMicButtonUI();
 setRoleplayStatusBanner(
 fromUserTap
-? "⚠️ 麥克風權限未開啟，請允許麥克風權限，或點選上方「直接送出這句」／打字回答。"
-: "👆 請點一下「🎙 點此開口說話」啟動麥克風（之後每輪將自動開關麥）！",
+? "⚠️ 麥克風權限未開啟，請允許權限，或直接在輸入框打字／點「👆 輔助通過此句」。"
+: "👆 請點一下「🎙 點此開口回答」啟動麥克風（之後每句將自動開關麥）！",
 "warn"
 );
 return;
 }
-if ((code === "no-speech" || code === "aborted") && !photoAwaitingVerify && !answer && rpQuietRelistenCount < 2) {
+if ((code === "no-speech" || code === "aborted") && !answer && !rpStateObj?.completedLocal && rpQuietRelistenCount < 2) {
 rpQuietRelistenCount++;
 rpAutoOpenMicTimer = setTimeout(() => {
-if (!rpVoiceSession && !photoAwaitingVerify && !answer && room?.status === "question") startRoleplayVoiceInput(false);
+if (!rpVoiceSession && !answer && !rpStateObj?.completedLocal && room?.status === "question") startRoleplayVoiceInput(false);
 }, 320);
 return;
 }
 rpTurnPhase = "manual_ready";
 syncRoleplayMicButtonUI();
-setRoleplayStatusBanner("👆 尚未聽到聲音，準備好後請點「🎙 點此開口說話」或點上方示範句送出。", "info");
+setRoleplayStatusBanner("👆 準備好後請點「🎙 點此開口回答」說出上方這句話！", "info");
 };
 
 session.onend = () => {
 if (rpVoiceSession !== session || turnCommitted) return;
 if (turnCapturedText.trim().length >= 1) {
-commitSpokenSentence(turnCapturedText);
+commitSpokenSentence();
 return;
 }
 stopRoleplayMicHardwareOnly();
-if (!photoAwaitingVerify && !answer && room?.status === "question" && rpQuietRelistenCount < 2) {
+if (!answer && !rpStateObj?.completedLocal && room?.status === "question" && rpQuietRelistenCount < 2) {
 rpQuietRelistenCount++;
 rpAutoOpenMicTimer = setTimeout(() => {
-if (!rpVoiceSession && !photoAwaitingVerify && !answer && room?.status === "question") startRoleplayVoiceInput(false);
+if (!rpVoiceSession && !answer && !rpStateObj?.completedLocal && room?.status === "question") startRoleplayVoiceInput(false);
 }, 320);
 } else {
 rpTurnPhase = "manual_ready";
@@ -6071,12 +6237,12 @@ session.start();
 stopRoleplayMicHardwareOnly();
 rpTurnPhase = "manual_ready";
 syncRoleplayMicButtonUI();
-setRoleplayStatusBanner("👆 請點一下「🎙 點此開口說話」開始回答這一句！", "info");
+setRoleplayStatusBanner("👆 請點一下「🎙 點此開口回答」開始說這一句！", "info");
 }
 }
 
 function syncOralRoleplayPanelForQuestion(index, question) {
-watchStudentPhotoDocForQuestion(index);
+if (!isHomeworkSession) watchStudentPhotoDocForQuestion(index);
 const key = (roomRef?.id || "") + ":" + index + ":" + (isHomeworkSession ? hwRound : 0);
 if (rpActiveKey !== key) {
 rpActiveKey = key;
@@ -6086,29 +6252,33 @@ handledDecisionKey = "";
 rpQuietRelistenCount = 0;
 const spec = parseRoleplayQuestionSpec(question);
 rpStateObj = {
-v: 1,
+v: 2,
+attemptSeq: 0,
 replySeq: 0,
 roleName: spec.roleName,
 turn: 0,
-maxTurns: spec.maxTurns,
+maxTurns: spec.turns.length,
+passThreshold: spec.passThreshold,
 usedHintCount: 0,
+passedSims: [],
+lastSimPct: null,
 scorePct: 0,
-nextStepReminder: spec.firstStepReminder,
-dynamicHints: spec.hints,
+completedLocal: false,
 messages: [{ sender: "ai", text: spec.openingLine }]
 };
 rpSpokenMsgCount = 1;
 rpTurnPhase = "ai_speaking";
 if ($("rpDraftInput")) $("rpDraftInput").value = "";
 renderRoleplayChatUI(question);
-setRoleplayStatusBanner(`🔊 「${spec.roleName}」正在對你說開場白（麥克風已關閉，聽完自動開啟麥克風）…`, "speaking");
+updateStudentPeerBadge(false, `🟢 本機比對(${spec.passThreshold}%過關)`);
+setRoleplayStatusBanner(`🔊 「${spec.roleName}」正在說話（麥克風已關閉，唸完自動開啟麥克風）…`, "speaking");
 const isRemoteOrHw = room?.playMode === "remote" || isHomeworkSession;
 const cleanStem = stripQuestionModeTag(question?.text || "");
 const introSpeech = (isRemoteOrHw && cleanStem)
-? `${cleanStem}。${spec.roleName}對你說：${spec.openingLine}`
+? `${cleanStem}。${spec.roleName}說：${spec.openingLine}`
 : spec.openingLine;
 speakRoleplayAiText(introSpeech, () => {
-if (room?.status === "question" && activeQuestionIndex() === index && !answer && !photoAwaitingVerify) {
+if (room?.status === "question" && activeQuestionIndex() === index && !answer && !rpStateObj?.completedLocal) {
 startRoleplayVoiceInput(false);
 }
 });
@@ -6117,92 +6287,109 @@ renderRoleplayChatUI(question);
 }
 }
 
-async function sendStudentRoleplayTurn(text, via = "text") {
+async function evaluateAndAdvanceLocalRoleplayTurn(spokenInput, via = "voice") {
 const index = activeQuestionIndex();
 const qObj = room?.questions?.[index];
-const cleanMsg = String(text || "").trim();
-if (!cleanMsg || !rpStateObj || photoAwaitingVerify || answer || room?.status !== "question") return;
+if (!rpStateObj || rpStateObj.completedLocal || answer || room?.status !== "question" || !qObj) return;
 unlockAudio();
-// 確保送出當下麥克風已完全關閉
-rpTurnPhase = "sending_wait_ai";
 stopRoleplayVoiceInput();
 stopRemoteSpeech();
 if ($("rpDraftInput")) $("rpDraftInput").value = "";
-rpStateObj.turn = Number(rpStateObj.turn || 0) + 1;
-if (via === "hint") rpStateObj.usedHintCount = Number(rpStateObj.usedHintCount || 0) + 1;
-rpStateObj.messages.push({ sender: "student", text: cleanMsg, via });
-rpSpokenMsgCount = rpStateObj.messages.length;
-if (via === "voice") reportStudentMicIssue(false);
 
-if (isHomeworkSession) {
 const spec = parseRoleplayQuestionSpec(qObj);
-const steps = spec.rubricSteps.length ? spec.rubricSteps : [spec.rubric];
-const targetHwTurns = Math.min(spec.maxTurns, Math.max(2, steps.length, spec.hints.length || 2));
-if (rpStateObj.turn < targetHwTurns) {
-const nextStepDesc = steps[Math.min(steps.length - 1, rpStateObj.turn)] || "完成禮貌回應與道謝";
-const nextHint = spec.hints[Math.min(rpStateObj.turn, Math.max(0, spec.hints.length - 1))] || "好的，謝謝你的幫忙！";
-const nextPrompt = `好的，我收到囉！那下一步關於「${nextStepDesc}」，你想怎麼對我說呢？`;
-rpStateObj.nextStepReminder = `請對「${spec.roleName}」：${nextStepDesc}`;
-rpStateObj.dynamicHints = [nextHint];
-rpStateObj.messages.push({ sender: "ai", text: nextPrompt });
-rpSpokenMsgCount = rpStateObj.messages.length;
-rpTurnPhase = "ai_speaking";
+const curTurnIdx = Math.min(spec.turns.length - 1, Math.max(0, Number(rpStateObj.turn || 0)));
+const curTurnSpec = spec.turns[curTurnIdx] || { ai: spec.openingLine, stu: "" };
+const threshold = spec.passThreshold || 80;
+
+const cands = Array.isArray(spokenInput) ? spokenInput : [String(spokenInput || "").trim()];
+if (!cands.some(s => String(s || "").trim())) return;
+
+if (via === "voice") reportStudentMicIssue(false);
+let simPct = 100;
+let displaySpoken = String(cands[0] || "").trim();
+if (via === "hint") {
+rpStateObj.usedHintCount = Number(rpStateObj.usedHintCount || 0) + 1;
+simPct = threshold;
+} else {
+const evalRes = evaluateRoleplaySpokenSimilarityPct(cands, curTurnSpec.stu);
+simPct = evalRes.pct;
+displaySpoken = evalRes.bestTranscript || displaySpoken;
+}
+
+const isTurnPassed = simPct >= threshold;
+rpStateObj.attemptSeq = Number(rpStateObj.attemptSeq || 0) + 1;
+rpStateObj.lastSimPct = simPct;
+photoAttemptedQuestionIdx = index;
+
+if (!isTurnPassed) {
+// 未達 80% 相似度：顯示相似度提示，並在短暫提示後自動重新開啟麥克風讓學生再說一次！
+rpStateObj.messages.push({ sender: "student", text: displaySpoken, via, simPct, passed: false });
 renderRoleplayChatUI(qObj);
-setRoleplayStatusBanner(`🔊 「${spec.roleName}」正在回答你（聽完自動開啟麥克風）…`, "speaking");
-speakRoleplayAiText(nextPrompt, () => {
-if (room?.status === "question" && !answer) startRoleplayVoiceInput(false);
+mirrorRoleplayProgressToCloudNonBlocking(index);
+playFeedback(false);
+rpTurnPhase = "manual_ready";
+syncRoleplayMicButtonUI();
+setRoleplayStatusBanner(`💡 聽到「${displaySpoken}」相似度 ${simPct}%（達 ${threshold}% 即可通過），請看著上方句子再說一次喔！`, "warn");
+clearTimeout(rpAutoOpenMicTimer);
+rpAutoOpenMicTimer = setTimeout(() => {
+if (room?.status === "question" && activeQuestionIndex() === index && !answer && !rpStateObj?.completedLocal) {
+startRoleplayVoiceInput(false);
+}
+}, 950);
+return;
+}
+
+// 相似度 >= 80% 通過本句！
+rpStateObj.messages.push({ sender: "student", text: displaySpoken, via, simPct, passed: true });
+if (!Array.isArray(rpStateObj.passedSims)) rpStateObj.passedSims = [];
+rpStateObj.passedSims.push(simPct);
+const nextTurnIdx = curTurnIdx + 1;
+
+if (nextTurnIdx < spec.turns.length) {
+// 還有下一句：立即由教材劇本回應下一句（0 秒零等待），朗讀完自動開啟麥克風！
+rpStateObj.turn = nextTurnIdx;
+const nextPartnerLine = spec.turns[nextTurnIdx].ai;
+rpStateObj.messages.push({ sender: "ai", text: nextPartnerLine });
+const avgSoFar = Math.round(rpStateObj.passedSims.reduce((a, b) => a + b, 0) / rpStateObj.passedSims.length);
+rpStateObj.scorePct = avgSoFar;
+rpTurnPhase = "ai_speaking";
+tone(659.25, 0.08);
+renderRoleplayChatUI(qObj);
+mirrorRoleplayProgressToCloudNonBlocking(index);
+setRoleplayStatusBanner(`✅ 第 ${curTurnIdx + 1} 句相似度 ${simPct}% 通過！🔊 「${spec.roleName}」正在回應下一句（聽完自動開啟麥克風）…`, "speaking");
+speakRoleplayAiText(nextPartnerLine, () => {
+if (room?.status === "question" && activeQuestionIndex() === index && !answer && !rpStateObj?.completedLocal) {
+startRoleplayVoiceInput(false);
+}
 });
 return;
 }
-const closingLine = "太棒了！你很清楚又有禮貌地完成了這次的生活情境對話練習！";
-rpStateObj.messages.push({ sender: "ai", text: closingLine });
-rpStateObj.scorePct = 100;
-rpStateObj.nextStepReminder = "";
-rpSpokenMsgCount = rpStateObj.messages.length;
+
+// 全部句子皆達 80% 通過：唸出角色收尾語並直接完成計分！
+rpStateObj.turn = spec.turns.length;
+rpStateObj.completedLocal = true;
+const finalAvgSim = Math.max(threshold, Math.min(100, Math.round(rpStateObj.passedSims.reduce((a, b) => a + b, 0) / rpStateObj.passedSims.length)));
+rpStateObj.scorePct = finalAvgSim;
+rpStateObj.messages.push({ sender: "ai", text: spec.closingLine });
 rpTurnPhase = "completed";
 renderRoleplayChatUI(qObj);
-speakRoleplayAiText(closingLine, null);
+updateStudentPeerBadge(false, `🟢 全部通過(${finalAvgSim}%)`);
+setRoleplayStatusBanner(`🎉 太棒了！全部 ${spec.turns.length} 句對話皆達標通過（平均相似度 ${finalAvgSim}%）！`, "done");
+playFeedback(true);
+speakRoleplayAiText(spec.closingLine, null);
+
+if (isHomeworkSession) {
 await dispatchStudentPhotoForVerification(ROLEPLAY_PAYLOAD_PREFIX + JSON.stringify(rpStateObj), false);
 return;
 }
 
-photoAwaitingVerify = true;
-photoAttemptCounter = rpStateObj.turn;
-photoAttemptedQuestionIdx = index;
-renderRoleplayChatUI(qObj);
-setRoleplayStatusBanner(`🔇 已自動關閉麥克風｜🤖 「${rpStateObj.roleName}」正在準備回答你（第 ${rpStateObj.turn}/${rpStateObj.maxTurns} 輪）…`, "waiting");
-const attemptId = `${student.uid}_${index}_${photoAttemptCounter}_${Date.now()}`;
-const encodedPayload = ROLEPLAY_PAYLOAD_PREFIX + JSON.stringify(rpStateObj);
+mirrorRoleplayProgressToCloudNonBlocking(index);
+const origCorrect = Number.isInteger(qObj?._origCorrectIdx) ? qObj._origCorrectIdx : 0;
+photoSubmitting = true;
 try {
-await currentPhotoDocRef(index).set({
-uid: student.uid,
-seatNumber: player?.seatNumber || null,
-displayName: player?.displayName || "",
-qIndex: index,
-attemptId,
-attempts: photoAttemptCounter,
-imageDataUrl: encodedPayload,
-status: "checking",
-approved: null,
-choiceIndex: -1,
-feedback: "",
-submittedAt: stamp()
-});
-updateStudentPeerBadge(false, "🟢 已送達等待回應");
-} catch (err) {
-photoAwaitingVerify = false;
-rpTurnPhase = "manual_ready";
-renderRoleplayChatUI(qObj);
-setRoleplayStatusBanner(
-err?.code === "permission-denied"
-? "⚠️ 傳送被拒絕：請老師在主持畫面點「📋 複製 Firestore 規則」貼至 Firebase 後台發布！"
-: "⚠️ 網路稍有延遲，請點送出或再說一次！",
-"warn"
-);
-if ($("rpDraftInput")) $("rpDraftInput").value = cleanMsg;
-rpStateObj.messages.pop();
-rpStateObj.turn = Math.max(0, rpStateObj.turn - 1);
-rpSpokenMsgCount = rpStateObj.messages.length;
+await submitChoice(origCorrect);
+} finally {
+photoSubmitting = false;
 }
 }
 
@@ -6212,11 +6399,11 @@ if (rpVoiceSession) {
 const draftVal = $("rpDraftInput")?.value?.trim() || "";
 stopRoleplayVoiceInput();
 if (draftVal) {
-sendStudentRoleplayTurn(draftVal, "voice");
+evaluateAndAdvanceLocalRoleplayTurn([draftVal], "voice");
 } else {
 rpTurnPhase = "manual_ready";
 syncRoleplayMicButtonUI();
-setRoleplayStatusBanner("🔇 麥克風已暫停，準備好後請點「🎙 點此開口說話」。", "info");
+setRoleplayStatusBanner("🔇 麥克風已暫停，準備好後請點「🎙 點此開口回答」。", "info");
 }
 } else {
 rpQuietRelistenCount = 0;
@@ -6226,10 +6413,10 @@ startRoleplayVoiceInput(true);
 $("rpSendTurnBtn").onclick = () => {
 const val = $("rpDraftInput")?.value?.trim() || "";
 if (!val) {
-setRoleplayStatusBanner("👆 請先開口說出這一句，或點上方「直接送出這句」／輸入文字再按送出喔！", "warn");
+setRoleplayStatusBanner("👆 請先開口說出上方這句話，或輸入文字再按送出喔！", "warn");
 return;
 }
-sendStudentRoleplayTurn(val, "text");
+evaluateAndAdvanceLocalRoleplayTurn([val], "text");
 };
 $("rpDraftInput").addEventListener("keydown", e => {
 if (e.key === "Enter") {
@@ -6240,32 +6427,27 @@ $("rpSendTurnBtn").click();
 $("rpListenDemoBtn").onclick = () => {
 unlockAudio();
 const ex = $("rpCoachExampleText")?.dataset?.example || "";
-if (!ex || photoAwaitingVerify || answer) return;
-setRoleplayStatusBanner("🔊 正在示範這一句的說法（唸完後會自動開啟麥克風換你說）…", "speaking");
+if (!ex || answer || rpStateObj?.completedLocal) return;
+setRoleplayStatusBanner("🔊 正在示範這一句的發音（唸完後會自動開啟麥克風換你說）…", "speaking");
 speakRoleplayAiText(ex, () => {
-if (room?.status === "question" && !answer && !photoAwaitingVerify) {
+if (room?.status === "question" && !answer && !rpStateObj?.completedLocal) {
 startRoleplayVoiceInput(true);
 }
 });
 };
 $("rpUsePrimaryHintBtn").onclick = () => {
 const h = $("rpUsePrimaryHintBtn")?.dataset?.rpHint || "";
-if (!h || photoAwaitingVerify || answer) return;
-sendStudentRoleplayTurn(h, "hint");
+if (!h || answer || rpStateObj?.completedLocal) return;
+evaluateAndAdvanceLocalRoleplayTurn([h], "hint");
 };
-$("rpHintChipsRow").addEventListener("click", e => {
-const chip = e.target.closest("button[data-rp-hint]");
-if (!chip || photoAwaitingVerify || answer) return;
-sendStudentRoleplayTurn(chip.dataset.rpHint, "hint");
-});
 $("rpChatHistoryBox").addEventListener("click", e => {
 const replayBtn = e.target.closest("button.rpReplayLineBtn");
-if (!replayBtn || !rpStateObj || photoAwaitingVerify || answer) return;
+if (!replayBtn || !rpStateObj || answer || rpStateObj.completedLocal) return;
 const m = rpStateObj.messages?.[Number(replayBtn.dataset.rpMsg)];
 if (m?.text) {
 setRoleplayStatusBanner("🔊 正在重聽對方剛才說的話（聽完自動開啟麥克風）…", "speaking");
 speakRoleplayAiText(m.text, () => {
-if (room?.status === "question" && !answer && !photoAwaitingVerify) startRoleplayVoiceInput(true);
+if (room?.status === "question" && !answer && !rpStateObj?.completedLocal) startRoleplayVoiceInput(true);
 });
 }
 });
