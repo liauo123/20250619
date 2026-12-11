@@ -125,7 +125,11 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .iepGoalLinkTitle>span:first-child{white-space:nowrap;flex-shrink:0}
 .iepGoalLinkCard:not(.collapsed) .aiCollapsedBadge{display:none}
 .sectionTitleUnified{margin:0;font-size:17px;font-weight:900;color:var(--purple);display:flex;align-items:center;gap:8px}
-.dbHandoutLibraryBox{grid-column:1/-1;background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);border:1.5px solid #5eead4;border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.dbHandoutLibraryBox{grid-column:1/-1;background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);border:1.5px solid #5eead4;border-radius:12px;padding:12px 14px;display:grid;gap:10px;transition:padding .16s ease}
+.dbHandoutLibraryBox.collapsed{padding:10px 14px;gap:0}
+.dbHandoutLibraryBox.collapsed #dbHandoutSubjectList{display:none!important}
+.dbHandoutHeadBar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;user-select:none}
+.dbHandoutToggleBtn{background:#0f766e;color:#fff;padding:4px 11px;font-size:12px;border-radius:999px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(15,118,110,.2)}
 .dbHandoutSubjGroup{border:1px solid #99f6e4;border-radius:10px;background:#fff;overflow:hidden}
 .dbHandoutSubjSummary{padding:9px 12px;font-size:14px;font-weight:900;color:#0f766e;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f0fdfa;user-select:none;list-style:none}
 .dbHandoutSubjSummary::-webkit-details-marker{display:none}
@@ -649,11 +653,14 @@ img{image-orientation:from-image}
           <div id="editorRecordedSessionsBox" class="sessionHistoryBox hidden"></div>
         </div>
 
-        <!-- 📖 單元講義資料庫（依科目名稱分類） -->
-        <div id="dbHandoutLibraryBox" class="dbHandoutLibraryBox">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-size:15.5px;font-weight:900;color:#0f766e">📖 單元講義資料庫（依科目名稱分類）</span>
-            <span id="dbHandoutCountHint" style="font-size:12px;font-weight:800;color:#0f766e">自動彙整所有已建立之圖文單元講義</span>
+        <!-- 📖 單元講義資料庫（依科目名稱分類・內定縮小收合，可點選展開） -->
+        <div id="dbHandoutLibraryBox" class="dbHandoutLibraryBox collapsed">
+          <div id="dbHandoutHeadBar" class="dbHandoutHeadBar" title="點擊展開或縮小「單元講義資料庫」">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
+              <span style="font-size:15.5px;font-weight:900;color:#0f766e">📖 單元講義資料庫（依科目名稱分類）</span>
+              <span id="dbHandoutCountHint" style="font-size:12px;font-weight:800;color:#0f766e;background:#ccfbf1;border:1px solid #5eead4;padding:2px 9px;border-radius:999px">自動彙整所有已建立之圖文單元講義</span>
+            </div>
+            <button id="toggleDbHandoutZoomBtn" type="button" class="dbHandoutToggleBtn" aria-expanded="false">🔽 點選展開</button>
           </div>
           <div id="dbHandoutSubjectList" style="display:grid;gap:8px">
             <div style="font-size:12.5px;color:var(--muted);font-weight:700">尚無單元講義。可由上方 AI 選單勾選「📖 單元講義」或展開科目點選製作講義。</div>
@@ -5038,6 +5045,28 @@ $("iepGoalLinkHeadBar").addEventListener("click", e => {
   if (e.target.closest("a, button")) return;
   const currentlyCollapsed = $("iepGoalLinkCard").classList.contains("collapsed");
   setIepGoalLinkExpanded(currentlyCollapsed);
+});
+
+function setDbHandoutLibraryExpanded(expanded) {
+  const box = $("dbHandoutLibraryBox");
+  const btn = $("toggleDbHandoutZoomBtn");
+  if (!box || !btn) return;
+  const isOpen = Boolean(expanded);
+  box.classList.toggle("collapsed", !isOpen);
+  btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  btn.textContent = isOpen ? "🔼 縮小收合" : "🔽 點選展開";
+}
+
+$("toggleDbHandoutZoomBtn").onclick = e => {
+  e.stopPropagation();
+  const currentlyCollapsed = $("dbHandoutLibraryBox").classList.contains("collapsed");
+  setDbHandoutLibraryExpanded(currentlyCollapsed);
+};
+
+$("dbHandoutHeadBar").addEventListener("click", e => {
+  if (e.target.closest("a, button")) return;
+  const currentlyCollapsed = $("dbHandoutLibraryBox").classList.contains("collapsed");
+  setDbHandoutLibraryExpanded(currentlyCollapsed);
 });
 
 $("aiClassGroupInput").addEventListener("input", () => {
