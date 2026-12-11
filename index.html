@@ -4147,7 +4147,7 @@ $("saveAndBuildHandoutBtn").onclick = async () => {
   const savedId = await performSaveEditorQuiz(null);
   if (!savedId) return;
   const subj = String($("iepSubjectInput")?.value || "").trim() || "未分類科目";
-  await generateIllustratedHandoutForSubject(subj);
+  await generateIllustratedHandoutForSubject(subj, "", savedId);
 };
 $("saveAndPracticeHostBtn").onclick = () => {
   const hostWin = window.open("about:blank", "_blank");
@@ -4182,6 +4182,8 @@ function listenMyQuizzes() {
       });
       if (!docs.length) {
         window._latestCloudQuizDocs = [];
+      recentSavedHandoutRecords.clear();
+      autoCleanedDupHandoutIds.clear();
         renderDatabaseHandoutList([]);
         if ($("quizSubjectExpandedDrawer")) {
           $("quizSubjectExpandedDrawer").classList.add("hidden");
@@ -4367,6 +4369,210 @@ function renderSingleQuizCardHtml(item) {
   `;
 }
 
+const autoCleanedDupHandoutIds = new Set();
+const recentSavedHandoutRecords = new Map();
+let handoutSaveMutexChain = Promise.resolve();
+
+function normalizeHandoutUnitCoreKey(rawUnitTitle, subjectName = "") {
+  let s = cleanQuizTitleText(String(rawUnitTitle || ""))
+    .replace(/^\[單元講義\]\s*/u, "")
+    .trim();
+  const cleanSubj = String(subjectName || "").trim();
+  s = s.replace(/(?:圖文並茂單元講義|圖文單元講義|單元學習講義|學習講義|單元講義|圖文講義|講義)$/u, "").trim();
+  if (cleanSubj && cleanSubj !== "未分類科目" && cleanSubj !== "未命名科目") {
+    const escapedSubj = cleanSubj.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stripped = s.replace(new RegExp("^" + escapedSubj + "[\\s｜|:：・·\\-_—]*", "u"), "").trim();
+    if (!stripped) return "__SUBJ_DEFAULT__";
+    s = stripped;
+  }
+  const core = s.replace(/[\s｜|:：・·\-_—()（）【】\[\]「」『』、，,。！？!?]+/gu, "").toLowerCase();
+  return core || "__SUBJ_DEFAULT__";
+}
+
+function extractHandoutClusterQuizIds(dOrPayload, hdFallback = null) {
+  const ids = new Set();
+  const hd = hdFallback || dOrPayload?.handoutData || {};
+  const lb1 = String(dOrPayload?.linkedBaselineQuizId || "").trim();
+  const lb2 = String(hd?.linkedBaselineQuizId || "").trim();
+  if (lb1) ids.add(lb1);
+  if (lb2) ids.add(lb2);
+  for (const arr of [dOrPayload?.batchGoalPlans, hd?.batchGoalPlans]) {
+    if (Array.isArray(arr)) {
+      for (const bp of arr) {
+        const qid = String(bp?.quizId || "").trim();
+        if (qid) ids.add(qid);
+      }
+    }
+  }
+  if (Array.isArray(hd?.clusterQuizIds)) {
+    for (const qid of hd.clusterQuizIds) {
+      const clean = String(qid || "").trim();
+      if (clean) ids.add(clean);
+    }
+  }
+  return ids;
+}
+
+function buildHandoutIdentityDescriptor(id, dObj, hdObj = null, updatedMs = 0) {
+  const hd = hdObj || dObj?.handoutData || {};
+  const subjectName = String(dObj?.subjectName || hd?.subjectName || "").trim() || "未分類科目";
+  const classGroup = String(dObj?.classGroup || hd?.classGroup || "").trim();
+  const rawUnitTitle = String(hd?.unitTitle || cleanQuizTitleText(dObj?.title || "") || "").trim();
+  const unitCoreKey = normalizeHandoutUnitCoreKey(rawUnitTitle, subjectName);
+  const clusterIds = extractHandoutClusterQuizIds(dObj, hd);
+  const cards = [
+    ...(hd?.cognitiveSection?.cards || []),
+    ...(hd?.skillSection?.cards || []),
+    ...(hd?.affectiveSection?.cards || [])
+  ];
+  const visualCount = cards.filter(c => Boolean(c?.visual?.driveId || c?.visual?.dataUrl)).length;
+  const hwQrCount = Array.isArray(hd?.homeworkQrItems) ? hd.homeworkQrItems.length : 0;
+  const driveDocxId = validDriveId(dObj?.driveDocxId || hd?.driveDocxId || "");
+  return {
+    id: String(id || "").trim(),
+    subjectKey: normalizeLedgerToken(subjectName === "未命名科目" ? "未分類科目" : subjectName) || "未分類科目",
+    subjectName,
+    classGroupKey: normalizeLedgerToken(classGroup),
+    classGroup,
+    rawUnitTitle,
+    unitCoreKey,
+    clusterIds,
+    visualCount,
+    cardCount: cards.length,
+    hwQrCount,
+    homeworkQrItems: hwQrCount ? hd.homeworkQrItems : [],
+    driveDocxId,
+    linkedBaselineQuizId: String(dObj?.linkedBaselineQuizId || hd?.linkedBaselineQuizId || "").trim(),
+    batchGoalPlans: Array.isArray(dObj?.batchGoalPlans) && dObj.batchGoalPlans.length
+      ? dObj.batchGoalPlans
+      : (Array.isArray(hd?.batchGoalPlans) ? hd.batchGoalPlans : []),
+    updatedMs: Number(updatedMs || 0)
+  };
+}
+
+function areHandoutDescriptorsSameUnitModeA(a, b) {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  if (a.subjectKey !== b.subjectKey) return false;
+  if (a.classGroupKey && b.classGroupKey && a.classGroupKey !== b.classGroupKey) return false;
+
+  // 1) 若兩份講義皆綁定評量題庫群組 ID：有任一同單元題庫重疊即為同一單元；若完全無重疊且標題不同則屬不同單元
+  if (a.clusterIds.size > 0 && b.clusterIds.size > 0) {
+    for (const qid of a.clusterIds) {
+      if (b.clusterIds.has(qid)) return true;
+    }
+    if (a.unitCoreKey !== b.unitCoreKey) return false;
+  }
+
+  // 2) 正規化後的核心單元名稱完全一致
+  if (a.unitCoreKey === b.unitCoreKey) return true;
+
+  // 3) 其中一份為預設科目通用講義標題（__SUBJ_DEFAULT__），且其中一方未綁定獨立他單元題庫時視為同單元升級版
+  if ((a.unitCoreKey === "__SUBJ_DEFAULT__" || b.unitCoreKey === "__SUBJ_DEFAULT__") &&
+      (a.clusterIds.size === 0 || b.clusterIds.size === 0)) {
+    return true;
+  }
+  return false;
+}
+
+function findMatchingExistingHandoutForModeA(incomingDesc) {
+  const candidates = [];
+  const seenIds = new Set();
+  const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+
+  for (const doc of docs) {
+    if (!doc?.id || autoCleanedDupHandoutIds.has(doc.id)) continue;
+    const raw = doc.data();
+    const d = unpackQuizDocWithEmbeddedIepMeta(raw, loadLocalQuizIepMeta(doc.id));
+    const inf = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
+    if (!inf.isHandout) continue;
+    const ts = raw.updatedAt?.toMillis?.() || raw.createdAt?.toMillis?.() || 0;
+    const desc = buildHandoutIdentityDescriptor(doc.id, d, d.handoutData, ts);
+    seenIds.add(doc.id);
+    if (areHandoutDescriptorsSameUnitModeA(incomingDesc, desc)) {
+      candidates.push(desc);
+    }
+  }
+
+  for (const [rid, rDesc] of recentSavedHandoutRecords.entries()) {
+    if (!rid || seenIds.has(rid) || autoCleanedDupHandoutIds.has(rid)) continue;
+    if (areHandoutDescriptorsSameUnitModeA(incomingDesc, rDesc)) {
+      candidates.push(rDesc);
+    }
+  }
+
+  if (!candidates.length) return null;
+  candidates.sort((x, y) =>
+    (y.updatedMs - x.updatedMs) ||
+    (y.visualCount - x.visualCount) ||
+    (y.hwQrCount - x.hwQrCount)
+  );
+  return candidates[0];
+}
+
+function deduplicateModeAHandoutItems(handoutItems = []) {
+  if (handoutItems.length <= 1) return handoutItems;
+  const annotated = handoutItems
+    .filter(it => it?.id && !autoCleanedDupHandoutIds.has(it.id))
+    .map(it => {
+      const desc = buildHandoutIdentityDescriptor(it.id, it.d, it.d?.handoutData, it.updatedMs || it.createdMs || 0);
+      return { it, desc };
+    });
+
+  const clusters = [];
+  for (const entry of annotated) {
+    let placed = null;
+    for (const cl of clusters) {
+      if (cl.some(existing => areHandoutDescriptorsSameUnitModeA(existing.desc, entry.desc))) {
+        placed = cl;
+        break;
+      }
+    }
+    if (placed) placed.push(entry);
+    else clusters.push([entry]);
+  }
+
+  const canDeleteFromCloud = Boolean(currentUser && !window._latestCloudQuizCacheNotice);
+  const deduped = [];
+
+  for (const cl of clusters) {
+    if (cl.length === 1) {
+      deduped.push(cl[0].it);
+      continue;
+    }
+    // 同單元出現多份重複講義時：優先保留「最新更新時間（若時間極近則配圖／作業QR最完整）」的那 1 份
+    cl.sort((a, b) => {
+      const timeDiff = (b.desc.updatedMs || 0) - (a.desc.updatedMs || 0);
+      if (Math.abs(timeDiff) > 8000) return timeDiff;
+      if (b.desc.visualCount !== a.desc.visualCount) return b.desc.visualCount - a.desc.visualCount;
+      if (b.desc.hwQrCount !== a.desc.hwQrCount) return b.desc.hwQrCount - a.desc.hwQrCount;
+      return timeDiff;
+    });
+
+    const winner = cl[0];
+    const winHd = winner.it.d?.handoutData;
+    for (let i = 1; i < cl.length; i++) {
+      const dup = cl[i];
+      if (winHd) {
+        if ((!Array.isArray(winHd.homeworkQrItems) || !winHd.homeworkQrItems.length) && dup.desc.homeworkQrItems.length) {
+          winHd.homeworkQrItems = dup.desc.homeworkQrItems;
+        }
+        if (!winner.it.d.driveDocxId && !winHd.driveDocxId && dup.desc.driveDocxId) {
+          winner.it.d.driveDocxId = dup.desc.driveDocxId;
+          winHd.driveDocxId = dup.desc.driveDocxId;
+        }
+      }
+      if (canDeleteFromCloud && dup.it.d?.teacherId === currentUser.uid && !autoCleanedDupHandoutIds.has(dup.it.id)) {
+        autoCleanedDupHandoutIds.add(dup.it.id);
+        recentSavedHandoutRecords.delete(dup.it.id);
+        db.collection("quizzes").doc(dup.it.id).delete().catch(() => {});
+      }
+    }
+    deduped.push(winner.it);
+  }
+  return deduped;
+}
+
 function renderDatabaseHandoutList(handoutItems = []) {
   const boxEl = $("dbHandoutSubjectList");
   const hintEl = $("dbHandoutCountHint");
@@ -4433,7 +4639,8 @@ function renderCategorizedCloudQuizList() {
     const slotOrder = Number.isInteger(Number(d.iepGoalSlotIndex)) && Number(d.iepGoalSlotIndex) >= 0
       ? Number(d.iepGoalSlotIndex)
       : 999;
-    const createdMs = rawData.createdAt?.toMillis?.() || rawData.updatedAt?.toMillis?.() || (docs.length - origIdx);
+    const updatedMs = rawData.updatedAt?.toMillis?.() || rawData.createdAt?.toMillis?.() || (docs.length - origIdx);
+    const createdMs = rawData.createdAt?.toMillis?.() || updatedMs;
     const item = {
       id: doc.id,
       d,
@@ -4443,17 +4650,18 @@ function renderCategorizedCloudQuizList() {
       info,
       slotOrder,
       origIdx,
-      createdMs
+      createdMs,
+      updatedMs
     };
     if (info.isHandout) {
-      handoutItems.push(item);
+      if (!autoCleanedDupHandoutIds.has(doc.id)) handoutItems.push(item);
       return;
     }
     if (!subjectMap.has(subjKey)) subjectMap.set(subjKey, []);
     subjectMap.get(subjKey).push(item);
   });
 
-  renderDatabaseHandoutList(handoutItems);
+  renderDatabaseHandoutList(deduplicateModeAHandoutItems(handoutItems));
 
   // 每個科目內部依單元／批次循環排列：起點評量 → 認知 → 技能 → 情意 → 起點評量 → 認知 → 技能 → 情意（無起點評量自動跳過）
   for (const [subjKey, items] of subjectMap.entries()) {
@@ -13182,36 +13390,91 @@ function recoverYoutubeSpecsFromDocsAndState(quizDocsList = [], existingHandoutO
   return [...map.values()].slice(0, 4);
 }
 
-async function generateIllustratedHandoutForSubject(subjName, forceExistingHandoutDocId = "") {
+async function generateIllustratedHandoutForSubject(subjName, forceExistingHandoutDocId = "", focusQuizId = "") {
   const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
   const targetSubj = String(subjName || "").trim() || "未分類科目";
-  const matchedQuizzes = [];
+  const allSubjQuizzes = [];
+  const allSubjHandouts = [];
   let existingHandoutDocId = String(forceExistingHandoutDocId || "").trim();
   let existingHandoutData = null;
 
   for (const doc of docs) {
+    if (autoCleanedDupHandoutIds.has(doc.id)) continue;
     const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
     d._docId = doc.id;
     const sKey = String(d.subjectName || "").trim() || "未分類科目";
     if (sKey !== targetSubj) continue;
     const info = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
     if (info.isHandout) {
-      if (!existingHandoutDocId) existingHandoutDocId = doc.id;
-      if (!existingHandoutData && d.handoutData) existingHandoutData = d.handoutData;
+      allSubjHandouts.push({ id: doc.id, d });
+      if (existingHandoutDocId && doc.id === existingHandoutDocId && d.handoutData) {
+        existingHandoutData = d.handoutData;
+      }
       continue;
     }
-    matchedQuizzes.push(d);
+    allSubjQuizzes.push(d);
   }
 
   const liveOverlay = buildLiveEditorQuizOverlayIfActive();
   if (liveOverlay && (liveOverlay.subjectName || "未分類科目") === targetSubj) {
-    const replaceIdx = matchedQuizzes.findIndex(q => q._docId && q._docId === liveOverlay._liveEditorId);
-    if (replaceIdx >= 0) matchedQuizzes[replaceIdx] = liveOverlay;
-    else matchedQuizzes.unshift(liveOverlay);
+    const replaceIdx = allSubjQuizzes.findIndex(q => q._docId && q._docId === liveOverlay._liveEditorId);
+    if (replaceIdx >= 0) allSubjQuizzes[replaceIdx] = liveOverlay;
+    else allSubjQuizzes.unshift(liveOverlay);
   }
 
-  if (!matchedQuizzes.length) {
+  if (!allSubjQuizzes.length) {
     return setStatus("editorStatus", "找不到該科目的題庫資料，請先建立或儲存題庫。", "err");
+  }
+
+  // 模式 A 單元精準鎖定：若指定了特定講義或從編輯器特定單元題庫觸發，優先鎖定該單元的題庫群組，避免跨單元混雜或重複新增講義
+  let unitFilterIds = new Set();
+  if (existingHandoutDocId) {
+    const targetHdDoc = allSubjHandouts.find(h => h.id === existingHandoutDocId);
+    if (targetHdDoc) {
+      unitFilterIds = extractHandoutClusterQuizIds(targetHdDoc.d, targetHdDoc.d.handoutData);
+    }
+  } else {
+    const seedQid = String(focusQuizId || editingQuizId || "").trim();
+    const seedQuiz = seedQid ? allSubjQuizzes.find(q => q._docId === seedQid) : null;
+    if (seedQuiz) {
+      if (seedQuiz._docId) unitFilterIds.add(seedQuiz._docId);
+      if (seedQuiz.linkedBaselineQuizId) unitFilterIds.add(String(seedQuiz.linkedBaselineQuizId).trim());
+      if (Array.isArray(seedQuiz.batchGoalPlans)) {
+        for (const bp of seedQuiz.batchGoalPlans) {
+          if (bp?.quizId) unitFilterIds.add(String(bp.quizId).trim());
+        }
+      }
+      // 反向納入同批指向同一 linkedBaselineQuizId 的夥伴題庫
+      for (const peer of allSubjQuizzes) {
+        if (peer._docId && peer.linkedBaselineQuizId && unitFilterIds.has(String(peer.linkedBaselineQuizId).trim())) {
+          unitFilterIds.add(peer._docId);
+        }
+      }
+    }
+  }
+
+  const scopedQuizzes = (unitFilterIds.size > 0)
+    ? allSubjQuizzes.filter(q => q._docId && unitFilterIds.has(q._docId))
+    : [];
+  const matchedQuizzes = scopedQuizzes.length ? scopedQuizzes : allSubjQuizzes;
+
+  // 若尚未指定 existingHandoutDocId，依此單元的題庫群組尋找既有講義（若該科目僅有 1 份講義且未分群則直接對應更新）
+  if (!existingHandoutDocId && allSubjHandouts.length) {
+    if (unitFilterIds.size > 0) {
+      const hit = allSubjHandouts.find(h => {
+        const hIds = extractHandoutClusterQuizIds(h.d, h.d.handoutData);
+        for (const id of unitFilterIds) { if (hIds.has(id)) return true; }
+        return false;
+      });
+      if (hit) {
+        existingHandoutDocId = hit.id;
+        existingHandoutData = hit.d.handoutData || null;
+      }
+    }
+    if (!existingHandoutDocId && allSubjHandouts.length === 1 && unitFilterIds.size === 0) {
+      existingHandoutDocId = allSubjHandouts[0].id;
+      existingHandoutData = allSubjHandouts[0].d.handoutData || null;
+    }
   }
 
   const goalPayloads = [];
@@ -13219,17 +13482,27 @@ async function generateIllustratedHandoutForSubject(subjName, forceExistingHando
   let annualGoal = "";
   let classGroup = "";
   let baselineItems = [];
+  let resolvedLinkedBaseId = "";
+  let resolvedBatchPlans = [];
 
   for (const qz of matchedQuizzes) {
     const disp = cleanQuizTitleText(qz.title || "");
     const info = classifyQuizStageAndDomain(qz, disp);
     if (!classGroup && qz.classGroup) classGroup = String(qz.classGroup).trim();
     if (!annualGoal && qz.annualGoal) annualGoal = String(qz.annualGoal).trim();
+    if (!resolvedLinkedBaseId && qz.linkedBaselineQuizId) resolvedLinkedBaseId = String(qz.linkedBaselineQuizId).trim();
+    if (!resolvedBatchPlans.length && Array.isArray(qz.batchGoalPlans) && qz.batchGoalPlans.length) {
+      resolvedBatchPlans = qz.batchGoalPlans;
+    }
     if (Array.isArray(qz.baselineItems) && qz.baselineItems.length) {
       baselineItems = [...new Set([...baselineItems, ...qz.baselineItems])];
     }
-    if (info.isBase && !baselinePayload) baselinePayload = qz;
-    else goalPayloads.push(qz);
+    if (info.isBase && !baselinePayload) {
+      baselinePayload = qz;
+      if (!resolvedLinkedBaseId && qz._docId) resolvedLinkedBaseId = qz._docId;
+    } else {
+      goalPayloads.push(qz);
+    }
   }
 
   if (currentUser) {
@@ -13258,6 +13531,12 @@ async function generateIllustratedHandoutForSubject(subjName, forceExistingHando
     baselinePayload,
     visualPool: hydratedPool
   });
+  if (existingHandoutData?.unitTitle) {
+    initialHandout.unitTitle = existingHandoutData.unitTitle;
+  }
+  if (Array.isArray(existingHandoutData?.homeworkQrItems) && existingHandoutData.homeworkQrItems.length) {
+    initialHandout.homeworkQrItems = existingHandoutData.homeworkQrItems;
+  }
   if (existingHandoutDocId) initialHandout.cloudDocId = existingHandoutDocId;
   openUnitHandoutModal(initialHandout);
 
@@ -13286,14 +13565,22 @@ async function generateIllustratedHandoutForSubject(subjName, forceExistingHando
       enableIllustration: true
     });
     if (enriched && currentUser) {
-      if (existingHandoutDocId) enriched.cloudDocId = existingHandoutDocId;
+      // 若等待 AI 期間使用者在彈窗操作已為 initialHandout 建立過 cloudDocId，直接繼承同一 ID 原地覆寫！
+      const targetDocId = existingHandoutDocId || initialHandout.cloudDocId || "";
+      if (targetDocId) enriched.cloudDocId = targetDocId;
+      if (existingHandoutData?.unitTitle && existingHandoutDocId) {
+        enriched.unitTitle = enriched.unitTitle || existingHandoutData.unitTitle;
+      }
+      if (Array.isArray(initialHandout.homeworkQrItems) && initialHandout.homeworkQrItems.length && !enriched.homeworkQrItems?.length) {
+        enriched.homeworkQrItems = initialHandout.homeworkQrItems;
+      }
       await saveUnitHandoutToCloud({
         handout: enriched,
         user: currentUser,
         versionSnapshot: editorVersion,
         folderSpec: $("driveFolderInput")?.value?.trim() || "",
-        linkedBaselineQuizId: "",
-        batchGoalPlans: [],
+        linkedBaselineQuizId: resolvedLinkedBaseId,
+        batchGoalPlans: resolvedBatchPlans,
         autoUploadToDrive: false
       });
       openUnitHandoutModal(enriched);
@@ -13301,7 +13588,7 @@ async function generateIllustratedHandoutForSubject(subjName, forceExistingHando
       if (st2) {
         st2.classList.remove("hidden", "err");
         st2.classList.add("ok");
-        st2.textContent = "✨ 已同步最新題庫題目與配圖，並更新至「起點評量、學期目標與單元講義」資料庫！可直接點右上角下載單元講義 Word (.docx)。";
+        st2.textContent = "✨ 已同步最新題庫題目與配圖，並更新至「單元講義資料庫」（不重複新增副本）！可直接點右上角下載單元講義 Word (.docx)。";
       }
     }
   } else if (currentUser) {
@@ -13310,8 +13597,8 @@ async function generateIllustratedHandoutForSubject(subjName, forceExistingHando
       user: currentUser,
       versionSnapshot: editorVersion,
       folderSpec: $("driveFolderInput")?.value?.trim() || "",
-      linkedBaselineQuizId: "",
-      batchGoalPlans: [],
+      linkedBaselineQuizId: resolvedLinkedBaseId,
+      batchGoalPlans: resolvedBatchPlans,
       autoUploadToDrive: false
     });
     openUnitHandoutModal(initialHandout);
@@ -13713,6 +14000,18 @@ async function compactHandoutForCloudStorage(handout, user, versionSnapshot) {
       }
     }
   }
+  // 二次安全守門：確保序列化後總長度遠低於 driveFolderSpec 320KB 內嵌上限，絕不遺失科目與講義標記
+  try {
+    if (JSON.stringify(cloned).length > 210000) {
+      for (const sec of secs) {
+        for (const c of (sec?.cards || [])) {
+          if (c?.visual?.dataUrl) {
+            c.visual.dataUrl = (await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, 220)) || "";
+          }
+        }
+      }
+    }
+  } catch {}
   return cloned;
 }
 
@@ -13753,7 +14052,14 @@ Content-Type: ${mime}
   return file.id;
 }
 
-async function saveUnitHandoutToCloud({
+async function saveUnitHandoutToCloud(opts = {}) {
+  const runTask = () => performSaveUnitHandoutToCloudSerialized(opts);
+  const queued = handoutSaveMutexChain.then(runTask, runTask);
+  handoutSaveMutexChain = queued.catch(() => "");
+  return queued;
+}
+
+async function performSaveUnitHandoutToCloudSerialized({
   handout,
   user,
   versionSnapshot,
@@ -13764,6 +14070,55 @@ async function saveUnitHandoutToCloud({
 }) {
   if (!handout || !user) return "";
   try {
+    let effLinkedBaseId = String(linkedBaselineQuizId || handout.linkedBaselineQuizId || "").trim();
+    let effBatchPlans = (Array.isArray(batchGoalPlans) && batchGoalPlans.length)
+      ? batchGoalPlans
+      : (Array.isArray(handout.batchGoalPlans) ? handout.batchGoalPlans : []);
+
+    // 模式 A 唯一性檢索：若尚未帶有 cloudDocId（或原 ID 已遭去重清理），自動比對同科目下是否已有「同一單元（同題庫群組或同核心單元名稱）」的既有講義，直接原地覆寫更新！
+    let existingId = String(handout.cloudDocId || "").trim();
+    if (existingId && autoCleanedDupHandoutIds.has(existingId)) {
+      existingId = "";
+    }
+
+    const probeDesc = buildHandoutIdentityDescriptor(
+      existingId,
+      {
+        subjectName: handout.subjectName,
+        classGroup: handout.classGroup,
+        title: handout.unitTitle,
+        linkedBaselineQuizId: effLinkedBaseId,
+        batchGoalPlans: effBatchPlans,
+        driveDocxId: handout.driveDocxId
+      },
+      handout,
+      Date.now()
+    );
+
+    if (!existingId) {
+      const matchedExisting = findMatchingExistingHandoutForModeA(probeDesc);
+      if (matchedExisting?.id) {
+        existingId = matchedExisting.id;
+        handout.cloudDocId = existingId;
+        if (!effLinkedBaseId && matchedExisting.linkedBaselineQuizId) {
+          effLinkedBaseId = matchedExisting.linkedBaselineQuizId;
+        }
+        if (!effBatchPlans.length && matchedExisting.batchGoalPlans?.length) {
+          effBatchPlans = matchedExisting.batchGoalPlans;
+        }
+        if ((!Array.isArray(handout.homeworkQrItems) || !handout.homeworkQrItems.length) && matchedExisting.homeworkQrItems?.length) {
+          handout.homeworkQrItems = matchedExisting.homeworkQrItems;
+        }
+        if (!handout.driveDocxId && !autoUploadToDrive && matchedExisting.driveDocxId) {
+          handout.driveDocxId = matchedExisting.driveDocxId;
+        }
+      }
+    }
+
+    if (effLinkedBaseId) handout.linkedBaselineQuizId = effLinkedBaseId;
+    const clusterIdsArr = [...extractHandoutClusterQuizIds({ linkedBaselineQuizId: effLinkedBaseId, batchGoalPlans: effBatchPlans }, handout)];
+    if (clusterIdsArr.length) handout.clusterQuizIds = clusterIdsArr;
+
     let driveDocxId = validDriveId(handout.driveDocxId || "");
     if (autoUploadToDrive && isDriveReady() && !driveDocxId) {
       try {
@@ -13777,13 +14132,14 @@ async function saveUnitHandoutToCloud({
 
     const compactHandout = await compactHandoutForCloudStorage(handout, user, versionSnapshot);
     if (driveDocxId) compactHandout.driveDocxId = driveDocxId;
+    if (effLinkedBaseId) compactHandout.linkedBaselineQuizId = effLinkedBaseId;
+    if (clusterIdsArr.length) compactHandout.clusterQuizIds = clusterIdsArr;
 
     const cleanUnitName = String(handout.unitTitle || `${handout.subjectName || "單元"}學習講義`)
       .replace(/^\[單元講義\]\s*/, "")
       .trim();
     const fullTitle = `[單元講義] ${cleanUnitName}`;
 
-    // 建立 1 題相容摘要占位結構以滿足任何既有的 Firestore quizzes 欄位規則
     const allCards = [
       ...(compactHandout.cognitiveSection?.cards || []),
       ...(compactHandout.skillSection?.cards || []),
@@ -13819,8 +14175,8 @@ async function saveUnitHandoutToCloud({
       annualGoal: "",
       semesterGoal: "",
       baselineItems: [],
-      ...(linkedBaselineQuizId ? { linkedBaselineQuizId } : {}),
-      ...(Array.isArray(batchGoalPlans) && batchGoalPlans.length ? { batchGoalPlans } : {}),
+      ...(effLinkedBaseId ? { linkedBaselineQuizId: effLinkedBaseId } : {}),
+      ...(Array.isArray(effBatchPlans) && effBatchPlans.length ? { batchGoalPlans: effBatchPlans } : {}),
       ...(driveDocxId ? { driveDocxId } : {}),
       ...(Array.isArray(handout.ytSpecsMeta) && handout.ytSpecsMeta.length ? { ytSpecsMeta: handout.ytSpecsMeta } : {}),
       handoutData: compactHandout,
@@ -13830,10 +14186,34 @@ async function saveUnitHandoutToCloud({
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
 
-    const existingId = String(handout.cloudDocId || "").trim();
-    const savedId = await saveQuizDocSafe(existingId, payload, !existingId);
+    let savedId = "";
+    try {
+      savedId = await saveQuizDocSafe(existingId, payload, !existingId);
+    } catch (e) {
+      if (existingId && (e?.code === "not-found" || /No document to update/i.test(e?.message || ""))) {
+        savedId = await saveQuizDocSafe("", payload, true);
+      } else {
+        throw e;
+      }
+    }
+
     handout.cloudDocId = savedId;
     compactHandout.cloudDocId = savedId;
+
+    const savedDesc = buildHandoutIdentityDescriptor(savedId, payload, compactHandout, Date.now());
+    recentSavedHandoutRecords.set(savedId, savedDesc);
+
+    if (window._latestUnitHandoutData && window._latestUnitHandoutData !== handout) {
+      const latestDesc = buildHandoutIdentityDescriptor(
+        window._latestUnitHandoutData.cloudDocId || "",
+        { subjectName: window._latestUnitHandoutData.subjectName, classGroup: window._latestUnitHandoutData.classGroup, title: window._latestUnitHandoutData.unitTitle },
+        window._latestUnitHandoutData,
+        Date.now()
+      );
+      if (areHandoutDescriptorsSameUnitModeA(savedDesc, latestDesc)) {
+        window._latestUnitHandoutData.cloudDocId = savedId;
+      }
+    }
     return savedId;
   } catch (err) {
     console.warn("Save handout to cloud warning:", err);
