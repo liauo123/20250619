@@ -327,7 +327,7 @@
 🎨 啟用「<b>畫布評量</b>」後，請在題目圖片區放入「<b>基準照片／圖案</b>」；學生端將出現多色繪圖畫布（若加勾「<b>🖼️ 淺色基準底圖</b>」，基準圖會以半透明墊在畫布下供描邊、塗色、連線或圈出正確部位），畫完送出後即時透過 Firestore 原生通道傳至大螢幕與基準圖比對，未通過時保留既有筆跡供直接補畫修改，關房時自動清除！
 </div>
 <div id="oralRoleplayHint" class="status hidden" style="background:#eef2ff;border:1.5px solid #818cf8;color:#312e81">
-💬 啟用「<b>口語角色扮演</b>」後，可自由設定 <b>2～10 輪互動上限</b>（學生提前達成所有溝通目標時 AI 會自然道別收尾），並可一鍵套用「<b>🛒 買東西 ／ 🆘 求助 ／ 🤝 社交互動</b>」生活情境範本；主持端內建免費 Gemini API 防限流排隊佇列，結束後自動依溝通完整度（0～100%）換算 <code>５～１</code> 等級寫入 IEP「<code>B.口語問答</code>」！
+💬 啟用「<b>口語角色扮演</b>」後，採<b>回合制自動開關麥克風</b>（AI 角色說完自動開麥 ➔ 學生說完一句自動關麥並送出），學生端同步顯示「<b>💡 這一句要說的內容</b>」文字提醒與示範發音；可設定 <b>2～10 輪上限</b>並一鍵套用「<b>🛒 買東西 ／ 🆘 求助 ／ 🤝 社交互動</b>」範本，結束依溝通完整度（0～100%）寫入 IEP「<code>B.口語問答</code>」！
 </div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
 <label for="quizTitle" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">題庫標題 / IEP 學期目標</label>
@@ -722,6 +722,14 @@ return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goa
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
 }
 const ROLEPLAY_PAYLOAD_PREFIX = "ROLEPLAY_V1:";
+function extractRoleplayRubricSteps(rubricText) {
+const src = String(rubricText || "").trim();
+if (!src) return ["禮貌回應對方並說出需求"];
+const numbered = src.split(/(?:^|\s+|[；;｜|、，,])(?:\d+[.、)）]|[①②③④⑤⑥⑦⑧⑨⑩])\s*/).map(s => s.trim()).filter(Boolean);
+if (numbered.length >= 2) return numbered;
+const clauses = src.split(/[；;｜|、]+/).map(s => s.trim()).filter(Boolean);
+return clauses.length ? clauses : [src];
+}
 function parseRoleplayQuestionSpec(question) {
 const opts = Array.isArray(question?.options) ? question.options : [];
 const rawSpec = String(opts[0] || "").trim();
@@ -741,9 +749,11 @@ rubric = rawSpec
 .replace(/角色\s*[:：=]\s*[^｜|；;\n]+\s*[｜|；;]?\s*/, "")
 .trim() || "能切題回應對方並清楚表達需求與禮貌用語";
 }
+const rubricSteps = extractRoleplayRubricSteps(rubric);
 const openingLine = String(opts[1] || "").trim() || "你好！請問今天有什麼我可以幫忙的嗎？";
 const hints = [String(opts[2] || "").trim(), String(opts[3] || "").trim()].filter(Boolean);
-return { maxTurns, roleName, rubric, openingLine, hints };
+const firstStepReminder = rubricSteps[0] ? `請對「${roleName}」：${rubricSteps[0]}` : `請聽完「${roleName}」的話後有禮貌地回應`;
+return { maxTurns, roleName, rubric, rubricSteps, firstStepReminder, openingLine, hints };
 }
 function parseRoleplayTransportPayload(rawStr) {
 if (typeof rawStr !== "string" || !rawStr.startsWith(ROLEPLAY_PAYLOAD_PREFIX)) return null;
@@ -2281,7 +2291,7 @@ return `
         const turnChoices = [2, 3, 4, 5, 6, 8, 10];
         return `<div class="roleplayModeBanner">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span>💬 <b>生活情境口語角色扮演：</b>下方 4 欄依序為「①AI角色與過關條件」「②AI開場白（免API直接朗讀）」「③AAC提示句1」「④AAC提示句2」（可放入情境背景圖）。</span>
+            <span>💬 <b>生活情境口語角色扮演（自動開關麥＋逐句文字提醒）：</b>下方 4 欄依序為「①AI角色＋分步過關條件（自動拆解為每句說話提醒）」「②AI開場白」「③第1句參考示範句」「④後續收尾示範句」。</span>
             <label style="display:inline-flex;align-items:center;gap:5px;font-weight:900;white-space:nowrap">
               🔄 最高互動輪數：
               <select class="qRpTurnSelect" data-idx="${idx}" style="width:auto;padding:3px 8px;font-size:12.5px;font-weight:900;border-radius:8px;border:1.5px solid #6366f1">

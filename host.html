@@ -714,6 +714,14 @@ return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goa
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
 }
 const ROLEPLAY_PAYLOAD_PREFIX = "ROLEPLAY_V1:";
+function extractRoleplayRubricSteps(rubricText) {
+const src = String(rubricText || "").trim();
+if (!src) return ["禮貌回應對方並說出需求"];
+const numbered = src.split(/(?:^|\s+|[；;｜|、，,])(?:\d+[.、)）]|[①②③④⑤⑥⑦⑧⑨⑩])\s*/).map(s => s.trim()).filter(Boolean);
+if (numbered.length >= 2) return numbered;
+const clauses = src.split(/[；;｜|、]+/).map(s => s.trim()).filter(Boolean);
+return clauses.length ? clauses : [src];
+}
 function parseRoleplayQuestionSpec(question) {
 const opts = Array.isArray(question?.options) ? question.options : [];
 const rawSpec = String(opts[0] || "").trim();
@@ -733,9 +741,11 @@ rubric = rawSpec
 .replace(/角色\s*[:：=]\s*[^｜|；;\n]+\s*[｜|；;]?\s*/, "")
 .trim() || "能切題回應對方並清楚表達需求與禮貌用語";
 }
+const rubricSteps = extractRoleplayRubricSteps(rubric);
 const openingLine = String(opts[1] || "").trim() || "你好！請問今天有什麼我可以幫忙的嗎？";
 const hints = [String(opts[2] || "").trim(), String(opts[3] || "").trim()].filter(Boolean);
-return { maxTurns, roleName, rubric, openingLine, hints };
+const firstStepReminder = rubricSteps[0] ? `請對「${roleName}」：${rubricSteps[0]}` : `請聽完「${roleName}」的話後有禮貌地回應`;
+return { maxTurns, roleName, rubric, rubricSteps, firstStepReminder, openingLine, hints };
 }
 function parseRoleplayTransportPayload(rawStr) {
 if (typeof rawStr !== "string" || !rawStr.startsWith(ROLEPLAY_PAYLOAD_PREFIX)) return null;
@@ -1496,6 +1506,45 @@ return;
 }
 if (room.status === "question") {
 const isAnswerOpen = room.playMode === "remote" || room.narrationDoneIndex === room.currentIndex;
+if (isAnswerOpen && !photoChannelPermDenied && (!window._lastPhotoPollAt || now - window._lastPhotoPollAt >= 1500)) {
+const curQm = parseQuestionModeFromObj(room.questions?.[room.currentIndex], room);
+const needsPhotoPoll = Boolean(room.selfPaced || curQm.oralRoleplay || curQm.photoCapture || curQm.canvasDraw);
+if (needsPhotoPoll) {
+window._lastPhotoPollAt = now;
+ref.collection("photos").get({ source: "server" }).then(pSnap => {
+if (roomRef !== ref || !room) return;
+let changedWall = false;
+for (const doc of pSnap.docs) {
+const docId = doc.id;
+const data = doc.data({ serverTimestamps: "estimate" }) || {};
+const uid = String(data.uid || "").trim();
+const qIndex = Number(data.qIndex);
+const imageDataUrl = typeof data.imageDataUrl === "string" && (data.imageDataUrl.startsWith("data:image/") || data.imageDataUrl.startsWith(ROLEPLAY_PAYLOAD_PREFIX)) ? data.imageDataUrl : "";
+if (!uid || !Number.isInteger(qIndex) || qIndex < 0 || !imageDataUrl) continue;
+const status = String(data.status || "checking");
+const attemptId = String(data.attemptId || `${uid}_${qIndex}_${data.attempts || 1}`);
+if (status === "checking" && processedPhotoAttemptIds.get(docId) !== attemptId) {
+if (!photoWallByQ.has(qIndex)) photoWallByQ.set(qIndex, new Map());
+const pInfo = activePlayersMap.get(uid);
+const entry = {
+docId, uid, qIndex,
+seatNumber: data.seatNumber ?? pInfo?.seatNumber ?? null,
+displayName: data.displayName || pInfo?.displayName || "學生",
+imageDataUrl, status,
+feedback: String(data.feedback || "🔍 AI 正在思考並產生角色回應…"),
+attempts: Math.max(1, Number(data.attempts || 1)),
+attemptId, updatedAt: Date.now()
+};
+photoWallByQ.get(qIndex).set(uid, entry);
+processedPhotoAttemptIds.set(docId, attemptId);
+changedWall = true;
+evaluateStudentPhotoDocOnHost(ref, docId, entry);
+}
+}
+if (changedWall) renderHostPhotoWall();
+}).catch(() => {});
+}
+}
 if (!isAnswerOpen || !players.length || now - lastAnswerPushAt < 750) return;
 if (!room.selfPaced && answers.length >= players.length) return;
 microSyncInFlight = true;
@@ -2038,6 +2087,10 @@ const isActionQ = Boolean(qMode.actionEval);
 $("optionsGrid").classList.toggle("hidden", isPhotoQ || isActionQ);
 $("livePromptText").textContent = isActionQ
 ? "🏃 動作評量模式：請於下方依學生座號匯入拍攝好的操作動作影片，一鍵批次 AI 評量並寫入成績與 IEP！"
+: qMode.oralRoleplay
+? `💬 口語角色扮演（上限 ${parseRoleplayQuestionSpec(question).maxTurns} 輪）：AI 說完自動開麥、學生說完一句自動關麥並依文字提醒對話！`
+: qMode.canvasDraw
+? "🎨 請學生在手機畫布繪出或圈選目標圖案送出比對！"
 : isPhotoQ
 ? "📸 請學生在手機／平板上對準目標拍下照片送出（未符合可重拍直到通過）！"
 : qMode.voiceAnswer
@@ -5409,7 +5462,8 @@ reviewedAt: stamp()
 }
 let rpGeminiQueueChain = Promise.resolve();
 let rpLastGeminiCallAt = 0;
-const RP_FREE_TIER_MIN_INTERVAL_MS = 4100;
+const RP_FREE_TIER_MIN_INTERVAL_MS = 3900;
+const hostDiscoveredModelsByKey = new Map();
 
 function enqueueRoleplayGeminiCall(taskFn) {
 const run = async () => {
@@ -5425,6 +5479,76 @@ rpGeminiQueueChain = p.catch(() => {});
 return p;
 }
 
+async function discoverHostGeminiModels(apiKey) {
+if (!apiKey) return [];
+if (hostDiscoveredModelsByKey.has(apiKey)) return hostDiscoveredModelsByKey.get(apiKey);
+try {
+const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+if (!res.ok) return [];
+const data = await res.json();
+const list = (Array.isArray(data?.models) ? data.models : [])
+.filter(m =>
+Array.isArray(m.supportedGenerationMethods) &&
+m.supportedGenerationMethods.includes("generateContent") &&
+/^models\/gemini-[0-9]/i.test(m.name || "") &&
+!/tts|image|embedding|live|transcribe|veo|imagen|aqa|robotics|computer-use|learnlm/i.test(m.name || "")
+)
+.map(m => m.name.replace(/^models\//, ""))
+.filter(id => !/^gemini-(?:1\.|2\.0-)/i.test(id));
+const rank = id => /3\.5-flash-lite/i.test(id) ? 0 : /flash-lite/i.test(id) ? 1 : /3\.5-flash/i.test(id) ? 2 : /flash/i.test(id) ? 3 : 4;
+list.sort((a, b) => (rank(a) - rank(b)) || b.localeCompare(a, undefined, { numeric: true }));
+if (list.length) hostDiscoveredModelsByKey.set(apiKey, list);
+return list;
+} catch {
+return [];
+}
+}
+
+function buildSmartScriptedRoleplayTurn(question, rpState, isFallbackNoKey = false) {
+const spec = parseRoleplayQuestionSpec(question);
+const steps = spec.rubricSteps.length ? spec.rubricSteps : ["禮貌打招呼並說出需求", "確認細節並表達感謝"];
+const curTurn = Math.max(1, Number(rpState?.turn || 1));
+const maxTurns = Math.max(2, Math.min(10, Number(rpState?.maxTurns || spec.maxTurns || 5)));
+const targetStepsCount = Math.min(maxTurns, Math.max(2, steps.length));
+const stuMsgs = (Array.isArray(rpState?.messages) ? rpState.messages : []).filter(m => m.sender === "student");
+const joinedStu = stuMsgs.map(m => m.text).join(" ");
+const politeThankDone = /謝謝|感謝|不好意思|麻煩你|thank/i.test(joinedStu) && curTurn >= Math.min(2, targetStepsCount);
+const isDone = Boolean(curTurn >= maxTurns || curTurn >= targetStepsCount || (politeThankDone && curTurn >= steps.length));
+const pct = isDone ? 100 : Math.min(90, Math.round((curTurn / targetStepsCount) * 100));
+
+if (isDone) {
+return {
+status: "finished_turn",
+goalCompleted: true,
+isFinished: true,
+completenessPct: Math.max(85, pct),
+aiReply: `太好了！我是${spec.roleName}，已經幫你處理好囉，不客氣，祝你有美好的一天！`,
+coachFeedback: isFallbackNoKey ? "已完成情境對話練習！（主持端可設定 Gemini 金鑰開啟自由 AI 對話）" : "表達很清楚又有禮貌，順利完成對話！",
+nextStepReminder: "",
+nextHints: []
+};
+}
+
+const nextStepIdx = Math.min(steps.length - 1, curTurn);
+const nextGoalDesc = steps[nextStepIdx] || "有禮貌地回應並說謝謝";
+const nextExample = spec.hints[Math.min(curTurn, Math.max(0, spec.hints.length - 1))] || `好的，謝謝你的幫忙！`;
+const replyPool = [
+`好的，我收到你的意思了！那接下來關於「${nextGoalDesc}」，你想怎麼對我說呢？`,
+`沒問題喔！接著請再告訴我你的下一步想法，或確認一下細節吧！`,
+`太棒了，我們快完成囉！最後別忘了完成「${nextGoalDesc}」喔！`
+];
+return {
+status: "continue_turn",
+goalCompleted: false,
+isFinished: false,
+completenessPct: Math.max(40, pct),
+aiReply: replyPool[(curTurn - 1) % replyPool.length],
+coachFeedback: isFallbackNoKey ? "請看著下方文字提醒繼續說下一句！（主持端設定金鑰可啟用 AI 即時互動）" : "說得很好，請繼續下一句！",
+nextStepReminder: `請對「${spec.roleName}」：${nextGoalDesc}`,
+nextHints: [nextExample]
+};
+}
+
 async function evaluateRoleplayTurnViaGemini(qIndex, question, rpState) {
 const apiKey = getHostGeminiKey();
 const spec = parseRoleplayQuestionSpec(question);
@@ -5433,15 +5557,7 @@ const curTurn = Math.max(1, Number(rpState?.turn || 1));
 const maxTurns = Math.max(2, Math.min(10, Number(rpState?.maxTurns || spec.maxTurns || 5)));
 const msgs = Array.isArray(rpState?.messages) ? rpState.messages : [];
 if (!apiKey) {
-return {
-status: "pending_teacher",
-isFinished: false,
-goalCompleted: false,
-completenessPct: Number(rpState?.scorePct || 0),
-aiReply: "",
-coachFeedback: "💬 學生已送出對話！請老師在大螢幕點「💬 代回引導」或設定免費 Gemini 金鑰啟用 AI 自動角色對話。",
-nextHints: spec.hints
-};
+return buildSmartScriptedRoleplayTurn(question, rpState, true);
 }
 return enqueueRoleplayGeminiCall(async () => {
 const schema = {
@@ -5450,23 +5566,25 @@ properties: {
 goalCompleted: { type: "BOOLEAN", description: "學生截至目前的對話是否已達成所有核心過關條件" },
 completenessPct: { type: "INTEGER", description: "截至目前的口語溝通目標達成完整度（0 到 100 整數）" },
 aiReply: { type: "STRING", description: "你扮演的角色接下來對學生說的一句自然口語回應（繁體中文36字內；若已達標或已達最後一輪則溫暖收尾道別；若未達標則自然追問引導缺漏項目）" },
-coachFeedback: { type: "STRING", description: "給特教生的溫暖具體鼓勵或小提醒（22字內）" },
+nextStepReminder: { type: "STRING", description: "明確提醒特教生『這一句要說什麼內容』的白話行動指引（26字內，例如：請告訴店員你要買這瓶鮮奶，並有禮貌說謝謝；若已過關結束填空字串）" },
+coachFeedback: { type: "STRING", description: "給特教生的溫暖具體鼓勵（20字內）" },
 nextHints: {
 type: "ARRAY",
 items: { type: "STRING" },
-description: "若對話尚未結束，提供2句學生下一輪可直接開口說的簡短示範句（每句16字內）"
+description: "若對話尚未結束，提供1至2句學生這一句可直接照著唸出來的第一人稱完整示範句（每句18字內）"
 }
 },
-required: ["goalCompleted", "completenessPct", "aiReply", "coachFeedback", "nextHints"]
+required: ["goalCompleted", "completenessPct", "aiReply", "nextStepReminder", "coachFeedback", "nextHints"]
 };
 const transcriptText = msgs.map(m =>
 `${m.sender === "ai" ? `【${spec.roleName}】` : `【學生${m.via === "hint" ? "(點提示句)" : ""}】`}：${m.text}`
 ).join("\n");
 const isLastTurn = curTurn >= maxTurns;
+const stepsListStr = spec.rubricSteps.map((s, idx) => `(${idx + 1}) ${s}`).join("  ");
 const prompt = `你正在與一位台灣特教／國小學生進行「生活情境口語角色扮演評量」。
 - 情境任務：「${qClean}」
 - 你扮演的角色：「${spec.roleName}」
-- 過關檢核條件：「${spec.rubric}」
+- 分步過關檢核條件：${stepsListStr}
 - 目前進度：第 ${curTurn} / ${maxTurns} 輪${isLastTurn ? "（本輪為最高上限最後一輪，請務必自然收尾結束對話並給出最終總完整度！）" : ""}
 
 【目前對話紀錄】
@@ -5474,18 +5592,31 @@ ${transcriptText}
 
 【評量與回應規則】
 1. 特教友善原則：忽略語音轉文字的同音小錯字或語助詞，只要語意有傳達到溝通意圖即算達成該細項。
-2. 若學生已達成所有過關條件，請將 goalCompleted 設為 true（completenessPct 給 85～100），並在 aiReply 以角色身分溫暖肯定與道別收尾（不需硬拖到第 ${maxTurns} 輪）。
-3. 若尚未達成全部條件且未達最後一輪，請將 goalCompleted 設為 false，在 aiReply 以「${spec.roleName}」身分自然親切地追問或引導學生說出還沒表達到的部分，並在 nextHints 給出 2 句適合下一輪回答的簡短口語提示句。`;
+2. 若學生已達成所有過關條件，請將 goalCompleted 設為 true（completenessPct 給 85～100），nextStepReminder 填空字串，並在 aiReply 以「${spec.roleName}」身分溫暖肯定與道別收尾（不需硬拖到第 ${maxTurns} 輪）。
+3. 若尚未達成全部條件且未達最後一輪：
+   - goalCompleted 設為 false。
+   - aiReply：以「${spec.roleName}」身分自然親切地回應學生剛才說的話，並順勢引出下一個還沒完成的步驟！
+   - nextStepReminder：用簡明白話直接告訴學生「這一句要說什麼內容」（例如：「請告訴店員你要買一瓶鮮奶，並問多少錢」）。
+   - nextHints：提供 1～2 句緊扣 nextStepReminder、學生可直接看著唸出來的第一人稱示範句（例如：「我要買一瓶鮮奶，請問多少錢？」）。`;
 
 let prefModel = "gemini-3.5-flash-lite";
 try {
 const storedM = localStorage.getItem(HOST_GEMINI_MODEL_STORAGE) || "";
-if (storedM && !/^gemini-(?:1\.|2\.0-|2\.5-flash|3\.8-)/i.test(storedM)) prefModel = storedM;
+if (storedM && !/^gemini-(?:1\.|2\.0-)/i.test(storedM)) prefModel = storedM;
 } catch {}
-const models = [prefModel, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.1-flash-lite-preview"]
-.filter((v, i, a) => v && a.indexOf(v) === i);
+const models = [
+prefModel,
+"gemini-3.5-flash-lite",
+"gemini-3.5-flash",
+"gemini-3.1-flash-lite-preview",
+"gemini-3-flash-preview",
+"gemini-2.5-flash-lite",
+"gemini-2.5-flash"
+].filter((v, i, a) => v && a.indexOf(v) === i);
+let discoveredLoaded = false;
 
-for (const modelName of models) {
+for (let mi = 0; mi < models.length; mi++) {
+const modelName = models[mi];
 for (let attempt = 1; attempt <= 2; attempt++) {
 try {
 const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -5497,38 +5628,43 @@ contents: [{ role: "user", parts: [{ text: prompt }] }],
 generationConfig: { temperature: 0.25, responseMimeType: "application/json", responseSchema: schema }
 })
 });
+if (res.status === 404) {
+if (!discoveredLoaded) {
+discoveredLoaded = true;
+const disc = await discoverHostGeminiModels(apiKey);
+for (const dm of disc) {
+if (!models.includes(dm)) models.push(dm);
+}
+}
+break;
+}
 if (res.status === 429 || res.status === 503) {
-if (attempt === 1) { await new Promise(r => setTimeout(r, 3200)); continue; }
+if (attempt === 1) { await new Promise(r => setTimeout(r, 2800)); continue; }
 break;
 }
 if (!res.ok) break;
 const data = await res.json();
 const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim() || "";
 if (!raw) break;
-const parsed = JSON.parse(raw);
+const cleanedJson = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+const parsed = JSON.parse(cleanedJson);
 const pct = Math.max(0, Math.min(100, Math.round(Number(parsed.completenessPct) || 0)));
 const done = Boolean(parsed.goalCompleted || isLastTurn);
+const cleanHints = Array.isArray(parsed.nextHints) ? parsed.nextHints.map(s => String(s || "").trim()).filter(Boolean).slice(0, 2) : [];
 return {
 status: done ? "finished_turn" : "continue_turn",
 goalCompleted: Boolean(parsed.goalCompleted),
 isFinished: done,
 completenessPct: pct,
 aiReply: String(parsed.aiReply || (done ? "謝謝你，祝你有美好的一天！" : "好的，請問還需要什麼幫忙嗎？")).trim(),
+nextStepReminder: done ? "" : String(parsed.nextStepReminder || "請看著下方示範句開口回答下一句").trim(),
 coachFeedback: String(parsed.coachFeedback || "表達得很清楚喔！").trim(),
-nextHints: Array.isArray(parsed.nextHints) ? parsed.nextHints.map(s => String(s || "").trim()).filter(Boolean).slice(0, 2) : []
+nextHints: cleanHints
 };
 } catch {}
 }
 }
-return {
-status: "pending_teacher",
-isFinished: false,
-goalCompleted: false,
-completenessPct: Number(rpState?.scorePct || 0),
-aiReply: "",
-coachFeedback: "⏳ AI 免費配額暫時忙碌，請老師於大螢幕點選「💬 代回引導」或「✓ 達標結算」。",
-nextHints: spec.hints
-};
+return buildSmartScriptedRoleplayTurn(question, rpState, false);
 });
 }
 
@@ -5608,8 +5744,10 @@ return;
 }
 const nextState = {
 ...rpPayload,
+replySeq: Number(rpPayload.replySeq || 0) + 1,
 scorePct: rpRes.completenessPct,
 coachFeedback: rpRes.coachFeedback,
+nextStepReminder: rpRes.nextStepReminder || "",
 dynamicHints: rpRes.nextHints?.length ? rpRes.nextHints : (rpPayload.dynamicHints || []),
 messages: [...(Array.isArray(rpPayload.messages) ? rpPayload.messages : []), ...(rpRes.aiReply ? [{ sender: "ai", text: rpRes.aiReply }] : [])]
 };
@@ -5662,6 +5800,10 @@ const rawTarget = String(curQ?.options?.[correctChoice] || "").trim();
 const targetBadge = $("hostPhotoTargetBadge");
 if ($("hostPhotoWallTitle")) {
 $("hostPhotoWallTitle").textContent = isRoleplayCurQ ? "💬 學生即時口語角色扮演對話牆" : isCanvasCurQ ? "🎨 學生即時畫布評量作品牆" : "📸 學生即時拍照實作牆";
+}
+if (isRoleplayCurQ && !getHostGeminiKey() && !window._promptedHostRpKeyOnce) {
+window._promptedHostRpKeyOnce = true;
+$("hostPhotoAiKeyBar")?.classList.remove("hidden");
 }
 if (targetBadge) {
 if (isRemote) {
@@ -5826,8 +5968,11 @@ replyBtn.textContent = "💬 代回引導";
 replyBtn.onclick = () => {
 const line = prompt(`以「${rpSpecForCard?.roleName || "角色"}」身分輸入下一句話（將直接在學生手機語音朗讀）：`, "請問你今天需要什麼幫忙呢？");
 if (!line || !line.trim()) return;
+const reminderLine = prompt("選填：提醒學生這一句要說什麼內容（直接按確定可自動依此句提示）：", `請聽老師的引導回答：「${line.trim().slice(0, 18)}」`);
 const nextRp = {
 ...rpData,
+replySeq: Number(rpData.replySeq || 0) + 1,
+...(reminderLine && reminderLine.trim() ? { nextStepReminder: reminderLine.trim() } : {}),
 messages: [...(rpData.messages || []), { sender: "ai", text: line.trim() }]
 };
 writeHostRoleplayDecisionToFirestore(roomRef, docId, itemQIdx, stu.id, nextRp, false, "💬 老師已傳送下一句情境引導，請聽語音並繼續回答！", ph.attemptId || "", false);
