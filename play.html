@@ -1856,15 +1856,20 @@ threeSecTimer = null;
 function remoteQuestionKey(index) {
 return (roomRef?.id || "") + ":" + index;
 }
-function primeQuestionSpeech() {
-if (speechPrimed) return;
+function primeQuestionSpeech(force = false) {
+if (speechPrimed && !force) return;
 const speech = window.speechSynthesis;
 if (!speech || typeof SpeechSynthesisUtterance === "undefined") return;
+if (speech.speaking || speech.pending) {
+speechPrimed = true;
+return;
+}
 try {
 speech.getVoices?.();
-const silent = new SpeechSynthesisUtterance("準備");
+const silent = new SpeechSynthesisUtterance("好");
 silent.lang = "zh-TW";
-silent.volume = 0;
+silent.volume = 0.015;
+silent.rate = 2.0;
 speech.resume?.();
 speech.speak(silent);
 speechPrimed = true;
@@ -2767,6 +2772,10 @@ if (prefetchedJoinInfo.pin === pin && (prefetchedJoinInfo.needsMic || prefetched
 prewarmStudentMediaPermissions({
 wantMic: prefetchedJoinInfo.needsMic,
 wantCam: prefetchedJoinInfo.needsCamera
+}).finally(() => {
+if (!rpUtterance && !remoteUtterance && (!room || room.status === "lobby")) {
+primeQuestionSpeech(true);
+}
 });
 }
 $("joinBtn").disabled = true;
@@ -5799,8 +5808,11 @@ let rpActiveKey = "";
 let rpStateObj = null;
 let rpVoiceSession = null;
 let rpUtterance = null;
+const activeRpUtterances = new Set();
 let rpSpeechStartTimer = null;
+let rpSpeechPollTimer = null;
 let rpSpeechGuardTimer = null;
+let rpCancelSettleTimer = null;
 let rpSpeechSeq = 0;
 let rpAutoplayBlockedText = "";
 let rpAutoSendTimer = null;
@@ -5927,6 +5939,10 @@ if (rpTurnPhase === "ai_speaking") {
 btn.disabled = true;
 btn.classList.add("micMutedWait");
 btn.textContent = "🔇 對方說話中…";
+} else if (rpTurnPhase === "awaiting_first_tap_play") {
+btn.disabled = false;
+btn.classList.add("listening");
+btn.textContent = "🔊 點此聽對方說第 1 句";
 } else if (rpTurnPhase === "completed" || answer) {
 btn.disabled = true;
 btn.classList.add("micMutedWait");
@@ -5964,40 +5980,88 @@ stopRoleplayMicHardwareOnly();
 
 function stopRoleplaySpeech() {
 rpSpeechSeq++;
+clearTimeout(rpCancelSettleTimer);
+rpCancelSettleTimer = null;
 clearTimeout(rpSpeechStartTimer);
 rpSpeechStartTimer = null;
+clearInterval(rpSpeechPollTimer);
+rpSpeechPollTimer = null;
 clearTimeout(rpSpeechGuardTimer);
 rpSpeechGuardTimer = null;
-if (!rpUtterance) return;
+activeRpUtterances.clear();
+const hadUtter = Boolean(rpUtterance);
 rpUtterance = null;
-try { window.speechSynthesis?.cancel(); } catch {}
+const speech = window.speechSynthesis;
+if (hadUtter && speech && (speech.speaking || speech.pending || speech.paused)) {
+try { speech.cancel(); } catch {}
+}
+}
+
+function buildRoleplaySpeechSegments(cleanText) {
+const txt = String(cleanText || "").trim();
+if (!txt) return [];
+const hasCjk = CJK_CHAR_DETECT_RE.test(txt);
+const hasLatinWord = /(?<![0-9])[A-Za-z]{2,}/.test(txt);
+// 純中文或純英文的單句對話（95 字內）保持單一 Utterance 連續自然發音，避免多段切換在部分瀏覽器漏音
+if (txt.length <= 95 && (!hasCjk || !hasLatinWord)) {
+return [{ text: txt, lang: (!hasCjk && /[A-Za-z]/.test(txt)) ? "en-US" : "zh-TW" }];
+}
+const segs = splitBilingualNarrationSegments(txt);
+return segs.length ? segs : [{ text: txt, lang: "zh-TW" }];
 }
 
 function speakRoleplayAiText(text, onDone = null) {
 stopRoleplayVoiceInput();
-stopRemoteSpeech();
-stopRoleplaySpeech();
-const mySeq = ++rpSpeechSeq;
-const clean = String(text || "").trim();
 const speech = window.speechSynthesis;
+const clean = String(text || "").trim();
+// 檢查停止前系統是否真正在發聲；僅在確有殘留語音時才 cancel 並留 90ms 緩衝，徹底避開 Chromium 同幀 cancel+speak 吞音 Bug！
+const wasBusyBefore = Boolean(
+remoteUtterance || rpUtterance ||
+(speech && (speech.speaking || speech.pending || speech.paused))
+);
+clearTimeout(remoteSpeechTimer);
+remoteSpeechTimer = null;
+remoteUtterance = null;
+rpSpeechSeq++;
+clearTimeout(rpCancelSettleTimer);
+rpCancelSettleTimer = null;
+clearTimeout(rpSpeechStartTimer);
+rpSpeechStartTimer = null;
+clearInterval(rpSpeechPollTimer);
+rpSpeechPollTimer = null;
+clearTimeout(rpSpeechGuardTimer);
+rpSpeechGuardTimer = null;
+activeRpUtterances.clear();
+rpUtterance = null;
+if (wasBusyBefore && speech) {
+try { speech.cancel(); } catch {}
+}
+
+const mySeq = ++rpSpeechSeq;
 let finished = false;
 
 const finishAndSchedule = (wasBlocked = false) => {
 if (finished || mySeq !== rpSpeechSeq) return;
 finished = true;
+clearTimeout(rpCancelSettleTimer);
+rpCancelSettleTimer = null;
 clearTimeout(rpSpeechStartTimer);
 rpSpeechStartTimer = null;
+clearInterval(rpSpeechPollTimer);
+rpSpeechPollTimer = null;
 clearTimeout(rpSpeechGuardTimer);
 rpSpeechGuardTimer = null;
+activeRpUtterances.clear();
 rpUtterance = null;
 if (wasBlocked && clean) {
 rpAutoplayBlockedText = clean;
+rpTurnPhase = "awaiting_first_tap_play";
 } else {
 rpAutoplayBlockedText = "";
 speechPrimed = true;
-}
-if (rpTurnPhase === "ai_speaking") {
+if (rpTurnPhase === "ai_speaking" || rpTurnPhase === "awaiting_first_tap_play") {
 rpTurnPhase = "manual_ready";
+}
 }
 const qNow = currentActiveQuestionObj();
 if (qNow && getEffectiveQuestionMode(qNow).oralRoleplay) {
@@ -6010,7 +6074,7 @@ clearTimeout(rpAutoOpenMicTimer);
 rpAutoOpenMicTimer = setTimeout(() => {
 rpAutoOpenMicTimer = null;
 if (mySeq === rpSpeechSeq) onDone(wasBlocked);
-}, wasBlocked ? 60 : 250);
+}, wasBlocked ? 30 : 250);
 }
 };
 
@@ -6026,7 +6090,7 @@ const qInit = currentActiveQuestionObj();
 if (qInit && getEffectiveQuestionMode(qInit).oralRoleplay) renderRoleplayChatUI(qInit);
 else syncRoleplayMicButtonUI();
 
-const segs = splitBilingualNarrationSegments(clean);
+const segs = buildRoleplaySpeechSegments(clean);
 if (!segs.length) {
 finishAndSchedule(false);
 return;
@@ -6039,11 +6103,9 @@ if (idx >= segs.length) {
 finishAndSchedule(false);
 return;
 }
-if (idx === 0) {
-try { speech.cancel(); } catch {}
-}
 const seg = segs[idx++];
 const u = new SpeechSynthesisUtterance(seg.text);
+activeRpUtterances.add(u);
 u.lang = seg.lang;
 u.volume = 1;
 u.rate = seg.lang === "en-US" ? 0.94 : 1.0;
@@ -6053,53 +6115,95 @@ rpUtterance = u;
 
 let started = false;
 const markStarted = () => {
-if (mySeq !== rpSpeechSeq || rpUtterance !== u) return;
+if (mySeq !== rpSpeechSeq || rpUtterance !== u || started) return;
 started = true;
 speechPrimed = true;
 rpAutoplayBlockedText = "";
 clearTimeout(rpSpeechStartTimer);
 rpSpeechStartTimer = null;
+clearInterval(rpSpeechPollTimer);
+rpSpeechPollTimer = null;
 };
 
 u.onstart = markStarted;
 u.onboundary = markStarted;
 u.onend = () => {
+activeRpUtterances.delete(u);
 if (mySeq !== rpSpeechSeq || rpUtterance !== u) return;
 clearTimeout(rpSpeechStartTimer);
+clearInterval(rpSpeechPollTimer);
 clearTimeout(rpSpeechGuardTimer);
 speakNext();
 };
 u.onerror = ev => {
+activeRpUtterances.delete(u);
 if (mySeq !== rpSpeechSeq || rpUtterance !== u) return;
 clearTimeout(rpSpeechStartTimer);
+clearInterval(rpSpeechPollTimer);
 clearTimeout(rpSpeechGuardTimer);
 const errCode = String(ev?.error || "");
+if (errCode === "not-allowed") {
+finishAndSchedule(true);
+return;
+}
 if (errCode === "interrupted" || errCode === "canceled") {
 if (!started) finishAndSchedule(true);
 return;
 }
-finishAndSchedule(errCode === "not-allowed");
+finishAndSchedule(!started);
 };
 
+// 兼容部分 Android / Windows 瀏覽器已開始發聲 (speech.speaking === true) 卻未觸發 onstart 事件的情況
+clearInterval(rpSpeechPollTimer);
+rpSpeechPollTimer = setInterval(() => {
+if (mySeq !== rpSpeechSeq || rpUtterance !== u) {
+clearInterval(rpSpeechPollTimer);
+rpSpeechPollTimer = null;
+return;
+}
+if (!started && speech.speaking) {
+markStarted();
+}
+}, 180);
+
+// 給予首次載入中文語音引擎充足的 4.5 秒冷啟動時間，避免第 1 句剛載入完成就被誤判逾時切斷！
 clearTimeout(rpSpeechStartTimer);
 rpSpeechStartTimer = setTimeout(() => {
 if (mySeq === rpSpeechSeq && rpUtterance === u && !started) {
+if (speech.speaking) {
+markStarted();
+return;
+}
 try { speech.cancel(); } catch {}
 finishAndSchedule(true);
 }
-}, 1650);
+}, 4500);
 
-const estMs = Math.max(4200, Math.min(13000, seg.text.length * 320 + 2400));
+const estMs = Math.max(5500, Math.min(16000, seg.text.length * 340 + 3500));
 clearTimeout(rpSpeechGuardTimer);
 rpSpeechGuardTimer = setTimeout(() => {
-if (mySeq === rpSpeechSeq && rpUtterance === u) finishAndSchedule(!started);
+if (mySeq === rpSpeechSeq && rpUtterance === u) finishAndSchedule(!started && !speech.speaking);
 }, estMs);
 
 try {
-speech.resume?.();
+if (speech.paused) speech.resume?.();
 speech.speak(u);
+if (speech.paused) speech.resume?.();
 } catch {
+activeRpUtterances.delete(u);
 finishAndSchedule(true);
+}
+};
+
+const launchFirstSegment = () => {
+if (finished || mySeq !== rpSpeechSeq) return;
+if (wasBusyBefore) {
+rpCancelSettleTimer = setTimeout(() => {
+rpCancelSettleTimer = null;
+speakNext();
+}, 90);
+} else {
+speakNext();
 }
 };
 
@@ -6110,12 +6214,12 @@ const launch = () => {
 if (launched || mySeq !== rpSpeechSeq) return;
 launched = true;
 clearTimeout(vWait);
-speakNext();
+launchFirstSegment();
 };
-const vWait = setTimeout(launch, 260);
+const vWait = setTimeout(launch, 320);
 speech.addEventListener("voiceschanged", launch, { once: true });
 } else {
-speakNext();
+launchFirstSegment();
 }
 }
 
@@ -6450,10 +6554,16 @@ const introSpeech = (isRemoteOrHw && cleanStem && cleanStem !== spec.openingLine
 ? `${cleanStem}。${spec.roleName}對你說：${spec.openingLine}`
 : spec.openingLine;
 
-speakRoleplayAiText(introSpeech, () => {
-if (room?.status === "question" && activeQuestionIndex() === index && !answer && !rpStateObj?.completedLocal) {
-startRoleplayVoiceInput(false);
+speakRoleplayAiText(introSpeech, wasBlocked => {
+if (room?.status !== "question" || activeQuestionIndex() !== index || answer || rpStateObj?.completedLocal) return;
+if (wasBlocked) {
+// 瀏覽器阻擋了無手勢自動發聲（如重整網頁或嚴格行動瀏覽器）：保持關麥，讓學生點一下立刻聽清楚第 1 句發問，聽完自動開麥！
+rpTurnPhase = "awaiting_first_tap_play";
+renderRoleplayChatUI(question);
+setRoleplayStatusBanner(`👆 瀏覽器需要你點一下畫面或下方「🔊 點此聽對方說第 1 句」播放發問（聽完自動開麥）！`, "warn");
+return;
 }
+startRoleplayVoiceInput(false);
 });
 } else {
 renderRoleplayChatUI(question);
@@ -6588,6 +6698,19 @@ triggerFinalSubmitOnce();
 
 $("rpMicToggleBtn").onclick = () => {
 unlockAudio();
+if (rpTurnPhase === "awaiting_first_tap_play" && rpAutoplayBlockedText && !answer && !rpStateObj?.completedLocal) {
+const idx = activeQuestionIndex();
+const pendingTxt = rpAutoplayBlockedText;
+const roleLbl = parseRoleplayQuestionSpec(room?.questions?.[idx]).roleName;
+rpAutoplayBlockedText = "";
+setRoleplayStatusBanner(`🔊 「${roleLbl}」正在對你說第 1 句（聽完自動開啟麥克風）…`, "speaking");
+speakRoleplayAiText(pendingTxt, () => {
+if (room?.status === "question" && activeQuestionIndex() === idx && !answer && !rpStateObj?.completedLocal) {
+startRoleplayVoiceInput(true);
+}
+});
+return;
+}
 if (rpVoiceSession) {
 const draftVal = $("rpDraftInput")?.value?.trim() || "";
 stopRoleplayVoiceInput();
@@ -6868,10 +6991,12 @@ const idx = activeQuestionIndex();
 const isRpActive = Boolean(room?.status === "question" && getEffectiveQuestionMode().oralRoleplay);
 if (isRpActive) {
 if (rpAutoplayBlockedText && !rpUtterance && !answer && !rpStateObj?.completedLocal) {
-const clickedControl = e?.target?.closest?.("#rpMicToggleBtn, #rpSendTurnBtn, #rpUsePrimaryHintBtn, #rpListenDemoBtn, .rpReplayLineBtn, #rpDraftInput");
-if (!clickedControl) {
+const clickedOtherAction = e?.target?.closest?.("#rpSendTurnBtn, #rpUsePrimaryHintBtn, #rpListenDemoBtn, .rpReplayLineBtn, #rpDraftInput");
+if (!clickedOtherAction) {
 const pendingTxt = rpAutoplayBlockedText;
+const roleLbl = parseRoleplayQuestionSpec(room?.questions?.[idx]).roleName;
 rpAutoplayBlockedText = "";
+setRoleplayStatusBanner(`🔊 「${roleLbl}」正在對你說第 1 句（聽完自動開啟麥克風）…`, "speaking");
 speakRoleplayAiText(pendingTxt, () => {
 if (room?.status === "question" && activeQuestionIndex() === idx && !answer && !rpStateObj?.completedLocal) {
 startRoleplayVoiceInput(true);

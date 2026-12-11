@@ -210,6 +210,7 @@
 <span>🖼️ 牆面大小</span>
 <input id="hostPhotoWallSizeRange" type="range" min="175" max="460" step="15" value="235" aria-label="調整照片牆卡片大小">
 </label>
+<button id="hostPlayRpOpeningBtn" type="button" class="btnBlue hidden" style="padding:6px 12px;font-size:12.5px" title="由大螢幕喇叭朗讀本題對方的第 1 句發問">🔊 大螢幕播放第1句</button>
 <button id="hostCopyRulesBtn" type="button" class="btnLight" style="padding:6px 11px;font-size:12px">📋 複製 Firestore 規則</button>
 <button id="toggleHostAiKeyBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:12.5px">🤖 設定 AI 視覺比對金鑰</button>
 </div>
@@ -4780,6 +4781,27 @@ setTimeout(() => { btnEl.textContent = orig; }, 3200);
 prompt("請複製以下完整 Firestore 規則，貼至 Firebase Console -> Firestore Database -> 規則（Rules）並按發布：", HOST_FIRESTORE_RULES_TEXT);
 }
 }
+$("hostPlayRpOpeningBtn").onclick = () => {
+const curQ = room?.questions?.[room?.currentIndex];
+if (!curQ) return;
+const sp = parseRoleplayQuestionSpec(curQ);
+const synth = window.speechSynthesis;
+if (!synth || typeof SpeechSynthesisUtterance === "undefined" || !sp.openingLine) return;
+try {
+if (synth.speaking || synth.pending) synth.cancel();
+setTimeout(() => {
+const u = new SpeechSynthesisUtterance(sp.openingLine);
+const hasCjk = /[\u4e00-\u9fff\u3100-\u312f]/.test(sp.openingLine);
+u.lang = (!hasCjk && /[A-Za-z]/.test(sp.openingLine)) ? "en-US" : "zh-TW";
+const v = u.lang === "en-US" ? getEnglishVoice(synth) : getChineseVoice(synth);
+if (v) u.voice = v;
+u.volume = 1;
+u.rate = u.lang === "en-US" ? 0.94 : 1;
+synth.resume?.();
+synth.speak(u);
+}, 70);
+} catch {}
+};
 $("hostCopyRulesBtn").onclick = e => copyHostFirestoreRules(e.currentTarget);
 $("hostWarnCopyRulesBtn").onclick = e => copyHostFirestoreRules(e.currentTarget);
 $("toggleHostAiKeyBtn").onclick = () => {
@@ -5646,6 +5668,7 @@ if ($("hostPhotoWallTitle")) {
 $("hostPhotoWallTitle").textContent = isRoleplayCurQ ? "💬 學生即時口語對話進度牆（免 API Key・本機語音相似度過關）" : isCanvasCurQ ? "🎨 學生即時畫布評量作品牆" : "📸 學生即時拍照實作牆";
 }
 $("toggleHostAiKeyBtn")?.classList.toggle("hidden", isRoleplayCurQ);
+$("hostPlayRpOpeningBtn")?.classList.toggle("hidden", !isRoleplayCurQ);
 if (isRoleplayCurQ) $("hostPhotoAiKeyBar")?.classList.add("hidden");
 if (targetBadge) {
 if (isRemote) {
