@@ -14,7 +14,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-:root{--purple:#46178f;--purple-dark:#25076b;--red:#e21b3c;--blue:#1368ce;--yellow:#d89e00;--green:#26890c;--ink:#1e293b;--muted:#64748b;--bg:#f2f4f8}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}img{image-orientation:from-image}html,body{margin:0;min-height:100vh;min-height:100dvh;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}body{display:flex;flex-direction:column}.hidden{display:none!important}.wrap{max-width:560px;width:100%;margin:auto;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column}.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 10px 28px rgba(15,23,42,.08);margin:auto 0}input{width:100%;min-height:52px;border:2px solid #cbd5e1;border-radius:14px;padding:0 14px;font-size:18px;font-weight:800;text-align:center;outline:none;margin:8px 0}input:focus{border-color:var(--purple)}button{border:0;border-radius:16px;font-weight:900;cursor:pointer;font-family:inherit;transition:.12s}button:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}.btnJoin{width:100%;min-height:54px;background:var(--purple);color:#fff;font-size:19px;margin-top:10px}.status{padding:11px;border-radius:12px;background:#f3e8ff;color:var(--purple);font-weight:800;text-align:center;margin-top:10px;font-size:14px}.status.err{background:#fee2e2;color:#991b1b}.seatGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:10px 0}.seatBtn{min-height:42px;border:2px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--ink);font-size:15px}.seatBtn.selected{background:var(--purple);border-color:var(--purple);color:#fff}.seatBtn.taken{background:#e2e8f0;color:#94a3b8;text-decoration:line-through}.topHud{background:#fff;padding:10px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;font-weight:900;box-shadow:0 4px 12px rgba(15,23,42,.06);margin-bottom:12px}.scorePill{background:var(--purple);color:#fff;padding:5px 12px;border-radius:999px;font-size:14px}.padGrid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px;padding:4px;min-height:360px}.padBtn{position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 7px 0 rgba(0,0,0,.24),0 8px 18px rgba(15,23,42,.12);word-break:break-word;text-align:center}.padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}.padBtn.selectedChoice{outline:5px solid #fde047;outline-offset:1px;transform:scale(1.02)}html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;overscroll-behavior-y:none}.wrap.inGame.playFitActive{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.playFitActive #playView{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:max(10px,env(safe-area-inset-bottom))}.playFitActive .topHud{position:sticky;top:0;z-index:15;flex-shrink:0;padding:clamp(4px,.8dvh,8px) 10px;margin-bottom:clamp(4px,.8dvh,7px)}.playFitActive #playStatus{flex-shrink:0;padding:4px 10px;margin:0 0 5px!important;font-size:12px}.playFitActive #studentQuestion{flex-shrink:0;display:block;max-height:38dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;text-align:center;padding:7px 10px!important;margin:0 0 7px!important}.playFitActive.isHomeworkSession #studentQuestion{max-height:34dvh}.playFitActive #studentQuestionImg{display:block;width:auto;max-width:100%;max-height:clamp(80px,22dvh,210px)!important;object-fit:contain;margin:4px auto 0!important;border-radius:10px;background:#fff;padding:2px}.playFitActive .studentVideo{height:auto;max-height:min(26dvh,220px);margin:4px auto}.playFitActive .answerControls{flex:1 0 auto;min-height:0;overflow:visible;gap:8px}.playFitActive #voiceAnswerPanel{flex:1 0 auto;min-height:0;margin:0}.playFitActive #voiceAnswerPanel.compactVoiceBar{flex:0 0 auto;padding:10px 12px;gap:8px}.voiceFallbackNotice{font-size:13px;font-weight:900;color:#166534;background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:5px 10px}.hwSelfRescueBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}.hwSelfRescueBtn{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:900;background:#f0f9ff;color:#0369a1;border:1.5px solid #38bdf8}.photoCapturePanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.2dvh,10px);background:#fff;border:2px solid #86efac;border-radius:18px;padding:clamp(8px,1.6vmin,14px);box-shadow:0 6px 20px rgba(22,163,74,.1);overflow:visible}.photoPanelTopRow{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.photoPeerBadge{font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}.photoPeerBadge.ok{background:#dcfce7;color:#166534;border-color:#86efac}.photoViewportBox{flex:1 0 auto;min-height:160px;max-height:42dvh;background:#0f172a;border-radius:14px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}#photoCamVideo,#photoPreviewImg{width:100%;height:100%;object-fit:contain;display:block}.photoCamFallbackHint{color:#e2e8f0;font-size:14px;font-weight:800;text-align:center;padding:16px;line-height:1.5}.photoBtnRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}.btnSnapPrimary{flex:1.5;min-width:175px;min-height:50px;background:var(--green);color:#fff;font-size:18px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(38,137,12,.28)}.btnPhotoSub{flex:0.8;min-width:115px;min-height:46px;background:#f1f5f9;color:var(--ink);border:1.5px solid #cbd5e1;font-size:13.5px;padding:8px 12px;border-radius:12px}.photoStatusBanner{padding:8px 12px;border-radius:11px;background:#f0fdf4;color:#166534;border:1.5px solid #86efac;font-size:14px;font-weight:900;text-align:center;line-height:1.4}.photoStatusBanner.retry{background:#fffbeb;color:#b45309;border-color:#fcd34d;animation:answerShake .4s ease-in-out}.photoStatusBanner.checking{background:#faf5ff;color:#6b21a8;border-color:#d8b4fe}.canvasDrawPanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:8px;background:#fff;border:2px solid #c4b5fd;border-radius:18px;padding:clamp(8px,1.6vmin,13px);box-shadow:0 6px 20px rgba(109,40,217,.1);overflow:visible}.canvasToolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 8px}.drawPaletteGroup,.drawToolGroup{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.drawColorBtn{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;padding:0;touch-action:manipulation}.drawColorBtn.active{transform:scale(1.16);box-shadow:0 0 0 3px var(--purple)}.drawToolBtn{padding:5px 10px;min-height:32px;border-radius:9px;font-size:12.5px;font-weight:900;background:#fff;color:var(--ink);border:1.5px solid #cbd5e1;touch-action:manipulation}.drawToolBtn.active{background:var(--purple);color:#fff;border-color:var(--purple)}.drawBoardStage{position:relative;width:100%;max-width:600px;aspect-ratio:4/3;max-height:48dvh;margin:0 auto;background:#fff;border:2.5px solid #7c3aed;border-radius:14px;overflow:hidden;box-shadow:inset 0 2px 8px rgba(15,23,42,.05)}.drawBoardStage.hasGrid{background-image:linear-gradient(to right,rgba(148,163,184,.18) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.18) 1px,transparent 1px);background-size:30px 30px}#drawEvalUnderlayImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:.28;z-index:1;padding:4px}#drawEvalCanvas{position:relative;z-index:2;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}.canvasSubmitRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}.btnCanvasSubmit{flex:1;min-height:50px;background:var(--purple);color:#fff;font-size:17.5px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(70,23,143,.28)}.handwritingPanel{flex:1 0 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(204px,1fr) auto;grid-template-areas:"cands" "bar" "pad" "foot";gap:clamp(5px,1dvh,10px);background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:clamp(7px,1.5vmin,12px);box-shadow:0 6px 20px rgba(70,23,143,.09);overflow:visible;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.handwritingPanel.writingActive .hwCandidateSection,.handwritingPanel.writingActive .hwWrittenBar,.handwritingPanel.writingActive .hwCanvasFooter{pointer-events:none}.hwCandidateSection{grid-area:cands;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:12px;padding:clamp(4px,.9dvh,9px) clamp(6px,1.4vmin,11px);min-width:0}.hwSectionLabel{font-size:clamp(11px,1.8vmin,13px);font-weight:900;color:var(--purple);margin-bottom:clamp(2px,.5dvh,5px);line-height:1.2}.hwCandidates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,.9vmin,8px);min-height:clamp(32px,5.4dvh,46px);align-items:center}@media(min-width:680px){.hwCandidates{grid-template-columns:repeat(10,minmax(0,1fr))}}.hwCandidates .hwHint{grid-column:1/-1;text-align:center}.hwCandBtn{width:100%;min-width:0;background:#fff;color:var(--purple-dark);border:1.5px solid #c4b5fd;padding:clamp(2px,.6dvh,6px) 2px;min-height:clamp(32px,5.2dvh,44px);border-radius:10px;font-size:clamp(15px,2.7vmin,20px);font-weight:900;line-height:1.1;box-shadow:0 2px 5px rgba(70,23,143,.07);touch-action:manipulation}.hwCandBtn:active,.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}.hwQuickSymbolsBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:5px;border-top:1px dashed #c4b5fd}.hwQuickSymLabel{font-size:11.5px;font-weight:900;color:var(--purple);white-space:nowrap}.hwSymBtn{background:#ede9fe;color:var(--purple-dark);border:1.5px solid #a78bfa;border-radius:8px;padding:3px 10px;min-height:28px;font-size:14.5px;font-weight:900;line-height:1.1;cursor:pointer;touch-action:manipulation}.hwSymBtn:active{background:var(--purple);color:#fff}.hwWrittenBar{grid-area:bar;position:sticky;top:44px;bottom:max(4px,env(safe-area-inset-bottom));z-index:12;display:flex;align-items:center;gap:clamp(5px,1.2vmin,8px);flex-wrap:nowrap;background:rgba(248,250,252,.97);border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(5px,.9dvh,8px) clamp(8px,1.5vmin,12px);min-height:clamp(40px,6dvh,48px);min-width:0;box-shadow:0 3px 10px rgba(15,23,42,.08)}.hwWrittenLabel{font-size:clamp(12px,2vmin,13px);font-weight:900;color:var(--muted);white-space:nowrap;flex-shrink:0}.hwWrittenText{flex:1;min-width:0;font-size:clamp(16px,2.8vmin,21px);font-weight:1000;color:var(--purple-dark);letter-spacing:.04em;white-space:nowrap;overflow-x:auto;scrollbar-width:none}.hwWrittenText::-webkit-scrollbar{display:none}.hwActions{display:flex;gap:clamp(4px,1vmin,8px);flex-wrap:nowrap;align-items:center;flex-shrink:0}.hwBtnTool{background:#e2e8f0;color:var(--ink);padding:clamp(6px,1dvh,8px) clamp(9px,1.5vmin,12px);border-radius:9px;font-size:clamp(12px,2vmin,13px);white-space:nowrap;touch-action:manipulation}.hwBtnConfirm{background:var(--green);color:#fff;padding:clamp(7px,1.1dvh,10px) clamp(12px,2vmin,18px);border-radius:10px;font-size:clamp(13.5px,2.2vmin,15.5px);white-space:nowrap;box-shadow:0 3px 8px rgba(38,137,12,.26);touch-action:manipulation}.hwCanvasWrap{grid-area:pad;position:relative;width:100%;min-height:204px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;padding:4px;background:#f8fafc;border-radius:14px;overflow:visible}.hwCanvasStage{position:relative;width:100%;min-height:196px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible}#handwritingCanvas{position:relative;margin:auto;width:204px;height:204px;max-width:calc(100% - 4px);aspect-ratio:1/1;border:2.5px solid #7c3aed;border-radius:14px;background:#faf5ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;display:block;box-shadow:0 4px 14px rgba(124,58,237,.12),inset 0 2px 8px rgba(70,23,143,.06)}.hwCanvasFooter{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-width:0}.hwFooterBtns{display:flex;gap:6px;flex-shrink:0}.hwHint{font-size:clamp(11px,1.9vmin,13px);font-weight:800;color:var(--muted);line-height:1.25}.hwStatusInline{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-height:580px){.hwSectionLabel{display:none}}@media (orientation:landscape) and (max-height:680px){.isHomeworkSession #playView:not(.hasQuestionCard) .handwritingPanel{grid-template-columns:minmax(200px,.95fr) minmax(0,1.25fr);grid-template-rows:auto auto 1fr;grid-template-areas:"cands pad" "bar pad" "foot pad";align-items:start}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCandidateSection .hwCandidates{grid-template-columns:repeat(5,minmax(0,1fr))}.isHomeworkSession #playView:not(.hasQuestionCard) .hwWrittenBar{flex-wrap:wrap}.isHomeworkSession #playView:not(.hasQuestionCard) .hwActions{width:100%;justify-content:flex-end}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCanvasWrap{height:100%;align-self:stretch}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCanvasFooter{align-self:end;flex-wrap:wrap}.isHomeworkSession #playView:not(.hasQuestionCard) .hwStatusInline{text-align:left;white-space:normal}.playFitActive #playView.hasQuestionCard:not(.hidden){display:grid!important;grid-template-columns:minmax(0,.86fr) minmax(0,1.34fr);grid-template-rows:auto auto minmax(0,1fr);gap:6px}.playFitActive #playView.hasQuestionCard .topHud,.playFitActive #playView.hasQuestionCard #playStatus{grid-column:1/-1}.playFitActive #playView.hasQuestionCard #studentQuestion{grid-column:1;grid-row:3;max-height:100%;height:100%;min-height:0;margin:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch}.playFitActive #playView.hasQuestionCard #studentQuestionImg{max-height:min(56dvh,250px)!important}.playFitActive #playView.hasQuestionCard #answerControls,.playFitActive #playView.hasQuestionCard #submittedBanner,.playFitActive #playView.hasQuestionCard #resultBanner,.playFitActive #playView.hasQuestionCard #countdownBanner{grid-column:2;grid-row:3;height:100%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}}.wrongReviewBox{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;text-align:left;line-height:1.55;max-height:28dvh;overflow-y:auto}.padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}.padBtn.voiceOnlyLocked:active{transform:none}.pad0{background:var(--red)}.pad1{background:var(--blue)}.pad2{background:var(--yellow)}.pad3{background:var(--green)}.padLabel{font-size:clamp(20px,min(5.6vw,4.8dvh),42px);font-weight:1000;line-height:1.22;letter-spacing:.02em;text-shadow:0 2px 6px rgba(0,0,0,.2)}.fullBanner{flex:1;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:#fff}.bannerWait{background:linear-gradient(145deg,#46178f,#25076b)}.bannerCorrect{background:linear-gradient(145deg,#16a34a,#15803d)}.bannerWrong{background:linear-gradient(145deg,#dc2626,#991b1b)}.bigIcon{font-size:84px;margin-bottom:12px}.countdownNum{font-size:clamp(76px,22vw,124px);font-weight:1000;line-height:1;color:#fde047;text-shadow:0 8px 24px rgba(0,0,0,.35);animation:popCount .9s ease infinite}@keyframes popCount{0%{transform:scale(.75);opacity:.65}50%{transform:scale(1.14);opacity:1}100%{transform:scale(1);opacity:.95}}.pulse{animation:pulse 1.4s infinite}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}@media(prefers-reduced-motion:reduce){.pulse,.countdownNum{animation:none}}button:focus-visible{outline:3px solid #111827;outline-offset:3px}.wrap{max-width:min(960px,100%)}.wrap.inGame{max-width:min(1120px,100%);min-height:100dvh;margin:0 auto;padding:max(5px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}.inGame .topHud{padding:5px 9px;margin-bottom:5px;gap:5px;font-size:clamp(12px,3vw,16px);flex-wrap:wrap}.inGame .scorePill{padding:3px 8px}.inGame #studentQuestion{padding:6px;margin:0 0 5px!important;text-align:center}#studentQuestionText{font-size:clamp(14px,3.5vw,20px)!important}#studentQuestionImg{max-height:min(20dvh,180px)!important;margin-top:3px!important}.studentVideo{display:block;width:min(100%,560px);height:min(32vw,280px);max-height:30dvh;aspect-ratio:16/9;margin:6px auto;border:0;border-radius:12px;background:#000}.readQuestionBtn{margin:4px auto;padding:5px 12px;border-radius:8px;background:#ede9fe;color:var(--purple);font-size:13px}.remoteFeedback.bannerCorrect #resultIcon{animation:answerPop .55s ease-out}.remoteFeedback.bannerWrong #resultIcon{animation:answerShake .45s ease-in-out}@keyframes answerPop{0%{transform:scale(.4);opacity:.3}60%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}@keyframes answerShake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}@media(prefers-reduced-motion:reduce){.remoteFeedback #resultIcon{animation:none!important}}.answerControls{min-width:0;flex:1;display:flex;flex-direction:column}#voiceAnswerPanel{text-align:center;margin:0 0 10px;padding:10px 12px;border-radius:16px;background:#fff;border:2px solid #ddd6fe;box-shadow:0 4px 14px rgba(70,23,143,.1)}#voiceListeningAnimation{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-right:10px;padding:8px 14px;border-radius:999px;background:#f3e8ff;border:2px solid #9333ea;color:#7e22ce;vertical-align:middle;contain:layout style}#voiceListeningAnimation::after{content:"";position:absolute;inset:-2px;border-radius:999px;border:2.5px solid #a855f7;pointer-events:none;will-change:transform,opacity;animation:micPulseRing 1.35s ease-out infinite}#voiceListeningAnimation i{display:block;width:7px;height:32px;border-radius:5px;background:linear-gradient(180deg,#ec4899,#7c3aed);will-change:transform;transform:translateZ(0);animation:voiceWave .55s ease-in-out infinite alternate}#voiceListeningAnimation i:nth-child(2){animation-delay:.1s}#voiceListeningAnimation i:nth-child(3){animation-delay:.2s}#voiceListeningAnimation i:nth-child(4){animation-delay:.3s}#voiceListeningAnimation i:nth-child(5){animation-delay:.4s}@keyframes voiceWave{from{transform:scale3d(1,.22,1)}to{transform:scale3d(1,1.12,1)}}@keyframes micPulseRing{0%{transform:scale3d(1,1,1);opacity:.72}80%{transform:scale3d(1.22,1.34,1);opacity:0}100%{transform:scale3d(1.22,1.34,1);opacity:0}}@media(prefers-reduced-motion:reduce){#voiceListeningAnimation::after,#voiceListeningAnimation i{animation:none}}#startVoiceBtn{background:var(--purple);color:white;padding:12px 22px;min-height:52px;font-size:18px;border-radius:999px;box-shadow:0 5px 14px rgba(70,23,143,.28)}#startVoiceBtn.listeningActive{background:#dc2626;box-shadow:0 5px 14px rgba(220,38,38,.3)}#startVoiceBtn.needsManualTap{background:var(--green);font-size:19px;padding:14px 26px;animation:pulse 1.2s infinite;box-shadow:0 0 0 5px rgba(38,137,12,.22)}#voiceAnswerStatus{font-size:15px;margin:8px 0 0;font-weight:900;color:var(--purple);line-height:1.45}#studentQuestion a{font-size:12px;display:inline-block}.inGame .padGrid{flex:1 0 auto;min-height:clamp(210px,38dvh,340px);height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(92px,1fr);gap:clamp(8px,1.8vmin,16px);padding:3px}.inGame .padBtn{min-width:0;min-height:92px;padding:clamp(8px,1.6vmin,16px);gap:clamp(4px,1dvh,10px);box-shadow:0 5px 0 rgba(0,0,0,.24);overflow:visible}.inGame .padLabel{font-size:clamp(22px,min(6.2vw,5.2dvh),44px);font-weight:1000;line-height:1.22;overflow-wrap:anywhere}.inGame .padBtn.longOptText:not(.hasOptImg) .padLabel{font-size:clamp(17px,min(4.5vw,3.8dvh),30px);font-weight:900;line-height:1.25}.inGame .padBtn.hasOptImg .padLabel{font-size:clamp(15px,min(4vw,3dvh),25px);font-weight:900;line-height:1.18;flex-shrink:0}.padImage,#resultImage{display:block;width:100%;object-fit:contain;background:white;border-radius:10px;padding:3px}.padImage{flex:1;min-height:0;height:auto;max-height:100%}.padBtn.imgOnly .padImage{flex:1;min-height:0;height:100%;max-height:100%}#resultImage{width:min(100%,620px);height:clamp(120px,42dvh,440px)}.inGame .fullBanner{padding:12px;overflow-wrap:anywhere}.inGame .bigIcon{font-size:clamp(33px,10dvh,84px)}@media (orientation:landscape) and (max-height:600px){.padImage{height:clamp(85px,28dvh,165px)}}.finishCard{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);border-radius:22px;padding:18px 24px;margin:12px 0;backdrop-filter:blur(6px);animation:finishPop .6s cubic-bezier(.22,1.25,.36,1) both}.finishTrophy{font-size:clamp(56px,15dvh,96px);animation:trophyFloat 1.8s ease-in-out infinite}.finishStats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px}.statChip{background:rgba(0,0,0,.25);padding:7px 14px;border-radius:999px;font-size:15px;font-weight:900}@keyframes finishPop{from{opacity:0;transform:scale(.82) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}@keyframes trophyFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}@media(prefers-reduced-motion:reduce){.finishCard,.finishTrophy{animation:none!important}}@media (orientation:landscape) and (max-height:600px){.inGame #playView.remote:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto 1fr;gap:6px}.remote .topHud,.remote #playStatus{grid-column:1/-1}.remote #studentQuestion{grid-column:1;grid-row:3;align-self:start}.remote #answerControls,.remote #submittedBanner,.remote #resultBanner,.remote #countdownBanner{grid-column:2;grid-row:3}.inGame .padBtn:not(.hasOptImg):not(.longOptText) .padLabel{font-size:clamp(18px,4.5vmin,32px)}}.wrap:not(.inGame){max-width:100%;min-height:100vh;min-height:100dvh;justify-content:center}#joinView{width:min(100%,960px);margin:0 auto;padding:clamp(8px,2.5vmin,22px)}#joinView input{min-height:clamp(34px,7dvh,52px);margin:clamp(3px,1dvh,8px) 0;font-size:clamp(16px,3vmin,18px)}#joinView .seatGrid{gap:clamp(3px,1dvh,7px);margin:clamp(4px,1dvh,10px) 0}#joinView .seatBtn{min-height:clamp(28px,6.5dvh,56px);padding:2px;font-size:clamp(13px,2.8vmin,18px)}#joinView .btnJoin{min-height:clamp(34px,7dvh,54px);margin-top:5px}#joinView .status{margin-top:5px;padding:clamp(4px,1.4dvh,11px)}@media(min-width:600px){#joinView .seatGrid{grid-template-columns:repeat(10,minmax(0,1fr))}}@media(max-height:430px) and (min-width:600px){.wrap:not(.inGame){padding:4px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left))}#joinView{padding:6px}#joinView .seatBtn{min-height:28px}}
+:root{--purple:#46178f;--purple-dark:#25076b;--red:#e21b3c;--blue:#1368ce;--yellow:#d89e00;--green:#26890c;--ink:#1e293b;--muted:#64748b;--bg:#f2f4f8}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}img{image-orientation:from-image}html,body{margin:0;min-height:100vh;min-height:100dvh;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}body{display:flex;flex-direction:column}.hidden{display:none!important}.wrap{max-width:560px;width:100%;margin:auto;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column}.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 10px 28px rgba(15,23,42,.08);margin:auto 0}input{width:100%;min-height:52px;border:2px solid #cbd5e1;border-radius:14px;padding:0 14px;font-size:18px;font-weight:800;text-align:center;outline:none;margin:8px 0}input:focus{border-color:var(--purple)}button{border:0;border-radius:16px;font-weight:900;cursor:pointer;font-family:inherit;transition:.12s}button:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}.btnJoin{width:100%;min-height:54px;background:var(--purple);color:#fff;font-size:19px;margin-top:10px}.status{padding:11px;border-radius:12px;background:#f3e8ff;color:var(--purple);font-weight:800;text-align:center;margin-top:10px;font-size:14px}.status.err{background:#fee2e2;color:#991b1b}.seatGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:10px 0}.seatBtn{min-height:42px;border:2px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--ink);font-size:15px}.seatBtn.selected{background:var(--purple);border-color:var(--purple);color:#fff}.seatBtn.taken{background:#e2e8f0;color:#94a3b8;text-decoration:line-through}.topHud{background:#fff;padding:10px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;font-weight:900;box-shadow:0 4px 12px rgba(15,23,42,.06);margin-bottom:12px}.scorePill{background:var(--purple);color:#fff;padding:5px 12px;border-radius:999px;font-size:14px}.padGrid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px;padding:4px;min-height:360px}.padBtn{position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 7px 0 rgba(0,0,0,.24),0 8px 18px rgba(15,23,42,.12);word-break:break-word;text-align:center}.padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}.padBtn.selectedChoice{outline:5px solid #fde047;outline-offset:1px;transform:scale(1.02)}html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;overscroll-behavior-y:none}.wrap.inGame.playFitActive{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.playFitActive #playView{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:max(10px,env(safe-area-inset-bottom))}.playFitActive .topHud{position:sticky;top:0;z-index:15;flex-shrink:0;padding:clamp(4px,.8dvh,8px) 10px;margin-bottom:clamp(4px,.8dvh,7px)}.playFitActive #playStatus{flex-shrink:0;padding:4px 10px;margin:0 0 5px!important;font-size:12px}.playFitActive #studentQuestion{flex-shrink:0;display:block;max-height:38dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;text-align:center;padding:7px 10px!important;margin:0 0 7px!important}.playFitActive.isHomeworkSession #studentQuestion{max-height:34dvh}.playFitActive #studentQuestionImg{display:block;width:auto;max-width:100%;max-height:clamp(80px,22dvh,210px)!important;object-fit:contain;margin:4px auto 0!important;border-radius:10px;background:#fff;padding:2px}.playFitActive .studentVideo{height:auto;max-height:min(26dvh,220px);margin:4px auto}.playFitActive .answerControls{flex:1 0 auto;min-height:0;overflow:visible;gap:8px}.playFitActive #voiceAnswerPanel{flex:1 0 auto;min-height:0;margin:0}.playFitActive #voiceAnswerPanel.compactVoiceBar{flex:0 0 auto;padding:10px 12px;gap:8px}.voiceFallbackNotice{font-size:13px;font-weight:900;color:#166534;background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:5px 10px}.hwSelfRescueBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}.hwSelfRescueBtn{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:900;background:#f0f9ff;color:#0369a1;border:1.5px solid #38bdf8}.photoCapturePanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.2dvh,10px);background:#fff;border:2px solid #86efac;border-radius:18px;padding:clamp(8px,1.6vmin,14px);box-shadow:0 6px 20px rgba(22,163,74,.1);overflow:visible}.photoPanelTopRow{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.photoPeerBadge{font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}.photoPeerBadge.ok{background:#dcfce7;color:#166534;border-color:#86efac}.photoViewportBox{flex:1 0 auto;min-height:160px;max-height:42dvh;background:#0f172a;border-radius:14px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}#photoCamVideo,#photoPreviewImg{width:100%;height:100%;object-fit:contain;display:block}.photoCamFallbackHint{color:#e2e8f0;font-size:14px;font-weight:800;text-align:center;padding:16px;line-height:1.5}.photoBtnRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}.btnSnapPrimary{flex:1.5;min-width:175px;min-height:50px;background:var(--green);color:#fff;font-size:18px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(38,137,12,.28)}.btnPhotoSub{flex:0.8;min-width:115px;min-height:46px;background:#f1f5f9;color:var(--ink);border:1.5px solid #cbd5e1;font-size:13.5px;padding:8px 12px;border-radius:12px}.photoStatusBanner{padding:8px 12px;border-radius:11px;background:#f0fdf4;color:#166534;border:1.5px solid #86efac;font-size:14px;font-weight:900;text-align:center;line-height:1.4}.photoStatusBanner.retry{background:#fffbeb;color:#b45309;border-color:#fcd34d;animation:answerShake .4s ease-in-out}.photoStatusBanner.checking{background:#faf5ff;color:#6b21a8;border-color:#d8b4fe}.canvasDrawPanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:8px;background:#fff;border:2px solid #c4b5fd;border-radius:18px;padding:clamp(8px,1.6vmin,13px);box-shadow:0 6px 20px rgba(109,40,217,.1);overflow:visible}.canvasToolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 8px}.drawPaletteGroup,.drawToolGroup{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.drawColorBtn{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;padding:0;touch-action:manipulation}.drawColorBtn.active{transform:scale(1.16);box-shadow:0 0 0 3px var(--purple)}.drawToolBtn{padding:5px 10px;min-height:32px;border-radius:9px;font-size:12.5px;font-weight:900;background:#fff;color:var(--ink);border:1.5px solid #cbd5e1;touch-action:manipulation}.drawToolBtn.active{background:var(--purple);color:#fff;border-color:var(--purple)}.drawBoardStage{position:relative;width:100%;max-width:600px;aspect-ratio:4/3;max-height:48dvh;margin:0 auto;background:#fff;border:2.5px solid #7c3aed;border-radius:14px;overflow:hidden;box-shadow:inset 0 2px 8px rgba(15,23,42,.05)}.drawBoardStage.hasGrid{background-image:linear-gradient(to right,rgba(148,163,184,.18) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.18) 1px,transparent 1px);background-size:30px 30px}#drawEvalUnderlayImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:.28;z-index:1;padding:4px}#drawEvalCanvas{position:relative;z-index:2;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}.canvasSubmitRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}.btnCanvasSubmit{flex:1;min-height:50px;background:var(--purple);color:#fff;font-size:17.5px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(70,23,143,.28)}.roleplayPanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:8px;background:#fff;border:2px solid #818cf8;border-radius:18px;padding:clamp(8px,1.6vmin,13px);box-shadow:0 6px 20px rgba(79,70,229,.1);overflow:visible}.rpChatBox{flex:1 0 auto;min-height:175px;max-height:42dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}.rpBubbleRow{display:flex;gap:7px;align-items:flex-end;max-width:92%}.rpBubbleRow.isStu{align-self:flex-end;flex-direction:row-reverse}.rpAvatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;background:#e0e7ff;flex:none}.rpBubbleRow.isStu .rpAvatar{background:#dcfce7}.rpBubble{padding:8px 12px;border-radius:14px;font-size:15px;font-weight:800;line-height:1.45;background:#fff;color:var(--ink);border:1.5px solid #c7d2fe;box-shadow:0 2px 6px rgba(15,23,42,.04);text-align:left}.rpBubbleRow.isStu .rpBubble{background:var(--purple);color:#fff;border-color:var(--purple)}.rpHintChipsRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rpHintChip{padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:900;background:#eef2ff;color:#3730a3;border:1.5px solid #a5b4fc;text-align:left;touch-action:manipulation}.rpHintChip:active{background:var(--purple);color:#fff}.rpInputBar{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.97);padding:6px;border-radius:14px;border:1.5px solid #cbd5e1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;box-shadow:0 -2px 10px rgba(15,23,42,.06)}.rpMicBtn{min-height:46px;padding:8px 14px;border-radius:12px;background:var(--purple);color:#fff;font-size:15px;white-space:nowrap}.rpMicBtn.listening{background:#dc2626;animation:pulse 1.2s infinite}#rpDraftInput{flex:1;min-width:135px;min-height:44px;margin:0;padding:0 12px;font-size:15.5px;text-align:left;border-radius:11px}.rpSendBtn{min-height:46px;padding:8px 16px;border-radius:12px;background:var(--green);color:#fff;font-size:15.5px;white-space:nowrap}.handwritingPanel{flex:1 0 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(204px,1fr) auto;grid-template-areas:"cands" "bar" "pad" "foot";gap:clamp(5px,1dvh,10px);background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:clamp(7px,1.5vmin,12px);box-shadow:0 6px 20px rgba(70,23,143,.09);overflow:visible;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.handwritingPanel.writingActive .hwCandidateSection,.handwritingPanel.writingActive .hwWrittenBar,.handwritingPanel.writingActive .hwCanvasFooter{pointer-events:none}.hwCandidateSection{grid-area:cands;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:12px;padding:clamp(4px,.9dvh,9px) clamp(6px,1.4vmin,11px);min-width:0}.hwSectionLabel{font-size:clamp(11px,1.8vmin,13px);font-weight:900;color:var(--purple);margin-bottom:clamp(2px,.5dvh,5px);line-height:1.2}.hwCandidates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,.9vmin,8px);min-height:clamp(32px,5.4dvh,46px);align-items:center}@media(min-width:680px){.hwCandidates{grid-template-columns:repeat(10,minmax(0,1fr))}}.hwCandidates .hwHint{grid-column:1/-1;text-align:center}.hwCandBtn{width:100%;min-width:0;background:#fff;color:var(--purple-dark);border:1.5px solid #c4b5fd;padding:clamp(2px,.6dvh,6px) 2px;min-height:clamp(32px,5.2dvh,44px);border-radius:10px;font-size:clamp(15px,2.7vmin,20px);font-weight:900;line-height:1.1;box-shadow:0 2px 5px rgba(70,23,143,.07);touch-action:manipulation}.hwCandBtn:active,.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}.hwQuickSymbolsBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:5px;border-top:1px dashed #c4b5fd}.hwQuickSymLabel{font-size:11.5px;font-weight:900;color:var(--purple);white-space:nowrap}.hwSymBtn{background:#ede9fe;color:var(--purple-dark);border:1.5px solid #a78bfa;border-radius:8px;padding:3px 10px;min-height:28px;font-size:14.5px;font-weight:900;line-height:1.1;cursor:pointer;touch-action:manipulation}.hwSymBtn:active{background:var(--purple);color:#fff}.hwWrittenBar{grid-area:bar;position:sticky;top:44px;bottom:max(4px,env(safe-area-inset-bottom));z-index:12;display:flex;align-items:center;gap:clamp(5px,1.2vmin,8px);flex-wrap:nowrap;background:rgba(248,250,252,.97);border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(5px,.9dvh,8px) clamp(8px,1.5vmin,12px);min-height:clamp(40px,6dvh,48px);min-width:0;box-shadow:0 3px 10px rgba(15,23,42,.08)}.hwWrittenLabel{font-size:clamp(12px,2vmin,13px);font-weight:900;color:var(--muted);white-space:nowrap;flex-shrink:0}.hwWrittenText{flex:1;min-width:0;font-size:clamp(16px,2.8vmin,21px);font-weight:1000;color:var(--purple-dark);letter-spacing:.04em;white-space:nowrap;overflow-x:auto;scrollbar-width:none}.hwWrittenText::-webkit-scrollbar{display:none}.hwActions{display:flex;gap:clamp(4px,1vmin,8px);flex-wrap:nowrap;align-items:center;flex-shrink:0}.hwBtnTool{background:#e2e8f0;color:var(--ink);padding:clamp(6px,1dvh,8px) clamp(9px,1.5vmin,12px);border-radius:9px;font-size:clamp(12px,2vmin,13px);white-space:nowrap;touch-action:manipulation}.hwBtnConfirm{background:var(--green);color:#fff;padding:clamp(7px,1.1dvh,10px) clamp(12px,2vmin,18px);border-radius:10px;font-size:clamp(13.5px,2.2vmin,15.5px);white-space:nowrap;box-shadow:0 3px 8px rgba(38,137,12,.26);touch-action:manipulation}.hwCanvasWrap{grid-area:pad;position:relative;width:100%;min-height:204px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;padding:4px;background:#f8fafc;border-radius:14px;overflow:visible}.hwCanvasStage{position:relative;width:100%;min-height:196px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible}#handwritingCanvas{position:relative;margin:auto;width:204px;height:204px;max-width:calc(100% - 4px);aspect-ratio:1/1;border:2.5px solid #7c3aed;border-radius:14px;background:#faf5ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;display:block;box-shadow:0 4px 14px rgba(124,58,237,.12),inset 0 2px 8px rgba(70,23,143,.06)}.hwCanvasFooter{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-width:0}.hwFooterBtns{display:flex;gap:6px;flex-shrink:0}.hwHint{font-size:clamp(11px,1.9vmin,13px);font-weight:800;color:var(--muted);line-height:1.25}.hwStatusInline{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-height:580px){.hwSectionLabel{display:none}}@media (orientation:landscape) and (max-height:680px){.isHomeworkSession #playView:not(.hasQuestionCard) .handwritingPanel{grid-template-columns:minmax(200px,.95fr) minmax(0,1.25fr);grid-template-rows:auto auto 1fr;grid-template-areas:"cands pad" "bar pad" "foot pad";align-items:start}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCandidateSection .hwCandidates{grid-template-columns:repeat(5,minmax(0,1fr))}.isHomeworkSession #playView:not(.hasQuestionCard) .hwWrittenBar{flex-wrap:wrap}.isHomeworkSession #playView:not(.hasQuestionCard) .hwActions{width:100%;justify-content:flex-end}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCanvasWrap{height:100%;align-self:stretch}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCanvasFooter{align-self:end;flex-wrap:wrap}.isHomeworkSession #playView:not(.hasQuestionCard) .hwStatusInline{text-align:left;white-space:normal}.playFitActive #playView.hasQuestionCard:not(.hidden){display:grid!important;grid-template-columns:minmax(0,.86fr) minmax(0,1.34fr);grid-template-rows:auto auto minmax(0,1fr);gap:6px}.playFitActive #playView.hasQuestionCard .topHud,.playFitActive #playView.hasQuestionCard #playStatus{grid-column:1/-1}.playFitActive #playView.hasQuestionCard #studentQuestion{grid-column:1;grid-row:3;max-height:100%;height:100%;min-height:0;margin:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch}.playFitActive #playView.hasQuestionCard #studentQuestionImg{max-height:min(56dvh,250px)!important}.playFitActive #playView.hasQuestionCard #answerControls,.playFitActive #playView.hasQuestionCard #submittedBanner,.playFitActive #playView.hasQuestionCard #resultBanner,.playFitActive #playView.hasQuestionCard #countdownBanner{grid-column:2;grid-row:3;height:100%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}}.wrongReviewBox{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;text-align:left;line-height:1.55;max-height:28dvh;overflow-y:auto}.padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}.padBtn.voiceOnlyLocked:active{transform:none}.pad0{background:var(--red)}.pad1{background:var(--blue)}.pad2{background:var(--yellow)}.pad3{background:var(--green)}.padLabel{font-size:clamp(20px,min(5.6vw,4.8dvh),42px);font-weight:1000;line-height:1.22;letter-spacing:.02em;text-shadow:0 2px 6px rgba(0,0,0,.2)}.fullBanner{flex:1;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:#fff}.bannerWait{background:linear-gradient(145deg,#46178f,#25076b)}.bannerCorrect{background:linear-gradient(145deg,#16a34a,#15803d)}.bannerWrong{background:linear-gradient(145deg,#dc2626,#991b1b)}.bigIcon{font-size:84px;margin-bottom:12px}.countdownNum{font-size:clamp(76px,22vw,124px);font-weight:1000;line-height:1;color:#fde047;text-shadow:0 8px 24px rgba(0,0,0,.35);animation:popCount .9s ease infinite}@keyframes popCount{0%{transform:scale(.75);opacity:.65}50%{transform:scale(1.14);opacity:1}100%{transform:scale(1);opacity:.95}}.pulse{animation:pulse 1.4s infinite}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}@media(prefers-reduced-motion:reduce){.pulse,.countdownNum{animation:none}}button:focus-visible{outline:3px solid #111827;outline-offset:3px}.wrap{max-width:min(960px,100%)}.wrap.inGame{max-width:min(1120px,100%);min-height:100dvh;margin:0 auto;padding:max(5px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}.inGame .topHud{padding:5px 9px;margin-bottom:5px;gap:5px;font-size:clamp(12px,3vw,16px);flex-wrap:wrap}.inGame .scorePill{padding:3px 8px}.inGame #studentQuestion{padding:6px;margin:0 0 5px!important;text-align:center}#studentQuestionText{font-size:clamp(14px,3.5vw,20px)!important}#studentQuestionImg{max-height:min(20dvh,180px)!important;margin-top:3px!important}.studentVideo{display:block;width:min(100%,560px);height:min(32vw,280px);max-height:30dvh;aspect-ratio:16/9;margin:6px auto;border:0;border-radius:12px;background:#000}.readQuestionBtn{margin:4px auto;padding:5px 12px;border-radius:8px;background:#ede9fe;color:var(--purple);font-size:13px}.remoteFeedback.bannerCorrect #resultIcon{animation:answerPop .55s ease-out}.remoteFeedback.bannerWrong #resultIcon{animation:answerShake .45s ease-in-out}@keyframes answerPop{0%{transform:scale(.4);opacity:.3}60%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}@keyframes answerShake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}@media(prefers-reduced-motion:reduce){.remoteFeedback #resultIcon{animation:none!important}}.answerControls{min-width:0;flex:1;display:flex;flex-direction:column}#voiceAnswerPanel{text-align:center;margin:0 0 10px;padding:10px 12px;border-radius:16px;background:#fff;border:2px solid #ddd6fe;box-shadow:0 4px 14px rgba(70,23,143,.1)}#voiceListeningAnimation{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-right:10px;padding:8px 14px;border-radius:999px;background:#f3e8ff;border:2px solid #9333ea;color:#7e22ce;vertical-align:middle;contain:layout style}#voiceListeningAnimation::after{content:"";position:absolute;inset:-2px;border-radius:999px;border:2.5px solid #a855f7;pointer-events:none;will-change:transform,opacity;animation:micPulseRing 1.35s ease-out infinite}#voiceListeningAnimation i{display:block;width:7px;height:32px;border-radius:5px;background:linear-gradient(180deg,#ec4899,#7c3aed);will-change:transform;transform:translateZ(0);animation:voiceWave .55s ease-in-out infinite alternate}#voiceListeningAnimation i:nth-child(2){animation-delay:.1s}#voiceListeningAnimation i:nth-child(3){animation-delay:.2s}#voiceListeningAnimation i:nth-child(4){animation-delay:.3s}#voiceListeningAnimation i:nth-child(5){animation-delay:.4s}@keyframes voiceWave{from{transform:scale3d(1,.22,1)}to{transform:scale3d(1,1.12,1)}}@keyframes micPulseRing{0%{transform:scale3d(1,1,1);opacity:.72}80%{transform:scale3d(1.22,1.34,1);opacity:0}100%{transform:scale3d(1.22,1.34,1);opacity:0}}@media(prefers-reduced-motion:reduce){#voiceListeningAnimation::after,#voiceListeningAnimation i{animation:none}}#startVoiceBtn{background:var(--purple);color:white;padding:12px 22px;min-height:52px;font-size:18px;border-radius:999px;box-shadow:0 5px 14px rgba(70,23,143,.28)}#startVoiceBtn.listeningActive{background:#dc2626;box-shadow:0 5px 14px rgba(220,38,38,.3)}#startVoiceBtn.needsManualTap{background:var(--green);font-size:19px;padding:14px 26px;animation:pulse 1.2s infinite;box-shadow:0 0 0 5px rgba(38,137,12,.22)}#voiceAnswerStatus{font-size:15px;margin:8px 0 0;font-weight:900;color:var(--purple);line-height:1.45}#studentQuestion a{font-size:12px;display:inline-block}.inGame .padGrid{flex:1 0 auto;min-height:clamp(210px,38dvh,340px);height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(92px,1fr);gap:clamp(8px,1.8vmin,16px);padding:3px}.inGame .padBtn{min-width:0;min-height:92px;padding:clamp(8px,1.6vmin,16px);gap:clamp(4px,1dvh,10px);box-shadow:0 5px 0 rgba(0,0,0,.24);overflow:visible}.inGame .padLabel{font-size:clamp(22px,min(6.2vw,5.2dvh),44px);font-weight:1000;line-height:1.22;overflow-wrap:anywhere}.inGame .padBtn.longOptText:not(.hasOptImg) .padLabel{font-size:clamp(17px,min(4.5vw,3.8dvh),30px);font-weight:900;line-height:1.25}.inGame .padBtn.hasOptImg .padLabel{font-size:clamp(15px,min(4vw,3dvh),25px);font-weight:900;line-height:1.18;flex-shrink:0}.padImage,#resultImage{display:block;width:100%;object-fit:contain;background:white;border-radius:10px;padding:3px}.padImage{flex:1;min-height:0;height:auto;max-height:100%}.padBtn.imgOnly .padImage{flex:1;min-height:0;height:100%;max-height:100%}#resultImage{width:min(100%,620px);height:clamp(120px,42dvh,440px)}.inGame .fullBanner{padding:12px;overflow-wrap:anywhere}.inGame .bigIcon{font-size:clamp(33px,10dvh,84px)}@media (orientation:landscape) and (max-height:600px){.padImage{height:clamp(85px,28dvh,165px)}}.finishCard{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);border-radius:22px;padding:18px 24px;margin:12px 0;backdrop-filter:blur(6px);animation:finishPop .6s cubic-bezier(.22,1.25,.36,1) both}.finishTrophy{font-size:clamp(56px,15dvh,96px);animation:trophyFloat 1.8s ease-in-out infinite}.finishStats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px}.statChip{background:rgba(0,0,0,.25);padding:7px 14px;border-radius:999px;font-size:15px;font-weight:900}@keyframes finishPop{from{opacity:0;transform:scale(.82) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}@keyframes trophyFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}@media(prefers-reduced-motion:reduce){.finishCard,.finishTrophy{animation:none!important}}@media (orientation:landscape) and (max-height:600px){.inGame #playView.remote:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto 1fr;gap:6px}.remote .topHud,.remote #playStatus{grid-column:1/-1}.remote #studentQuestion{grid-column:1;grid-row:3;align-self:start}.remote #answerControls,.remote #submittedBanner,.remote #resultBanner,.remote #countdownBanner{grid-column:2;grid-row:3}.inGame .padBtn:not(.hasOptImg):not(.longOptText) .padLabel{font-size:clamp(18px,4.5vmin,32px)}}.wrap:not(.inGame){max-width:100%;min-height:100vh;min-height:100dvh;justify-content:center}#joinView{width:min(100%,960px);margin:0 auto;padding:clamp(8px,2.5vmin,22px)}#joinView input{min-height:clamp(34px,7dvh,52px);margin:clamp(3px,1dvh,8px) 0;font-size:clamp(16px,3vmin,18px)}#joinView .seatGrid{gap:clamp(3px,1dvh,7px);margin:clamp(4px,1dvh,10px) 0}#joinView .seatBtn{min-height:clamp(28px,6.5dvh,56px);padding:2px;font-size:clamp(13px,2.8vmin,18px)}#joinView .btnJoin{min-height:clamp(34px,7dvh,54px);margin-top:5px}#joinView .status{margin-top:5px;padding:clamp(4px,1.4dvh,11px)}@media(min-width:600px){#joinView .seatGrid{grid-template-columns:repeat(10,minmax(0,1fr))}}@media(max-height:430px) and (min-width:600px){.wrap:not(.inGame){padding:4px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left))}#joinView{padding:6px}#joinView .seatBtn{min-height:28px}}
 </style>
 </head>
 <body>
@@ -131,6 +131,23 @@
 <button id="submitCanvasDrawBtn" type="button" class="btnCanvasSubmit">🎨 送出畫布作品比對</button>
 </div>
 <div id="canvasVerifyStatus" class="photoStatusBanner">請對照上方題目與基準圖在畫布作畫，未通過時會保留筆跡讓你直接補畫修改！</div>
+</div>
+<div id="oralRoleplayPanel" class="roleplayPanel hidden">
+<div class="photoPanelTopRow">
+<span id="rpHeaderRoleBadge" style="font-size:15.5px;font-weight:900;color:#3730a3">💬 角色扮演對話</span>
+<div style="display:flex;gap:6px;align-items:center">
+<span id="rpTurnProgressBadge" class="photoPeerBadge ok" style="background:#eef2ff;color:#3730a3;border-color:#a5b4fc">第 0 / 5 輪</span>
+<span id="rpPeerBadge" class="photoPeerBadge ok">🟢 對話通道就緒</span>
+</div>
+</div>
+<div id="rpChatHistoryBox" class="rpChatBox" aria-live="polite"></div>
+<div id="rpHintChipsRow" class="rpHintChipsRow"></div>
+<div class="rpInputBar">
+<button id="rpMicToggleBtn" type="button" class="rpMicBtn">🎙 點此說話</button>
+<input id="rpDraftInput" type="text" placeholder="開口說出回應，或點上方提示句／在此輸入…">
+<button id="rpSendTurnBtn" type="button" class="rpSendBtn">📤 送出</button>
+</div>
+<div id="rpStatusBanner" class="photoStatusBanner" style="background:#eef2ff;color:#3730a3;border-color:#a5b4fc">請聽對方說完後，直接開口回答或點選提示句互動！</div>
 </div>
 <div id="handwritingPanel" class="handwritingPanel hidden">
 <div class="hwCandidateSection">
@@ -343,6 +360,7 @@ return m ? Math.max(0, Math.min(30, m[1].length - 1)) : -1;
 const QMODE_CODE_TO_NAME = {
 "\u200B\u200B\u200B": "voice_fuzzy",
 "\u200B\u200B": "voice",
+"\u200B\u200C\u200B": "roleplay",
 "\u200C\u200B": "handwriting_trace",
 "\u200C": "handwriting",
 "\u200C\u200C": "photo",
@@ -354,6 +372,7 @@ const QMODE_CODE_TO_NAME = {
 const QMODE_NAME_TO_CODE = Object.fromEntries(Object.entries(QMODE_CODE_TO_NAME).map(([k, v]) => [v, k]));
 function resolveModeNameFromFlags(obj, allowTitleFuzzy = false) {
 if (!obj) return "choice";
+if (obj.oralRoleplay) return "roleplay";
 const fz = Boolean(obj.fuzzyVoice || (allowTitleFuzzy && String(obj.title || "").includes("\u200B")));
 const v = Boolean(obj.voiceAnswer || obj.voiceOnly || fz);
 if (v) return fz ? "voice_fuzzy" : "voice";
@@ -368,6 +387,7 @@ return {
 cleanText,
 voiceAnswer: mode === "voice" || mode === "voice_fuzzy",
 fuzzyVoice: mode === "voice_fuzzy",
+oralRoleplay: mode === "roleplay",
 handwritingInput: mode === "handwriting" || mode === "handwriting_trace",
 handwritingTrace: mode === "handwriting_trace",
 photoCapture: mode === "photo",
@@ -401,10 +421,38 @@ const goalSlot = parseQuestionGoalSlotFromObj(q);
 if (match) {
 return buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
 }
-if (q && ["voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace"].some(k => typeof q[k] === "boolean")) {
+if (q && ["voiceAnswer", "fuzzyVoice", "oralRoleplay", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace"].some(k => typeof q[k] === "boolean")) {
 return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goalSlot, true);
 }
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
+}
+const ROLEPLAY_PAYLOAD_PREFIX = "ROLEPLAY_V1:";
+function parseRoleplayQuestionSpec(question) {
+const opts = Array.isArray(question?.options) ? question.options : [];
+const rawSpec = String(opts[0] || "").trim();
+let maxTurns = 5;
+let roleName = "情境夥伴";
+let rubric = rawSpec;
+const turnMatch = /(?:輪數|回合|上限)\s*[:：=]\s*(\d+)/.exec(rawSpec);
+if (turnMatch) maxTurns = Math.max(2, Math.min(10, Number(turnMatch[1]) || 5));
+const roleMatch = /角色\s*[:：=]\s*([^｜|；;\n]+)/.exec(rawSpec);
+if (roleMatch) roleName = roleMatch[1].trim().slice(0, 18) || "情境夥伴";
+const rubricMatch = /(?:過關條件|檢核要領|評分標準|目標)\s*[:：=]\s*(.+)$/.exec(rawSpec);
+if (rubricMatch) {
+rubric = rubricMatch[1].trim();
+} else {
+rubric = rawSpec
+.replace(/(?:輪數|回合|上限)\s*[:：=]\s*\d+\s*[｜|；;]?\s*/, "")
+.replace(/角色\s*[:：=]\s*[^｜|；;\n]+\s*[｜|；;]?\s*/, "")
+.trim() || "能切題回應對方並清楚表達需求與禮貌用語";
+}
+const openingLine = String(opts[1] || "").trim() || "你好！請問今天有什麼我可以幫忙的嗎？";
+const hints = [String(opts[2] || "").trim(), String(opts[3] || "").trim()].filter(Boolean);
+return { maxTurns, roleName, rubric, openingLine, hints };
+}
+function parseRoleplayTransportPayload(rawStr) {
+if (typeof rawStr !== "string" || !rawStr.startsWith(ROLEPLAY_PAYLOAD_PREFIX)) return null;
+try { return JSON.parse(rawStr.slice(ROLEPLAY_PAYLOAD_PREFIX.length)); } catch { return null; }
 }
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
 function readLocalDriveImgCache(driveId) {
@@ -2041,6 +2089,7 @@ document.title = titles[active] || "學生搶答器";
 if (active !== "playView") {
 setHwViewportLock(false);
 stopVoiceRecognition();
+stopRoleplayVoiceInput();
 stopPhotoCamera();
 stopStudentVideo();
 clearThreeSecCountdown();
@@ -2128,12 +2177,12 @@ let prewarmedMicGranted = false;
 let prewarmedCamGranted = false;
 function inspectRoomMediaNeeds(roomObj) {
 if (!roomObj) return { needsMic: false, needsCamera: false };
-let needsMic = Boolean(roomObj.voiceAnswer || roomObj.voiceOnly || roomObj.fuzzyVoice);
+let needsMic = Boolean(roomObj.voiceAnswer || roomObj.voiceOnly || roomObj.fuzzyVoice || roomObj.oralRoleplay);
 let needsCamera = Boolean(roomObj.photoCapture);
 const qs = Array.isArray(roomObj.questions) ? roomObj.questions : [];
 for (const q of qs) {
 const m = parseQuestionModeFromObj(q, roomObj);
-if (m.voiceAnswer) needsMic = true;
+if (m.voiceAnswer || m.oralRoleplay) needsMic = true;
 if (m.photoCapture) needsCamera = true;
 }
 return { needsMic, needsCamera };
@@ -2316,7 +2365,7 @@ const qMode = parseQuestionModeFromObj(baseQ, room);
 const origCorrect = parseQuestionHomeworkKeyIdx(baseQ);
 const safeCorrect = (origCorrect >= 0 && origCorrect <= 3) ? origCorrect : 0;
 let perm = [0, 1, 2, 3];
-if (shuffleChoiceOptions && !qMode.voiceAnswer && !qMode.handwritingInput && !qMode.photoCapture && !qMode.canvasDraw) {
+if (shuffleChoiceOptions && !qMode.voiceAnswer && !qMode.handwritingInput && !qMode.photoCapture && !qMode.canvasDraw && !qMode.oralRoleplay) {
 const validSlots = [0, 1, 2, 3].filter(i =>
 Boolean(String(baseQ.options?.[i] || "").trim() || mediaId(baseQ.optionImageDriveIds?.[i]))
 );
@@ -2480,6 +2529,9 @@ isHomeworkSession = false;
 localHwVoiceFallback = "";
 drawActiveQuestionKey = "";
 drawEvalStrokes = [];
+rpActiveKey = "";
+rpStateObj = null;
+stopRoleplayVoiceInput();
 hwMasterQuestions = [];
 hwRoundFinished = false;
 hwLastRoundWrongOrigIndices = [];
@@ -2783,8 +2835,9 @@ const isHwMode = !isVoiceMode && qMode.handwritingInput;
 const isPhotoMode = !isVoiceMode && !isHwMode && qMode.photoCapture;
 const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
 const isCanvasMode = !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && Boolean(qMode.canvasDraw);
+const isRoleplayMode = !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode && Boolean(qMode.oralRoleplay);
 const vFb = isVoiceMode ? getActiveVoiceFallback() : "";
-const showPads = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode) || vFb === "choice");
+const showPads = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode && !isRoleplayMode) || vFb === "choice");
 $("countdownBanner").classList.toggle("hidden", !countdown);
 $("answerControls").classList.toggle("hidden", !choices);
 $("padGrid").classList.toggle("hidden", !showPads);
@@ -2834,10 +2887,12 @@ setPlaySections({ result: true });
 $("studentQuestion").classList.add("hidden");
 const banner = $("resultBanner");
 banner.className = "fullBanner remoteFeedback " + (isCorrect ? "bannerCorrect" : "bannerWrong");
-const isCanvasHwQ = Boolean(parseQuestionModeFromObj(questionObj, room).canvasDraw);
-$("resultIcon").textContent = isPhotoSubmitted ? (isCanvasHwQ ? "🎨" : "📸") : (isCorrect ? "✓" : "✕");
+const hwPm = parseQuestionModeFromObj(questionObj, room);
+const isCanvasHwQ = Boolean(hwPm.canvasDraw);
+const isRpHwQ = Boolean(hwPm.oralRoleplay);
+$("resultIcon").textContent = isPhotoSubmitted ? (isRpHwQ ? "💬" : isCanvasHwQ ? "🎨" : "📸") : (isCorrect ? "✓" : "✕");
 $("resultTitle").textContent = isPhotoSubmitted
-? (isCanvasHwQ ? "畫布作品已上傳！" : "實作照片已上傳！")
+? (isRpHwQ ? "口語情境對話練習完成！" : isCanvasHwQ ? "畫布作品已上傳！" : "實作照片已上傳！")
 : (isCorrect ? "答對了！太棒了！" : "再記一下喔！");
 $("resultPoints").textContent = isCorrect ? ("+" + (player?.lastPoints || 1000) + " 分") : "正解提示";
 const cSlot = Number.isInteger(questionObj?._displayCorrectSlot)
@@ -3166,12 +3221,12 @@ if (window._lastPreloadBatchKey !== preloadBatchKey) {
 window._lastPreloadBatchKey = preloadBatchKey;
 setTimeout(() => preloadRoomQuestionsImages(room?.questions, index, 2, 800, 480), 60);
 }
-const showStudentQCard = isRemote || (choicesOpen && (hasQuestionImg || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
+const showStudentQCard = isRemote || (choicesOpen && (hasQuestionImg || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw || qMode.oralRoleplay));
 $("studentQuestion").classList.toggle("hidden", !showStudentQCard);
 $("playView").classList.toggle("hasQuestionCard", showStudentQCard);
 if (showStudentQCard) {
 $("studentQuestionText").textContent = qCleanText;
-$("studentQuestionText").classList.toggle("hidden", !(isRemote || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
+$("studentQuestionText").classList.toggle("hidden", !(isRemote || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw || qMode.oralRoleplay));
 const picture = $("studentQuestionImg");
 const link = $("studentDriveLink");
 link.classList.add("hidden");
@@ -3183,7 +3238,7 @@ if (qDriveId) link.classList.remove("hidden");
 if (isRemote) {
 syncStudentVideo(question.videoDriveId);
 $("readQuestionBtn").classList.toggle("hidden", room.status !== "question" || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined");
-if (room.status === "question" && !voiceRecognition) speakRemoteQuestion(index, qCleanText);
+if (room.status === "question" && !voiceRecognition && !qMode.oralRoleplay) speakRemoteQuestion(index, qCleanText);
 } else {
 stopStudentVideo();
 stopRemoteSpeech();
@@ -3215,12 +3270,14 @@ const isHwMode = !isVoiceMode && qMode.handwritingInput;
 const isPhotoMode = !isVoiceMode && !isHwMode && qMode.photoCapture;
 const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
 const isCanvasMode = !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && Boolean(qMode.canvasDraw);
+const isRoleplayMode = !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode && Boolean(qMode.oralRoleplay);
 const voiceEnabled = choices && isVoiceMode;
 const hwEnabled = choices && (isHwMode || (isVoiceMode && vFallback === "hw"));
 const photoEnabled = choices && isPhotoMode;
 const actionEnabled = choices && isActionMode;
 const canvasEnabled = choices && isCanvasMode;
-const padsEnabled = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode) || (isVoiceMode && vFallback === "choice"));
+const roleplayEnabled = choices && isRoleplayMode;
+const padsEnabled = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode && !isRoleplayMode) || (isVoiceMode && vFallback === "choice"));
 $("actionEvalStudentPanel")?.classList.toggle("hidden", !actionEnabled);
 if (actionEnabled) {
 $("hwActionSelfCheckBtn")?.classList.toggle("hidden", !isHomeworkSession);
@@ -3228,7 +3285,9 @@ $("actionEvalStudentMsg").textContent = isHomeworkSession
 ? "請觀看上方示範影片（或分鏡圖）跟著練習操作動作，完成後點擊下方按鈕進入下一題！"
 : "請觀看大螢幕的示範影片進行實作操作，本題由老師將拍攝的操作影片匯入主持端統一評量計分！";
 }
-$("countdownSubText").textContent = isCanvasMode
+$("countdownSubText").textContent = isRoleplayMode
+? "倒數結束後開始情境口語對話"
+: isCanvasMode
 ? "倒數結束後開啟畫布作畫比對"
 : isPhotoMode
 ? "倒數結束後開啟相機拍照作答"
@@ -3238,7 +3297,9 @@ $("countdownSubText").textContent = isCanvasMode
 ? "倒數結束後顯示手寫輸入板"
 : "倒數結束後顯示選項";
 if (waitingForNarration) {
-$("submittedMessage").textContent = isCanvasMode
+$("submittedMessage").textContent = isRoleplayMode
+? "題目念完後將倒數 3 秒並開始生活情境對話"
+: isCanvasMode
 ? "題目念完後將倒數 3 秒並開啟畫布作畫比對"
 : isPhotoMode
 ? "題目念完後將倒數 3 秒並開啟相機拍照比對"
@@ -3318,7 +3379,7 @@ $("voiceAnswerStatus").textContent = currentVoiceHint();
 maybeStartVoiceAnswer();
 }
 }
-if (isPhotoMode || isCanvasMode) watchStudentPhotoDocForQuestion(index);
+if (isPhotoMode || isCanvasMode || isRoleplayMode) watchStudentPhotoDocForQuestion(index);
 $("photoCapturePanel").classList.toggle("hidden", !photoEnabled);
 if (photoEnabled) {
 syncPhotoCapturePanelForQuestion(index);
@@ -3328,6 +3389,12 @@ stopPhotoCamera();
 $("canvasDrawPanel")?.classList.toggle("hidden", !canvasEnabled);
 if (canvasEnabled) {
 syncCanvasDrawPanelForQuestion(index, question, qMode);
+}
+$("oralRoleplayPanel")?.classList.toggle("hidden", !roleplayEnabled);
+if (roleplayEnabled) {
+syncOralRoleplayPanelForQuestion(index, question);
+} else {
+stopRoleplayVoiceInput();
 }
 return;
 }
@@ -3350,13 +3417,13 @@ return;
 clearResultSyncPull();
 playStatus();
 setPlaySections({ result: true });
-const passedByPhotoScore = Boolean((qMode.photoCapture || qMode.canvasDraw) && Number(player?.lastPoints || 0) > 0 && player?.lastScoredIndex === index);
+const passedByPhotoScore = Boolean((qMode.photoCapture || qMode.canvasDraw || qMode.oralRoleplay) && Number(player?.lastPoints || 0) > 0 && player?.lastScoredIndex === index);
 const correct = passedByPhotoScore || (answer?.choiceIndex === room.revealedAnswer);
 const hasAttempted = Boolean(answer || passedByPhotoScore || photoAttemptedQuestionIdx === index);
 recordQuestionOutcome(index, Boolean(correct));
 $("resultBanner").className = "fullBanner " + (correct ? "bannerCorrect" : hasAttempted ? "bannerWrong" : "bannerWait");
 $("resultIcon").textContent = correct ? "✓" : hasAttempted ? "✕" : "⏱";
-$("resultTitle").textContent = correct ? (qMode.canvasDraw ? "畫布比對通過！" : qMode.photoCapture ? "拍照比對通過！" : "答對了！") : hasAttempted ? "尚未通過比對" : "本題未作答";
+$("resultTitle").textContent = correct ? (qMode.oralRoleplay ? "情境口語對話完成！" : qMode.canvasDraw ? "畫布比對通過！" : qMode.photoCapture ? "拍照比對通過！" : "答對了！") : hasAttempted ? "尚未完成目標" : "本題未作答";
 $("resultPoints").textContent = "+" + (player.lastPoints || 0) + " 分";
 showOptionImage($("resultImage"), question.optionImageDriveIds?.[room.revealedAnswer]);
 const revealedText = question.options[room.revealedAnswer] || "正確圖片選項";
@@ -4906,7 +4973,7 @@ function currentPhotoDocRef(index) {
 return roomRef.collection("photos").doc(student.uid + "_" + index);
 }
 function updateStudentPeerBadge(isError = false, text = "") {
-for (const id of ["photoPeerBadge", "canvasPeerBadge"]) {
+for (const id of ["photoPeerBadge", "canvasPeerBadge", "rpPeerBadge"]) {
 const badge = $(id);
 if (!badge) continue;
 if (isError) {
@@ -5019,10 +5086,19 @@ photoAttemptCounter = data.attempts;
 }
 const status = String(data.status || "");
 const decisionSig = `${data.attemptId || ""}:${status}:${data.feedback || ""}`;
+const incomingRp = parseRoleplayTransportPayload(data.imageDataUrl);
 if (status === "pending_teacher") {
 photoAwaitingVerify = true;
-const isCv = Boolean(getEffectiveQuestionMode().canvasDraw);
-if (isCv) {
+const curM = getEffectiveQuestionMode();
+if (curM.oralRoleplay) {
+if (incomingRp) rpStateObj = incomingRp;
+renderRoleplayChatUI(currentActiveQuestionObj());
+const stEl = $("rpStatusBanner");
+if (stEl) {
+stEl.className = "photoStatusBanner checking";
+stEl.textContent = data.feedback || "💬 已送達大螢幕，正在等待老師或 AI 回應…";
+}
+} else if (curM.canvasDraw) {
 setCanvasVerifyBanner(data.feedback || "🎨 畫布作品已顯示在大螢幕，請等待老師確認！（亦可直接補畫修改再送出覆蓋）", "checking");
 if ($("submitCanvasDrawBtn")) {
 $("submitCanvasDrawBtn").disabled = false;
@@ -5044,7 +5120,8 @@ qIndex: index,
 status,
 approved: status === "passed",
 choiceIndex: Number.isInteger(data.choiceIndex) ? data.choiceIndex : 0,
-feedback: data.feedback || ""
+feedback: data.feedback || "",
+rpPayload: incomingRp
 });
 }
 };
@@ -5232,7 +5309,54 @@ async function handleHostPhotoResult(msg) {
 const index = activeQuestionIndex();
 if (!room || msg.qIndex !== index) return;
 photoAwaitingVerify = false;
-const isCanvas = Boolean(getEffectiveQuestionMode().canvasDraw);
+const curMode = getEffectiveQuestionMode();
+if (curMode.oralRoleplay) {
+const qObj = room.questions?.[index];
+if (msg.rpPayload) {
+rpStateObj = msg.rpPayload;
+}
+renderRoleplayChatUI(qObj);
+const msgs = Array.isArray(rpStateObj?.messages) ? rpStateObj.messages : [];
+let newAiLine = "";
+if (msgs.length > rpSpokenMsgCount) {
+const latestAi = [...msgs.slice(rpSpokenMsgCount)].reverse().find(m => m.sender === "ai");
+if (latestAi?.text) newAiLine = latestAi.text;
+rpSpokenMsgCount = msgs.length;
+}
+if (msg.approved) {
+if (answer) return;
+updateStudentPeerBadge(false, "🟢 情境對話已完成");
+const stEl = $("rpStatusBanner");
+if (stEl) {
+stEl.className = "photoStatusBanner";
+stEl.textContent = `✅ ${msg.feedback || "情境對話完成！表現太棒了！"}`;
+}
+if (newAiLine) speakRoleplayAiText(newAiLine);
+playFeedback(true);
+const targetChoice = Number.isInteger(msg.choiceIndex) && msg.choiceIndex >= 0 && msg.choiceIndex <= 3 ? msg.choiceIndex : 0;
+photoSubmitting = true;
+try { await submitChoice(targetChoice); } finally { photoSubmitting = false; }
+} else {
+if (answer && room.status === "question") { answer = null; sendingIndex = -1; }
+updateStudentPeerBadge(false, "🟢 輪到你回應");
+const stEl = $("rpStatusBanner");
+if (stEl) {
+stEl.className = "photoStatusBanner";
+stEl.style.cssText = "background:#eef2ff;color:#3730a3;border-color:#a5b4fc";
+stEl.textContent = msg.feedback || "👂 請聽對方說完後，開口回答下一句（或點選提示句）！";
+}
+renderRoleplayChatUI(qObj);
+if (newAiLine) {
+speakRoleplayAiText(newAiLine, () => {
+if (room?.status === "question" && !answer && !photoAwaitingVerify) startRoleplayVoiceInput();
+});
+} else {
+startRoleplayVoiceInput();
+}
+}
+return;
+}
+const isCanvas = Boolean(curMode.canvasDraw);
 if (msg.approved) {
 if (answer) return;
 updateStudentPeerBadge(false, isCanvas ? "🟢 畫布比對已通過" : "🟢 拍照比對已通過");
@@ -5598,10 +5722,293 @@ const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace));
 await dispatchStudentPhotoForVerification(jpegUrl, true);
 };
 })();
+let rpActiveKey = "";
+let rpStateObj = null;
+let rpVoiceSession = null;
+let rpAutoSendTimer = null;
+let rpSpokenMsgCount = 0;
+
+function stopRoleplayVoiceInput() {
+clearTimeout(rpAutoSendTimer);
+rpAutoSendTimer = null;
+const s = rpVoiceSession;
+rpVoiceSession = null;
+if (s) {
+try { s.onresult = s.onend = s.onerror = null; s.abort(); } catch {}
+}
+const btn = $("rpMicToggleBtn");
+if (btn) {
+btn.classList.remove("listening");
+btn.textContent = "🎙 點此說話";
+}
+}
+
+function speakRoleplayAiText(text, onDone = null) {
+stopRoleplayVoiceInput();
+stopRemoteSpeech();
+const clean = String(text || "").trim();
+const speech = window.speechSynthesis;
+if (!clean || !speech || typeof SpeechSynthesisUtterance === "undefined") {
+onDone?.();
+return;
+}
+const segs = splitBilingualNarrationSegments(clean);
+let idx = 0;
+const speakNext = () => {
+if (idx >= segs.length) {
+remoteUtterance = null;
+onDone?.();
+return;
+}
+if (idx === 0) { try { speech.cancel(); } catch {} }
+const seg = segs[idx++];
+const u = new SpeechSynthesisUtterance(seg.text);
+u.lang = seg.lang;
+u.rate = seg.lang === "en-US" ? 0.94 : 1.0;
+const v = getPreferredSpeechVoice(speech, seg.lang);
+if (v) u.voice = v;
+remoteUtterance = u;
+const guard = setTimeout(() => {
+if (remoteUtterance === u) { remoteUtterance = null; onDone?.(); }
+}, 7500);
+u.onend = () => { clearTimeout(guard); if (remoteUtterance === u) speakNext(); };
+u.onerror = () => { clearTimeout(guard); if (remoteUtterance === u) { remoteUtterance = null; onDone?.(); } };
+try { speech.resume?.(); speech.speak(u); } catch { clearTimeout(guard); onDone?.(); }
+};
+speakNext();
+}
+
+function renderRoleplayChatUI(question) {
+if (!rpStateObj) return;
+const spec = parseRoleplayQuestionSpec(question);
+if ($("rpHeaderRoleBadge")) $("rpHeaderRoleBadge").textContent = `💬 情境對話｜對方：${rpStateObj.roleName || spec.roleName}`;
+if ($("rpTurnProgressBadge")) $("rpTurnProgressBadge").textContent = `第 ${rpStateObj.turn || 0} / ${rpStateObj.maxTurns || spec.maxTurns} 輪`;
+const box = $("rpChatHistoryBox");
+if (box) {
+box.innerHTML = (rpStateObj.messages || []).map((m, mi) => {
+const isStu = m.sender === "student";
+return `<div class="rpBubbleRow ${isStu ? "isStu" : ""}">
+<div class="rpAvatar">${isStu ? "🙋" : "🤖"}</div>
+<div class="rpBubble">
+<div style="font-size:11.5px;opacity:.78;margin-bottom:2px">${esc(isStu ? "你" : (rpStateObj.roleName || spec.roleName))}</div>
+<div>${esc(m.text)}</div>
+${!isStu ? `<button type="button" class="rpReplayLineBtn" data-rp-msg="${mi}" style="margin-top:4px;padding:2px 8px;font-size:11.5px;border-radius:999px;background:#eef2ff;color:#3730a3">🔊 重聽</button>` : ""}
+</div>
+</div>`;
+}).join("");
+box.scrollTop = box.scrollHeight;
+}
+const activeHints = (Array.isArray(rpStateObj.dynamicHints) && rpStateObj.dynamicHints.length)
+? rpStateObj.dynamicHints
+: spec.hints;
+const hintRow = $("rpHintChipsRow");
+if (hintRow) {
+hintRow.innerHTML = activeHints.length
+? `<span style="font-size:12px;font-weight:900;color:#4338ca">💡 提示句：</span>` +
+activeHints.map(h => `<button type="button" class="rpHintChip" data-rp-hint="${esc(h)}">🗣️ ${esc(h)}</button>`).join("")
+: "";
+}
+const locked = Boolean(photoAwaitingVerify || answer);
+if ($("rpSendTurnBtn")) $("rpSendTurnBtn").disabled = locked;
+if ($("rpMicToggleBtn")) $("rpMicToggleBtn").disabled = locked;
+if ($("rpDraftInput")) $("rpDraftInput").disabled = locked;
+}
+
+function startRoleplayVoiceInput() {
+const SpeechInput = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechInput || photoAwaitingVerify || answer || room?.status !== "question" || !getEffectiveQuestionMode().oralRoleplay) return;
+stopRemoteSpeech();
+stopRoleplayVoiceInput();
+try {
+const session = new SpeechInput();
+session.lang = detectQuestionSpeechLocale(currentActiveQuestionObj());
+session.continuous = false;
+session.interimResults = true;
+rpVoiceSession = session;
+$("rpMicToggleBtn")?.classList.add("listening");
+if ($("rpMicToggleBtn")) $("rpMicToggleBtn").textContent = "⏹ 收音中…";
+session.onresult = ev => {
+if (rpVoiceSession !== session || photoAwaitingVerify || answer) return;
+const latest = ev.results[ev.results.length - 1];
+const txt = String(latest?.[0]?.transcript || "").trim();
+if (txt && $("rpDraftInput")) {
+$("rpDraftInput").value = session.lang === "en-US" ? txt : toTraditionalText(txt);
+}
+if (latest.isFinal && txt.length >= 1) {
+clearTimeout(rpAutoSendTimer);
+rpAutoSendTimer = setTimeout(() => {
+const curVal = $("rpDraftInput")?.value?.trim() || "";
+if (!photoAwaitingVerify && !answer && curVal) {
+sendStudentRoleplayTurn(curVal, "voice");
+}
+}, 550);
+}
+};
+session.onerror = ev => {
+if (rpVoiceSession !== session) return;
+if (ev?.error === "not-allowed" || ev?.error === "service-not-allowed") reportStudentMicIssue(true);
+stopRoleplayVoiceInput();
+};
+session.onend = () => {
+if (rpVoiceSession === session) stopRoleplayVoiceInput();
+};
+session.start();
+} catch {
+stopRoleplayVoiceInput();
+}
+}
+
+function syncOralRoleplayPanelForQuestion(index, question) {
+watchStudentPhotoDocForQuestion(index);
+const key = (roomRef?.id || "") + ":" + index + ":" + (isHomeworkSession ? hwRound : 0);
+if (rpActiveKey !== key) {
+rpActiveKey = key;
+photoAwaitingVerify = false;
+photoAttemptCounter = 0;
+handledDecisionKey = "";
+const spec = parseRoleplayQuestionSpec(question);
+rpStateObj = {
+v: 1,
+roleName: spec.roleName,
+turn: 0,
+maxTurns: spec.maxTurns,
+usedHintCount: 0,
+scorePct: 0,
+dynamicHints: spec.hints,
+messages: [{ sender: "ai", text: spec.openingLine }]
+};
+rpSpokenMsgCount = 1;
+if ($("rpDraftInput")) $("rpDraftInput").value = "";
+const stEl = $("rpStatusBanner");
+if (stEl) {
+stEl.className = "photoStatusBanner";
+stEl.style.cssText = "background:#eef2ff;color:#3730a3;border-color:#a5b4fc";
+stEl.textContent = `👂 請聽「${spec.roleName}」說完開場白，接著直接開口回答或點選提示句（最多 ${spec.maxTurns} 輪，達標提前過關）！`;
+}
+renderRoleplayChatUI(question);
+speakRoleplayAiText(spec.openingLine, () => {
+if (room?.status === "question" && activeQuestionIndex() === index && !answer && !photoAwaitingVerify) {
+startRoleplayVoiceInput();
+}
+});
+} else {
+renderRoleplayChatUI(question);
+}
+}
+
+async function sendStudentRoleplayTurn(text, via = "text") {
+const index = activeQuestionIndex();
+const qObj = room?.questions?.[index];
+const cleanMsg = String(text || "").trim();
+if (!cleanMsg || !rpStateObj || photoAwaitingVerify || answer || room?.status !== "question") return;
+unlockAudio();
+stopRoleplayVoiceInput();
+stopRemoteSpeech();
+if ($("rpDraftInput")) $("rpDraftInput").value = "";
+rpStateObj.turn = Number(rpStateObj.turn || 0) + 1;
+if (via === "hint") rpStateObj.usedHintCount = Number(rpStateObj.usedHintCount || 0) + 1;
+rpStateObj.messages.push({ sender: "student", text: cleanMsg, via });
+rpSpokenMsgCount = rpStateObj.messages.length;
+
+if (isHomeworkSession) {
+const spec = parseRoleplayQuestionSpec(qObj);
+const targetHwTurns = Math.min(spec.maxTurns, Math.max(2, spec.hints.length || 2));
+if (rpStateObj.turn < targetHwTurns) {
+const nextHint = spec.hints[rpStateObj.turn] || "";
+const nextPrompt = nextHint
+? `收到！接著下一步你可以試著對我說：「${nextHint}」或用自己的話回答喔！`
+: "好的，我明白了！那接下來你會怎麼對我說呢？";
+rpStateObj.messages.push({ sender: "ai", text: nextPrompt });
+rpSpokenMsgCount = rpStateObj.messages.length;
+renderRoleplayChatUI(qObj);
+speakRoleplayAiText(nextPrompt, () => startRoleplayVoiceInput());
+return;
+}
+const closingLine = "太棒了！你很清楚又有禮貌地完成了這次的生活情境對話練習！";
+rpStateObj.messages.push({ sender: "ai", text: closingLine });
+rpStateObj.scorePct = 100;
+rpSpokenMsgCount = rpStateObj.messages.length;
+renderRoleplayChatUI(qObj);
+speakRoleplayAiText(closingLine);
+await dispatchStudentPhotoForVerification(ROLEPLAY_PAYLOAD_PREFIX + JSON.stringify(rpStateObj), false);
+return;
+}
+
+photoAwaitingVerify = true;
+photoAttemptCounter = rpStateObj.turn;
+photoAttemptedQuestionIdx = index;
+renderRoleplayChatUI(qObj);
+const stEl = $("rpStatusBanner");
+if (stEl) {
+stEl.className = "photoStatusBanner checking";
+stEl.textContent = `🤖 ${rpStateObj.roleName} 正在思考並準備回答你（第 ${rpStateObj.turn}/${rpStateObj.maxTurns} 輪）…`;
+}
+const attemptId = `${student.uid}_${index}_${photoAttemptCounter}_${Date.now()}`;
+const encodedPayload = ROLEPLAY_PAYLOAD_PREFIX + JSON.stringify(rpStateObj);
+try {
+await currentPhotoDocRef(index).set({
+uid: student.uid,
+seatNumber: player?.seatNumber || null,
+displayName: player?.displayName || "",
+qIndex: index,
+attemptId,
+attempts: photoAttemptCounter,
+imageDataUrl: encodedPayload,
+status: "checking",
+approved: null,
+choiceIndex: -1,
+feedback: "",
+submittedAt: stamp()
+});
+updateStudentPeerBadge(false, "🟢 已送達等待回應");
+} catch (err) {
+photoAwaitingVerify = false;
+renderRoleplayChatUI(qObj);
+if (stEl) {
+stEl.className = "photoStatusBanner retry";
+stEl.textContent = err?.code === "permission-denied"
+? "⚠️ 傳送被拒絕：請老師在主持畫面點「📋 複製 Firestore 規則」貼至 Firebase 後台發布！"
+: "⚠️ 網路稍有延遲，請再點一次送出！";
+}
+}
+}
+
+$("rpMicToggleBtn").onclick = () => {
+unlockAudio();
+if (rpVoiceSession) stopRoleplayVoiceInput();
+else startRoleplayVoiceInput();
+};
+$("rpSendTurnBtn").onclick = () => {
+const val = $("rpDraftInput")?.value?.trim() || "";
+if (!val) {
+const stEl = $("rpStatusBanner");
+if (stEl) { stEl.className = "photoStatusBanner retry"; stEl.textContent = "👆 請先按「🎙 點此說話」開口回答，或點上方提示句／輸入文字再送出喔！"; }
+return;
+}
+sendStudentRoleplayTurn(val, "text");
+};
+$("rpDraftInput").addEventListener("keydown", e => {
+if (e.key === "Enter") {
+e.preventDefault();
+$("rpSendTurnBtn").click();
+}
+});
+$("rpHintChipsRow").addEventListener("click", e => {
+const chip = e.target.closest("button[data-rp-hint]");
+if (!chip || photoAwaitingVerify || answer) return;
+sendStudentRoleplayTurn(chip.dataset.rpHint, "hint");
+});
+$("rpChatHistoryBox").addEventListener("click", e => {
+const replayBtn = e.target.closest("button.rpReplayLineBtn");
+if (!replayBtn || !rpStateObj) return;
+const m = rpStateObj.messages?.[Number(replayBtn.dataset.rpMsg)];
+if (m?.text) speakRoleplayAiText(m.text);
+});
+
 $("padGrid").onclick = async event => {
 const qMode = getEffectiveQuestionMode();
 const allowChoiceFallback = qMode.voiceAnswer && getActiveVoiceFallback() === "choice";
-if ((qMode.voiceAnswer && !allowChoiceFallback) || qMode.handwritingInput || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw) return;
+if ((qMode.voiceAnswer && !allowChoiceFallback) || qMode.handwritingInput || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw || qMode.oralRoleplay) return;
 const button = event.target.closest(".padBtn");
 if (!button || button.disabled) return;
 padSubmitting = true;
@@ -5616,7 +6023,7 @@ const qMode = getEffectiveQuestionMode();
 const isVoiceMode = qMode.voiceAnswer;
 const vFallback = isVoiceMode ? getActiveVoiceFallback() : "";
 const isHwMode = !isVoiceMode && qMode.handwritingInput;
-const isPhotoMode = !isVoiceMode && !isHwMode && (qMode.photoCapture || qMode.canvasDraw);
+const isPhotoMode = !isVoiceMode && !isHwMode && (qMode.photoCapture || qMode.canvasDraw || qMode.oralRoleplay);
 const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
 if (isVoiceMode && !voiceSubmitting && !(vFallback === "choice" && padSubmitting) && !(vFallback === "hw" && hwSubmitting)) return;
 if (isHwMode && !hwSubmitting) return;
