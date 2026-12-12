@@ -8826,8 +8826,98 @@ item.dataUrl = await hydrateDriveOrInlineImageToDataUrl(item.driveId, "", 920);
 }
 return pool;
 }
+function describeQuestionModeForHandout(q, quizObj = null) {
+const pm = parseQuestionModeFromObj(q, quizObj);
+if (pm.canvasTrace) return { badge: "🖼️ 畫布底圖描繪／圈選", actionTip: "作答時請在淺色底圖上沿著輪廓描繪或圈出正確目標。" };
+if (pm.canvasDraw) return { badge: "🎨 畫布繪圖實作", actionTip: "作答時請對照題目參考圖，在畫布上畫出完整的圖形特徵。" };
+if (pm.photoCapture) return { badge: "📸 相機拍照實作", actionTip: "作答時請找出符合條件的真實物品，對準畫面拍下照片送出。" };
+if (pm.actionEval) return { badge: "🏃 實作動作演練", actionTip: "請依照示範影片的動作步驟順序完成實際操作。" };
+if (pm.handwritingTrace) return { badge: "✏️ 手寫描紅輸入", actionTip: "作答時請照著方格內的淺色底字一筆一畫寫出正確答案。" };
+if (pm.handwritingInput) return { badge: "✍️ 手寫文字輸入", actionTip: "作答時請在手寫板寫出正確的文字或數字並點選送出。" };
+if (pm.fuzzyVoice) return { badge: "🎙️ 口語說出答案（語音容錯）", actionTip: "作答時請看著題目，大聲、清楚地說出正確答案內容。" };
+if (pm.voiceAnswer) return { badge: "🎙️ 口語說出答案", actionTip: "作答時請大聲、清楚地唸出完整的正確答案。" };
+return { badge: "👆 觀念指認選擇", actionTip: "作答時請仔細看清題目關鍵字與圖片，選出最正確的選項。" };
+}
+function buildHandoutPrefaceData({ subjectName, baselineItems = [], goalPayloads = [], baselinePayload = null }) {
+const allPayloads = [...(baselinePayload ? [baselinePayload] : []), ...(goalPayloads || [])];
+const topicNames = [];
+let totalQCount = 0;
+for (const qz of allPayloads) {
+const rawT = stripQuizStagePrefix(cleanQuizTitleText(qz?.title || "")).trim();
+if (rawT && !topicNames.includes(rawT)) topicNames.push(rawT);
+const qs = Array.isArray(qz?.questions) ? qz.questions : [];
+totalQCount += qs.length;
+}
+const cleanSubj = String(subjectName || "本單元").trim() || "本單元";
+const topicSnippet = topicNames.slice(0, 3).join("、") || cleanSubj;
+const storyIntro = `歡迎來到「${cleanSubj}」單元！在日常生活中，我們經常會遇到和「${topicSnippet}」有關的情境。只要先看懂這份講義裡的圖文重點與操作步驟，你就能輕鬆掌握關鍵知識，並在接下來的平台練習（共 ${totalQCount} 題）中自信答對每一題！`;
+const learningGoals = [];
+for (const bi of (Array.isArray(baselineItems) ? baselineItems : [])) {
+const cleanBi = String(bi || "").trim();
+if (cleanBi && !learningGoals.includes(cleanBi)) learningGoals.push(cleanBi);
+if (learningGoals.length >= 2) break;
+}
+for (const qz of allPayloads) {
+for (const q of (qz?.questions || [])) {
+const stem = stripQuestionModeTag(q?.text || "").replace(/[？?！!。]+$/g, "").trim();
+const opts = Array.isArray(q?.options) ? q.options : [];
+const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
+if (ans && stem) {
+const goalLine = `認識「${ans}」：能正確判斷並完成「${stem.slice(0, 26)}${stem.length > 26 ? "…" : ""}」`;
+if (!learningGoals.includes(goalLine)) learningGoals.push(goalLine);
+}
+if (learningGoals.length >= 4) break;
+}
+if (learningGoals.length >= 4) break;
+}
+if (!learningGoals.length) {
+learningGoals.push(`認識「${cleanSubj}」的重要概念、物品名稱與安全操作步驟`);
+}
+return { storyIntro, learningGoals };
+}
+function buildQuestionCardFallbackEntry(q, qz, fallbackLabel, idxNum) {
+const stem = stripQuestionModeTag(q?.text || "");
+const opts = Array.isArray(q?.options) ? q.options : [];
+const cIdx = Number(q?.correctIndex || 0);
+const ans = String(opts[cIdx] || "").trim();
+const distractors = opts
+.map((o, oi) => (oi !== cIdx ? String(o || "").trim() : ""))
+.filter(Boolean)
+.slice(0, 2);
+const modeInfo = describeQuestionModeForHandout(q, qz);
+const optIds = Array.isArray(q?.optionImageDriveIds) ? q.optionImageDriveIds : [];
+let vis = null;
+if (q?.imageBase64) {
+vis = { dataUrl: q.imageBase64, driveId: "", caption: ans || stem.slice(0, 14) };
+} else if (validDriveId(q?.imageDriveId)) {
+const cached = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(q.imageDriveId) : "";
+vis = { dataUrl: cached || "", driveId: q.imageDriveId, caption: ans || stem.slice(0, 14) };
+} else if (validDriveId(optIds[cIdx])) {
+const cachedOpt = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(optIds[cIdx]) : "";
+vis = { dataUrl: cachedOpt || "", driveId: optIds[cIdx], caption: ans || stem.slice(0, 14) };
+}
+const cleanStem = stem.replace(/[？?]+$/g, "").trim();
+const summary = cleanStem
+? `在「${cleanStem}」的情境中，正確的做法與關鍵概念是「${ans}」。${modeInfo.actionTip}${distractors.length ? `（注意不要與「${distractors.join("」、「")}」混淆）` : ""}`
+: `本項重點概念為「${ans}」。${modeInfo.actionTip}`;
+const examCue = cleanStem
+? `【${modeInfo.badge}】看到題目問「${cleanStem}」${vis ? "（或看到對應圖片）" : ""}時，正確答案就是「${ans}」。`
+: `【${modeInfo.badge}】請記住正確答案為「${ans}」。`;
+return {
+heading: ans || `${fallbackLabel}重點 ${idxNum}`,
+summary,
+examCue,
+tip: ans ? `記住核心關鍵：「${ans}」` : "",
+visual: vis,
+...(q?.ytVideoId ? {
+ytVideoId: q.ytVideoId,
+ytTimestampSec: Number.isFinite(Number(q.ytTimestampSec)) ? Number(q.ytTimestampSec) : -1,
+...(q.ytExpectedVisual ? { ytExpectedVisual: String(q.ytExpectedVisual).trim() } : {})
+} : {})
+};
+}
 function buildFallbackHandoutFromQuizzes({ subjectName, classGroup, annualGoal, baselineItems, goalPayloads, baselinePayload, visualPool }) {
-const allPayloads = [...(goalPayloads || []), ...(baselinePayload ? [baselinePayload] : [])];
+const allPayloads = [...(baselinePayload ? [baselinePayload] : []), ...(goalPayloads || [])];
 const byDomain = { "認知": [], "技能": [], "情意": [], "其他": [] };
 for (const qz of allPayloads) {
 const dispTitle = cleanQuizTitleText(qz?.title || "");
@@ -8845,31 +8935,8 @@ const opts = Array.isArray(q?.options) ? q.options : [];
 const cIdx = Number(q?.correctIndex || 0);
 const ans = String(opts[cIdx] || "").trim();
 if (!stem && !ans) continue;
-let vis = null;
-const optIds = Array.isArray(q?.optionImageDriveIds) ? q.optionImageDriveIds : [];
-if (q?.imageBase64) {
-vis = { dataUrl: q.imageBase64, driveId: "", caption: ans || stem.slice(0, 14) };
-} else if (validDriveId(q?.imageDriveId)) {
-const cached = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(q.imageDriveId) : "";
-vis = { dataUrl: cached || "", driveId: q.imageDriveId, caption: ans || stem.slice(0, 14) };
-} else if (validDriveId(optIds[cIdx])) {
-const cachedOpt = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(optIds[cIdx]) : "";
-vis = { dataUrl: cachedOpt || "", driveId: optIds[cIdx], caption: ans || stem.slice(0, 14) };
+cards.push(buildQuestionCardFallbackEntry(q, qz, fallbackLabel, cards.length + 1));
 }
-cards.push({
-heading: ans || `${fallbackLabel}重點 ${cards.length + 1}`,
-summary: stem ? `【學習重點】${stem.replace(/[？?]+$/g, "")} → 正確做法／概念為「${ans}」。` : `重點概念：${ans}`,
-tip: ans ? `記住關鍵：「${ans}」` : "",
-visual: vis,
-...(q?.ytVideoId ? {
-ytVideoId: q.ytVideoId,
-ytTimestampSec: Number.isFinite(Number(q.ytTimestampSec)) ? Number(q.ytTimestampSec) : -1,
-...(q.ytExpectedVisual ? { ytExpectedVisual: String(q.ytExpectedVisual).trim() } : {})
-} : {})
-});
-if (cards.length >= 5) break;
-}
-if (cards.length >= 5) break;
 }
 return cards;
 };
@@ -8877,15 +8944,23 @@ const cogCards = buildDomainCards(byDomain["認知"].length ? byDomain["認知"]
 const skillCards = buildDomainCards(byDomain["技能"], "操作步驟");
 const affCards = buildDomainCards(byDomain["情意"], "生活態度");
 const practiceItems = [];
-for (const qz of (goalPayloads || [])) {
-for (const q of (qz?.questions || []).slice(0, 2)) {
+for (const qz of allPayloads) {
+const disp = cleanQuizTitleText(qz?.title || "");
+const stageTag = classifyQuizStageAndDomain(qz, disp).isBase ? "【先備暖身】" : "";
+for (const q of (qz?.questions || [])) {
 const stem = stripQuestionModeTag(q?.text || "");
 const opts = Array.isArray(q?.options) ? q.options : [];
-const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
-if (stem) practiceItems.push({ question: stem, answer: ans });
-if (practiceItems.length >= 6) break;
+const cIdx = Number(q?.correctIndex || 0);
+const ans = String(opts[cIdx] || "").trim();
+const modeInfo = describeQuestionModeForHandout(q, qz);
+if (stem) {
+practiceItems.push({
+question: `${stageTag}${stem}`,
+answer: ans,
+explanation: `${modeInfo.badge}｜${modeInfo.actionTip}`
+});
 }
-if (practiceItems.length >= 6) break;
+}
 }
 return {
 unitTitle: `${subjectName || "單元"}｜單元學習講義`,
@@ -8895,19 +8970,20 @@ ytSpecsMeta: [],
 annualGoal: "",
 semesterGoals: [],
 baselineItems: Array.isArray(baselineItems) ? baselineItems : [],
+unitPreface: buildHandoutPrefaceData({ subjectName, baselineItems, goalPayloads, baselinePayload }),
 cognitiveSection: {
 title: "一、概念理解（認知向度重點）",
-intro: "認識本單元的核心概念、重要名稱與生活應用要點。",
+intro: "先看懂本單元的核心概念、物品名稱與生活應用要點，幫助你認出正確答案。",
 cards: cogCards
 },
 skillSection: {
 title: "二、操作步驟（技能向度重點）",
-intro: "跟著步驟一步一步練習，正確完成操作任務。",
+intro: "跟著步驟一步一步練習，並記住每個動作與工具的正確順序。",
 cards: skillCards
 },
 affectiveSection: {
 title: "三、情境判斷與正向態度（情意向度重點）",
-intro: "在日常生活與團體互動中，表現安全、合作與尊重的正向行為。",
+intro: "在日常生活與團體互動中，學會安全、合作與有禮貌的正確反應。",
 cards: affCards
 },
 practiceItems
@@ -8957,16 +9033,21 @@ return visualPool.findIndex(vp =>
 );
 };
 const groupedDigest = { "認知": [], "技能": [], "情意": [], "其他": [] };
-const allDigestPayloads = [...(goalPayloads || []), ...(baselinePayload ? [baselinePayload] : [])];
+const allDigestPayloads = [...(baselinePayload ? [baselinePayload] : []), ...(goalPayloads || [])];
+let totalQuestionCount = 0;
 for (const qz of allDigestPayloads) {
 const disp = cleanQuizTitleText(qz?.title || "");
 const info = classifyQuizStageAndDomain(qz, disp);
 const bucket = info.domain && groupedDigest[info.domain] ? info.domain : (info.isBase ? "認知" : "其他");
 const qRefs = Array.isArray(qz?.ytQuestionRefs) ? qz.ytQuestionRefs : [];
 const qsSummary = (qz?.questions || []).map((q, idx) => {
+totalQuestionCount++;
 const stem = stripQuestionModeTag(q?.text || "");
 const opts = Array.isArray(q?.options) ? q.options : [];
-const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
+const cIdx = Number(q?.correctIndex || 0);
+const ans = String(opts[cIdx] || "").trim();
+const distractors = opts.map((o, oi) => (oi !== cIdx ? String(o || "").trim() : "")).filter(Boolean);
+const modeInfo = describeQuestionModeForHandout(q, qz);
 const pairedIdx = findPairedPoolIdxForQuestion(q);
 const imgTag = pairedIdx >= 0 ? `【★已綁定題目專屬配圖 screenshotIndex=${pairedIdx}】` : "";
 const ref = qRefs[idx];
@@ -8975,16 +9056,17 @@ const qSec = (Number.isFinite(Number(q?.ytTimestampSec)) && Number(q.ytTimestamp
 : (Number.isFinite(Number(ref?.t)) && Number(ref.t) >= 0 ? Number(ref.t) : -1);
 const qEv = String(q?.ytExpectedVisual || ref?.ev || "").trim();
 const ytTag = qSec >= 0 ? `【🎬對應影片秒數 ${qSec}s (${formatSecondsToMmSs(qSec)})${qEv ? `｜畫面：${qEv}` : ""}】` : "";
-return `Q${idx + 1}: ${stem}（正解：${ans}）${imgTag}${ytTag}`;
-}).join("；");
-if (qsSummary) groupedDigest[bucket].push(`單元主題：${stripQuizStagePrefix(disp)}\n最新考點題目：${qsSummary}`);
+return `Q${totalQuestionCount} [${modeInfo.badge}]: 題幹「${stem}」｜正解：「${ans}」${distractors.length ? `｜易混淆誘答：「${distractors.join("、")}」` : ""}${imgTag}${ytTag}`;
+}).join("\n  ");
+if (qsSummary) groupedDigest[bucket].push(`單元主題：${stripQuizStagePrefix(disp)}\n${qsSummary}`);
 }
 const cardItemSchema = {
 type: "OBJECT",
 properties: {
-heading: { type: "STRING", description: "圖卡小標題（6～14字，簡潔醒目）" },
-summary: { type: "STRING", description: "白話易懂的重點解說（30～65字，適合特教與融合教學閱讀）" },
-tip: { type: "STRING", description: "記憶口訣或行為提醒（15字內）" },
+heading: { type: "STRING", description: "圖卡小標題（6～16字，清楚點出核心概念或步驟名稱）" },
+summary: { type: "STRING", description: "完整白話的教學解說（65～130字，詳細說明『是什麼、為什麼、具體怎麼做』，並點出如何分辨正確做法與常見錯誤，讓學生看完就能學會）" },
+examCue: { type: "STRING", description: "題目對應與答題秘笈（35～70字，具體說明：在平台看到哪個問句、圖片或作答方式時，應該選出／說出／畫出哪個正確答案）" },
+tip: { type: "STRING", description: "朗朗上口的記憶口訣或行動提醒（18字內）" },
 screenshotIndex: {
 type: "INTEGER",
 description: visualPool.length
@@ -9012,8 +9094,8 @@ description: "具體描述該秒數螢幕上應看到的工具、物品或操作
 imageKeyword: { type: "STRING", description: "僅當 screenshotIndex 為 -1、無 YouTube 對應畫面且本圖卡對應明確單一具體實物／工具時填寫名詞（如：吸塵器、滅火器）；否則留空字串" }
 },
 required: Array.isArray(youtubeSpecs) && youtubeSpecs.length
-? ["heading", "summary", "tip", "screenshotIndex", "imageMatchReason", "videoIndex", "videoTimestampSec", "expectedVisual", "imageKeyword"]
-: ["heading", "summary", "tip", "screenshotIndex", "imageMatchReason", "imageKeyword"]
+? ["heading", "summary", "examCue", "tip", "screenshotIndex", "imageMatchReason", "videoIndex", "videoTimestampSec", "expectedVisual", "imageKeyword"]
+: ["heading", "summary", "examCue", "tip", "screenshotIndex", "imageMatchReason", "imageKeyword"]
 };
 const hasHandoutYt = Boolean(Array.isArray(youtubeSpecs) && youtubeSpecs.length);
 const handoutSchema = {
@@ -9037,48 +9119,58 @@ required: ["videoIndex", "startSec", "endSec", "peakVisualSec", "visualSceneDesc
 }
 } : {}),
 unitTitle: { type: "STRING", description: "圖文單元講義主標題" },
-cognitiveIntro: { type: "STRING", description: "認知向度導讀（25字內）" },
-cognitiveCards: { type: "ARRAY", items: cardItemSchema, description: "2～4張緊扣認知題目考點與教材的圖解知識卡" },
-skillIntro: { type: "STRING", description: "技能向度導讀（25字內）" },
-skillCards: { type: "ARRAY", items: cardItemSchema, description: "2～4張緊扣技能題目操作流程與教材的步驟圖解卡" },
-affectiveIntro: { type: "STRING", description: "情意向度導讀（25字內）" },
-affectiveCards: { type: "ARRAY", items: cardItemSchema, description: "2～3張緊扣情意題目情境與態度的行為引導卡" },
+prefaceStory: { type: "STRING", description: "給學生的單元學習前言破題（60～110字，用親切的生活故事說明為什麼要學這個單元，激發學習動機）" },
+prefaceGoals: {
+type: "ARRAY",
+items: { type: "STRING" },
+description: "3～4條學生看完本講義後能學會的具體能力（每條18～32字，用『能分辨…』、『能正確說出／操作…』白話描述，勿寫IEP百分比）"
+},
+cognitiveIntro: { type: "STRING", description: "認知向度導讀（30字內）" },
+cognitiveCards: { type: "ARRAY", items: cardItemSchema, description: "完整涵蓋所有認知題目考點與教材概念的圖解知識卡（2～8張，不可遺漏任何題目考點）" },
+skillIntro: { type: "STRING", description: "技能向度導讀（30字內）" },
+skillCards: { type: "ARRAY", items: cardItemSchema, description: "完整涵蓋所有技能題目操作步驟與教材流程的步驟圖解卡（2～8張，不可遺漏任何題目考點）" },
+affectiveIntro: { type: "STRING", description: "情意向度導讀（30字內）" },
+affectiveCards: { type: "ARRAY", items: cardItemSchema, description: "完整涵蓋所有情意題目情境與態度的行為引導卡（2～6張，不可遺漏任何題目考點）" },
 practiceItems: {
 type: "ARRAY",
 items: {
 type: "OBJECT",
 properties: {
-question: { type: "STRING" },
-answer: { type: "STRING" }
+question: { type: "STRING", description: "對應平台評量題目的隨堂練習題幹" },
+answer: { type: "STRING", description: "正確答案" },
+explanation: { type: "STRING", description: "一句話白話解題說明（20～45字，告訴學生為什麼選這個答案）" }
 },
-required: ["question", "answer"]
+required: ["question", "answer", "explanation"]
 },
-description: "4～6題隨堂自我檢核小練筆與參考解答"
+description: "完整涵蓋本單元所有重點題目的隨堂自我檢核練習與詳解（6～16題）"
 }
 },
 required: hasHandoutYt
-? ["videoVisualStoryboard", "unitTitle", "cognitiveIntro", "cognitiveCards", "skillIntro", "skillCards", "affectiveIntro", "affectiveCards", "practiceItems"]
-: ["unitTitle", "cognitiveIntro", "cognitiveCards", "skillIntro", "skillCards", "affectiveIntro", "affectiveCards", "practiceItems"]
+? ["videoVisualStoryboard", "unitTitle", "prefaceStory", "prefaceGoals", "cognitiveIntro", "cognitiveCards", "skillIntro", "skillCards", "affectiveIntro", "affectiveCards", "practiceItems"]
+: ["unitTitle", "prefaceStory", "prefaceGoals", "cognitiveIntro", "cognitiveCards", "skillIntro", "skillCards", "affectiveIntro", "affectiveCards", "practiceItems"]
 };
 const cleanHdDirective = String(teacherPromptText || "").trim();
 const hdTopDirective = cleanHdDirective
 ? `\n【👑 教師最高優先客製化提示詞與講義編修要求（必須 100% 優先遵照，直接覆寫下方預設格式或字數！）】\n《教師提示詞開始》\n${cleanHdDirective}\n《教師提示詞結束》\n`
 : "";
-const prompt = `你是一位台灣特殊教育與差異化教學設計專家。請以「認知、技能、情意」三向度評量題目為核心骨架，並參考教材內容與教師提示詞，編製一份學生易讀、結構清晰、適合搭配圖片的「單元講義」（繁體中文）。
+const prompt = `你是一位台灣特殊教育與差異化教學設計專家。請編製一份「內容充實、有簡易學習前言、且 100% 完整扣合平台所有評量題目」的學生自學圖文單元講義（繁體中文），讓學生看完這份講義就能徹底理解學習內容，並順利回答平台上的每一道題目！
 ${hdTopDirective}
-【科目】${subjectName || "生活管理"}
-${groupedDigest["認知"].length ? `【認知向度題目】\n${groupedDigest["認知"].join("\n")}` : ""}
-${groupedDigest["技能"].length ? `【技能向度題目】\n${groupedDigest["技能"].join("\n")}` : ""}
-${groupedDigest["情意"].length ? `【情意向度題目】\n${groupedDigest["情意"].join("\n")}` : ""}
-${groupedDigest["其他"].length ? `【其他重點題目】\n${groupedDigest["其他"].join("\n")}` : ""}
-${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3200)}` : ""}
+【科目】${subjectName || "生活管理"}（本單元共 ${totalQuestionCount} 道平台題目，講義必須完整涵蓋所有題目考點，一題都不可遺漏！）
+${groupedDigest["認知"].length ? `【認知向度題目清單】\n${groupedDigest["認知"].join("\n")}` : ""}
+${groupedDigest["技能"].length ? `【技能向度題目清單】\n${groupedDigest["技能"].join("\n")}` : ""}
+${groupedDigest["情意"].length ? `【情意向度題目清單】\n${groupedDigest["情意"].join("\n")}` : ""}
+${groupedDigest["其他"].length ? `【其他重點題目清單】\n${groupedDigest["其他"].join("\n")}` : ""}
+${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3800)}` : ""}
 
 【編寫要求】
-1. 每一張圖卡（cognitiveCards / skillCards / affectiveCards）都必須精準呼應題庫考點與教材內容，語句具體、條理分明，方便特教與普通班學生閱讀。
-2. 請直接呈現給學生看的教學知識與操作內容，不要把 IEP 的「學年教育目標」、「學期目標」或百分比評量標準語句寫進講義裡。
-3. 技能向度卡片請以「步驟一、步驟二…」方式拆解具體動作。
-${Array.isArray(youtubeSpecs) && youtubeSpecs.length ? `4. 上方已附加 ${youtubeSpecs.length} 支 YouTube 教學影片（${youtubeSpecs.map((y, i) => `videoIndex=${i}: ${y.title || y.canonicalUrl}`).join("；")}）。請**先觀看影片視覺畫面建立 videoVisualStoryboard**（注意消除「講者口白預告 vs 鏡頭真正切換到工具特寫」的 2～6 秒時間差），再為每張圖卡對齊最相符分鏡的 peakVisualSec 填入 videoTimestampSec 與 expectedVisual（系統截圖後將以 AI 視覺核對截圖與講義文字，若圖卡為純抽象態度無對應實物示範畫面請填 videoIndex=-1、videoTimestampSec=-1）！
-5. ` : "4. "}${visualPool.length ? `上方已提供 ${visualPool.length} 張配圖候選（編號 0 ～ ${visualPool.length - 1}）：
+1. **單元學習前言（prefaceStory / prefaceGoals）**：用溫暖鼓勵的口吻寫出生活情境破題，以及 3～4 條學生版白話學習目標。
+2. **100% 完整覆蓋所有題目考點（嚴禁簡略跳題）**：上述列出的每一道題目（Q1～Q${totalQuestionCount}）的正解概念、操作步驟與易混淆誘答辨析，都必須完整寫進對應向度的圖卡中！
+3. **每張圖卡都要能教會學生答題**：
+   - \`summary\`（65～130字）：用白話完整講解知識內容或操作步驟（技能題請明確寫出「步驟一 → 步驟二 → 步驟三」），並說明為何不能選易混淆錯誤選項。
+   - \`examCue\`（35～70字）：明確寫出「🎯 題目這樣考」——告訴學生在平台看到什麼關鍵問句、圖片或題型時，應該選出／說出／畫出哪個正確答案。
+4. 直接呈現給學生看的教學內容，勿將 IEP「學年教育目標」、「學期目標」或百分比評量標準寫入講義。
+${Array.isArray(youtubeSpecs) && youtubeSpecs.length ? `5. 上方已附加 ${youtubeSpecs.length} 支 YouTube 教學影片（${youtubeSpecs.map((y, i) => `videoIndex=${i}: ${y.title || y.canonicalUrl}`).join("；")}）。請**先觀看影片視覺畫面建立 videoVisualStoryboard**（注意消除「講者口白預告 vs 鏡頭真正切換到工具特寫」的 2～6 秒時間差），再為每張圖卡對齊最相符分鏡的 peakVisualSec 填入 videoTimestampSec 與 expectedVisual（系統截圖後將以 AI 視覺核對截圖與講義文字，若圖卡為純抽象態度無對應實物示範畫面請填 videoIndex=-1、videoTimestampSec=-1）！
+6. ` : "5. "}${visualPool.length ? `上方已提供 ${visualPool.length} 張配圖候選（編號 0 ～ ${visualPool.length - 1}）：
    - 凡標有「【★已綁定題目專屬配圖 screenshotIndex=X】」的題目，代表老師已在題庫中為該題設定專屬圖片！編寫涵蓋該題觀念或步驟的圖卡時，請**優先將該題最新內容納入圖卡並填入對應的 screenshotIndex=X**，確保題庫修改與講義 Word 完全同步！
    - 若為上傳之影片截圖，請嚴格對照各圖的視覺語意說明進行 1 對 1 對齊；若某張圖卡與所有候選圖片皆不相符，screenshotIndex 必須填 -1，嚴禁張冠李戴！` : "若圖卡無明確單一實物請將 imageKeyword 留空，避免硬湊不相關圖片。"}`;
 const handoutParts = [];
@@ -9114,9 +9206,9 @@ responseSchema: handoutSchema,
 temperature: 0.25
 });
 const allSectionsRaw = [
-{ key: "cog", list: (Array.isArray(aiOut.cognitiveCards) ? aiOut.cognitiveCards : []).slice(0, 5) },
-{ key: "skill", list: (Array.isArray(aiOut.skillCards) ? aiOut.skillCards : []).slice(0, 5) },
-{ key: "aff", list: (Array.isArray(aiOut.affectiveCards) ? aiOut.affectiveCards : []).slice(0, 4) }
+{ key: "cog", list: (Array.isArray(aiOut.cognitiveCards) ? aiOut.cognitiveCards : []).slice(0, 8) },
+{ key: "skill", list: (Array.isArray(aiOut.skillCards) ? aiOut.skillCards : []).slice(0, 8) },
+{ key: "aff", list: (Array.isArray(aiOut.affectiveCards) ? aiOut.affectiveCards : []).slice(0, 6) }
 ];
 const cardVerifyJobs = [];
 for (const secObj of allSectionsRaw) {
@@ -9124,7 +9216,7 @@ secObj.list.forEach((rc, ci) => {
 const sIdx = Number(rc?.screenshotIndex);
 if (Number.isInteger(sIdx) && sIdx >= 0 && sIdx < visualPool.length) {
 const vp = visualPool[sIdx];
-const cardFullText = `${rc?.heading || ""} ${rc?.summary || ""} ${rc?.tip || ""}`;
+const cardFullText = `${rc?.heading || ""} ${rc?.summary || ""} ${rc?.examCue || ""} ${rc?.tip || ""}`;
 const isDirectQuizPair = vp.sourceKind === "quiz_question" && (
 (vp.pairedAnswer && cardFullText.includes(vp.pairedAnswer)) ||
 (vp.caption && cardFullText.includes(vp.caption))
@@ -9149,7 +9241,7 @@ const rc = rawCards[ci];
 let vis = null;
 const shotIdx = Number(rc?.screenshotIndex);
 const kw = String(rc?.imageKeyword || "").trim();
-const cardText = `${rc?.heading || ""} ${rc?.summary || ""} ${rc?.tip || ""}`;
+const cardText = `${rc?.heading || ""} ${rc?.summary || ""} ${rc?.examCue || ""} ${rc?.tip || ""}`;
 if (Number.isInteger(shotIdx) && shotIdx >= 0 && shotIdx < visualPool.length && !usedPoolIndices.has(shotIdx)) {
 if (approvedCardPairs.has(`${secKey}_${ci}`)) {
 usedPoolIndices.add(shotIdx);
@@ -9196,6 +9288,7 @@ vis = { dataUrl: foundJpeg, driveId: "", caption: kw };
 out.push({
 heading: String(rc?.heading || "學習重點").trim(),
 summary: String(rc?.summary || "").trim(),
+examCue: String(rc?.examCue || "").trim(),
 tip: String(rc?.tip || "").trim(),
 visual: vis,
 ...(cardYtVideoId ? {
@@ -9210,6 +9303,58 @@ return out;
 const cogCards = await attachVisualsToCards(allSectionsRaw[0].list, "cog");
 const skillCards = await attachVisualsToCards(allSectionsRaw[1].list, "skill");
 const affCards = await attachVisualsToCards(allSectionsRaw[2].list, "aff");
+
+// 100% 題庫考點覆蓋保證：若 AI 產出卡片仍有遺漏任何一題的正解概念，自動補齊對應重點解析卡
+let combinedCheck = [...cogCards, ...skillCards, ...affCards]
+.map(c => `${c.heading} ${c.summary} ${c.examCue || ""} ${c.tip || ""}`)
+.join("\n");
+for (const qz of allDigestPayloads) {
+const disp = cleanQuizTitleText(qz?.title || "");
+const info = classifyQuizStageAndDomain(qz, disp);
+const targetArr = info.domain === "技能" ? skillCards : info.domain === "情意" ? affCards : cogCards;
+const labelPrefix = info.domain === "技能" ? "操作步驟" : info.domain === "情意" ? "生活態度" : "認知概念";
+for (const q of (qz?.questions || [])) {
+const opts = Array.isArray(q?.options) ? q.options : [];
+const ans = String(opts[Number(q?.correctIndex || 0)] || "").trim();
+const stem = stripQuestionModeTag(q?.text || "");
+if (!ans && !stem) continue;
+const isCovered = (ans && ans.length >= 2 && combinedCheck.includes(ans)) ||
+(stem && stem.length >= 6 && combinedCheck.includes(stem.slice(0, 8)));
+if (!isCovered) {
+const extraCard = buildQuestionCardFallbackEntry(q, qz, labelPrefix, targetArr.length + 1);
+targetArr.push(extraCard);
+combinedCheck += `\n${extraCard.heading} ${extraCard.summary} ${extraCard.examCue}`;
+}
+}
+}
+
+// 完整隨堂練筆（合併 AI 詳解與題庫全題目，確保一題不漏）
+const mergedPractice = [];
+const aiPracList = Array.isArray(aiOut.practiceItems)
+? aiOut.practiceItems.map(p => ({
+question: String(p?.question || "").trim(),
+answer: String(p?.answer || "").trim(),
+explanation: String(p?.explanation || "").trim()
+})).filter(p => p.question)
+: [];
+for (const ap of aiPracList) mergedPractice.push(ap);
+for (const fp of fallbackHandout.practiceItems) {
+const cleanFpQ = fp.question.replace(/^【先備暖身】/, "").trim();
+const alreadyIn = mergedPractice.some(mp =>
+(fp.answer && mp.answer && mp.answer.includes(fp.answer)) ||
+(cleanFpQ.length >= 6 && mp.question.includes(cleanFpQ.slice(0, 8)))
+);
+if (!alreadyIn) mergedPractice.push(fp);
+}
+
+const aiGoals = Array.isArray(aiOut.prefaceGoals)
+? aiOut.prefaceGoals.map(g => String(g || "").trim()).filter(Boolean).slice(0, 5)
+: [];
+const unitPreface = {
+storyIntro: String(aiOut.prefaceStory || fallbackHandout.unitPreface.storyIntro).trim(),
+learningGoals: aiGoals.length ? aiGoals : fallbackHandout.unitPreface.learningGoals
+};
+
 const savedYtMeta = compactYoutubeSpecsMeta(youtubeSpecs);
 fallbackHandout.ytSpecsMeta = savedYtMeta;
 return {
@@ -9220,6 +9365,7 @@ ytSpecsMeta: savedYtMeta,
 annualGoal: "",
 semesterGoals: [],
 baselineItems: fallbackHandout.baselineItems,
+unitPreface,
 cognitiveSection: {
 title: "一、概念理解（認知向度重點）",
 intro: String(aiOut.cognitiveIntro || fallbackHandout.cognitiveSection.intro).trim(),
@@ -9235,9 +9381,7 @@ title: "三、情境判斷與正向態度（情意向度重點）",
 intro: String(aiOut.affectiveIntro || fallbackHandout.affectiveSection.intro).trim(),
 cards: affCards.length ? affCards : fallbackHandout.affectiveSection.cards
 },
-practiceItems: Array.isArray(aiOut.practiceItems) && aiOut.practiceItems.length
-? aiOut.practiceItems.map(p => ({ question: String(p?.question || "").trim(), answer: String(p?.answer || "").trim() })).filter(p => p.question)
-: fallbackHandout.practiceItems
+practiceItems: mergedPractice.length ? mergedPractice : fallbackHandout.practiceItems
 };
 } catch {
 return fallbackHandout;
@@ -9266,7 +9410,8 @@ return `
                 </div>
               </div>
               ${imgSrc ? `<img src="${esc(imgSrc)}" alt="${esc(c.visual?.caption || c.heading)}" loading="lazy">` : `<div style="padding:18px 10px;text-align:center;font-size:12px;font-weight:800;color:#94a3b8;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px">${ytSecBadge ? `🎬 待擷取 YouTube ${esc(ytSecBadge)} 畫面` : "（尚無配圖，可點右上角🎬影片截圖補圖）"}</div>`}
-              <div style="font-size:13.5px;line-height:1.55;color:var(--ink)">${esc(c.summary)}</div>
+              <div style="font-size:13.5px;line-height:1.58;color:var(--ink)">${esc(c.summary)}</div>
+              ${c.examCue ? `<div style="font-size:12.5px;font-weight:800;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:5px 8px;line-height:1.45">🎯 <b>題目這樣考：</b>${esc(c.examCue)}</div>` : ""}
               ${c.tip ? `<div style="font-size:12px;font-weight:900;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:4px 8px">💡 ${esc(c.tip)}</div>` : ""}
             </div>
           `;
@@ -9293,18 +9438,43 @@ sheet.innerHTML = `
       <div style="font-size:21px;font-weight:900;color:var(--ink)">${esc(handout.unitTitle)}</div>
     </div>
 
+    ${(() => {
+      const pref = handout.unitPreface || buildHandoutPrefaceData({
+        subjectName: handout.subjectName,
+        baselineItems: handout.baselineItems,
+        goalPayloads: [],
+        baselinePayload: null
+      });
+      if (!pref || (!pref.storyIntro && !(pref.learningGoals && pref.learningGoals.length))) return "";
+      return `
+        <div class="handoutSecCard" style="border-color:#c4b5fd;background:linear-gradient(180deg,#faf5ff 0%,#ffffff 100%)">
+          <div class="handoutSecTitle" style="color:var(--purple-dark)">📖 單元學習前言（給同學的學習導讀）</div>
+          ${pref.storyIntro ? `<div style="font-size:14px;line-height:1.65;color:var(--ink);font-weight:700">${esc(pref.storyIntro)}</div>` : ""}
+          ${Array.isArray(pref.learningGoals) && pref.learningGoals.length ? `
+            <div style="background:#fff;border:1.5px solid #e9d5ff;border-radius:10px;padding:8px 12px;display:grid;gap:4px">
+              <div style="font-size:13px;font-weight:900;color:var(--purple)">✨ 看完這份講義，你就能學會：</div>
+              <ul style="margin:0 0 0 18px;padding:0;display:grid;gap:3px;font-size:13px;line-height:1.5;color:var(--ink);font-weight:700">
+                ${pref.learningGoals.map(g => `<li>${esc(g)}</li>`).join("")}
+              </ul>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    })()}
+
     ${renderHandoutSectionPreviewHtml(handout.cognitiveSection, "cogSec", "cognitiveSection")}
     ${renderHandoutSectionPreviewHtml(handout.skillSection, "skillSec", "skillSection")}
     ${renderHandoutSectionPreviewHtml(handout.affectiveSection, "affSec", "affectiveSection")}
 
     ${Array.isArray(handout.practiceItems) && handout.practiceItems.length ? `
       <div class="handoutSecCard checkSec">
-        <div class="handoutSecTitle" style="color:#166534">四、隨堂自我檢核小練筆</div>
-        <ol style="margin:0 0 0 20px;padding:0;display:grid;gap:8px;font-size:13.5px;line-height:1.55">
+        <div class="handoutSecTitle" style="color:#166534">四、全單元隨堂自我檢核小練筆（共 ${handout.practiceItems.length} 題）</div>
+        <ol style="margin:0 0 0 20px;padding:0;display:grid;gap:9px;font-size:13.5px;line-height:1.55">
           ${handout.practiceItems.map(p => `
             <li>
               <div><b>${esc(p.question)}</b></div>
-              ${p.answer ? `<div style="color:#166534;font-weight:800;font-size:12.5px">✓ 參考解答：${esc(p.answer)}</div>` : ""}
+              ${p.answer ? `<div style="color:#166534;font-weight:900;font-size:12.5px">✓ 參考解答：${esc(p.answer)}</div>` : ""}
+              ${p.explanation ? `<div style="color:#475569;font-weight:700;font-size:12px">📝 解題提示：${esc(p.explanation)}</div>` : ""}
             </li>
           `).join("")}
         </ol>
@@ -12112,7 +12282,8 @@ imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:
 const textParas = [
 `<w:p><w:pPr><w:spacing w:before="40" w:after="60"/></w:pPr>${iepRunXml(`${idx + 1}. ${c.heading}`, { sz: 24, bold: true })}</w:p>`,
 `<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr>${iepRunXml(c.summary, { sz: 24 })}</w:p>`,
-c.tip ? `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`💡 重點提醒：${c.tip}`, { sz: 24, bold: true })}</w:p>` : ""
+c.examCue ? `<w:p><w:pPr><w:spacing w:before="0" w:after="50"/></w:pPr>${iepRunXml(`🎯 題目這樣考：${c.examCue}`, { sz: 22, bold: true })}</w:p>` : "",
+c.tip ? `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`💡 重點提醒：${c.tip}`, { sz: 22, bold: true })}</w:p>` : ""
 ].filter(Boolean).join("");
 const bBot = idx === sec.cards.length - 1 ? 12 : 6;
 rowsXml.push(`<w:tr>
@@ -12136,20 +12307,46 @@ sectionXmlBlocks.push(`<w:tbl>
         ${rowsXml.join("")}
       </w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr></w:p>`);
 }
+const prefObj = handout.unitPreface || buildHandoutPrefaceData({
+subjectName: handout.subjectName,
+baselineItems: handout.baselineItems,
+goalPayloads: [],
+baselinePayload: null
+});
+const prefaceBodyLines = [
+prefObj.storyIntro || "",
+...(Array.isArray(prefObj.learningGoals) && prefObj.learningGoals.length
+? ["✨ 看完這份講義，你就能學會：", ...prefObj.learningGoals.map(g => `・${g}`)]
+: [])
+].filter(Boolean).join("\n");
+const prefaceXml = prefaceBodyLines
+? `<w:tbl>
+          <w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr>
+          <w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
+          <w:tr>
+            <w:trPr><w:cantSplit/><w:trHeight w:val="400" w:hRule="atLeast"/></w:trPr>
+            ${iepCellXml(9638, "📖 單元學習前言（給同學的學習導讀）", { shd: "EDE9FE", jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
+          </w:tr>
+          <w:tr>
+            <w:trPr><w:cantSplit/></w:trPr>
+            ${iepCellXml(9638, prefaceBodyLines, { jc: "left", sz: 22, bLeft: 12, bRight: 12, bBottom: 12 })}
+          </w:tr>
+        </w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr></w:p>`
+: "";
 const practiceXml = Array.isArray(handout.practiceItems) && handout.practiceItems.length
 ? `<w:tbl>
           <w:tblPr><w:tblW w:w="9638" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr>
           <w:tblGrid><w:gridCol w:w="9638"/></w:tblGrid>
           <w:tr>
             <w:trPr><w:cantSplit/><w:trHeight w:val="400" w:hRule="atLeast"/></w:trPr>
-            ${iepCellXml(9638, "四、隨堂自我檢核小練筆", { shd: "DCFCE7", jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
+            ${iepCellXml(9638, `四、全單元隨堂自我檢核小練筆（共 ${handout.practiceItems.length} 題）`, { shd: "DCFCE7", jc: "left", sz: 24, bold: true, bTop: 12, bLeft: 12, bRight: 12, bBottom: 8 })}
           </w:tr>
           <w:tr>
             <w:trPr><w:cantSplit/></w:trPr>
             ${iepCellXml(
 9638,
-handout.practiceItems.map((p, i) => `${i + 1}. ${p.question}${p.answer ? `\n   ✓ 參考解答：${p.answer}` : ""}`).join("\n"),
-{ jc: "left", sz: 24, bLeft: 12, bRight: 12, bBottom: 12 }
+handout.practiceItems.map((p, i) => `${i + 1}. ${p.question}${p.answer ? `\n   ✓ 參考解答：${p.answer}` : ""}${p.explanation ? `\n   📝 解題提示：${p.explanation}` : ""}`).join("\n"),
+{ jc: "left", sz: 22, bLeft: 12, bRight: 12, bBottom: 12 }
 )}
           </w:tr>
         </w:tbl>`
@@ -12212,6 +12409,7 @@ const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <w:body>
     <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="100"/></w:pPr>${iepRunXml(handout.unitTitle, { sz: 32, bold: true })}</w:p>
     <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="140"/></w:pPr>${iepRunXml(headerMetaLine, { sz: 24, bold: true })}</w:p>
+    ${prefaceXml}
     ${sectionXmlBlocks.join("")}
     ${practiceXml}
     ${homeworkDocxXml}
