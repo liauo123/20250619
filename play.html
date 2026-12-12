@@ -127,8 +127,9 @@
 <img id="drawEvalUnderlayImg" class="hidden" referrerpolicy="no-referrer" alt="淺色基準底圖">
 <canvas id="drawEvalCanvas" width="720" height="540" aria-label="畫布評量繪圖區"></canvas>
 </div>
-<div class="canvasSubmitRow">
+<div class="canvasSubmitRow" style="display:flex;gap:8px;flex-wrap:wrap">
 <button id="submitCanvasDrawBtn" type="button" class="btnCanvasSubmit">🎨 送出畫布作品比對</button>
+<button id="hwCanvasForceSubmitBtn" type="button" class="drawToolBtn hidden" style="padding:10px 14px;font-size:14px;font-weight:900;border-radius:14px;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b" title="已嘗試多次仍不易對齊時，可將目前作品直接上傳給老師檢視">📤 已盡力完成，交給老師檢視</button>
 </div>
 <div id="canvasVerifyStatus" class="photoStatusBanner">請對照上方題目與基準圖在畫布作畫，未通過時會保留筆跡讓你直接補畫修改！</div>
 </div>
@@ -487,6 +488,15 @@ if (oid) preloadSingleDriveImage(oid, optWidth);
 }
 }
 }
+function fastB64Key(s) {
+if (!s) return "";
+const len = s.length;
+let h1 = 0x811c9dc5, h2 = 0x811c9dc5;
+const step = Math.max(1, Math.floor(len / 96));
+for (let i = 0; i < len; i += step) h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193);
+for (let j = Math.max(0, len - 128); j < len; j++) h2 = Math.imul(h2 ^ s.charCodeAt(j), 0x01000193);
+return `b64:${len}:${(h1 >>> 0).toString(36)}_${(h2 >>> 0).toString(36)}`;
+}
 function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 800, onFailAll = null) {
 if (!imgEl) return false;
 const cleanId = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
@@ -498,7 +508,7 @@ imgEl.removeAttribute("src");
 imgEl.classList.add("hidden");
 return false;
 }
-const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : `b64:${b64.slice(0, 64)}`;
+const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : fastB64Key(b64);
 imgEl.referrerPolicy = "no-referrer";
 imgEl.decoding = "async";
 imgEl.classList.remove("hidden");
@@ -2384,6 +2394,70 @@ player.lastScoredIndex = -1;
 }
 render();
 }
+let cachedJoinRoomFetch = { pin: "", ts: 0, promise: null, snap: null };
+function getRoomDocFast(pin, maxAgeMs = 6000) {
+const now = Date.now();
+if (cachedJoinRoomFetch.pin === pin && cachedJoinRoomFetch.promise && (now - cachedJoinRoomFetch.ts < maxAgeMs)) {
+return cachedJoinRoomFetch.promise;
+}
+const p = db.collection("rooms").doc(pin).get().then(snap => {
+if (cachedJoinRoomFetch.pin === pin) {
+cachedJoinRoomFetch.snap = snap;
+cachedJoinRoomFetch.ts = Date.now();
+}
+return snap;
+}).catch(err => {
+if (cachedJoinRoomFetch.pin === pin) cachedJoinRoomFetch.promise = null;
+throw err;
+});
+cachedJoinRoomFetch = { pin, ts: now, promise: p, snap: null };
+return p;
+}
+let pendingStudentAuthPromise = null;
+async function ensureStudentAnonymousAuth() {
+if (student && student.isAnonymous) return student;
+if (pendingStudentAuthPromise) return pendingStudentAuthPromise;
+pendingStudentAuthPromise = (async () => {
+try {
+let storageOk = true;
+try {
+await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+} catch {
+storageOk = false;
+try { await auth.setPersistence(firebase.auth.Auth.Persistence.NONE); } catch {}
+}
+const existingUser = await Promise.race([
+initialAuthState().catch(() => null),
+new Promise(res => setTimeout(() => res(auth.currentUser || null), 3200))
+]);
+if (existingUser && existingUser.isAnonymous) {
+student = existingUser;
+return student;
+}
+if (existingUser && !existingUser.isAnonymous && !storageOk) {
+try { await auth.setPersistence(firebase.auth.Auth.Persistence.NONE); } catch {}
+}
+try {
+student = (await auth.signInAnonymously()).user;
+} catch (e1) {
+try { await auth.setPersistence(firebase.auth.Auth.Persistence.NONE); } catch {}
+student = (await auth.signInAnonymously()).user;
+}
+return student;
+} finally {
+pendingStudentAuthPromise = null;
+}
+})();
+return pendingStudentAuthPromise;
+}
+async function tryAcquireFreshAnonymousStudent(prevUid) {
+try {
+await auth.signOut();
+const nextUser = (await auth.signInAnonymously()).user;
+if (nextUser) student = nextUser;
+} catch {}
+return Boolean(student && student.uid && student.uid !== prevUid);
+}
 function watchSeats(pin) {
 stopSeats?.();
 stopSeats = null;
@@ -2393,11 +2467,13 @@ for (const button of $("seatGrid").children) {
 button.disabled = false;
 button.classList.remove("taken");
 }
-if (!student || !/^\d{6}$/.test(pin)) {
+if (!/^\d{6}$/.test(pin)) {
 applyHomeworkJoinBannerUI(false);
 return;
 }
-db.collection("rooms").doc(pin).get().then(rSnap => {
+(student ? Promise.resolve(student) : ensureStudentAnonymousAuth().catch(() => null)).then(u => {
+if (!u || $("pinInput").value !== pin || roomRef) return;
+getRoomDocFast(pin).then(rSnap => {
 if ($("pinInput").value !== pin || roomRef) return;
 if (!rSnap.exists) {
 applyHomeworkJoinBannerUI(false);
@@ -2444,6 +2520,7 @@ joinStatus("目前無法顯示座號占用狀態，加入時會再確認。");
 }
 });
 }).catch(() => {});
+});
 }
 $("pinInput").oninput = event => {
 const input = event.target;
@@ -2506,7 +2583,7 @@ setPinInUrl("");
 showView("joinView");
 chooseSeat(0);
 watchSeats($("pinInput").value);
-$("joinBtn").disabled = !student;
+$("joinBtn").disabled = false;
 joinStatus(message);
 }
 function connect(ref, optimisticPlayerObj = null) {
@@ -2601,7 +2678,7 @@ resetSession("無法讀取玩家資料：" + error.message, true);
 });
 }
 async function joinRoom() {
-if (!student || $("joinBtn").disabled) return;
+if ($("joinBtn").disabled) return;
 const pin = $("pinInput").value.trim();
 const seat = selectedSeat;
 const name = $("nameInput").value.trim() || (seat ? seatLabel(seat) : "");
@@ -2622,29 +2699,34 @@ wantCam: prefetchedJoinInfo.needsCamera
 $("joinBtn").disabled = true;
 joinStatus("正在加入房間…");
 try {
+if (!student) {
+await ensureStudentAnonymousAuth();
+}
+if (!student?.uid) throw new Error("匿名學生連線尚未就緒，請檢查網路後再點一次加入。");
 const ref = db.collection("rooms").doc(pin);
-const member = ref.collection("players").doc(student.uid);
+let member = ref.collection("players").doc(student.uid);
 const seatRef = seat ? ref.collection("seats").doc(String(seat)) : null;
-const newPlayerPayload = {
-uid: student.uid,
+const buildNewPlayerPayload = (uidVal, initLastScored = -1) => ({
+uid: uidVal,
 displayName: name,
 seatNumber: seat || null,
 totalScore: 0,
 correctCount: 0,
 streak: 0,
 lastPoints: 0,
-lastScoredIndex: -1,
+lastScoredIndex: initLastScored,
 onlineStatus: "online",
 joinedAt: stamp()
-};
+});
 let joinedOptimisticPlayer = null;
 if (prefetchedJoinInfo.ready && prefetchedJoinInfo.pin === pin && prefetchedJoinInfo.roomStatus === "lobby" && !prefetchedJoinInfo.memberExists) {
+const fastPayload = buildNewPlayerPayload(student.uid, -1);
 const batch = db.batch();
-batch.set(member, newPlayerPayload);
+batch.set(member, fastPayload);
 if (seatRef) batch.set(seatRef, { uid: student.uid });
 try {
 await batch.commit();
-joinedOptimisticPlayer = { ...newPlayerPayload, joinedAt: Date.now() };
+joinedOptimisticPlayer = { ...fastPayload, joinedAt: Date.now() };
 prefetchedJoinInfo.memberExists = true;
 } catch {
 prefetchedJoinInfo.ready = false;
@@ -2652,12 +2734,12 @@ prefetchedJoinInfo.ready = false;
 }
 if (!joinedOptimisticPlayer) {
 const snaps = await Promise.all([
-ref.get(),
+getRoomDocFast(pin, 4000),
 member.get(),
 ...(seatRef ? [seatRef.get()] : [])
 ]);
 const roomSnap = snaps[0];
-const playerSnap = snaps[1];
+let playerSnap = snaps[1];
 const seatSnap = seatRef ? snaps[2] : null;
 if (!roomSnap.exists || roomSnap.data().status === "closed") {
 throw new Error("找不到此房號，請確認大螢幕顯示的號碼。");
@@ -2675,15 +2757,40 @@ throw new Error("老師目前已暫停此份回家作業收件。");
 try {
 localStorage.setItem(HW_PROFILE_STORAGE_KEY, JSON.stringify({ seat: seat || 0, name }));
 } catch {}
-if (playerSnap.exists && ((playerSnap.data().seatNumber || null) !== (seat || null) || playerSnap.data().displayName !== name)) {
-try {
-await auth.signOut();
-student = (await auth.signInAnonymously()).user;
-} catch {}
-const freshMember = ref.collection("players").doc(student.uid);
-const freshPayload = { ...newPlayerPayload, uid: student.uid };
-await freshMember.set(freshPayload);
+const profileChanged = playerSnap.exists && (
+(playerSnap.data().seatNumber || null) !== (seat || null) ||
+playerSnap.data().displayName !== name
+);
+if (profileChanged) {
+const oldUid = student.uid;
+const switched = await tryAcquireFreshAnonymousStudent(oldUid);
+member = ref.collection("players").doc(student.uid);
+if (switched) {
+const checkFresh = await member.get().catch(() => ({ exists: false }));
+if (!checkFresh.exists) {
+const freshPayload = buildNewPlayerPayload(student.uid, -1);
+await member.set(freshPayload);
 joinedOptimisticPlayer = { ...freshPayload, joinedAt: Date.now() };
+} else {
+playerSnap = checkFresh;
+}
+}
+if (!joinedOptimisticPlayer) {
+const prevSt = parsePlayerOnlineStatus(playerSnap.data().onlineStatus);
+const restoredOnline = composePlayerOnlineStatus({ ...prevSt, presence: "online" });
+if (prevSt.isOfflineOrLeft) {
+await member.update({ onlineStatus: restoredOnline }).catch(() => {});
+}
+joinedOptimisticPlayer = {
+...playerSnap.data(),
+displayName: name,
+seatNumber: seat || null,
+totalScore: 0,
+correctCount: 0,
+lastScoredIndex: -1,
+onlineStatus: restoredOnline
+};
+}
 } else if (playerSnap.exists) {
 const prevSt = parsePlayerOnlineStatus(playerSnap.data().onlineStatus);
 const restoredOnline = composePlayerOnlineStatus({ ...prevSt, presence: "online" });
@@ -2692,10 +2799,28 @@ await member.update({ onlineStatus: restoredOnline }).catch(() => {});
 }
 joinedOptimisticPlayer = { ...playerSnap.data(), totalScore: 0, correctCount: 0, lastScoredIndex: -1, onlineStatus: restoredOnline };
 } else {
-await member.set(newPlayerPayload);
-joinedOptimisticPlayer = { ...newPlayerPayload, joinedAt: Date.now() };
+const hwNewPayload = buildNewPlayerPayload(student.uid, -1);
+await member.set(hwNewPayload);
+joinedOptimisticPlayer = { ...hwNewPayload, joinedAt: Date.now() };
 }
-} else if (playerSnap.exists) {
+} else {
+// 課堂或遠端評量模式：若共用平板前一位學生已按「離開」，且新學生選了不同座號／姓名，自動切換全新匿名身分加入
+if (playerSnap.exists) {
+const prevData = playerSnap.data();
+const prevSt = parsePlayerOnlineStatus(prevData.onlineStatus);
+const wantsNewIdentity = prevSt.presence === "left" && (
+(seat && (prevData.seatNumber || null) !== seat) ||
+(name && prevData.displayName !== name)
+);
+if (wantsNewIdentity && (!seatSnap?.exists || seatSnap.data()?.uid === student.uid)) {
+const switched = await tryAcquireFreshAnonymousStudent(student.uid);
+if (switched) {
+member = ref.collection("players").doc(student.uid);
+playerSnap = await member.get();
+}
+}
+}
+if (playerSnap.exists) {
 const prevSt = parsePlayerOnlineStatus(playerSnap.data().onlineStatus);
 const restoredOnline = composePlayerOnlineStatus({ ...prevSt, presence: "online" });
 if (prevSt.isOfflineOrLeft) {
@@ -2703,19 +2828,30 @@ await member.update({ onlineStatus: restoredOnline });
 }
 joinedOptimisticPlayer = { ...playerSnap.data(), onlineStatus: restoredOnline };
 } else {
-if (rData.status !== "lobby") throw new Error("遊戲已開始，請等下一場。");
-if (seatSnap?.exists && seatSnap.data()?.uid !== student.uid) {
-throw new Error("此座號已被選走，請重新選擇。");
+if (rData.status === "finished" || rData.status === "closed") {
+throw new Error("本場評量已結束，請等待老師開啟下一場。");
 }
+if (seatSnap?.exists && seatSnap.data()?.uid !== student.uid) {
+throw new Error("此座號已被選走，請重新選擇其他座號。");
+}
+const initLastScored = rData.selfPaced
+? -1
+: (rData.status === "question" || rData.status === "grading")
+? Math.max(-1, Number(rData.currentIndex || 0) - 1)
+: (rData.status === "reveal" || rData.status === "leaderboard")
+? Math.max(-1, Number(rData.currentIndex || 0))
+: -1;
+const liveNewPayload = buildNewPlayerPayload(student.uid, initLastScored);
 const batch = db.batch();
-batch.set(member, newPlayerPayload);
+batch.set(member, liveNewPayload);
 if (seatRef) batch.set(seatRef, { uid: student.uid });
 try {
 await batch.commit();
-joinedOptimisticPlayer = { ...newPlayerPayload, joinedAt: Date.now() };
+joinedOptimisticPlayer = { ...liveNewPayload, joinedAt: Date.now() };
 } catch (batchErr) {
 if (seatRef) throw new Error("此座號剛被選走，請重新選擇其他座號。");
 throw batchErr;
+}
 }
 }
 }
@@ -2837,7 +2973,7 @@ banner.className = "fullBanner remoteFeedback " + (isCorrect ? "bannerCorrect" :
 const isCanvasHwQ = Boolean(parseQuestionModeFromObj(questionObj, room).canvasDraw);
 $("resultIcon").textContent = isPhotoSubmitted ? (isCanvasHwQ ? "🎨" : "📸") : (isCorrect ? "✓" : "✕");
 $("resultTitle").textContent = isPhotoSubmitted
-? (isCanvasHwQ ? "畫布作品已上傳！" : "實作照片已上傳！")
+? (isCanvasHwQ ? "畫布圖形辨識通過並已儲存！" : "實作照片已上傳！")
 : (isCorrect ? "答對了！太棒了！" : "再記一下喔！");
 $("resultPoints").textContent = isCorrect ? ("+" + (player?.lastPoints || 1000) + " 分") : "正解提示";
 const cSlot = Number.isInteger(questionObj?._displayCorrectSlot)
@@ -5441,25 +5577,27 @@ im.src = urls[idx];
 };
 tryNext();
 }
+let hwCanvasRetryCount = 0;
 function syncCanvasDrawPanelForQuestion(index, question, qMode) {
-watchStudentPhotoDocForQuestion(index);
-const key = (roomRef?.id || "") + ":" + index;
+if (!isHomeworkSession) watchStudentPhotoDocForQuestion(index);
+const key = (roomRef?.id || "") + ":" + (isHomeworkSession ? hwRound : 0) + ":" + index;
 const isTrace = Boolean(qMode?.canvasTrace);
 $("canvasPanelTitle").textContent = isTrace ? "🖼️ 畫布描繪／圈選評量" : "🎨 畫布繪圖評量";
 $("drawBoardStage")?.classList.toggle("hasGrid", !isTrace);
 $("drawToggleTraceOpacityBtn")?.classList.toggle("hidden", !isTrace);
+loadCorsUnderlayForExport(key, question);
 const underlayEl = $("drawEvalUnderlayImg");
 if (isTrace && underlayEl) {
 const dId = mediaId(question?.imageDriveId);
 const b64 = question?.imageBase64 || "";
 setSmartDriveImg(underlayEl, dId, b64, 800);
 underlayEl.style.opacity = String(DRAW_TRACE_OPACITIES[drawTraceOpacityIdx]);
-loadCorsUnderlayForExport(key, question);
 } else if (underlayEl) {
 underlayEl.classList.add("hidden");
 }
 if (drawActiveQuestionKey !== key) {
 drawActiveQuestionKey = key;
+hwCanvasRetryCount = 0;
 photoAwaitingVerify = false;
 photoAttemptCounter = 0;
 handledDecisionKey = "";
@@ -5469,6 +5607,8 @@ drawActivePointerId = null;
 redrawDrawEvalCanvas();
 $("submitCanvasDrawBtn").disabled = false;
 $("submitCanvasDrawBtn").textContent = "🎨 送出畫布作品比對";
+$("hwCanvasForceSubmitBtn")?.classList.add("hidden");
+if (isHomeworkSession) updateStudentPeerBadge(false, "🟢 作業本機圖形辨識就緒");
 setCanvasVerifyBanner(
 isTrace
 ? "請直接在上方淺色基準底圖上描邊、連線、塗色或圈出正確目標後按送出！"
@@ -5586,13 +5726,346 @@ const img = $("drawEvalUnderlayImg");
 if (img) img.style.opacity = String(DRAW_TRACE_OPACITIES[drawTraceOpacityIdx]);
 $("drawToggleTraceOpacityBtn").textContent = DRAW_TRACE_LABELS[drawTraceOpacityIdx];
 };
+async function evaluateHomeworkCanvasDrawingLocal(question, isTrace) {
+const GW = 120, GH = 90;
+// 1) 將學生實際可見筆跡（已扣除橡皮擦擦除部分）渲染至 720x540 圖層再縮採樣至 120x90
+renderStrokesOntoContext(drawStrokeLayerCanvas.getContext("2d"), 720, 540);
+const stuC = document.createElement("canvas");
+stuC.width = GW; stuC.height = GH;
+const stuCtx = stuC.getContext("2d");
+stuCtx.drawImage(drawStrokeLayerCanvas, 0, 0, GW, GH);
+const stuRgba = stuCtx.getImageData(0, 0, GW, GH).data;
+
+const stuGrid = new Uint8Array(GW * GH);
+let inkCount = 0;
+let sMinX = GW, sMaxX = -1, sMinY = GH, sMaxY = -1;
+for (let y = 0; y < GH; y++) {
+for (let x = 0; x < GW; x++) {
+const idx = y * GW + x;
+if (stuRgba[idx * 4 + 3] > 32) {
+stuGrid[idx] = 1;
+inkCount++;
+if (x < sMinX) sMinX = x;
+if (x > sMaxX) sMaxX = x;
+if (y < sMinY) sMinY = y;
+if (y > sMaxY) sMaxY = y;
+}
+}
+}
+
+const sW = sMaxX >= sMinX ? (sMaxX - sMinX + 1) : 0;
+const sH = sMaxY >= sMinY ? (sMaxY - sMinY + 1) : 0;
+const sDiag = Math.hypot(sW, sH);
+
+if (inkCount < 20 || sDiag < 10) {
+return { passed: false, scorePct: 15, reason: "畫布上的筆跡太短或只有一點點，請完整畫出目標圖形或圈選範圍喔！" };
+}
+if (inkCount > GW * GH * 0.70) {
+return { passed: false, scorePct: 20, reason: "塗滿了太多空白背景，請用橡皮擦修整或清空後針對目標作畫喔！" };
+}
+
+// 2) 等待基準圖載入（最多 800ms）以進行像素輪廓與空間結構比對
+const hasRefSource = Boolean(mediaId(question?.imageDriveId) || question?.imageBase64);
+if (hasRefSource && !drawTraceCorsImg) {
+for (let w = 0; w < 8 && !drawTraceCorsImg; w++) {
+await new Promise(r => setTimeout(r, 100));
+}
+}
+
+// 嘗試由基準圖或頁面上已顯示的題目圖片讀取像素
+let refImgEl = (drawTraceCorsImg && drawTraceCorsImg.naturalWidth > 0) ? drawTraceCorsImg : null;
+if (!refImgEl) {
+const domImg = isTrace ? $("drawEvalUnderlayImg") : $("studentQuestionImg");
+if (domImg && domImg.complete && domImg.naturalWidth > 0) refImgEl = domImg;
+}
+
+let refPixels = null;
+let rx0 = 0, ry0 = 0, rw = GW, rh = GH;
+if (refImgEl && refImgEl.naturalWidth > 0) {
+try {
+const refC = document.createElement("canvas");
+refC.width = GW; refC.height = GH;
+const rCtx = refC.getContext("2d");
+rCtx.fillStyle = "#ffffff";
+rCtx.fillRect(0, 0, GW, GH);
+const iw = refImgEl.naturalWidth, ih = refImgEl.naturalHeight;
+const pad = (8 / 720) * GW;
+const scale = Math.min((GW - pad * 2) / iw, (GH - pad * 2) / ih);
+const dw = Math.max(4, Math.round(iw * scale));
+const dh = Math.max(4, Math.round(ih * scale));
+rx0 = Math.round((GW - dw) / 2);
+ry0 = Math.round((GH - dh) / 2);
+rw = dw; rh = dh;
+rCtx.drawImage(refImgEl, rx0, ry0, dw, dh);
+refPixels = rCtx.getImageData(0, 0, GW, GH).data;
+} catch {
+refPixels = null;
+}
+}
+
+// 若題目無基準圖或雲端圖受跨網域限制無法讀像素：檢核二維結構豐富度與有效筆畫長度
+if (!refPixels) {
+const is2D = Math.min(sW, sH) / Math.max(1, Math.max(sW, sH)) >= 0.16;
+if (!is2D && drawEvalStrokes.filter(s => !s.eraser).length < 2) {
+return { passed: false, scorePct: 38, reason: "目前只有單一直線，請依題目指示畫出完整圖案結構喔！" };
+}
+return { passed: true, scorePct: 85, reason: "作品筆跡結構完整！" };
+}
+
+// 3) 萃取基準圖的前景目標與邊緣特徵遮罩 (120x90)
+const lum = new Float32Array(GW * GH);
+let borderR = 0, borderG = 0, borderB = 0, borderN = 0;
+let borderLumSq = 0, borderLumSum = 0;
+const rx1 = Math.min(GW - 1, rx0 + rw - 1);
+const ry1 = Math.min(GH - 1, ry0 + rh - 1);
+
+for (let y = 0; y < GH; y++) {
+for (let x = 0; x < GW; x++) {
+const i = y * GW + x;
+const r = refPixels[i * 4], g = refPixels[i * 4 + 1], b = refPixels[i * 4 + 2];
+const l = 0.299 * r + 0.587 * g + 0.114 * b;
+lum[i] = l;
+const onImgBorder = (x >= rx0 && x <= rx1 && (y === ry0 || y === ry1)) ||
+(y >= ry0 && y <= ry1 && (x === rx0 || x === rx1));
+if (onImgBorder) {
+borderR += r; borderG += g; borderB += b;
+borderLumSum += l; borderLumSq += l * l;
+borderN++;
+}
+}
+}
+const bgR = borderN ? borderR / borderN : 255;
+const bgG = borderN ? borderG / borderN : 255;
+const bgB = borderN ? borderB / borderN : 255;
+const bgMeanL = borderN ? borderLumSum / borderN : 255;
+const bgStdL = borderN ? Math.sqrt(Math.max(0, borderLumSq / borderN - bgMeanL * bgMeanL)) : 0;
+const uniformBg = bgStdL < 28;
+
+const refFeat = new Uint8Array(GW * GH);
+let refFeatCount = 0;
+let rMinX = GW, rMaxX = -1, rMinY = GH, rMaxY = -1;
+
+for (let y = Math.max(1, ry0); y <= Math.min(GH - 2, ry1); y++) {
+for (let x = Math.max(1, rx0); x <= Math.min(GW - 2, rx1); x++) {
+const i = y * GW + x;
+const gx = Math.abs(lum[i + 1] - lum[i - 1]);
+const gy = Math.abs(lum[i + GW] - lum[i - GW]);
+const edgeMag = gx + gy;
+const dr = refPixels[i * 4] - bgR, dg = refPixels[i * 4 + 1] - bgG, db = refPixels[i * 4 + 2] - bgB;
+const bgDist = Math.sqrt(dr * dr + dg * dg + db * db);
+const onOuterFrame = (x <= rx0 + 1 || x >= rx1 - 1 || y <= ry0 + 1 || y >= ry1 - 1);
+if ((!onOuterFrame && edgeMag > 30) || (uniformBg && bgDist > 36)) {
+refFeat[i] = 1;
+refFeatCount++;
+if (x < rMinX) rMinX = x;
+if (x > rMaxX) rMaxX = x;
+if (y < rMinY) rMinY = y;
+if (y > rMaxY) rMaxY = y;
+}
+}
+}
+
+if (refFeatCount < 12) {
+return { passed: true, scorePct: 85, reason: "已完成畫布作答！" };
+}
+
+// 膨脹半徑 3 格（容許特教生精細動作手抖約 ±18px 誤差）
+const refDilated = new Uint8Array(GW * GH);
+for (let y = 0; y < GH; y++) {
+for (let x = 0; x < GW; x++) {
+if (!refFeat[y * GW + x]) continue;
+for (let dy = -3; dy <= 3; dy++) {
+const ny = y + dy;
+if (ny < 0 || ny >= GH) continue;
+for (let dx = -3; dx <= 3; dx++) {
+const nx = x + dx;
+if (nx >= 0 && nx < GW && dx * dx + dy * dy <= 10) refDilated[ny * GW + nx] = 1;
+}
+}
+}
+}
+
+// 4A) 模式一：「🖼️ 淺色基準底圖」（直接於底圖上描邊、塗色、連線或圈選目標）
+if (isTrace) {
+let hitOnTarget = 0;
+let insideImgRect = 0;
+for (let y = 0; y < GH; y++) {
+for (let x = 0; x < GW; x++) {
+const i = y * GW + x;
+if (!stuGrid[i]) continue;
+if (refDilated[i]) hitOnTarget++;
+if (x >= rx0 - 2 && x <= rx1 + 2 && y >= ry0 - 2 && y <= ry1 + 2) insideImgRect++;
+}
+}
+const hitPrecision = hitOnTarget / Math.max(1, inkCount);
+const insideImgRatio = insideImgRect / Math.max(1, inkCount);
+
+// 檢查圈選情境：學生畫出封閉／半封閉圈選框，框內包住底圖的顯著目標特徵且框本身未超出全圖大半
+let enclosedRefFeat = 0;
+for (let y = Math.max(ry0, sMinY); y <= Math.min(ry1, sMaxY); y++) {
+for (let x = Math.max(rx0, sMinX); x <= Math.min(rx1, sMaxX); x++) {
+if (refFeat[y * GW + x]) enclosedRefFeat++;
+}
+}
+const stuBoxArea = Math.max(1, sW * sH);
+const imgArea = Math.max(1, rw * rh);
+const isFocusedCircleMark = insideImgRatio >= 0.70 &&
+Math.min(sW, sH) >= 7 &&
+(Math.min(sW, sH) / Math.max(1, Math.max(sW, sH)) >= 0.32) &&
+(stuBoxArea <= imgArea * 0.68) &&
+(enclosedRefFeat >= 14);
+
+if (insideImgRatio < 0.45 && hitPrecision < 0.25) {
+return {
+passed: false,
+scorePct: Math.round(hitPrecision * 100),
+reason: "筆跡畫在底圖外面的空白處囉！請直接在淺色基準底圖的目標位置上描繪或圈選。"
+};
+}
+if (hitPrecision >= 0.32 || isFocusedCircleMark) {
+const pct = Math.min(99, Math.max(75, Math.round(Math.max(hitPrecision, isFocusedCircleMark ? 0.82 : 0) * 105)));
+return { passed: true, scorePct: pct, reason: "描繪／標示位置與基準底圖目標相符！" };
+}
+return {
+passed: false,
+scorePct: Math.max(25, Math.round(hitPrecision * 100)),
+reason: "筆跡尚未對準底圖上的目標輪廓或部位，請對照淺色底圖補畫或擦掉偏移筆畫再送出喔！"
+};
+}
+
+// 4B) 模式二：一般「🎨 畫布繪圖」（對照上方基準圖在空白方格畫布仿畫圖形，具平移與縮放不變性）
+const refW = Math.max(1, rMaxX - rMinX + 1);
+const refH = Math.max(1, rMaxY - rMinY + 1);
+const refAspect2D = Math.min(refW, refH) / Math.max(1, Math.max(refW, refH));
+const stuAspect2D = Math.min(sW, sH) / Math.max(1, Math.max(sW, sH));
+
+if (refAspect2D > 0.28 && stuAspect2D < 0.15) {
+return {
+passed: false,
+scorePct: 32,
+reason: "基準圖是立體或平面圖形，但目前只畫了單一細線，請把完整形狀輪廓畫出來喔！"
+};
+}
+
+const projectNorm24 = (grid, minX, maxX, minY, maxY) => {
+const bw = Math.max(1, maxX - minX + 1);
+const bh = Math.max(1, maxY - minY + 1);
+const side = Math.max(bw, bh);
+const ox = minX - (side - bw) / 2;
+const oy = minY - (side - bh) / 2;
+const out = new Uint8Array(24 * 24);
+const pts = [];
+for (let y = minY; y <= maxY; y++) {
+for (let x = minX; x <= maxX; x++) {
+if (!grid[y * GW + x]) continue;
+const nx = Math.max(0, Math.min(23, Math.floor(((x - ox) / side) * 22 + 1)));
+const ny = Math.max(0, Math.min(23, Math.floor(((y - oy) / side) * 22 + 1)));
+const k = ny * 24 + nx;
+if (!out[k]) {
+out[k] = 1;
+pts.push([nx, ny]);
+}
+}
+}
+return { out, pts };
+};
+
+const S24 = projectNorm24(stuGrid, sMinX, sMaxX, sMinY, sMaxY);
+const R24 = projectNorm24(refFeat, rMinX, rMaxX, rMinY, rMaxY);
+if (!S24.pts.length || !R24.pts.length) {
+return { passed: true, scorePct: 80, reason: "已完成作畫！" };
+}
+
+let sumSR = 0;
+for (const [sx, sy] of S24.pts) {
+let bestD = 99;
+for (const [rx, ry] of R24.pts) {
+const d = Math.hypot(sx - rx, sy - ry);
+if (d < bestD) bestD = d;
+}
+sumSR += bestD;
+}
+let sumRS = 0;
+for (const [rx, ry] of R24.pts) {
+let bestD = 99;
+for (const [sx, sy] of S24.pts) {
+const d = Math.hypot(sx - rx, sy - ry);
+if (d < bestD) bestD = d;
+}
+sumRS += bestD;
+}
+
+const sToR = Math.max(0, 1 - (sumSR / S24.pts.length) / 5.0);
+const rToS = Math.max(0, 1 - (sumRS / R24.pts.length) / 6.2);
+
+const vS = new Float32Array(36);
+const vR = new Float32Array(36);
+for (let y = 0; y < 24; y++) {
+const gy = Math.floor(y / 4);
+for (let x = 0; x < 24; x++) {
+const idx24 = y * 24 + x;
+const gIdx = gy * 6 + Math.floor(x / 4);
+if (S24.out[idx24]) vS[gIdx]++;
+if (R24.out[idx24]) vR[gIdx]++;
+}
+}
+let dot = 0, nA = 0, nB = 0;
+for (let k = 0; k < 36; k++) {
+dot += vS[k] * vR[k];
+nA += vS[k] * vS[k];
+nB += vR[k] * vR[k];
+}
+const gridCos = (nA > 0 && nB > 0) ? (dot / (Math.sqrt(nA) * Math.sqrt(nB))) : 0;
+const aspDiff = Math.abs(Math.log((sW + 4) / (sH + 4)) - Math.log((refW + 4) / (refH + 4)));
+const aspSim = Math.max(0, 1 - aspDiff / 1.15);
+
+const simScore = Math.round((sToR * 0.36 + rToS * 0.24 + gridCos * 0.24 + aspSim * 0.16) * 100);
+if (simScore >= 58) {
+return { passed: true, scorePct: simScore, reason: `圖形結構與基準圖吻合（相似度 ${simScore}%）！` };
+}
+return {
+passed: false,
+scorePct: simScore,
+reason: `目前圖形輪廓與基準圖相似度約 ${simScore}%（達 58% 即通過），已為你保留筆跡，請對照上方基準圖補畫或修整後再按送出！`
+};
+}
+
 $("submitCanvasDrawBtn").onclick = async () => {
 if (answer) return;
 unlockAudio();
-if (!drawEvalStrokes.length) {
+if (!drawEvalStrokes.some(s => !s.eraser && s.points?.length)) {
 setCanvasVerifyBanner("👆 請先在畫布上畫出圖案（或描繪／圈選目標），再按送出比對喔！", "retry");
 return;
 }
+const qMode = getEffectiveQuestionMode();
+if (isHomeworkSession) {
+const btn = $("submitCanvasDrawBtn");
+btn.disabled = true;
+btn.textContent = "🔍 正在本機辨識畫布圖形…";
+const curQ = currentActiveQuestionObj();
+const checkRes = await evaluateHomeworkCanvasDrawingLocal(curQ, Boolean(qMode.canvasTrace));
+if (!checkRes.passed) {
+hwCanvasRetryCount++;
+playFeedback(false);
+btn.disabled = false;
+btn.textContent = "🎨 修改完成，再次送出比對";
+setCanvasVerifyBanner(`❌ 尚未通過辨識：${checkRes.reason}`, "retry");
+if (hwCanvasRetryCount >= 2) {
+$("hwCanvasForceSubmitBtn")?.classList.remove("hidden");
+}
+return;
+}
+$("hwCanvasForceSubmitBtn")?.classList.add("hidden");
+setCanvasVerifyBanner(`✅ 辨識通過！${checkRes.reason}`);
+}
+const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace));
+await dispatchStudentPhotoForVerification(jpegUrl, true);
+};
+$("hwCanvasForceSubmitBtn").onclick = async () => {
+if (answer || !isHomeworkSession) return;
+unlockAudio();
+if (!drawEvalStrokes.some(s => !s.eraser && s.points?.length)) return;
+$("hwCanvasForceSubmitBtn").classList.add("hidden");
 const qMode = getEffectiveQuestionMode();
 const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace));
 await dispatchStudentPhotoForVerification(jpegUrl, true);
@@ -5851,28 +6324,21 @@ if (/^\d{6}$/.test(pin)) {
 $("pinInput").value = pin;
 joinStatus("正在確認房間連線…");
 }
+$("joinBtn").disabled = false;
 try {
-try {
-await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
-} catch {}
-const existingUser = await initialAuthState();
-student = (existingUser && existingUser.isAnonymous)
-? existingUser
-: (await auth.signInAnonymously()).user;
-if (!student.isAnonymous) throw new Error("無法使用學生身分登入。");
+await ensureStudentAnonymousAuth();
 } catch (error) {
 student = null;
-joinStatus("無法連線。請確認網路與 Firebase 匿名登入設定，再重新整理頁面。 " + error.message, true);
+joinStatus("連線較慢，選好座號後點擊「加入遊戲」將自動重試連線。", true);
 return;
 }
 watchSeats($("pinInput").value);
-$("joinBtn").disabled = false;
 joinStatus("連線就緒，請選座號或輸入暱稱。");
 try {
-if ($("pinInput").value === pin && /^\d{6}$/.test(pin)) {
+if ($("pinInput").value === pin && /^\d{6}$/.test(pin) && student?.uid) {
 const ref = db.collection("rooms").doc(pin);
 const [active, member] = await Promise.all([
-ref.get(),
+getRoomDocFast(pin),
 ref.collection("players").doc(student.uid).get()
 ]);
 if (active.exists) {

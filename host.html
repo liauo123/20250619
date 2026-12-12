@@ -791,6 +791,15 @@ if (oid) preloadSingleDriveImage(oid, optWidth);
 }
 }
 }
+function fastB64Key(s) {
+if (!s) return "";
+const len = s.length;
+let h1 = 0x811c9dc5, h2 = 0x811c9dc5;
+const step = Math.max(1, Math.floor(len / 96));
+for (let i = 0; i < len; i += step) h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193);
+for (let j = Math.max(0, len - 128); j < len; j++) h2 = Math.imul(h2 ^ s.charCodeAt(j), 0x01000193);
+return `b64:${len}:${(h1 >>> 0).toString(36)}_${(h2 >>> 0).toString(36)}`;
+}
 function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, onFailAll = null) {
 if (!imgEl) return false;
 const cleanId = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
@@ -802,7 +811,7 @@ imgEl.removeAttribute("src");
 imgEl.classList.add("hidden");
 return false;
 }
-const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : `b64:${b64.slice(0, 64)}`;
+const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : fastB64Key(b64);
 imgEl.referrerPolicy = "no-referrer";
 imgEl.decoding = "async";
 imgEl.classList.remove("hidden");
@@ -1303,6 +1312,29 @@ status: "lobby",
 currentIndex: 0,
 revealedAnswer: -1
 };
+if (new TextEncoder().encode(JSON.stringify(data)).length > 420000) {
+const shrinkB64 = (srcUrl, maxSide, qVal) => new Promise(res => {
+const im = new Image();
+im.onload = () => {
+const sc = Math.min(1, maxSide / Math.max(1, im.naturalWidth, im.naturalHeight));
+const c = document.createElement("canvas");
+c.width = Math.max(1, Math.round(im.naturalWidth * sc));
+c.height = Math.max(1, Math.round(im.naturalHeight * sc));
+const x = c.getContext("2d");
+x.fillStyle = "#ffffff";
+x.fillRect(0, 0, c.width, c.height);
+x.drawImage(im, 0, 0, c.width, c.height);
+res(c.toDataURL("image/jpeg", qVal));
+};
+im.onerror = () => res(srcUrl);
+im.src = srcUrl;
+});
+for (const rq of data.questions) {
+if (rq.imageBase64 && rq.imageBase64.length > 36000) {
+rq.imageBase64 = await shrinkB64(rq.imageBase64, 420, 0.72);
+}
+}
+}
 if (new TextEncoder().encode(JSON.stringify(data)).length > 950000) {
 throw new Error("題庫太大，請減少圖片或把題庫分成兩份再開房。");
 }

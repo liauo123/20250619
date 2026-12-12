@@ -755,6 +755,15 @@ list.push(`https://drive.google.com/uc?export=view&id=${safe}`);
 list.push(`https://drive.usercontent.google.com/download?id=${safe}&export=view`);
 return list;
 }
+function fastB64Key(s) {
+if (!s) return "";
+const len = s.length;
+let h1 = 0x811c9dc5, h2 = 0x811c9dc5;
+const step = Math.max(1, Math.floor(len / 96));
+for (let i = 0; i < len; i += step) h1 = Math.imul(h1 ^ s.charCodeAt(i), 0x01000193);
+for (let j = Math.max(0, len - 128); j < len; j++) h2 = Math.imul(h2 ^ s.charCodeAt(j), 0x01000193);
+return `b64:${len}:${(h1 >>> 0).toString(36)}_${(h2 >>> 0).toString(36)}`;
+}
 function setSmartDriveImg(imgEl, driveId, fallbackBase64 = "", widthPx = 1000, onFailAll = null) {
 if (!imgEl) return false;
 const cleanId = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
@@ -766,7 +775,7 @@ imgEl.removeAttribute("src");
 imgEl.classList.add("hidden");
 return false;
 }
-const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : `b64:${b64.slice(0, 64)}`;
+const targetKey = cleanId ? `drive:${cleanId}:${widthPx}` : fastB64Key(b64);
 imgEl.referrerPolicy = "no-referrer";
 imgEl.classList.remove("hidden");
 if (imgEl.dataset.smartKey === targetKey && imgEl.getAttribute("src")) {
@@ -3070,9 +3079,12 @@ console.warn("Drive upload fallback to inline imageBase64:", e);
 }
 }
 if (questions.some(q => q.imageBase64)) {
+const inlineCnt = questions.filter(q => q.imageBase64 && !q.actionEval).length;
+const stdLimit = inlineCnt >= 8 ? 38000 : inlineCnt >= 5 ? 48000 : 65000;
+const stdDim = inlineCnt >= 8 ? 400 : inlineCnt >= 5 ? 440 : 480;
 for (const q of questions) {
-const limitChars = q.actionEval ? 135000 : 65000;
-const targetDim = q.actionEval ? 960 : 480;
+const limitChars = q.actionEval ? 135000 : stdLimit;
+const targetDim = q.actionEval ? 960 : stdDim;
 if (q.imageBase64 && q.imageBase64.length > limitChars) {
 const compact = await convertAnyImageSourceToJpegDataUrl(q.imageBase64, targetDim);
 if (compact) q.imageBase64 = compact;
@@ -8678,8 +8690,8 @@ const cIdx = Number(q?.correctIndex || 0);
 const ansText = String(opts[cIdx] || "").trim();
 const label = ansText || stem.slice(0, 22);
 const optIds = Array.isArray(q?.optionImageDriveIds) ? q.optionImageDriveIds : [];
-if (q?.imageBase64 && !seen.has(q.imageBase64.slice(0, 96))) {
-seen.add(q.imageBase64.slice(0, 96));
+if (q?.imageBase64 && !seen.has(fastB64Key(q.imageBase64))) {
+seen.add(fastB64Key(q.imageBase64));
 pool.push({
 dataUrl: q.imageBase64,
 driveId: "",
@@ -8722,8 +8734,8 @@ richSemanticLabel: `題庫正解選項配圖（向度：${domain}）｜對應題
 }
 for (const cand of (candidateImages || [])) {
 const shotUrl = cand?.previewDataUrl || (cand?.canvas ? cand.canvas.toDataURL("image/jpeg", 0.86) : "");
-if (shotUrl && !seen.has(shotUrl.slice(0, 96))) {
-seen.add(shotUrl.slice(0, 96));
+if (shotUrl && !seen.has(fastB64Key(shotUrl))) {
+seen.add(fastB64Key(shotUrl));
 pool.push({
 dataUrl: shotUrl,
 driveId: "",
@@ -8869,11 +8881,11 @@ const findPairedPoolIdxForQuestion = (q) => {
 const cIdx = Number(q?.correctIndex || 0);
 const optId = validDriveId(q?.optionImageDriveIds?.[cIdx]);
 const qId = validDriveId(q?.imageDriveId);
-const b64Head = q?.imageBase64 ? q.imageBase64.slice(0, 96) : "";
+const b64Head = q?.imageBase64 ? fastB64Key(q.imageBase64) : "";
 return visualPool.findIndex(vp =>
 (qId && vp.driveId === qId) ||
 (optId && vp.driveId === optId) ||
-(b64Head && vp.dataUrl && vp.dataUrl.slice(0, 96) === b64Head)
+(b64Head && vp.dataUrl && fastB64Key(vp.dataUrl) === b64Head)
 );
 };
 const groupedDigest = { "認知": [], "技能": [], "情意": [], "其他": [] };
@@ -11630,19 +11642,19 @@ const hydrated = await hydrateDriveOrInlineImageToDataUrl(c.visual.driveId, "", 
 if (hydrated) c.visual.dataUrl = hydrated;
 }
 if (c?.visual?.driveId) usedKeys.add(c.visual.driveId);
-else if (c?.visual?.dataUrl) usedKeys.add(c.visual.dataUrl.slice(0, 96));
+else if (c?.visual?.dataUrl) usedKeys.add(fastB64Key(c.visual.dataUrl));
 }
 }
 for (const sec of secs) {
 for (const c of (sec?.cards || [])) {
 const cardText = `${c?.heading || ""} ${c?.summary || ""} ${c?.tip || ""}`;
 for (const vp of pool) {
-const key = vp.driveId || (vp.dataUrl ? vp.dataUrl.slice(0, 96) : "");
+const key = vp.driveId || (vp.dataUrl ? fastB64Key(vp.dataUrl) : "");
 if (!key) continue;
 const ans = String(vp.pairedAnswer || "").trim();
 const ansMatched = ans.length >= 2 && cardText.includes(ans);
 if (ansMatched) {
-const curKey = c.visual?.driveId || (c.visual?.dataUrl ? c.visual.dataUrl.slice(0, 96) : "");
+const curKey = c.visual?.driveId || (c.visual?.dataUrl ? fastB64Key(c.visual.dataUrl) : "");
 if (!curKey || (!usedKeys.has(key) && curKey !== key)) {
 c.visual = { dataUrl: vp.dataUrl || "", driveId: vp.driveId || "", caption: vp.caption || ans };
 usedKeys.add(key);
