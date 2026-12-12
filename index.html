@@ -168,11 +168,15 @@
 <label for="aiGoalSetCountSelect">學期目標向度與數量</label>
 <select id="aiGoalSetCountSelect">
 <option value="balanced3" selected>建議拆分為 3 個均衡向度學期目標（認知／技能／情意＋議題）</option>
-<option value="auto">自動依教材多寡決定（1～4 個學期目標）</option>
+<option value="auto">自動依教材多寡決定（1～8 個學期目標）</option>
 <option value="1">固定生成 1 個學期目標</option>
 <option value="2">拆分為 2 個學期目標</option>
 <option value="3">拆分為 3 個學期目標（自訂向度）</option>
 <option value="4">拆分為 4 個學期目標（認知／技能／情意／生活延伸）</option>
+<option value="5">拆分為 5 個學期目標</option>
+<option value="6">拆分為 6 個學期目標（認知／技能／情意均衡雙循環）</option>
+<option value="7">拆分為 7 個學期目標</option>
+<option value="8">拆分為 8 個學期目標</option>
 </select>
 </div>
 <div id="aiGoalCountWrap" class="aiNumField" style="width:155px" title="設定每一項學期目標要生成的題目題數，並自動連動至學期目標評量標準">
@@ -1299,13 +1303,9 @@ function normalizeFullWidthGrade(val) {
 const map = { "5": "５", "4": "４", "3": "３", "2": "２", "1": "１", "５": "５", "４": "４", "３": "３", "２": "２", "１": "１" };
 return map[String(val || "").trim()] || "４";
 }
-function gradeToCriterionText(stdGrade, qLen = 0) {
+function gradeToCriterionText(stdGrade) {
 const g = normalizeFullWidthGrade(stdGrade);
 const pct = g === "５" ? 90 : g === "３" ? 70 : g === "２" ? 60 : 80;
-if (qLen >= 4 && qLen <= 15) {
-const passN = Math.max(1, Math.ceil((qLen * pct) / 100));
-return `${qLen} 題中答對 ${passN} 題以上（正確率達 ${pct}%）`;
-}
 return `正確率達 ${pct}% 以上`;
 }
 function supportCodeToPhrase(supportCode, isVoiceMode = false, isHwMode = false, isHwTraceMode = false) {
@@ -1380,13 +1380,26 @@ const defaultVerb = answerMode === "photo"
 : domain === "情意"
 ? "選出適當的"
 : "指認";
-let core = String(rawGoal || shortTitle || "").trim()
+let rawTrimmed = String(rawGoal || shortTitle || "").trim()
 .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "")
 .replace(/[。；;！!]+$/g, "")
 .trim();
-core = core
-.replace(/[，,]\s*\d+\s*題中答對\s*\d+\s*題(?:以上)?(?:（[^）]*）)?$/u, "")
-.replace(/[，,]\s*(?:正確率|達成率|通過率)達?\s*\d+\s*[%％](?:以上)?$/u, "")
+let extractedPct = 0;
+const pctInRaw = /(\d{2,3})\s*[%％]/.exec(rawTrimmed);
+if (pctInRaw) {
+const pVal = Number(pctInRaw[1]);
+if (pVal >= 10 && pVal <= 100) extractedPct = pVal;
+} else {
+const ratioInRaw = /(\d+)\s*[題次項個]中?(?:答對|達成|完成|正確|通過)\s*(\d+)\s*[題次項個]/.exec(rawTrimmed);
+if (ratioInRaw && Number(ratioInRaw[1]) > 0) {
+const calcP = Math.round((Number(ratioInRaw[2]) / Number(ratioInRaw[1])) * 100);
+if (calcP >= 10 && calcP <= 100) extractedPct = calcP;
+}
+}
+let core = rawTrimmed
+.replace(/[，,、；;]?\s*\d+\s*[題次項個]中?(?:答對|達成|完成|正確|通過)\s*\d+\s*[題次項個](?:以上)?(?:（[^）]*）|\([^)]*\))?$/u, "")
+.replace(/[，,、；;]?\s*(?:並使|且)?(?:評量標準為)?(?:正確率|達成率|通過率|精熟度|成功率)達?到?\s*(?:百分之\s*\d+|\d+\s*[%％])(?:以上)?$/u, "")
+.replace(/[，,、；;]?\s*(?:達|達到)\s*\d+\s*[%％](?:以上)?(?:正確率|達成率)?$/u, "")
 .trim();
 core = core.replace(/認識|理解|了解|瞭解|體會|知道|明白|熟悉/g, defaultVerb)
 .replace(/培養|養成|建立|增進|提升|加強/g, "表現");
@@ -1419,10 +1432,11 @@ if (!obsExtendedRe.test(core)) {
 core = core.replace(/能/, `能${defaultVerb}`);
 if (!obsExtendedRe.test(core)) core += `並${defaultVerb}正確內容`;
 }
-const hasCriteria = /\d+\s*[%％]|百分之\s*\d+|\d+\s*[題次項個].*?(?:答對|達成|完成|正確|通過)\s*\d+/.test(core);
-if (!hasCriteria) {
-core = `${core}，${gradeToCriterionText(standardGrade, questionCount)}`;
-}
+const criterionText = extractedPct > 0
+? `正確率達 ${extractedPct}% 以上`
+: gradeToCriterionText(standardGrade);
+core = core.replace(/[，,、；;]+$/u, "").trim();
+core = `${core}，${criterionText}`;
 return core.replace(/，，+/g, "，") + "。";
 }
 function saveLocalQuizIepMeta(quizId, metaObj) {
@@ -7440,7 +7454,7 @@ description: "F2清晰性：此目標使用的單一可觀察行為動詞（如�
 },
 semesterGoal: {
 type: "STRING",
-description: "完整IEP學期目標標準陳述句（匯出Word報表用），嚴格採用結構：「在[具體提示方式（註明獨立完成/部份協助/高度協助）]下，能於[生活化或延伸應用情境]中[單一可觀察動詞＋具體明確內容]，[明確評量標準（如正確率達80%以上）]。」"
+description: "完整IEP學期目標標準陳述句（匯出Word報表用），嚴格採用結構：「在[具體提示方式（註明獨立完成/部份協助/高度協助）]下，能於[生活化或延伸應用情境]中[單一可觀察動詞＋具體明確內容]，正確率達[百分比]%以上。」（最後務必以『正確率達X%以上。』結尾）"
 },
 answerMode: {
 type: "STRING",
@@ -7830,9 +7844,9 @@ const iepRubricRules = !wantGoal ? "" : `【特教 IEP 學期目標編寫五大�
 4. **E 有效性 & F 清晰性（F1～F5 結構公式）**：
    - F1 具體明確、F4 簡明扼要把握重點（完整目標句請控制在 34～58 字）。
    - F2 **每個目標僅包含「一個」可觀察行為動詞**（如：指認、說出、寫出、選出、分類、配對、列舉、表達）；**絕對禁止使用「認識、理解、了解、體會、知道、明白、熟悉、培養、養成」等不可觀察的內隱動詞！**
-   - F3 每個目標都必須設定明確量化的評量標準（預設採用 standardGrade="${stdPref}"，即「正確率達 ${stdPrefPct} 以上」或「${goalCount} 題中答對 ${Math.ceil(goalCount * (parseInt(stdPrefPct, 10) / 100))} 題以上」）。
+   - F3 每個學期目標的最後都必須統一以「正確率達 % 以上」描述明確量化的評量標準（預設採用 standardGrade="${stdPref}"，即目標句最後固定寫為「正確率達 ${stdPrefPct} 以上。」；請勿以答對題數作為結尾）。
    - F5 目標句開頭必須明確註明所需支持程度（${supportPrefDesc}）。
-   - **semesterGoal 必填標準句型**：「在【具體提示條件（註明獨立完成／部份協助／高度協助）】下，能於【生活化／延伸應用情境】中【單一可觀察動詞＋具體明確重點】，【明確評量標準】。」
+   - **semesterGoal 必填標準句型**：「在【具體提示條件（註明獨立完成／部份協助／高度協助）】下，能於【生活化／延伸應用情境】中【單一可觀察動詞＋具體明確重點】，正確率達 ${stdPrefPct} 以上。」
    - **shortTitle 必填精簡標題**：供題庫列表顯示，請濃縮為 8～16 字的核心動作與主題（不含前綴、不含支持條件與百分比，例如：「指認地震防災用品與用途」）。`;
 const goalCountInstruction = !wantGoal
 ? ""
@@ -7844,10 +7858,11 @@ const goalCountInstruction = !wantGoal
   3. 第 3 個學期目標：domain = "情意"（聚焦生活情境正向態度、人際社會技巧、安全或環境規範實踐判斷）
 - 3 個目標皆須自然融入相關議題（relatedIssue），各自獨立決定最適合的 answerMode，並各設計剛好 ${goalCount} 題選擇題。`
 : goalSetMode === "auto"
-? `【任務：依教材多寡自動生成 1～4 個均衡向度學期目標 (semesterGoalAssessments)】
-- 請依教材篇幅決定拆分為 1～4 個學期目標；若達 3 個（含）以上，請務必均衡涵蓋「認知、技能、情意」三個向度並融入相關議題，每個目標各設計剛好 ${goalCount} 題選擇題。`
-: `【任務：生成指定數量（${Number(goalSetMode)} 個）的學期目標 (semesterGoalAssessments)】
-- semesterGoalAssessments 陣列長度必須剛好為 ${Number(goalSetMode)}，請盡可能跨「認知、技能、情意」向度均衡分配並融入相關議題，每個目標各設計剛好 ${goalCount} 題選擇題。`;
+? `【任務：依教材多寡自動生成 1～8 個均衡向度學期目標 (semesterGoalAssessments)】
+- 請依教材篇幅與子主題豐富度決定拆分為 1～8 個學期目標；若達 3 個（含）以上，請務必均衡涵蓋「認知、技能、情意」三個向度並融入相關議題，每個目標各設計剛好 ${goalCount} 題評量題。`
+: `【任務：拆分為指定數量（${Number(goalSetMode)} 個）的學期目標 (semesterGoalAssessments)】
+- semesterGoalAssessments 陣列長度必須剛好為 ${Number(goalSetMode)}（不可多也不可少）！
+- 請依序跨「認知、技能、情意」三大向度均衡循環分配，每個學期目標須聚焦教材中不同且不重複的子主題或步驟，並自然融入相關議題（relatedIssue），各自獨立決定最適合的 answerMode，且每個目標各設計剛好 ${goalCount} 題評量題。`;
 const expectedBaselineItemCount = Math.max(1, Math.ceil(baseCount / 2));
 const baselineInstruction = wantBaseline
 ? `【任務：產生「起點行為評量」項目與前測題目 (baselineAssessment)】
@@ -8880,11 +8895,6 @@ const stem = stripQuestionModeTag(q?.text || "");
 const opts = Array.isArray(q?.options) ? q.options : [];
 const cIdx = Number(q?.correctIndex || 0);
 const ans = String(opts[cIdx] || "").trim();
-const distractors = opts
-.map((o, oi) => (oi !== cIdx ? String(o || "").trim() : ""))
-.filter(Boolean)
-.slice(0, 2);
-const modeInfo = describeQuestionModeForHandout(q, qz);
 const optIds = Array.isArray(q?.optionImageDriveIds) ? q.optionImageDriveIds : [];
 let vis = null;
 if (q?.imageBase64) {
@@ -8898,16 +8908,16 @@ vis = { dataUrl: cachedOpt || "", driveId: optIds[cIdx], caption: ans || stem.sl
 }
 const cleanStem = stem.replace(/[？?]+$/g, "").trim();
 const summary = cleanStem
-? `在「${cleanStem}」的情境中，正確的做法與關鍵概念是「${ans}」。${modeInfo.actionTip}${distractors.length ? `（注意不要與「${distractors.join("」、「")}」混淆）` : ""}`
-: `本項重點概念為「${ans}」。${modeInfo.actionTip}`;
+? `針對「${cleanStem}」，正確的知識概念與做法就是「${ans}」。請熟記「${ans}」的特徵與正確應用情境。`
+: `本項核心重點為「${ans}」，請熟記其特徵與正確做法。`;
 const examCue = cleanStem
-? `【${modeInfo.badge}】看到題目問「${cleanStem}」${vis ? "（或看到對應圖片）" : ""}時，正確答案就是「${ans}」。`
-: `【${modeInfo.badge}】請記住正確答案為「${ans}」。`;
+? `看到題目問「${cleanStem}」${vis ? "（或看到對應圖片）" : ""}時，正確答案就是「${ans}」。`
+: `此題對應的正確答案為「${ans}」。`;
 return {
 heading: ans || `${fallbackLabel}重點 ${idxNum}`,
 summary,
 examCue,
-tip: ans ? `記住核心關鍵：「${ans}」` : "",
+tip: ans ? `正確答案關鍵：「${ans}」` : "",
 visual: vis,
 ...(q?.ytVideoId ? {
 ytVideoId: q.ytVideoId,
@@ -8952,12 +8962,11 @@ const stem = stripQuestionModeTag(q?.text || "");
 const opts = Array.isArray(q?.options) ? q.options : [];
 const cIdx = Number(q?.correctIndex || 0);
 const ans = String(opts[cIdx] || "").trim();
-const modeInfo = describeQuestionModeForHandout(q, qz);
 if (stem) {
 practiceItems.push({
 question: `${stageTag}${stem}`,
 answer: ans,
-explanation: `${modeInfo.badge}｜${modeInfo.actionTip}`
+explanation: ans ? `正確答案是「${ans}」，因為「${ans}」最符合題目情境的正確做法與概念。` : ""
 });
 }
 }
@@ -9046,8 +9055,6 @@ const stem = stripQuestionModeTag(q?.text || "");
 const opts = Array.isArray(q?.options) ? q.options : [];
 const cIdx = Number(q?.correctIndex || 0);
 const ans = String(opts[cIdx] || "").trim();
-const distractors = opts.map((o, oi) => (oi !== cIdx ? String(o || "").trim() : "")).filter(Boolean);
-const modeInfo = describeQuestionModeForHandout(q, qz);
 const pairedIdx = findPairedPoolIdxForQuestion(q);
 const imgTag = pairedIdx >= 0 ? `【★已綁定題目專屬配圖 screenshotIndex=${pairedIdx}】` : "";
 const ref = qRefs[idx];
@@ -9056,7 +9063,7 @@ const qSec = (Number.isFinite(Number(q?.ytTimestampSec)) && Number(q.ytTimestamp
 : (Number.isFinite(Number(ref?.t)) && Number(ref.t) >= 0 ? Number(ref.t) : -1);
 const qEv = String(q?.ytExpectedVisual || ref?.ev || "").trim();
 const ytTag = qSec >= 0 ? `【🎬對應影片秒數 ${qSec}s (${formatSecondsToMmSs(qSec)})${qEv ? `｜畫面：${qEv}` : ""}】` : "";
-return `Q${totalQuestionCount} [${modeInfo.badge}]: 題幹「${stem}」｜正解：「${ans}」${distractors.length ? `｜易混淆誘答：「${distractors.join("、")}」` : ""}${imgTag}${ytTag}`;
+return `Q${totalQuestionCount}: 題幹「${stem}」｜唯一正確答案：「${ans}」${imgTag}${ytTag}`;
 }).join("\n  ");
 if (qsSummary) groupedDigest[bucket].push(`單元主題：${stripQuizStagePrefix(disp)}\n${qsSummary}`);
 }
@@ -9064,8 +9071,8 @@ const cardItemSchema = {
 type: "OBJECT",
 properties: {
 heading: { type: "STRING", description: "圖卡小標題（6～16字，清楚點出核心概念或步驟名稱）" },
-summary: { type: "STRING", description: "完整白話的教學解說（65～130字，詳細說明『是什麼、為什麼、具體怎麼做』，並點出如何分辨正確做法與常見錯誤，讓學生看完就能學會）" },
-examCue: { type: "STRING", description: "題目對應與答題秘笈（35～70字，具體說明：在平台看到哪個問句、圖片或作答方式時，應該選出／說出／畫出哪個正確答案）" },
+summary: { type: "STRING", description: "只針對『正確答案』撰寫的完整白話正向解說（65～130字，清楚說明正確答案是什麼、為什麼這樣做正確、具體步驟怎麼做；嚴禁提及或比較任何錯誤選項，避免干擾學生記憶）" },
+examCue: { type: "STRING", description: "針對正確答案的題目對應說明（30～65字，正面說明：當題目問到哪個情境或關鍵重點時，正確答案是什麼及其關鍵理由；嚴禁提及錯誤選項）" },
 tip: { type: "STRING", description: "朗朗上口的記憶口訣或行動提醒（18字內）" },
 screenshotIndex: {
 type: "INTEGER",
@@ -9126,11 +9133,11 @@ items: { type: "STRING" },
 description: "3～4條學生看完本講義後能學會的具體能力（每條18～32字，用『能分辨…』、『能正確說出／操作…』白話描述，勿寫IEP百分比）"
 },
 cognitiveIntro: { type: "STRING", description: "認知向度導讀（30字內）" },
-cognitiveCards: { type: "ARRAY", items: cardItemSchema, description: "完整涵蓋所有認知題目考點與教材概念的圖解知識卡（2～8張，不可遺漏任何題目考點）" },
+cognitiveCards: { type: "ARRAY", items: cardItemSchema, description: "完整涵蓋所有認知題目正確答案概念的圖解知識卡（2～12張，不可遺漏任何題目正解）" },
 skillIntro: { type: "STRING", description: "技能向度導讀（30字內）" },
-skillCards: { type: "ARRAY", items: cardItemSchema, description: "完整涵蓋所有技能題目操作步驟與教材流程的步驟圖解卡（2～8張，不可遺漏任何題目考點）" },
+skillCards: { type: "ARRAY", items: cardItemSchema, description: "完整涵蓋所有技能題目正確操作步驟的步驟圖解卡（2～12張，不可遺漏任何題目正解）" },
 affectiveIntro: { type: "STRING", description: "情意向度導讀（30字內）" },
-affectiveCards: { type: "ARRAY", items: cardItemSchema, description: "完整涵蓋所有情意題目情境與態度的行為引導卡（2～6張，不可遺漏任何題目考點）" },
+affectiveCards: { type: "ARRAY", items: cardItemSchema, description: "完整涵蓋所有情意題目正向行為與正確反應的引導卡（2～10張，不可遺漏任何題目正解）" },
 practiceItems: {
 type: "ARRAY",
 items: {
@@ -9138,11 +9145,11 @@ type: "OBJECT",
 properties: {
 question: { type: "STRING", description: "對應平台評量題目的隨堂練習題幹" },
 answer: { type: "STRING", description: "正確答案" },
-explanation: { type: "STRING", description: "一句話白話解題說明（20～45字，告訴學生為什麼選這個答案）" }
+explanation: { type: "STRING", description: "只針對正確答案的一句話正向說明（20～45字，正面解釋為什麼這個正確答案符合題意，嚴禁提及錯誤選項）" }
 },
 required: ["question", "answer", "explanation"]
 },
-description: "完整涵蓋本單元所有重點題目的隨堂自我檢核練習與詳解（6～16題）"
+description: "完整涵蓋本單元所有重點題目的隨堂自我檢核練習與正解說明（6～24題）"
 }
 },
 required: hasHandoutYt
@@ -9164,10 +9171,12 @@ ${materialText ? `【參考教材摘錄】\n${String(materialText).slice(0, 3800
 
 【編寫要求】
 1. **單元學習前言（prefaceStory / prefaceGoals）**：用溫暖鼓勵的口吻寫出生活情境破題，以及 3～4 條學生版白話學習目標。
-2. **100% 完整覆蓋所有題目考點（嚴禁簡略跳題）**：上述列出的每一道題目（Q1～Q${totalQuestionCount}）的正解概念、操作步驟與易混淆誘答辨析，都必須完整寫進對應向度的圖卡中！
-3. **每張圖卡都要能教會學生答題**：
-   - \`summary\`（65～130字）：用白話完整講解知識內容或操作步驟（技能題請明確寫出「步驟一 → 步驟二 → 步驟三」），並說明為何不能選易混淆錯誤選項。
-   - \`examCue\`（35～70字）：明確寫出「🎯 題目這樣考」——告訴學生在平台看到什麼關鍵問句、圖片或題型時，應該選出／說出／畫出哪個正確答案。
+2. **只針對「正確答案」做正面說明（無錯誤學習原則・100% 覆蓋每一題正解）**：
+   - 上述列出的每一道題目（Q1～Q${totalQuestionCount}）的「唯一正確答案」，都必須完整寫進對應向度的圖卡中，一題都不可遺漏！
+   - **全份講義只針對正確答案進行正面、具體的解說，絕對不要提及、舉例或比較任何錯誤選項與反面錯誤做法**，避免特教生或自學學生產生錯誤記憶干擾！
+3. **每張圖卡的正向教學結構**：
+   - \`summary\`（65～130字）：只針對正確答案，用白話完整講解它的定義特徵、為什麼這樣做是對的，或具體的正確操作步驟（技能題請明確寫出「步驟一 → 步驟二 → 步驟三」）。
+   - \`examCue\`（30～65字）：明確寫出「🎯 題目這樣考」——正面說明當題目問到該情境或關鍵重點時，對應的正確答案是什麼以及它的核心理由。
 4. 直接呈現給學生看的教學內容，勿將 IEP「學年教育目標」、「學期目標」或百分比評量標準寫入講義。
 ${Array.isArray(youtubeSpecs) && youtubeSpecs.length ? `5. 上方已附加 ${youtubeSpecs.length} 支 YouTube 教學影片（${youtubeSpecs.map((y, i) => `videoIndex=${i}: ${y.title || y.canonicalUrl}`).join("；")}）。請**先觀看影片視覺畫面建立 videoVisualStoryboard**（注意消除「講者口白預告 vs 鏡頭真正切換到工具特寫」的 2～6 秒時間差），再為每張圖卡對齊最相符分鏡的 peakVisualSec 填入 videoTimestampSec 與 expectedVisual（系統截圖後將以 AI 視覺核對截圖與講義文字，若圖卡為純抽象態度無對應實物示範畫面請填 videoIndex=-1、videoTimestampSec=-1）！
 6. ` : "5. "}${visualPool.length ? `上方已提供 ${visualPool.length} 張配圖候選（編號 0 ～ ${visualPool.length - 1}）：
@@ -9206,9 +9215,9 @@ responseSchema: handoutSchema,
 temperature: 0.25
 });
 const allSectionsRaw = [
-{ key: "cog", list: (Array.isArray(aiOut.cognitiveCards) ? aiOut.cognitiveCards : []).slice(0, 8) },
-{ key: "skill", list: (Array.isArray(aiOut.skillCards) ? aiOut.skillCards : []).slice(0, 8) },
-{ key: "aff", list: (Array.isArray(aiOut.affectiveCards) ? aiOut.affectiveCards : []).slice(0, 6) }
+{ key: "cog", list: (Array.isArray(aiOut.cognitiveCards) ? aiOut.cognitiveCards : []).slice(0, 12) },
+{ key: "skill", list: (Array.isArray(aiOut.skillCards) ? aiOut.skillCards : []).slice(0, 12) },
+{ key: "aff", list: (Array.isArray(aiOut.affectiveCards) ? aiOut.affectiveCards : []).slice(0, 10) }
 ];
 const cardVerifyJobs = [];
 for (const secObj of allSectionsRaw) {
