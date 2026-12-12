@@ -603,6 +603,7 @@
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
 <div style="font-size:15.5px;font-weight:900;color:var(--purple-dark)">📊 學生自主重複練習紀錄（自動跨裝置依座號歸戶）</div>
 <div style="display:flex;gap:6px;flex-wrap:wrap">
+<button id="hwPurgePhotosBtn" type="button" class="btnLight" style="padding:6px 10px;font-size:12px;color:#b45309;border-color:#fcd34d;background:#fffbeb" title="清除本作業已上傳的學生拍照與畫布作品圖以釋放免費資料庫空間（保留分數與練習次數統計）">🧹 清除作品圖釋放空間</button>
 <button id="hwRefreshStatsBtn" type="button" class="btnLight" style="padding:6px 11px;font-size:12px">🔄 重新整理</button>
 <button id="hwImportBestToIepBtn" type="button" class="btnGreen" style="padding:6px 12px;font-size:12px" title="將每位已練習學生的「最佳正確率」回合匯入本班科 IEP 評量表">📥 匯入最佳成績至 IEP</button>
 <button id="hwImportFirstToIepBtn" type="button" class="btnLight" style="padding:6px 11px;font-size:12px" title="將每位已練習學生的「第 1 次練習」成績匯入本班科 IEP 評量表">📥 匯入首次成績</button>
@@ -2044,8 +2045,18 @@ function saveDraft() {
 clearTimeout(draftTimer);
 draftTimer = null;
 if (!currentUser) return;
-try {
-localStorage.setItem(draftKey(), JSON.stringify({
+const buildDraftJson = (omitExcessInlineB64 = false) => {
+let keptInline = 0;
+const draftQs = omitExcessInlineB64
+? questions.map(q => {
+if (q?.imageBase64 && !q.actionEval) {
+keptInline++;
+if (keptInline > 12) return { ...q, imageBase64: "" };
+}
+return q;
+})
+: questions;
+return JSON.stringify({
 editingQuizId,
 playMode,
 voiceAnswer: $("voiceAnswer").checked,
@@ -2073,10 +2084,19 @@ baselineItemsText: Array.isArray(editingBaselineItems) ? editingBaselineItems.jo
 editingLinkedBaselineId,
 editingAiReason,
 editingBatchGoalPlans,
-questions
-}));
+questions: draftQs
+});
+};
+try {
+const inlineCount = questions.filter(q => q?.imageBase64 && !q.actionEval).length;
+const rawJson = buildDraftJson(inlineCount > 16);
+localStorage.setItem(draftKey(), rawJson);
+} catch {
+try {
+localStorage.setItem(draftKey(), buildDraftJson(true));
 } catch {
 setStatus("editorStatus", "瀏覽器暫存空間不足，請將題庫儲存到雲端。", "err");
+}
 }
 }
 function scheduleDraftSave() {
@@ -15862,6 +15882,36 @@ const nextId = e.target.value;
 if (nextId) openHomeworkQrModalForQuiz(nextId);
 });
 $("hwRefreshStatsBtn").onclick = () => refreshHomeworkPracticeAnalytics();
+$("hwPurgePhotosBtn").onclick = async () => {
+if (!currentUser || !activeHwModalPin) return;
+const pin = activeHwModalPin;
+if (!confirm("確定要清除此份 24H 作業目前累積的「學生拍照／畫布作品圖」以釋放 Firebase 免費儲存空間嗎？\n\n（放心：學生的答題次數、正確率與成績統計紀錄都會完整保留！）")) return;
+const btn = $("hwPurgePhotosBtn");
+btn.disabled = true;
+try {
+setHwModalStatus("🧹 正在清理本作業已上傳的作品圖…");
+const ref = db.collection("rooms").doc(pin);
+const snap = await ref.collection("photos").get();
+if (snap.empty) {
+setHwModalStatus("ℹ️ 目前此作業沒有待清理的作品圖片。", "ok");
+return;
+}
+let deletedCnt = 0;
+for (let i = 0; i < snap.docs.length; i += 400) {
+const batch = db.batch();
+const chunk = snap.docs.slice(i, i + 400);
+chunk.forEach(d => batch.delete(d.ref));
+await batch.commit();
+deletedCnt += chunk.length;
+}
+setHwModalStatus(`✅ 已成功清除 ${deletedCnt} 筆作品圖片並釋放空間（成績統計完整保留）！`, "ok");
+await refreshHomeworkPracticeAnalytics();
+} catch (err) {
+setHwModalStatus("清除作品圖失敗：" + (err?.message || err), "err");
+} finally {
+btn.disabled = false;
+}
+};
 $("hwImportBestToIepBtn").onclick = () => importHomeworkResultsToIepLedger(true);
 $("hwImportFirstToIepBtn").onclick = () => importHomeworkResultsToIepLedger(false);
 $("hwCopyLinkBtn").onclick = async () => {

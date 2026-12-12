@@ -3404,7 +3404,7 @@ const qMode = parseQuestionModeFromObj(question, room);
 const qCleanText = qMode.cleanText;
 const qDriveId = mediaId(question?.imageDriveId);
 const hasQuestionImg = Boolean(qDriveId || question?.imageBase64);
-if (qMode.canvasDraw && room.status === "question" && !isRemote) {
+if (qMode.canvasDraw && room.status === "question") {
 const curImgSig = `${roomRef?.id || ""}:${index}:${qDriveId || fastB64Key(question?.imageBase64 || "")}`;
 if (window._lastLiveCanvasQImgSig && window._lastLiveCanvasQImgSig.startsWith(`${roomRef?.id || ""}:${index}:`) && window._lastLiveCanvasQImgSig !== curImgSig) {
 answer = null;
@@ -5686,7 +5686,13 @@ drawTraceCorsKey = qKey;
 drawTraceCorsImg = null;
 const dId = mediaId(question?.imageDriveId);
 const b64 = typeof question?.imageBase64 === "string" && question.imageBase64.startsWith("data:image/") ? question.imageBase64 : "";
-const urls = [...(b64 ? [b64] : []), ...driveImageCandidates(dId, 800)];
+const cachedDriveB64 = (!b64 && dId) ? readLocalDriveImgCache(dId) : "";
+const validCached = (typeof cachedDriveB64 === "string" && cachedDriveB64.startsWith("data:image/")) ? cachedDriveB64 : "";
+const urls = [
+...(b64 ? [b64] : []),
+...(validCached ? [validCached] : []),
+...driveImageCandidates(dId, 800)
+].filter((v, i, a) => v && a.indexOf(v) === i);
 if (!urls.length) return;
 let idx = 0;
 const tryNext = () => {
@@ -5694,7 +5700,9 @@ if (drawTraceCorsKey !== qKey || idx >= urls.length) return;
 const im = new Image();
 if (!urls[idx].startsWith("data:")) im.crossOrigin = "anonymous";
 im.onload = () => {
-if (drawTraceCorsKey === qKey && im.naturalWidth > 0) drawTraceCorsImg = im;
+if (drawTraceCorsKey !== qKey) return;
+if (im.naturalWidth > 0) drawTraceCorsImg = im;
+else { idx++; tryNext(); }
 };
 im.onerror = () => { idx++; tryNext(); };
 im.src = urls[idx];

@@ -1547,7 +1547,8 @@ return;
 }
 if (room.status === "question") {
 const isAnswerOpen = room.playMode === "remote" || room.narrationDoneIndex === room.currentIndex;
-if (!isAnswerOpen || !players.length || now - lastAnswerPushAt < 750) return;
+const adaptivePollMs = (answersReady && playersReady && navigator.onLine !== false) ? 2400 : 750;
+if (!isAnswerOpen || !players.length || now - lastAnswerPushAt < adaptivePollMs) return;
 if (!room.selfPaced && answers.length >= players.length) return;
 microSyncInFlight = true;
 try {
@@ -5299,7 +5300,7 @@ if (!stuB64) {
 return { status: "retry", approved: false, feedback: isCanvasQ ? "畫布作品讀取失敗，請再按一次送出！" : "照片讀取失敗，請再拍一張！" };
 }
 const qClean = qMode.cleanText;
-const defaultPlaceholders = ["符合題目基準照片之目標物", "繪出符合題目基準圖片之圖案", "於基準底圖正確描繪或圈選標示目標"];
+const defaultPlaceholders = ["符合題目基準照片之目標物", "繪出符合題目基準圖片之圖案", "於基準底圖正確描繪或圈選標示目標", "繪出符合教師即時手繪或題目指示之圖案"];
 const cleanTarget = (correctOptText && !defaultPlaceholders.includes(correctOptText))
 ? correctOptText
 : "";
