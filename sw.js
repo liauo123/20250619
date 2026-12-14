@@ -1,6 +1,6 @@
-// AiEP Platform v100 Smart Split-Strategy Service Worker
-const SHELL_CACHE = "aiep-shell-v100";
-const STATIC_LIB_CACHE = "aiep-libs-v100";
+// AiEP Platform v101 Smart Split-Strategy Service Worker
+const SHELL_CACHE = "aiep-shell-v101";
+const STATIC_LIB_CACHE = "aiep-libs-v101";
 
 const SHELL_FILES = [
   "./",
@@ -14,7 +14,8 @@ const SHELL_FILES = [
 const IMMUTABLE_CDN_HOSTS = new Set([
   "www.gstatic.com",
   "cdnjs.cloudflare.com",
-  "cdn.jsdelivr.net"
+  "cdn.jsdelivr.net",
+  "storage.googleapis.com"
 ]);
 
 const BYPASS_HOST_PATTERNS = [

@@ -24,6 +24,23 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{--purple:#46178f;--purple-dark:#25076b;--red:#e21b3c;--blue:#1368ce;--yellow:#d89e00;--green:#26890c;--ink:#1e293b;--muted:#64748b;--bg:#f2f4f8}*{box-sizing:border-box}img{image-orientation:from-image}body{margin:0;background:var(--bg);font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);min-height:100vh;display:flex;flex-direction:column}header{background:var(--purple-dark);color:#fff;padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.pinBanner{display:flex;align-items:center;gap:12px}.pinTag{background:#fff;color:var(--purple-dark);padding:4px 12px;border-radius:999px;font-weight:1000;font-size:18px;letter-spacing:.08em}button{border:0;border-radius:11px;padding:11px 18px;font-weight:900;font-size:15px;cursor:pointer;transition:.15s}button:hover{transform:translateY(-1px);filter:brightness(.97)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}.btnPrimary{background:var(--purple);color:#fff}.btnGreen{background:var(--green);color:#fff}.btnBlue{background:var(--blue);color:#fff}.btnDanger{background:var(--red);color:#fff}.btnLight{background:#fff;color:var(--ink);border:1px solid #cbd5e1}.hidden{display:none!important}main{flex:1;max-width:1280px;width:100%;margin:auto;padding:20px 18px 36px;display:flex;flex-direction:column}.card{background:#fff;border-radius:18px;padding:24px;box-shadow:0 10px 30px rgba(15,23,42,.08)}.lobbyGrid{display:grid;gap:24px;align-items:center}@media(min-width:860px){.lobbyGrid{grid-template-columns:360px 1fr}}.joinPanel{background:linear-gradient(145deg,#46178f,#25076b);color:#fff;border-radius:20px;padding:24px;text-align:center}.bigPin{font-size:clamp(42px,6vw,64px);font-weight:1000;letter-spacing:.12em;background:#fff;color:var(--purple-dark);border-radius:16px;padding:10px 16px;margin:12px 0}#qrBox{background:#fff;padding:14px;border-radius:16px;display:inline-block;margin:8px 0}.playerCloud{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;min-height:180px;align-content:flex-start}.playerChip{background:#fff;border:2px solid #cbd5e1;padding:10px 16px;border-radius:999px;font-weight:900;font-size:17px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 10px rgba(0,0,0,.05);animation:popIn .25s ease}.playerChip.left{opacity:.52;border-style:dashed;background:#f8fafc}.micAlertPill{display:inline-flex;align-items:center;gap:3px;background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:900}.stuFallbackSelect{padding:3px 7px;border-radius:8px;border:1.5px solid #c4b5fd;background:#faf5ff;color:var(--purple-dark);font-size:12px;font-weight:900;cursor:pointer;font-family:inherit}.stuPresenceBtn{padding:3px 8px;border-radius:999px;font-size:12px;font-weight:900;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;cursor:pointer}.stuPresenceBtn.isOffline{background:#dcfce7;color:#166534;border-color:#86efac}.liveStuBadge.offline{opacity:.52;border-style:dashed;background:#f1f5f9;color:#64748b}.activeResumeBox{background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #f59e0b;border-radius:14px;padding:14px 16px;margin-bottom:16px;display:grid;gap:10px}.activeResumeRow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #fcd34d;border-radius:11px;padding:10px 12px}.kickBtn{background:#fee2e2;color:var(--red);padding:2px 7px;border-radius:999px;font-size:12px;margin-left:4px}@keyframes popIn{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}.stageTop{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap}.qBadge{background:var(--purple);color:#fff;padding:8px 16px;border-radius:999px;font-weight:900;font-size:16px}.questionBox{background:#fff;border-radius:20px;padding:24px;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.07);margin-bottom:18px}.questionText{font-size:clamp(24px,3.6vw,38px);font-weight:1000;line-height:1.4;margin:0}.questionImg{display:block;max-height:var(--host-q-img-h,400px);width:auto;max-width:100%;border-radius:14px;margin:12px auto 0;object-fit:contain;border:1.5px solid #e2e8f0;background:#fff;padding:4px;transition:max-height .12s ease}.stageImgCtrlBar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto 0;padding:6px 12px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:999px;width:fit-content;max-width:100%}.stageImgCtrlGroup{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:900;color:#475569}.stageImgMiniBtn{padding:4px 10px;font-size:12.5px;font-weight:900;border-radius:999px;background:#fff;color:var(--ink);border:1.5px solid #cbd5e1;cursor:pointer}.stageImgMiniBtn:hover{border-color:var(--purple);color:var(--purple)}.hostLiveDrawBox{margin:12px auto 0;max-width:760px;background:#faf5ff;border:2px solid #8b5cf6;border-radius:16px;padding:12px;display:grid;gap:8px;text-align:left;box-shadow:0 8px 24px rgba(109,40,217,.12)}.hostLiveDrawTools{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#fff;padding:6px 10px;border-radius:11px;border:1.5px solid #ddd6fe}.hDrawColorBtn{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;padding:0;cursor:pointer}.hDrawColorBtn.active{transform:scale(1.15);box-shadow:0 0 0 2.5px var(--purple)}.hDrawToolBtn{padding:4px 9px;font-size:12px;font-weight:900;border-radius:8px;background:#f8fafc;color:var(--ink);border:1.5px solid #cbd5e1;cursor:pointer}.hDrawToolBtn.active{background:var(--purple);color:#fff;border-color:var(--purple)}#hostLiveDrawCanvas{width:100%;max-width:640px;aspect-ratio:4/3;height:auto;max-height:52vh;margin:0 auto;display:block;background:#fff;background-image:linear-gradient(to right,rgba(148,163,184,.18) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.18) 1px,transparent 1px);background-size:30px 30px;border:2.5px solid #7c3aed;border-radius:12px;touch-action:none;cursor:crosshair}.stageVideo{display:block;width:min(100%,640px);height:min(36vw,360px);max-height:38vh;aspect-ratio:16/9;margin:10px auto;border:0;border-radius:12px;background:#000}.hostOptionImage{width:clamp(115px,19vw,250px);height:clamp(105px,19vh,200px);object-fit:contain;background:#fff;border-radius:12px;padding:4px;border:2px solid rgba(255,255,255,.88);box-shadow:0 4px 12px rgba(0,0,0,.18);flex-shrink:0}.optCard.noOptText{justify-content:center;padding:16px}.optCard.noOptText .hostOptionImage{width:min(82%,300px);height:clamp(140px,24vh,235px)}.optCardText{flex:1;text-align:center;line-height:1.3;word-break:break-word}.midHUD{display:flex;justify-content:space-between;align-items:center;margin:14px 0;gap:16px}.timerCircle{width:86px;height:86px;border-radius:50%;background:var(--purple);color:#fff;font-size:34px;font-weight:1000;display:grid;place-items:center;box-shadow:0 8px 20px rgba(70,23,143,.28);flex:none}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}.ansCounter{background:#fff;padding:12px 22px;border-radius:16px;text-align:center;box-shadow:0 4px 14px rgba(15,23,42,.06)}.ansCounter b{display:block;font-size:32px;color:var(--purple)}.progressTable{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}.progressTable th,.progressTable td{padding:10px 4px;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere}.progressTable th:last-child,.progressTable td:last-child{text-align:right}.progressTable td:last-child{font-weight:900;color:var(--purple);font-variant-numeric:tabular-nums}.optionsGrid{display:grid;grid-template-columns:1fr;gap:20px;padding:6px}@media(min-width:720px){.optionsGrid{grid-template-columns:1fr 1fr;gap:24px}}.optCard{border-radius:20px;padding:20px 22px;color:#fff;font-size:clamp(20px,2.5vw,28px);font-weight:900;display:flex;align-items:center;gap:16px;min-height:115px;border:3px solid rgba(255,255,255,.9);box-shadow:0 8px 0 rgba(0,0,0,.22),0 12px 24px rgba(15,23,42,.12);transition:.25s}.opt0{background:var(--red)}.opt1{background:var(--blue)}.opt2{background:var(--yellow)}.opt3{background:var(--green)}.optCard.dimmed{opacity:.32;transform:scale(.98)}.optCard.correctGlow{box-shadow:0 0 0 6px #bbf7d0,0 10px 25px rgba(22,163,74,.4);transform:scale(1.02)}.optMark{margin-left:auto;font-size:30px}.optionsGrid.showCounts .optCard{position:relative;padding-bottom:36px}.optCount{position:absolute;right:12px;bottom:8px;border-radius:999px;padding:3px 9px;background:#fff;color:#1e293b;font-size:16px;line-height:1.2}.optionsGrid.showCounts .optCard.dimmed{opacity:1}.optionsGrid.showCounts .optCard.dimmed::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--bg);opacity:.68;pointer-events:none}.optionsGrid.showCounts .optCard.dimmed .optCount{z-index:1}.liveStudentStrip{background:#fff;border-radius:14px;padding:10px 16px;margin:0 0 14px;box-shadow:0 4px 14px rgba(15,23,42,.05);display:flex;align-items:center;gap:8px;flex-wrap:wrap}.liveStripLabel{font-size:13px;font-weight:900;color:var(--purple);margin-right:4px;white-space:nowrap}.liveStuBadge{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;font-size:14px;font-weight:900;border:1.5px solid #cbd5e1;background:#f8fafc;color:#64748b;transition:transform .16s ease,background-color .16s ease,border-color .16s ease}.liveStuBadge.done{background:#dcfce7;color:#15803d;border-color:#4ade80;transform:scale(1.03);box-shadow:0 2px 8px rgba(22,163,74,.16)}.revealStudentPanel{background:#fff;border-radius:18px;padding:18px 20px;margin-top:18px;box-shadow:0 8px 24px rgba(15,23,42,.07)}.revealStudentHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.revealStudentGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.studentResultChip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;font-weight:900;font-size:15px;border:1.5px solid transparent}.studentResultChip.right{background:#dcfce7;color:#166534;border-color:#86efac}.studentResultChip.wrong{background:#fee2e2;color:#991b1b;border-color:#fca5a5}.studentResultChip.none{background:#f1f5f9;color:#475569;border-color:#cbd5e1}.wrongSummaryLine{font-size:14px;font-weight:800;color:#b91c1c;background:#fff1f2;border:1px solid #fecdd3;border-radius:10px;padding:6px 10px;margin-top:8px;text-align:left;line-height:1.45}.allRightLine{font-size:13px;font-weight:800;color:#15803d;margin-top:6px;text-align:left}.podiumStage{display:flex;justify-content:center;align-items:flex-end;gap:14px;max-width:780px;margin:18px auto 22px;padding:12px 8px 0}.podiumCol{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;animation:podiumRise .65s cubic-bezier(.22,1.25,.36,1) both}.podiumCol.p1{order:2;animation-delay:.25s}.podiumCol.p2{order:1;animation-delay:.12s}.podiumCol.p3{order:3;animation-delay:.02s}.podiumAvatar{font-size:44px;margin-bottom:4px;animation:trophyBounce 1.6s ease-in-out infinite}.podiumName{font-size:18px;font-weight:1000;color:var(--ink);margin-bottom:4px;word-break:break-word}.podiumScore{font-size:15px;font-weight:900;color:var(--purple);background:#f3e8ff;padding:3px 12px;border-radius:999px;margin-bottom:8px}.podiumBlock{width:100%;border-radius:16px 16px 6px 6px;color:#fff;font-weight:1000;font-size:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(15,23,42,.15)}.p1 .podiumBlock{height:132px;background:linear-gradient(180deg,#facc15,#ca8a04)}.p2 .podiumBlock{height:98px;background:linear-gradient(180deg,#94a3b8,#475569)}.p3 .podiumBlock{height:76px;background:linear-gradient(180deg,#fb923c,#c2410c)}@keyframes podiumRise{from{opacity:0;transform:translateY(34px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes trophyBounce{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-6px) rotate(4deg)}}.rankList{display:grid;gap:12px;max-width:780px;margin:16px auto}.rankRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-radius:16px;background:#fff;font-size:20px;font-weight:900;box-shadow:0 6px 16px rgba(15,23,42,.08);animation:rankSlideIn .45s ease both}@keyframes rankSlideIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}.rank1{background:linear-gradient(90deg,#fef08a,#fde047);border:2px solid #eab308;font-size:24px}.rank2{background:linear-gradient(90deg,#f1f5f9,#e2e8f0);border:2px solid #94a3b8;font-size:22px}.rank3{background:linear-gradient(90deg,#ffedd5,#fed7aa);border:2px solid #f97316;font-size:21px}.rankMeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.streakBadge{background:#fef3c7;color:#b45309;border:1px solid #f59e0b;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:900}.scoreBarWrap{flex:1;max-width:180px;height:10px;background:rgba(15,23,42,.1);border-radius:999px;overflow:hidden}.scoreBarFill{height:100%;background:linear-gradient(90deg,#7c3aed,#ec4899);border-radius:999px;transition:width .7s ease}.hostIepBar{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0 6px;padding:12px 14px;background:#faf5ff;border:1.5px solid #d8b4fe;border-radius:14px;text-align:left}@media(min-width:680px){.hostIepBar{grid-template-columns:1fr 1fr}}.hostIepField label{display:block;font-size:12px;font-weight:900;color:var(--purple);margin-bottom:4px}.hostIepField input{width:100%;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;font-weight:800;font-family:inherit;color:var(--ink);background:#fff;outline:none}.hostIepField input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(70,23,143,.14)}.hostLedgerHint{grid-column:1/-1;font-size:12.5px;font-weight:800;color:#5b21b6;line-height:1.45}.finishIepMergeBox{max-width:820px;margin:18px auto 0;padding:14px 18px;background:linear-gradient(180deg,#faf5ff,#f0fdf4);border:1.5px solid #c4b5fd;border-radius:16px;text-align:left}.finishPracticeBox{max-width:820px;margin:18px auto 0;background:linear-gradient(135deg,#f0f9ff 0%,#ecfdf5 100%);border:2.5px solid #38bdf8;border-radius:16px;padding:14px 18px;color:#0f172a;text-align:left;box-shadow:0 6px 18px rgba(2,132,199,.12)}.hostModeSwitchRow{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:8px;margin-bottom:4px;border-bottom:1.5px dashed #ddd6fe}.hostModeBadge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:900;background:#f5f3ff;color:var(--purple);border:1.5px solid #c4b5fd}.hostModeBadge.isPractice{background:#e0f2fe;color:#0369a1;border-color:#38bdf8}.hostQuizPickRow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:13px;padding:10px 12px}.hostQuizPickTitle{flex:1.6;min-width:200px;display:flex;align-items:center;font-weight:900;font-size:15px;color:var(--ink)}.hostWordStepper{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;padding:4px 8px;font-size:13px;font-weight:900;color:var(--ink)}.hostWordStepper input[type="number"]{width:50px;padding:4px;text-align:center;font-size:13.5px;font-weight:900;border:1px solid #cbd5e1;border-radius:6px}.hostStepBtn{padding:5px 9px;font-size:12.5px;font-weight:900;border-radius:7px;background:#ede9fe;color:var(--purple);border:1px solid #c4b5fd;cursor:pointer}.finishLedgerSummary{margin-top:8px;font-size:13.5px;font-weight:900;color:#166534;line-height:1.55}.hostActionPanel{background:#fff;border:2.5px solid #2dd4bf;border-radius:18px;padding:16px 20px;margin:0 0 16px;box-shadow:0 8px 24px rgba(15,118,110,.1)}.hostActionDropzone{border:2px dashed #5eead4;background:linear-gradient(180deg,#f0fdfa 0%,#f8fafc 100%);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;transition:.15s}.hostActionDropzone.dragOver{background:#ccfbf1;border-color:#0f766e;transform:scale(1.005)}.actionSeatChipGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-bottom:12px}.actionSeatChip{background:#f8fafc;border:1.5px solid #cbd5e1;color:#334155;border-radius:9px;padding:5px 4px;font-size:12px;font-weight:900;cursor:pointer;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:.13s}.actionSeatChip:hover{border-color:#0d9488;background:#f0fdfa;color:#0f766e}.actionSeatChip.hasVideo{background:#ccfbf1;border-color:#14b8a6;color:#0f766e}.actionSeatChip.passed{background:#dcfce7;border-color:#22c55e;color:#166534}.actionSeatChip.failed{background:#fee2e2;border-color:#f87171;color:#991b1b}.hostActionExecBar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:13px;padding:10px 14px;margin-bottom:12px}.actionVideoCardsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:14px}.stuActionCard{background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:11px;display:flex;flex-direction:column;gap:8px;transition:.15s}.stuActionCard.evaluating{border-color:#a855f7;background:#faf5ff;box-shadow:0 6px 18px rgba(147,51,234,.14)}.stuActionCard.passed{border-color:#22c55e;background:#f0fdf4;box-shadow:0 6px 18px rgba(34,197,94,.16)}.stuActionCard.failed{border-color:#ef4444;background:#fef2f2}.stuActionVideoBox{width:100%;aspect-ratio:16/10;background:#0f172a;border-radius:11px;overflow:hidden;position:relative}.stuActionVideoBox video{width:100%;height:100%;object-fit:contain;display:block}.stuActionStripThumb{width:100%;height:66px;object-fit:cover;border-radius:8px;border:1px solid #94a3b8;cursor:zoom-in;background:#020617}.hostPhotoWallPanel{background:#fff;border:2px solid #c4b5fd;border-radius:18px;padding:16px 20px;margin:0 0 16px;box-shadow:0 8px 24px rgba(70,23,143,.08)}.hostPhotoWallHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.hostPeerPill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12.5px;font-weight:900;background:#ede9fe;color:var(--purple);border:1px solid #c4b5fd}.hostPeerPill.ok{background:#dcfce7;color:#166534;border-color:#86efac}.hostPhotoAiBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#faf5ff;border:1px solid #ddd6fe;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:13px}.hostPhotoAiBar input{flex:1;min-width:210px;padding:7px 11px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13px;font-family:inherit}.hostPhotoWallGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--photo-card-min,235px)),1fr));gap:14px}.hostWallSizeCtrl{display:inline-flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:900;color:var(--ink)}.hostWallSizeCtrl input[type="range"]{width:88px;accent-color:var(--purple);cursor:pointer;margin:0}.stuPhotoCard{background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}.stuPhotoCard.checking{border-color:#a855f7;background:#faf5ff;box-shadow:0 6px 18px rgba(147,51,234,.14)}.stuPhotoCard.passed{border-color:#22c55e;background:#f0fdf4;box-shadow:0 6px 18px rgba(34,197,94,.18)}.stuPhotoCard.retry{border-color:#f59e0b;background:#fffbeb}.stuPhotoCardHead{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:900;font-size:15px}.stuPhotoAttemptTag{font-size:11.5px;font-weight:900;padding:2px 8px;border-radius:999px;background:#e2e8f0;color:#475569}.stuPhotoThumbWrap{width:100%;aspect-ratio:4/3;background:#0f172a;border-radius:11px;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}.stuPhotoThumbWrap img{width:100%;height:100%;object-fit:contain;cursor:zoom-in;display:block;transition:transform .15s ease}.stuPhotoThumbWrap:hover img{transform:scale(1.03)}.stuPhotoZoomBadge{position:absolute;right:7px;bottom:7px;background:rgba(15,23,42,.74);color:#fff;font-size:11px;font-weight:900;padding:3px 8px;border-radius:999px;pointer-events:none;backdrop-filter:blur(2px);border:1px solid rgba(255,255,255,.22)}.stuPhotoEmptyHint{color:#94a3b8;font-size:13px;font-weight:800;text-align:center;padding:12px}.stuPhotoStatusLine{font-size:13px;font-weight:900;line-height:1.4;min-height:18px;color:var(--ink)}.stuPhotoCard.passed .stuPhotoStatusLine{color:#15803d}.stuPhotoCard.retry .stuPhotoStatusLine{color:#b45309}.stuPhotoCard.checking .stuPhotoStatusLine{color:#7e22ce}.stuPhotoActions{display:flex;gap:6px}.stuPhotoActions button{flex:1;padding:6px 8px;font-size:12.5px;border-radius:9px}.photoZoomBackdrop{position:fixed;inset:0;z-index:125;background:rgba(15,23,42,.78);display:flex;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(3px);touch-action:none}.photoZoomDialog{position:relative;width:min(92vw,960px);height:min(86vh,720px);min-width:min(92vw,340px);min-height:320px;max-width:98vw;max-height:96vh;background:#0f172a;border:2px solid #a78bfa;border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.58);display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}.photoZoomDialog.isMaximized{width:98vw!important;height:95vh!important;transform:none!important;border-radius:14px}.photoZoomHeader{padding:10px 14px;background:linear-gradient(90deg,#25076b 0%,#46178f 100%);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;cursor:move;touch-action:none}.photoZoomTitleGroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}.photoZoomCaption{color:#fff;font-size:16.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(58vw,540px)}.photoZoomStatusPill{font-size:12px;font-weight:900;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.28)}.photoZoomStatusPill.passed{background:#dcfce7;color:#166534;border-color:#86efac}.photoZoomStatusPill.retry{background:#fef3c7;color:#b45309;border-color:#fcd34d}.photoZoomToolbar{padding:8px 14px;background:#1e293b;border-bottom:1px solid #334155;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#f8fafc}.photoZoomCtrlGroup{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.photoZoomToolBtn{background:#334155;color:#fff;border:1px solid #475569;padding:6px 11px;border-radius:9px;font-size:12.5px;font-weight:900;cursor:pointer;transition:.14s;white-space:nowrap}.photoZoomToolBtn:hover{background:#475569;border-color:#94a3b8}.photoZoomToolBtn.active{background:#7c3aed;border-color:#c4b5fd;color:#fff}.photoZoomSlider{width:clamp(100px,18vw,175px);accent-color:#a855f7;cursor:pointer;margin:0}.photoZoomPct{min-width:48px;text-align:center;font-size:13px;font-weight:900;color:#e9d5ff;font-variant-numeric:tabular-nums}.photoZoomStageArea{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;background:#020617;position:relative;overflow:hidden}.photoZoomStageArea.splitCompare{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)}.photoZoomRefPane{position:relative;background:#090d16;border-right:2px solid #334155;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;overflow:hidden;min-height:0}.photoZoomRefLabel{position:absolute;top:8px;left:10px;z-index:2;background:rgba(15,23,42,.82);color:#a7f3d0;border:1px solid #34d399;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:900}.photoZoomRefPane img{width:100%;height:100%;object-fit:contain;border-radius:10px}.photoZoomViewport{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;background:radial-gradient(circle at center,#1e293b 0%,#020617 100%)}.photoZoomViewport.dragging{cursor:grabbing}#hostPhotoZoomImg{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;transform-origin:center center;will-change:transform;pointer-events:none;select:none}.photoZoomFeedbackBar{position:absolute;left:12px;bottom:10px;right:46px;z-index:3;pointer-events:none;display:flex;justify-content:center}.photoZoomFeedbackText{background:rgba(15,23,42,.82);color:#f8fafc;border:1px solid rgba(255,255,255,.18);padding:5px 14px;border-radius:999px;font-size:13px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(3px)}.photoZoomFooter{padding:9px 28px 9px 14px;background:#1e293b;border-top:1px solid #334155;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.photoZoomResizeEdgeR{position:absolute;top:44px;right:0;bottom:26px;width:11px;cursor:ew-resize;z-index:6;touch-action:none}.photoZoomResizeEdgeB{position:absolute;left:14px;right:26px;bottom:0;height:11px;cursor:ns-resize;z-index:6;touch-action:none}.photoZoomResizeGrip{position:absolute;right:0;bottom:0;width:28px;height:28px;cursor:nwse-resize;z-index:8;display:grid;place-items:center;color:#c4b5fd;font-size:15px;font-weight:900;background:linear-gradient(135deg,transparent 42%,rgba(139,92,246,.38) 43%);border-top-left-radius:8px;touch-action:none}.photoZoomResizeGrip:hover{color:#fff;background:linear-gradient(135deg,transparent 35%,rgba(139,92,246,.72) 36%)}@media(prefers-reduced-motion:reduce){.podiumCol,.podiumAvatar,.rankRow{animation:none!important}}.iepPreviewBackdrop{position:fixed;inset:0;z-index:110;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}.iepPreviewModalCard{background:#fff;border-radius:18px;width:min(1120px,100%);max-height:93vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.38);overflow:hidden}.iepPreviewHeader{padding:14px 18px;background:var(--purple);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.iepPreviewToolbar{padding:10px 18px;background:#f8fafc;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.iepPreviewBody{padding:18px 20px;overflow:auto;background:#e2e8f0;display:grid;gap:22px}.iepPaperSheet{background:#fff;border:1px solid #94a3b8;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:22px 24px;border-radius:4px;font-family:"BiauKai","DFKai-SB","標楷體","Noto Serif TC",serif;color:#000;overflow-x:auto}.iepPaperBanner{font-size:15.5px;font-weight:900;margin-bottom:8px;text-align:left;color:#0f172a}.iepDocTable{width:100%;min-width:860px;table-layout:fixed;border-collapse:collapse;border:2px solid #000;font-size:13.5px;line-height:1.45}.iepDocTable th,.iepDocTable td{border:1px solid #000;padding:5px 6px;vertical-align:middle;word-break:break-word;overflow-wrap:anywhere}.iepDocTable .shdGray{background:#d9d9d9;font-weight:900;text-align:center;padding:5px 3px}.iepDocTable .semBannerCell{font-size:16px;font-weight:900;text-align:center;background:#fafafa;letter-spacing:4px}.iepDocTable .goalTextCell{text-align:left;line-height:1.45}.iepDocTable .leftTextCell{text-align:left;white-space:pre-line;line-height:1.5}.iepDocTable .centerCell{text-align:center;padding:5px 3px}.iepDocTable .dateRowCell{text-align:center;font-size:12px;color:#1e293b;background:#fcfcfd;padding:4px 2px;white-space:nowrap}.iepDocTable .scoreRowCell{text-align:center;font-weight:900;font-size:14px;padding:4px 2px}.iepDocFootnote{font-size:12px;line-height:1.5;margin-top:8px;color:#1e293b;white-space:pre-line}.iepPreviewFooter{padding:11px 18px;background:#fff;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
+.hostPoseBtn{background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:0;font-weight:900;box-shadow:0 3px 10px rgba(15,118,110,.22)}
+.hostPoseBtn:hover:not(:disabled){filter:brightness(1.06)}
+.hostLiveCamBackdrop{position:fixed;inset:0;z-index:9600;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:12px}
+.hostLiveCamCard{background:#fff;color:var(--ink);width:min(980px,96vw);max-height:94dvh;border-radius:20px;box-shadow:0 24px 64px rgba(0,0,0,.42);display:flex;flex-direction:column;overflow:hidden}
+.hostLiveCamHead{background:linear-gradient(90deg,#0f766e,#46178f);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hostLiveCamBody{padding:12px 16px;overflow:auto;display:grid;gap:10px;flex:1;min-height:0}
+.hostLiveCamStage{display:grid;grid-template-columns:1fr;gap:10px;align-items:center}
+@media(min-width:760px){.hostLiveCamStage.hasDemoSide{grid-template-columns:1.35fr .95fr}}
+.hostLiveCamViewport{position:relative;width:100%;aspect-ratio:4/3;max-height:54dvh;background:#020617;border-radius:14px;overflow:hidden;border:2px solid #0d9488;display:flex;align-items:center;justify-content:center}
+.hostLiveCamViewport video,.hostLiveCamViewport canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.hostLiveCamViewport.mirrored video,.hostLiveCamViewport.mirrored canvas{transform:scaleX(-1)}
+.hostLiveCamHudOverlay{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;z-index:3}
+.hostLiveCamBadge{background:rgba(15,23,42,.82);color:#5eead4;font-size:12.5px;font-weight:900;padding:4px 10px;border-radius:999px;border:1px solid rgba(94,234,212,.45)}
+.hostLiveCamCountdownBig{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;font-weight:1000;color:#fde047;text-shadow:0 6px 24px rgba(0,0,0,.75);pointer-events:none;z-index:4}
+.hostLiveCamFoot{padding:10px 16px;background:#f8fafc;border-top:1.5px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
 </style>
 </head>
 <body>
@@ -214,7 +231,8 @@
 <span id="hostActionTargetBadge" style="font-size:13px;font-weight:900;color:#065f46;background:#ecfdf5;border:1px solid #6ee7b7;padding:3px 10px;border-radius:999px"></span>
 </div>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-<button id="hostPickLocalDemoVideoBtn" type="button" class="btnLight" style="padding:6px 11px;font-size:12px;border-color:#5eead4;color:#0f766e" title="選取本機的教師示範動作影片以即時建立或更新 6 格比對基準分鏡">🎥 載入本機教師示範影片</button>
+<button id="openHostLivePoseCamBtn" type="button" class="hostPoseBtn" style="padding:7px 13px;font-size:12.5px;border-radius:10px;cursor:pointer" title="開啟教師電腦鏡頭（免學生手機連線、免先錄影傳檔），讓學生在鏡頭前操作並即時以本機 33 點骨架評定完整度 %">📹 教師端鏡頭現場評量</button>
+<button id="hostPickLocalDemoVideoBtn" type="button" class="btnLight" style="padding:6px 11px;font-size:12px;border-color:#5eead4;color:#0f766e" title="選取本機的教師示範動作影片以即時建立或更新比對基準分鏡">🎥 載入本機教師示範影片</button>
 <input id="hostActionDemoVideoInput" type="file" accept="video/*,.mp4,.mov,.webm,.m4v" class="hidden">
 <button id="toggleActionAiKeyBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:12.5px">🤖 設定 AI 動作評量金鑰</button>
 </div>
@@ -250,7 +268,8 @@
 <input id="hostActionPassThresholdInput" type="number" min="10" max="100" step="5" value="80" style="width:54px;padding:3px 5px;border:1.5px solid #10b981;border-radius:7px;font-size:13px;font-weight:900;text-align:center;background:#fff;color:#065f46">
 <span>%</span>
 </label>
-<button id="runBatchActionEvalBtn" type="button" class="btnPrimary" style="padding:9px 16px;font-size:13.5px" disabled>🤖 一鍵 AI 動作完整度評量</button>
+<button id="runBatchPoseEvalBtn" type="button" class="hostPoseBtn" style="padding:9px 15px;font-size:13.5px;border-radius:11px;cursor:pointer" disabled title="使用教師電腦本機 MediaPipe 33 點骨架時序比對引擎（免 Gemini API Key、零額度消耗、支援左右鏡像與慢動作彈性對齊）">🦴 本機骨架動作比對（免金鑰）</button>
+<button id="runBatchActionEvalBtn" type="button" class="btnPrimary" style="padding:9px 16px;font-size:13.5px" disabled title="若有設定 Gemini API Key 則以雲端視覺模型分析細部工具互動；未設定金鑰時自動改用本機 33 點骨架比對">🤖 雲端 AI 視覺動作評量</button>
 <button id="markAllActionPassBtn" type="button" class="btnLight" style="padding:8px 12px;font-size:12.5px;border-color:#86efac;color:#166534;background:#f0fdf4" disabled>✓ 全部設為 100% 通過</button>
 <button id="commitActionEvalResultsBtn" type="button" class="btnGreen" style="padding:9px 16px;font-size:13.5px" disabled>💾 寫入本題評量結果</button>
 <button id="commitActionAndFinishBtn" type="button" class="btnGreen hidden" style="padding:9px 16px;font-size:13.5px;background:#0f766e" disabled>🏆 寫入結果並結算 IEP</button>
@@ -453,6 +472,66 @@
 </div>
 </div>
 </div>
+
+<div id="hostLivePoseModal" class="hostLiveCamBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hostLivePoseModalTitle">
+<div class="hostLiveCamCard">
+<div class="hostLiveCamHead">
+<div>
+<div id="hostLivePoseModalTitle" style="font-size:17px;font-weight:900">📹 教師端鏡頭現場即時動作評量（本機 33 點骨架比對・免金鑰・免學生手機）</div>
+<div id="hostLivePoseModalSub" style="font-size:12px;opacity:.92;margin-top:2px">選取學生座號後按「開始現場錄製評量」，學生於鏡頭前操作完畢即自動算出動作完整度 % 並排入工作台</div>
+</div>
+<button id="closeHostLivePoseTopBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:13px">✕ 關閉鏡頭</button>
+</div>
+<div class="hostLiveCamBody">
+<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:8px 12px">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<label for="livePoseSeatSelect" style="font-size:13.5px;font-weight:900;color:#0f766e">👤 受評學生座號：</label>
+<select id="livePoseSeatSelect" style="padding:6px 10px;border-radius:9px;border:1.5px solid #0d9488;font-size:14px;font-weight:900;background:#fff;color:#0f172a;min-width:175px"></select>
+<button id="livePoseNextSeatBtn" type="button" class="btnLight" style="padding:5px 10px;font-size:12px;border-color:#5eead4;color:#0f766e" title="快速切換至下一位尚未評量的座號">⏭️ 下一位座號</button>
+</div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<label style="font-size:12.5px;font-weight:900;color:#334155;display:inline-flex;align-items:center;gap:4px">
+<span>⏱️ 採樣秒數</span>
+<select id="livePoseDurationSelect" style="padding:4px 8px;border-radius:8px;border:1.5px solid #cbd5e1;font-size:12.5px;font-weight:900">
+<option value="4">4 秒（短動作）</option>
+<option value="6" selected>6 秒（標準步驟）</option>
+<option value="8">8 秒（慢速多步驟）</option>
+<option value="10">10 秒（完整長流程）</option>
+</select>
+</label>
+<button id="livePoseSwitchCamBtn" type="button" class="btnLight" style="padding:5px 10px;font-size:12px" title="切換前鏡頭／後鏡頭（或外接 USB 攝影機）">🔄 切換鏡頭</button>
+<button id="livePoseMirrorBtn" type="button" class="btnLight" style="padding:5px 10px;font-size:12px">🪞 鏡像：開</button>
+</div>
+</div>
+<div id="hostLiveCamStageBox" class="hostLiveCamStage">
+<div id="hostLiveCamViewport" class="hostLiveCamViewport mirrored">
+<video id="hostLivePoseVideo" autoplay muted playsinline></video>
+<canvas id="hostLivePoseOverlay"></canvas>
+<div class="hostLiveCamHudOverlay">
+<span id="hostLivePoseEngineBadge" class="hostLiveCamBadge">⏳ 正在準備本機 33 點骨架引擎…</span>
+<span id="hostLivePoseProgressBadge" class="hostLiveCamBadge" style="color:#fde047">待機中（影像 100% 本機運算不上傳）</span>
+</div>
+<div id="hostLivePoseCountdown" class="hostLiveCamCountdownBig hidden"></div>
+</div>
+<div id="hostLiveDemoSideBox" class="hidden" style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:14px;padding:10px;display:grid;gap:6px;align-content:start">
+<div style="font-size:13px;font-weight:900;color:#0f766e">🎯 教師示範基準對照</div>
+<img id="hostLiveDemoSideImg" alt="教師示範動作基準" style="width:100%;max-height:36dvh;object-fit:contain;border-radius:9px;background:#0f172a;border:1px solid #94a3b8">
+<div id="hostLiveCriteriaText" style="font-size:12px;font-weight:800;color:#334155;line-height:1.45"></div>
+</div>
+</div>
+<div id="hostLivePoseResultBanner" class="status hidden" style="margin:0;font-weight:900;font-size:14px"></div>
+</div>
+<div class="hostLiveCamFoot">
+<div style="font-size:12px;font-weight:800;color:var(--muted)">💡 支援左右慣用手鏡像模仿與特教生慢速彈性對齊；完成後自動產生 12 格骨架分鏡卡寫入工作台。</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="startLivePoseCaptureBtn" type="button" class="hostPoseBtn" style="padding:10px 20px;font-size:14.5px;border-radius:12px;cursor:pointer">▶ 倒數 3 秒並開始現場動作評量</button>
+<button id="stopLivePoseCaptureEarlyBtn" type="button" class="btnDanger hidden" style="padding:10px 16px;font-size:14px">⏹ 提前結束並立即計分</button>
+<button id="closeHostLivePoseBottomBtn" type="button" class="btnLight" style="padding:10px 16px;font-size:13.5px">完成返回工作台</button>
+</div>
+</div>
+</div>
+</div>
+
 </main>
 <script>
 const firebaseConfig = {
@@ -668,6 +747,7 @@ function showView(id) {
 if (id !== "questionView") {
 stopStageVideo();
 stopClassroomSpeech();
+if (typeof closeHostLivePoseModal === "function") closeHostLivePoseModal();
 }
 for (const view of ["setupView", "lobbyView", "questionView", "leaderboardView"]) {
 $(view).classList.toggle("hidden", view !== id);
@@ -5966,6 +6046,8 @@ actionVideosByQ.clear();
 localDemoStripOverrideByQ.clear();
 localDemoVideoFileByQ.clear();
 localDemoFramesByQ.clear();
+if (typeof localDemoPoseCacheByQ !== 'undefined') localDemoPoseCacheByQ.clear();
+if (typeof closeHostLivePoseModal === 'function') closeHostLivePoseModal();
 actionCompletenessByKey.clear();
 actionBatchRunning = false;
 actionRenderedQIndex = -1;
@@ -6428,10 +6510,8 @@ const targets = onlySingleEntryId
 : [...qMap.values()];
 if (!targets.length) return;
 if (!getHostGeminiKey()) {
-$("hostActionAiKeyBar")?.classList.remove("hidden");
-$("hostActionGeminiKeyInput")?.focus();
-notice("請先貼上 Gemini API Key 再執行 AI 動作完整度評量（或直接在卡片輸入完整度 % 人工評定）。");
-return;
+notice("💡 尚未設定雲端 Gemini 金鑰，已自動切換為「🦴 本機 MediaPipe 33 點骨架引擎（免金鑰）」進行動作完整度比對！");
+return await runBatchLocalPoseActionEvaluation(onlySingleEntryId);
 }
 actionBatchRunning = true;
 renderHostActionEvalPanel(true);
@@ -6665,6 +6745,7 @@ stText.textContent = `⏳ AI 正在觀看學生動態影片檢核動作正確性
 stText.textContent = `📊 已匯入 ${entries.length} 人（門檻 ${actionPassThresholdPct}%）｜✓ 達標 ${passCnt} 人・✕ 未達標 ${failCnt} 人${pendCnt > 0 ? `・⏳ 待評 ${pendCnt} 人` : "（全員已評定，寫入結果將依完整度 % 對應 IEP ５～１ 等級！）"}`;
 }
 }
+if ($("runBatchPoseEvalBtn")) $("runBatchPoseEvalBtn").disabled = actionBatchRunning || entries.length === 0;
 $("runBatchActionEvalBtn").disabled = actionBatchRunning || entries.length === 0;
 $("markAllActionPassBtn").disabled = actionBatchRunning || entries.length === 0;
 $("commitActionEvalResultsBtn").disabled = actionBatchRunning || !allGraded;
@@ -6680,7 +6761,7 @@ actionRenderedQIndex = qIdx;
 const cardsGrid = $("hostActionCardsGrid");
 if (!cardsGrid) return;
 if (!entries.length) {
-cardsGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-weight:800;padding:24px;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:14px">👆 請點選上方 <b>1～30 號座號按鈕</b> 或按「<b>📁 批次選取多部學生影片</b>」匯入學生操作動作影片（AI 將直接分析完整動態影片並計算 0～100% 動作完整度）</div>`;
+cardsGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-weight:800;padding:24px;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:14px">👆 請點右上角「<b>📹 教師端鏡頭現場評量</b>」讓學生直接在鏡頭前實作，或點選上方 <b>1～30 號座號</b>／「<b>📁 批次選取多部學生影片</b>」匯入影片（支援 <b>🦴 免金鑰本機 33 點骨架秒算</b> 與 <b>🤖 雲端 AI 視覺評量</b>）</div>`;
 return;
 }
 photoZoomListCache = entries
@@ -6755,6 +6836,7 @@ head.append(seatSel, rightHead);
 const fileLine = document.createElement("div");
 fileLine.style.cssText = "font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
 fileLine.textContent = `🎞️ ${item.fileName}${item.analysisModeLabel ? `（${item.analysisModeLabel}）` : ""}${item.committed ? "・💾已寫入" : ""}`;
+if (item.videoBlobUrl) {
 const vidBox = document.createElement("div");
 vidBox.className = "stuActionVideoBox";
 const vidEl = document.createElement("video");
@@ -6764,12 +6846,15 @@ vidEl.playsInline = true;
 vidEl.preload = "metadata";
 vidBox.append(vidEl);
 card.append(head, fileLine, vidBox);
+} else {
+card.append(head, fileLine);
+}
 if (item.filmstripDataUrl) {
 const stripImg = document.createElement("img");
 stripImg.className = "stuActionStripThumb";
 stripImg.src = item.filmstripDataUrl;
-stripImg.alt = "高密度動作時序分鏡";
-stripImg.title = "🔍 點擊放大檢視高密度連續動作時序畫面";
+stripImg.alt = "高密度動作時序與骨架分鏡";
+stripImg.title = "🔍 點擊放大檢視高密度連續動作時序與 33 點骨架畫面";
 stripImg.onclick = () => openHostPhotoZoomModal(item.entryId, qIdx);
 card.append(stripImg);
 }
@@ -6864,15 +6949,23 @@ item.feedback = `教師評定動作完整度未達 ${actionPassThresholdPct}% �
 item.committed = false;
 renderHostActionEvalPanel(true);
 };
+const poseOneBtn = document.createElement("button");
+poseOneBtn.type = "button";
+poseOneBtn.className = "btnLight";
+poseOneBtn.style.cssText = "flex:0.8;border-color:#5eead4;color:#0f766e;background:#f0fdfa";
+poseOneBtn.textContent = "🦴 骨架評";
+poseOneBtn.title = "免金鑰！使用本機 MediaPipe 33 點骨架引擎單獨評量此學生";
+poseOneBtn.disabled = actionBatchRunning;
+poseOneBtn.onclick = () => runBatchLocalPoseActionEvaluation(item.entryId);
 const aiOneBtn = document.createElement("button");
 aiOneBtn.type = "button";
 aiOneBtn.className = "btnLight";
 aiOneBtn.style.flex = "0.75";
 aiOneBtn.textContent = "🤖 AI評";
-aiOneBtn.title = "單獨對此學生影片執行 AI 動態完整度分析";
+aiOneBtn.title = "使用雲端 Gemini 視覺模型分析（若未填金鑰則自動改用本機骨架比對）";
 aiOneBtn.disabled = actionBatchRunning;
 aiOneBtn.onclick = () => runBatchAiActionEvaluation(item.entryId);
-actRow.append(passBtn, failBtn, aiOneBtn);
+actRow.append(passBtn, failBtn, poseOneBtn, aiOneBtn);
 card.append(actRow);
 return card;
 }));
@@ -6909,6 +7002,7 @@ const ex = await extractHostActionFramesAndOverview(file, "教師示範動作基
 if (ex.filmstripDataUrl || ex.frames.length) {
 if (ex.filmstripDataUrl) localDemoStripOverrideByQ.set(qIdx, ex.filmstripDataUrl);
 if (ex.frames.length) localDemoFramesByQ.set(qIdx, ex.frames);
+localDemoPoseCacheByQ.delete(qIdx);
 const nativeEl = $("stageNativeVideo");
 if (nativeEl) {
 $("stageVideo")?.classList.add("hidden");
@@ -6953,6 +7047,1065 @@ await importStudentActionVideosForCurrentQ(e.dataTransfer.files, 0);
 }
 });
 })();
+
+// ================= AiEP v101: Teacher-Only MediaPipe 33-Point Pose DTW Engine & Live Camera Studio =================
+const MP_VISION_ESM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/vision_bundle.mjs";
+const MP_VISION_WASM_DIR = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm";
+const MP_POSE_LITE_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+
+const POSE_SKELETON_EDGES = [
+[11, 12], [11, 23], [12, 24], [23, 24],
+[11, 13], [13, 15], [15, 19], [15, 17], [17, 19],
+[12, 14], [14, 16], [16, 20], [16, 18], [18, 20],
+[23, 25], [25, 27], [24, 26], [26, 28]
+];
+
+let hostPoseVisionPkgPromise = null;
+let hostImagePoseLandmarkerPromise = null;
+let hostVideoPoseLandmarkerPromise = null;
+const localDemoPoseCacheByQ = new Map();
+
+async function loadHostMediaPipeVisionPkg() {
+if (!hostPoseVisionPkgPromise) {
+hostPoseVisionPkgPromise = import(MP_VISION_ESM_URL).catch(err => {
+hostPoseVisionPkgPromise = null;
+throw err;
+});
+}
+return hostPoseVisionPkgPromise;
+}
+
+async function getHostImagePoseLandmarker(onStatus = null) {
+if (hostImagePoseLandmarkerPromise) return hostImagePoseLandmarkerPromise;
+hostImagePoseLandmarkerPromise = (async () => {
+onStatus?.("⏳ 首次載入教師端 MediaPipe 33 點骨架引擎（完成後即自動本機快取秒開）…");
+const pkg = await loadHostMediaPipeVisionPkg();
+const fileset = await pkg.FilesetResolver.forVisionTasks(MP_VISION_WASM_DIR);
+try {
+return await pkg.PoseLandmarker.createFromOptions(fileset, {
+baseOptions: { modelAssetPath: MP_POSE_LITE_MODEL_URL, delegate: "GPU" },
+runningMode: "IMAGE",
+numPoses: 1,
+minPoseDetectionConfidence: 0.42,
+minPosePresenceConfidence: 0.42
+});
+} catch {
+return await pkg.PoseLandmarker.createFromOptions(fileset, {
+baseOptions: { modelAssetPath: MP_POSE_LITE_MODEL_URL, delegate: "CPU" },
+runningMode: "IMAGE",
+numPoses: 1,
+minPoseDetectionConfidence: 0.42,
+minPosePresenceConfidence: 0.42
+});
+}
+})().catch(err => {
+hostImagePoseLandmarkerPromise = null;
+throw err;
+});
+return hostImagePoseLandmarkerPromise;
+}
+
+async function getHostVideoPoseLandmarker(onStatus = null) {
+if (hostVideoPoseLandmarkerPromise) return hostVideoPoseLandmarkerPromise;
+hostVideoPoseLandmarkerPromise = (async () => {
+onStatus?.("⏳ 正在啟動即時鏡頭 33 點骨架追蹤模型…");
+const pkg = await loadHostMediaPipeVisionPkg();
+const fileset = await pkg.FilesetResolver.forVisionTasks(MP_VISION_WASM_DIR);
+try {
+return await pkg.PoseLandmarker.createFromOptions(fileset, {
+baseOptions: { modelAssetPath: MP_POSE_LITE_MODEL_URL, delegate: "GPU" },
+runningMode: "VIDEO",
+numPoses: 1,
+minPoseDetectionConfidence: 0.45,
+minPosePresenceConfidence: 0.45,
+minTrackingConfidence: 0.45
+});
+} catch {
+return await pkg.PoseLandmarker.createFromOptions(fileset, {
+baseOptions: { modelAssetPath: MP_POSE_LITE_MODEL_URL, delegate: "CPU" },
+runningMode: "VIDEO",
+numPoses: 1,
+minPoseDetectionConfidence: 0.45,
+minPosePresenceConfidence: 0.45,
+minTrackingConfidence: 0.45
+});
+}
+})().catch(err => {
+hostVideoPoseLandmarkerPromise = null;
+throw err;
+});
+return hostVideoPoseLandmarkerPromise;
+}
+
+function drawPoseSkeletonOnCanvas2d(ctx, landmarks, w, h, lineWidth = 2.6) {
+if (!ctx || !Array.isArray(landmarks) || landmarks.length < 29) return;
+ctx.save();
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+ctx.strokeStyle = "rgba(16, 185, 129, 0.92)";
+ctx.lineWidth = lineWidth;
+for (const [a, b] of POSE_SKELETON_EDGES) {
+const pa = landmarks[a], pb = landmarks[b];
+if (!pa || !pb) continue;
+if ((pa.visibility ?? 1) < 0.25 || (pb.visibility ?? 1) < 0.25) continue;
+ctx.beginPath();
+ctx.moveTo(pa.x * w, pa.y * h);
+ctx.lineTo(pb.x * w, pb.y * h);
+ctx.stroke();
+}
+for (const idx of [0, 11, 12, 13, 14, 15, 16, 19, 20, 23, 24, 25, 26]) {
+const p = landmarks[idx];
+if (!p || (p.visibility ?? 1) < 0.25) continue;
+ctx.beginPath();
+ctx.fillStyle = (idx === 15 || idx === 16 || idx === 19 || idx === 20) ? "#fde047" : "#38bdf8";
+ctx.arc(p.x * w, p.y * h, lineWidth * 1.25, 0, Math.PI * 2);
+ctx.fill();
+}
+ctx.restore();
+}
+
+function poseVecNorm2D(ax, ay, bx, by) {
+const dx = bx - ax, dy = by - ay;
+const len = Math.hypot(dx, dy);
+return len < 1e-5 ? [0, 0] : [dx / len, dy / len];
+}
+
+function poseJointAngleNorm(ax, ay, bx, by, cx, cy) {
+const u = poseVecNorm2D(bx, by, ax, ay);
+const v = poseVecNorm2D(bx, by, cx, cy);
+const dot = Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]));
+return Math.acos(dot) / Math.PI;
+}
+
+function extractBiomechanicalPoseFeature(lm, mirror = false) {
+if (!Array.isArray(lm) || lm.length < 29) return null;
+const pt = idx => {
+const p = lm[idx] || { x: 0.5, y: 0.5, visibility: 0 };
+return [mirror ? (1 - p.x) : p.x, p.y, Number(p.visibility ?? 1)];
+};
+const L_SH = mirror ? 12 : 11, R_SH = mirror ? 11 : 12;
+const L_EL = mirror ? 14 : 13, R_EL = mirror ? 13 : 14;
+const L_WR = mirror ? 16 : 15, R_WR = mirror ? 15 : 16;
+const L_IN = mirror ? 20 : 19, R_IN = mirror ? 19 : 20;
+const L_HP = mirror ? 24 : 23, R_HP = mirror ? 23 : 24;
+
+const lsh = pt(L_SH), rsh = pt(R_SH);
+const lel = pt(L_EL), rel = pt(R_EL);
+const lwr = pt(L_WR), rwr = pt(R_WR);
+const lin = pt(L_IN), rin = pt(R_IN);
+const lhp = pt(L_HP), rhp = pt(R_HP);
+
+const coreVis = (lsh[2] + rsh[2] + Math.max(lel[2], rel[2]) + Math.max(lwr[2], rwr[2])) / 4;
+if (coreVis < 0.22) return null;
+
+const midShX = (lsh[0] + rsh[0]) * 0.5;
+const midShY = (lsh[1] + rsh[1]) * 0.5;
+const midHpX = (lhp[0] + rhp[0]) * 0.5;
+const midHpY = (lhp[1] + rhp[1]) * 0.5;
+const bodyScale = Math.max(
+0.05,
+Math.hypot(lsh[0] - rsh[0], lsh[1] - rsh[1]),
+Math.hypot(midShX - midHpX, midShY - midHpY)
+);
+
+const effLx = lin[2] > 0.4 ? (lwr[0] * 0.5 + lin[0] * 0.5) : lwr[0];
+const effLy = lin[2] > 0.4 ? (lwr[1] * 0.5 + lin[1] * 0.5) : lwr[1];
+const effRx = rin[2] > 0.4 ? (rwr[0] * 0.5 + rin[0] * 0.5) : rwr[0];
+const effRy = rin[2] > 0.4 ? (rwr[1] * 0.5 + rin[1] * 0.5) : rwr[1];
+
+const clampNorm = v => Math.max(-2.5, Math.min(2.5, v)) / 2.5;
+return {
+vecs: [
+poseVecNorm2D(lsh[0], lsh[1], lel[0], lel[1]),
+poseVecNorm2D(lel[0], lel[1], effLx, effLy),
+poseVecNorm2D(rsh[0], rsh[1], rel[0], rel[1]),
+poseVecNorm2D(rel[0], rel[1], effRx, effRy),
+poseVecNorm2D(midHpX, midHpY, midShX, midShY)
+],
+rels: [
+[clampNorm((effLx - midShX) / bodyScale), clampNorm((effLy - midShY) / bodyScale)],
+[clampNorm((effRx - midShX) / bodyScale), clampNorm((effRy - midShY) / bodyScale)]
+],
+angs: [
+poseJointAngleNorm(lsh[0], lsh[1], lel[0], lel[1], effLx, effLy),
+poseJointAngleNorm(rsh[0], rsh[1], rel[0], rel[1], effRx, effRy),
+poseJointAngleNorm(lhp[0], lhp[1], lsh[0], lsh[1], lel[0], lel[1]),
+poseJointAngleNorm(rhp[0], rhp[1], rsh[0], rsh[1], rel[0], rel[1])
+]
+};
+}
+
+function computePoseMotionSpan(featSeq) {
+if (!Array.isArray(featSeq) || featSeq.length < 2) return 0;
+const lxs = featSeq.map(f => f.rels[0][0]), lys = featSeq.map(f => f.rels[0][1]);
+const rxs = featSeq.map(f => f.rels[1][0]), rys = featSeq.map(f => f.rels[1][1]);
+const spanL = Math.hypot(Math.max(...lxs) - Math.min(...lxs), Math.max(...lys) - Math.min(...lys));
+const spanR = Math.hypot(Math.max(...rxs) - Math.min(...rxs), Math.max(...rys) - Math.min(...rys));
+let pathLen = 0;
+for (let i = 1; i < featSeq.length; i++) {
+pathLen += Math.max(
+Math.hypot(featSeq[i].rels[0][0] - featSeq[i - 1].rels[0][0], featSeq[i].rels[0][1] - featSeq[i - 1].rels[0][1]),
+Math.hypot(featSeq[i].rels[1][0] - featSeq[i - 1].rels[1][0], featSeq[i].rels[1][1] - featSeq[i - 1].rels[1][1])
+);
+}
+const peakSpan = Math.max(spanL, spanR) + 0.35 * Math.min(spanL, spanR);
+return Math.max(peakSpan, Math.min(peakSpan * 1.45 + 0.04, pathLen * 0.32));
+}
+
+function computeSharpPoseFrameSimilarity(fA, fB) {
+const weights = [0.21, 0.25, 0.21, 0.25, 0.08];
+let sVec = 0;
+for (let k = 0; k < 5; k++) {
+const u = fA.vecs[k], v = fB.vecs[k];
+const cosv = Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]));
+const mapped = Math.pow(Math.max(0, (cosv + 0.35) / 1.35), 1.55);
+sVec += mapped * weights[k];
+}
+const dLw = Math.hypot(fA.rels[0][0] - fB.rels[0][0], fA.rels[0][1] - fB.rels[0][1]);
+const dRw = Math.hypot(fA.rels[1][0] - fB.rels[1][0], fA.rels[1][1] - fB.rels[1][1]);
+const sRel = (Math.max(0, 1 - dLw * 1.38) + Math.max(0, 1 - dRw * 1.38)) * 0.5;
+let sAng = 0;
+for (let k = 0; k < 4; k++) {
+sAng += Math.max(0, 1 - Math.abs(fA.angs[k] - fB.angs[k]) * 2.0);
+}
+sAng /= 4;
+return sVec * 0.44 + sRel * 0.36 + sAng * 0.20;
+}
+
+function evaluatePoseSequenceViaDtw(demoLandmarksList, stuLandmarksList, rubricStepsText = "") {
+const stuFeats = stuLandmarksList.map(lm => extractBiomechanicalPoseFeature(lm, false)).filter(Boolean);
+if (stuFeats.length < 2) {
+return {
+ok: false,
+completenessScore: 0,
+stepChecklist: [],
+isMirroredMatch: false,
+feedback: "⚠️ 畫面中未清楚偵測到學生上半身與雙手骨架（請確認人物在鏡頭內且光線充足），可重拍或由老師直接輸入完整度 %。"
+};
+}
+const parsedStepNames = String(rubricStepsText || "")
+.split(/[；;\n]+/)
+.map(s => s.replace(/^\s*\d+[\.、．)\s]*/, "").trim())
+.filter(Boolean)
+.slice(0, 5);
+const defaultPhaseNames = ["1. 起手準備姿勢", "2. 前段操作軌跡", "3. 中後段核心動作", "4. 完成收尾姿勢"];
+const stepLabels = parsedStepNames.length >= 2 ? parsedStepNames : defaultPhaseNames;
+
+// 若本題未提供教師示範影片或分鏡圖，則依據學生骨架之「連續主動動作幅度與穩定完成度」進行本機運動學評量
+const demoOrig = (demoLandmarksList || []).map(lm => extractBiomechanicalPoseFeature(lm, false)).filter(Boolean);
+const demoMirr = (demoLandmarksList || []).map(lm => extractBiomechanicalPoseFeature(lm, true)).filter(Boolean);
+
+if (demoOrig.length < 2) {
+const sp = computePoseMotionSpan(stuFeats);
+const activeScore = Math.max(15, Math.min(96, Math.round((Math.min(1, sp / 0.48)) * 92)));
+const checklist = stepLabels.map(name => ({
+stepName: name.slice(0, 18),
+status: activeScore >= 75 ? "completed" : activeScore >= 45 ? "partial" : "omitted",
+note: `本機骨架運動軌跡幅度指數 ${(sp * 100).toFixed(0)}`
+}));
+return {
+ok: true,
+completenessScore: activeScore,
+stepChecklist: checklist,
+isMirroredMatch: false,
+feedback: activeScore >= actionPassThresholdPct
+? `本機骨架偵測到完整連續操作軌跡（動作完整度 ${activeScore}%）！`
+: `學生動作幅度偏小或未完成全流程（完整度 ${activeScore}%），建議載入教師示範影片做 1 對 1 骨架對照。`
+};
+}
+
+const runSingleDtw = demoFeats => {
+const M = demoFeats.length, N = stuFeats.length;
+const dp = Array.from({ length: M + 1 }, () => new Float64Array(N + 1).fill(1e9));
+dp[0][0] = 0;
+for (let j = 1; j <= Math.min(N, 3); j++) dp[0][j] = j * 0.035;
+for (let i = 1; i <= M; i++) {
+for (let j = 1; j <= N; j++) {
+const cost = 1 - computeSharpPoseFrameSimilarity(demoFeats[i - 1], stuFeats[j - 1]);
+dp[i][j] = cost + Math.min(dp[i - 1][j - 1], dp[i - 1][j] + 0.035, dp[i][j - 1] + 0.018);
+}
+}
+const P = stepLabels.length;
+const phaseSims = [];
+for (let p = 0; p < P; p++) {
+const i0 = Math.min(M - 1, Math.floor((p * M) / P));
+const i1 = Math.max(i0 + 1, Math.min(M, Math.ceil(((p + 1) * M) / P)));
+const jLo = Math.max(0, Math.floor(((p - 0.65) * N) / P));
+const jHi = Math.min(N, Math.max(jLo + 1, Math.ceil(((p + 1.65) * N) / P)));
+let subSum = 0, subCnt = 0;
+for (let ii = i0; ii < i1; ii++) {
+let best = 0;
+for (let jj = jLo; jj < jHi; jj++) {
+const s = computeSharpPoseFrameSimilarity(demoFeats[ii], stuFeats[jj]);
+if (s > best) best = s;
+}
+subSum += best;
+subCnt++;
+}
+phaseSims.push(subCnt ? subSum / subCnt : 0);
+}
+const dtwSim = Math.max(0, Math.min(1, 1 - dp[M][N] / (M + 0.24 * N)));
+const avgPhase = phaseSims.reduce((a, b) => a + b, 0) / phaseSims.length;
+const rawPosture = dtwSim * 0.44 + avgPhase * 0.56;
+
+const demoSpan = computePoseMotionSpan(demoFeats);
+const stuSpan = computePoseMotionSpan(stuFeats);
+let motionFactor = 1;
+if (demoSpan > 0.11) {
+const ratio = Math.min(1, stuSpan / (demoSpan * 0.58));
+motionFactor = 0.18 + 0.82 * Math.pow(ratio, 1.12);
+}
+// 適度映射特教動作容錯曲線（姿勢與軌跡均到位時可達 90~100%）
+const boosted = Math.min(1, rawPosture * 1.07) * motionFactor;
+const totalPct = Math.max(0, Math.min(100, Math.round(boosted * 100)));
+const phasePcts = phaseSims.map(ps => Math.max(0, Math.min(100, Math.round(Math.min(1, ps * 1.07) * motionFactor * 100))));
+return { totalPct, phasePcts, motionFactor };
+};
+
+const resOrig = runSingleDtw(demoOrig);
+const resMirr = demoMirr.length >= 2 ? runSingleDtw(demoMirr) : { totalPct: -1, phasePcts: [], motionFactor: 1 };
+const useMirr = resMirr.totalPct > resOrig.totalPct + 2;
+const best = useMirr ? resMirr : resOrig;
+
+const stepChecklist = stepLabels.map((lbl, idx) => {
+const pScore = best.phasePcts[idx] ?? best.totalPct;
+const status = pScore >= Math.max(68, actionPassThresholdPct - 8)
+? "completed"
+: pScore >= 45
+? "partial"
+: "wrong_action";
+return {
+stepName: `${lbl.slice(0, 15)} (${pScore}%)`,
+status,
+note: `本機 33 點骨架第 ${idx + 1} 階段相似度 ${pScore}%`
+};
+});
+
+const weakIdx = best.phasePcts.findIndex(p => p < Math.max(65, actionPassThresholdPct - 10));
+let feedback = "";
+if (best.motionFactor < 0.45) {
+feedback = `動作位移幅度明顯不足（完整度 ${best.totalPct}%），請引導學生跟著示範做出完整連續動作。`;
+} else if (best.totalPct >= actionPassThresholdPct) {
+feedback = `本機 33 點骨架比對通過（完整度 ${best.totalPct}%${useMirr ? "・鏡像慣用手自動相容" : ""}），各階段動作軌跡到位！`;
+} else if (weakIdx >= 0) {
+feedback = `骨架完整度 ${best.totalPct}%，其中「${stepLabels[weakIdx].slice(0, 14)}」姿勢或幅度尚待加強。`;
+} else {
+feedback = `本機骨架比對完整度 ${best.totalPct}%，部分動作角度與教師示範仍有落差。`;
+}
+return {
+ok: true,
+completenessScore: best.totalPct,
+stepChecklist,
+isMirroredMatch: useMirr,
+feedback
+};
+}
+
+function decodeBase64JpegToImage(b64OrDataUrl) {
+return new Promise(resolve => {
+if (!b64OrDataUrl) return resolve(null);
+const src = b64OrDataUrl.startsWith("data:") ? b64OrDataUrl : `data:image/jpeg;base64,${b64OrDataUrl}`;
+const im = new Image();
+im.onload = () => resolve(im.naturalWidth > 0 ? im : null);
+im.onerror = () => resolve(null);
+im.src = src;
+});
+}
+
+async function sliceDemoStoryboardGridToCanvases(stripDataUrl) {
+const im = await decodeBase64JpegToImage(stripDataUrl);
+if (!im) return [];
+const W = im.naturalWidth, H = im.naturalHeight;
+// 對應 index.html (4x3, header 26px, gap 6px) 與 host.html (4xN, header 26px, gap 6px) 之基準分鏡網格
+const cols = 4;
+const headerH = Math.round(26 * (W / 990));
+const gap = Math.max(4, Math.round(6 * (W / 990)));
+const approxTileW = (W - (cols + 1) * gap) / cols;
+const approxRows = Math.max(1, Math.min(4, Math.round((H - headerH) / Math.max(80, approxTileW * 0.65))));
+const tileW = Math.floor((W - (cols + 1) * gap) / cols);
+const tileH = Math.floor((H - headerH - (approxRows + 1) * gap) / approxRows);
+if (tileW < 60 || tileH < 50) {
+const single = document.createElement("canvas");
+single.width = W; single.height = H;
+single.getContext("2d").drawImage(im, 0, 0);
+return [single];
+}
+const tiles = [];
+for (let r = 0; r < approxRows; r++) {
+for (let c = 0; c < cols; c++) {
+const sx = gap + c * (tileW + gap);
+const sy = headerH + gap + r * (tileH + gap);
+if (sx + tileW > W + 4 || sy + tileH > H + 4) continue;
+const cv = document.createElement("canvas");
+cv.width = tileW;
+cv.height = tileH;
+cv.getContext("2d").drawImage(im, sx, sy, Math.min(tileW, W - sx), Math.min(tileH, H - sy), 0, 0, tileW, tileH);
+tiles.push(cv);
+}
+}
+return tiles;
+}
+
+async function getOrExtractDemoPoseLandmarksForQuestion(qIndex, question, poseLandmarker) {
+if (localDemoPoseCacheByQ.has(qIndex)) return localDemoPoseCacheByQ.get(qIndex);
+const demoFrames = localDemoFramesByQ.get(qIndex) || [];
+const landmarksSeq = [];
+if (demoFrames.length >= 2) {
+for (const df of demoFrames) {
+const im = await decodeBase64JpegToImage(df.b64);
+if (!im) continue;
+try {
+const res = poseLandmarker.detect(im);
+if (res?.landmarks?.[0]) landmarksSeq.push(res.landmarks[0]);
+} catch {}
+}
+}
+if (landmarksSeq.length < 2) {
+const stripB64OrUrl = await getActionDemoReferenceStripForQuestion(qIndex, question);
+if (stripB64OrUrl) {
+const tiles = await sliceDemoStoryboardGridToCanvases(stripB64OrUrl);
+for (const tileCv of tiles) {
+try {
+const res = poseLandmarker.detect(tileCv);
+if (res?.landmarks?.[0]) landmarksSeq.push(res.landmarks[0]);
+} catch {}
+}
+}
+}
+if (landmarksSeq.length >= 2) {
+localDemoPoseCacheByQ.set(qIndex, landmarksSeq);
+}
+return landmarksSeq;
+}
+
+async function buildPoseAnnotatedFilmstripFromFrames(frames, poseByFrameIdx, titlePrefix, durationSec = 0) {
+if (!Array.isArray(frames) || !frames.length) return "";
+const cols = 4, rows = Math.ceil(frames.length / cols);
+const tileW = 260, tileH = 170, gap = 6;
+const stripCanvas = document.createElement("canvas");
+stripCanvas.width = cols * tileW + (cols + 1) * gap;
+stripCanvas.height = rows * tileH + (rows + 1) * gap + 26;
+const ctx = stripCanvas.getContext("2d");
+ctx.fillStyle = "#0f172a";
+ctx.fillRect(0, 0, stripCanvas.width, stripCanvas.height);
+ctx.fillStyle = "#5eead4";
+ctx.font = '800 13px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+ctx.fillText(`🦴 ${titlePrefix}｜本機 33 點骨架時序檢視（共 ${frames.length} 幀${durationSec > 0 ? `，總長 ${durationSec.toFixed(1)} 秒` : ""}）`, gap + 4, 18);
+
+for (let i = 0; i < frames.length; i++) {
+const im = await decodeBase64JpegToImage(frames[i].b64);
+const col = i % cols, row = Math.floor(i / cols);
+const dx = gap + col * (tileW + gap);
+const dy = 26 + gap + row * (tileH + gap);
+ctx.fillStyle = "#020617";
+ctx.fillRect(dx, dy, tileW, tileH);
+if (im) {
+const vw = im.naturalWidth, vh = im.naturalHeight;
+const tScale = Math.min(tileW / vw, tileH / vh);
+const dw = Math.round(vw * tScale), dh = Math.round(vh * tScale);
+const ox = dx + Math.round((tileW - dw) / 2);
+const oy = dy + Math.round((tileH - dh) / 2);
+ctx.drawImage(im, ox, oy, dw, dh);
+const lm = poseByFrameIdx[i];
+if (lm) {
+ctx.save();
+ctx.translate(ox, oy);
+drawPoseSkeletonOnCanvas2d(ctx, lm, dw, dh, 2.2);
+ctx.restore();
+}
+}
+ctx.fillStyle = "rgba(15,23,42,0.84)";
+ctx.fillRect(dx + 4, dy + 4, 102, 20);
+ctx.fillStyle = poseByFrameIdx[i] ? "#4ade80" : "#fca5a5";
+ctx.font = '900 11px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+ctx.fillText(`#${i + 1} ${Number(frames[i].timeSec || 0).toFixed(1)}s ${poseByFrameIdx[i] ? "🦴" : ""}`, dx + 8, dy + 18);
+}
+return stripCanvas.toDataURL("image/jpeg", 0.82);
+}
+
+async function evaluateSingleStudentEntryViaLocalPose(qIdx, question, correctOptText, item, poseLandmarker) {
+if (!item.frames?.length && item.file) {
+const ex = await extractHostActionFramesAndOverview(item.file, `#${item.seatNumber} ${item.displayName}`, 14);
+item.filmstripDataUrl = ex.filmstripDataUrl || "";
+item.frames = ex.frames || [];
+item.durationSec = ex.durationSec || 0;
+}
+if (!item.frames?.length && Array.isArray(item.liveLandmarks) && item.liveLandmarks.length >= 2) {
+const demoLms = await getOrExtractDemoPoseLandmarksForQuestion(qIdx, question, poseLandmarker);
+const res = evaluatePoseSequenceViaDtw(demoLms, item.liveLandmarks, correctOptText);
+const sc = res.completenessScore;
+const ok = res.ok ? (sc >= actionPassThresholdPct) : false;
+return {
+status: res.ok ? (ok ? "passed" : "failed") : "pending",
+approved: res.ok ? ok : null,
+completenessScore: res.ok ? sc : null,
+analysisModeLabel: `🦴本機33點骨架即時比對${res.isMirroredMatch ? "(鏡像相容)" : ""}`,
+stepChecklist: res.stepChecklist,
+feedback: res.feedback
+};
+}
+if (!item.frames?.length) {
+return {
+status: "failed",
+approved: false,
+completenessScore: 0,
+analysisModeLabel: "🦴本機骨架檢核",
+stepChecklist: [],
+feedback: "無法解碼此影片影格，請確認格式為 MP4 / MOV / WebM 或改用教師端鏡頭現場評量。"
+};
+}
+const demoLms = await getOrExtractDemoPoseLandmarksForQuestion(qIdx, question, poseLandmarker);
+const stuLandmarksByIdx = [];
+const validStuLandmarks = [];
+for (let i = 0; i < item.frames.length; i++) {
+const im = await decodeBase64JpegToImage(item.frames[i].b64);
+let lm = null;
+if (im) {
+try {
+const det = poseLandmarker.detect(im);
+lm = det?.landmarks?.[0] || null;
+} catch {}
+}
+stuLandmarksByIdx.push(lm);
+if (lm) validStuLandmarks.push(lm);
+}
+if (validStuLandmarks.length >= 2) {
+const annotatedStrip = await buildPoseAnnotatedFilmstripFromFrames(
+item.frames,
+stuLandmarksByIdx,
+`#${item.seatNumber} ${item.displayName}`,
+item.durationSec
+);
+if (annotatedStrip) item.filmstripDataUrl = annotatedStrip;
+}
+const cleanCriteria = (correctOptText && correctOptText !== "符合教師示範影片之操作動作") ? correctOptText : "";
+const dtwRes = evaluatePoseSequenceViaDtw(demoLms, validStuLandmarks, cleanCriteria);
+if (!dtwRes.ok) {
+return {
+status: "pending",
+approved: null,
+completenessScore: null,
+analysisModeLabel: "🦴未偵測到全身／半身骨架",
+stepChecklist: [],
+feedback: dtwRes.feedback
+};
+}
+const sc = dtwRes.completenessScore;
+const ok = sc >= actionPassThresholdPct;
+return {
+status: ok ? "passed" : "failed",
+approved: ok,
+completenessScore: sc,
+analysisModeLabel: `🦴本機33點骨架DTW比對(${validStuLandmarks.length}幀${dtwRes.isMirroredMatch ? "・鏡像" : ""})`,
+stepChecklist: dtwRes.stepChecklist,
+feedback: dtwRes.feedback
+};
+}
+
+async function runBatchLocalPoseActionEvaluation(onlySingleEntryId = "") {
+if (!room || actionBatchRunning) return;
+const qIdx = room.currentIndex;
+const question = room.questions?.[qIdx];
+const qMap = getOrInitActionMapForQ(qIdx);
+const targets = onlySingleEntryId
+? [qMap.get(onlySingleEntryId)].filter(Boolean)
+: [...qMap.values()];
+if (!targets.length) return;
+
+actionBatchRunning = true;
+renderHostActionEvalPanel(true);
+const stEl = $("hostActionEvalStatusText");
+const correctChoice = Number.isInteger(correctIndexes?.[qIdx]) ? correctIndexes[qIdx] : 0;
+const correctOptText = String(question?.options?.[correctChoice] || "").trim();
+
+try {
+const poseLandmarker = await getHostImagePoseLandmarker(msg => {
+if (stEl) stEl.textContent = msg;
+});
+let done = 0;
+for (const item of targets) {
+item.status = "evaluating";
+item.feedback = `🦴 正在本機擷取 33 點關節骨架並進行 DTW 時序完整度比對（${done + 1} / ${targets.length}）…`;
+item.committed = false;
+renderHostActionEvalPanel(true);
+const res = await evaluateSingleStudentEntryViaLocalPose(qIdx, question, correctOptText, item, poseLandmarker);
+item.status = res.status;
+item.completenessScore = res.completenessScore;
+item.approved = Number.isFinite(res.completenessScore)
+? (res.completenessScore >= actionPassThresholdPct)
+: res.approved;
+item.analysisModeLabel = res.analysisModeLabel || "";
+item.stepChecklist = Array.isArray(res.stepChecklist) ? res.stepChecklist : [];
+item.feedback = res.feedback;
+done++;
+renderHostActionEvalPanel(true);
+}
+} catch (err) {
+notice("載入本機 MediaPipe 骨架引擎失敗（請確認教師電腦網路可連線至 CDN 以完成首次快取）：" + (err?.message || err));
+} finally {
+actionBatchRunning = false;
+renderHostActionEvalPanel(true);
+}
+}
+
+// ----------------- 📹 教師端鏡頭現場即時動作評量工作台 -----------------
+let livePoseStream = null;
+let livePoseRafId = 0;
+let livePoseFacingMode = "user";
+let livePoseMirrored = true;
+let livePoseCapturing = false;
+let livePoseCountdownTimer = null;
+let livePoseCaptureFinishTimer = null;
+let livePoseSampleTimer = null;
+let livePoseMediaRecorder = null;
+let livePoseRecordedChunks = [];
+let livePoseCapturedFrames = [];
+let livePoseCapturedLandmarks = [];
+let livePoseCaptureStartMs = 0;
+let livePoseLatestLandmark = null;
+let livePoseLastVideoTime = -1;
+
+function populateLivePoseSeatOptions(preferredSeat = 0) {
+const sel = $("livePoseSeatSelect");
+if (!sel || !room) return;
+const qMap = getOrInitActionMapForQ(room.currentIndex);
+const gradedSeats = new Map();
+for (const it of qMap.values()) {
+gradedSeats.set(Number(it.seatNumber), it);
+}
+let chosen = preferredSeat;
+if (!chosen || chosen < 1 || chosen > 30) {
+for (const p of players) {
+const s = Number(p.seatNumber);
+if (s >= 1 && s <= 30 && !gradedSeats.has(s)) { chosen = s; break; }
+}
+if (!chosen) {
+for (let s = 1; s <= 30; s++) {
+if (!gradedSeats.has(s)) { chosen = s; break; }
+}
+}
+if (!chosen) chosen = 1;
+}
+sel.innerHTML = "";
+for (let s = 1; s <= 30; s++) {
+const opt = document.createElement("option");
+opt.value = String(s);
+const nm = getKnownStudentNameForSeat(s);
+const prev = gradedSeats.get(s);
+const tag = prev
+? (Number.isFinite(prev.completenessScore) ? `（已評 ${prev.completenessScore}%）` : "（已匯入）")
+: "";
+opt.textContent = `#${s} ${nm || `座號 ${s} 號`}${tag}`;
+if (s === chosen) opt.selected = true;
+sel.append(opt);
+}
+}
+
+function stopLivePoseCameraHardware() {
+cancelAnimationFrame(livePoseRafId);
+livePoseRafId = 0;
+clearInterval(livePoseCountdownTimer);
+livePoseCountdownTimer = null;
+clearTimeout(livePoseCaptureFinishTimer);
+livePoseCaptureFinishTimer = null;
+clearInterval(livePoseSampleTimer);
+livePoseSampleTimer = null;
+livePoseCapturing = false;
+if (livePoseMediaRecorder && livePoseMediaRecorder.state !== "inactive") {
+try { livePoseMediaRecorder.stop(); } catch {}
+}
+livePoseMediaRecorder = null;
+if (livePoseStream) {
+for (const trk of livePoseStream.getTracks()) {
+try { trk.stop(); } catch {}
+}
+livePoseStream = null;
+}
+const vid = $("hostLivePoseVideo");
+if (vid) {
+try { vid.pause(); vid.srcObject = null; } catch {}
+}
+}
+
+function closeHostLivePoseModal() {
+stopLivePoseCameraHardware();
+$("hostLivePoseModal")?.classList.add("hidden");
+$("hostLivePoseCountdown")?.classList.add("hidden");
+$("stopLivePoseCaptureEarlyBtn")?.classList.add("hidden");
+if ($("startLivePoseCaptureBtn")) $("startLivePoseCaptureBtn").disabled = false;
+}
+
+async function startHostLivePoseCameraStream() {
+stopLivePoseCameraHardware();
+const badge = $("hostLivePoseEngineBadge");
+const prog = $("hostLivePoseProgressBadge");
+const vid = $("hostLivePoseVideo");
+const overlay = $("hostLivePoseOverlay");
+if (!vid || !overlay) return;
+try {
+if (badge) badge.textContent = "📷 正在開啟教師端攝影機…";
+livePoseStream = await navigator.mediaDevices.getUserMedia({
+video: { facingMode: { ideal: livePoseFacingMode }, width: { ideal: 960 }, height: { ideal: 720 } },
+audio: false
+});
+vid.srcObject = livePoseStream;
+await vid.play().catch(() => {});
+} catch (camErr) {
+if (badge) badge.textContent = "⚠️ 無法開啟攝影機：" + (camErr?.message || "請允許瀏覽器相機權限");
+return;
+}
+
+let videoLandmarker = null;
+try {
+videoLandmarker = await getHostVideoPoseLandmarker(msg => {
+if (badge) badge.textContent = msg;
+});
+if (badge) badge.textContent = "🟢 本機 33 點骨架即時追蹤中";
+} catch (mpErr) {
+if (badge) badge.textContent = "⚠️ 骨架模型載入失敗：" + (mpErr?.message || "請檢查網路");
+return;
+}
+
+livePoseLastVideoTime = -1;
+const tickLoop = () => {
+if (!livePoseStream || $("hostLivePoseModal")?.classList.contains("hidden")) return;
+if (vid.readyState >= 2 && vid.videoWidth > 0) {
+if (overlay.width !== vid.videoWidth || overlay.height !== vid.videoHeight) {
+overlay.width = vid.videoWidth;
+overlay.height = vid.videoHeight;
+}
+if (vid.currentTime !== livePoseLastVideoTime) {
+livePoseLastVideoTime = vid.currentTime;
+const oCtx = overlay.getContext("2d");
+oCtx.clearRect(0, 0, overlay.width, overlay.height);
+try {
+const det = videoLandmarker.detectForVideo(vid, performance.now());
+const lm = det?.landmarks?.[0] || null;
+livePoseLatestLandmark = lm ? lm.map(p => ({ x: p.x, y: p.y, z: p.z, visibility: p.visibility })) : null;
+if (lm) {
+drawPoseSkeletonOnCanvas2d(oCtx, lm, overlay.width, overlay.height, 3.4);
+if (!livePoseCapturing && prog) {
+prog.textContent = "🦴 已鎖定學生骨架（可按下方開始評量）";
+}
+} else if (!livePoseCapturing && prog) {
+prog.textContent = "👀 請引導學生站入鏡頭畫面內";
+}
+} catch {}
+}
+}
+livePoseRafId = requestAnimationFrame(tickLoop);
+};
+livePoseRafId = requestAnimationFrame(tickLoop);
+}
+
+async function openHostLivePoseModal(preferredSeat = 0) {
+if (!room) return;
+const qIdx = room.currentIndex;
+const curQ = room.questions?.[qIdx];
+const modal = $("hostLivePoseModal");
+if (!modal) return;
+
+populateLivePoseSeatOptions(preferredSeat);
+$("hostLivePoseResultBanner")?.classList.add("hidden");
+$("hostLivePoseCountdown")?.classList.add("hidden");
+$("stopLivePoseCaptureEarlyBtn")?.classList.add("hidden");
+if ($("startLivePoseCaptureBtn")) $("startLivePoseCaptureBtn").disabled = false;
+
+// 同步顯示教師示範基準分鏡與檢核要領於右側供學生與老師對照
+const correctChoice = Number.isInteger(correctIndexes?.[qIdx]) ? correctIndexes[qIdx] : 0;
+const rawCriteria = String(curQ?.options?.[correctChoice] || "").trim();
+const cleanCriteria = (rawCriteria && rawCriteria !== "符合教師示範影片之操作動作")
+? rawCriteria
+: (stripQuestionModeTag(curQ?.text || "") || "請依教師示範完成操作動作");
+if ($("hostLiveCriteriaText")) $("hostLiveCriteriaText").textContent = `🎯 檢核要領：${cleanCriteria}`;
+
+const demoSrc = localDemoStripOverrideByQ.get(qIdx) ||
+((typeof curQ?.imageBase64 === "string" && curQ.imageBase64.startsWith("data:image/")) ? curQ.imageBase64 : "") ||
+($("hostActionDemoStripImg")?.getAttribute("src") || "");
+const sideBox = $("hostLiveDemoSideBox");
+const stageBox = $("hostLiveCamStageBox");
+const sideImg = $("hostLiveDemoSideImg");
+if (demoSrc && sideBox && sideImg) {
+sideImg.src = demoSrc;
+sideBox.classList.remove("hidden");
+stageBox?.classList.add("hasDemoSide");
+} else {
+sideBox?.classList.add("hidden");
+stageBox?.classList.remove("hasDemoSide");
+}
+
+modal.classList.remove("hidden");
+await startHostLivePoseCameraStream();
+// 背景預熱 IMAGE 模式骨架模型以加速錄完後之基準比對
+getHostImagePoseLandmarker().then(lm => getOrExtractDemoPoseLandmarksForQuestion(qIdx, curQ, lm)).catch(() => {});
+}
+
+async function finalizeLivePoseCaptureAndScore() {
+if (!livePoseCapturing || !room) return;
+livePoseCapturing = false;
+clearInterval(livePoseSampleTimer);
+livePoseSampleTimer = null;
+clearTimeout(livePoseCaptureFinishTimer);
+livePoseCaptureFinishTimer = null;
+$("stopLivePoseCaptureEarlyBtn")?.classList.add("hidden");
+
+const prog = $("hostLivePoseProgressBadge");
+if (prog) prog.textContent = "⏳ 正在計算 33 點骨架時序完整度…";
+
+let recordedBlob = null;
+if (livePoseMediaRecorder && livePoseMediaRecorder.state !== "inactive") {
+recordedBlob = await new Promise(resolve => {
+livePoseMediaRecorder.onstop = () => {
+const mime = livePoseMediaRecorder?.mimeType || "video/webm";
+const b = livePoseRecordedChunks.length ? new Blob(livePoseRecordedChunks, { type: mime }) : null;
+resolve(b);
+};
+try { livePoseMediaRecorder.stop(); } catch { resolve(null); }
+});
+}
+livePoseMediaRecorder = null;
+
+const qIdx = room.currentIndex;
+const curQ = room.questions?.[qIdx];
+const seatNum = Math.max(1, Math.min(30, Number($("livePoseSeatSelect")?.value) || 1));
+const knownName = getKnownStudentNameForSeat(seatNum) || `座號 ${seatNum} 號`;
+const durSec = Math.max(1, (Date.now() - livePoseCaptureStartMs) / 1000);
+
+// 均勻抽樣最多 12 幀建立高密度骨架疊圖分鏡
+const totalCaptured = livePoseCapturedFrames.length;
+const pickCount = Math.min(12, totalCaptured);
+const sampledFrames = [];
+const sampledPoseByIdx = [];
+for (let i = 0; i < pickCount; i++) {
+const srcIdx = pickCount === 1 ? 0 : Math.min(totalCaptured - 1, Math.round((i * (totalCaptured - 1)) / (pickCount - 1)));
+sampledFrames.push({
+index: i + 1,
+timeSec: livePoseCapturedFrames[srcIdx].timeSec,
+b64: livePoseCapturedFrames[srcIdx].b64
+});
+sampledPoseByIdx.push(livePoseCapturedFrames[srcIdx].lm);
+}
+
+const annotatedStrip = await buildPoseAnnotatedFilmstripFromFrames(
+sampledFrames,
+sampledPoseByIdx,
+`#${seatNum} ${knownName}（現場鏡頭實作）`,
+durSec
+);
+
+const qMap = getOrInitActionMapForQ(qIdx);
+for (const [k, v] of qMap.entries()) {
+if (Number(v.seatNumber) === seatNum) {
+if (v?.videoBlobUrl) { try { URL.revokeObjectURL(v.videoBlobUrl); } catch {} }
+qMap.delete(k);
+break;
+}
+}
+
+const blobUrl = (recordedBlob && recordedBlob.size > 1024) ? URL.createObjectURL(recordedBlob) : "";
+const ext = recordedBlob?.type?.includes("mp4") ? "mp4" : "webm";
+const fileObj = (recordedBlob && recordedBlob.size > 1024)
+? new File([recordedBlob], `現場鏡頭_座號${seatNum}.${ext}`, { type: recordedBlob.type || "video/webm" })
+: null;
+
+const entryId = `act_live_${qIdx}_s${seatNum}_${Date.now()}`;
+const entry = {
+entryId,
+seatNumber: seatNum,
+displayName: knownName,
+fileName: `📹 教師鏡頭現場實作（${durSec.toFixed(1)}秒）`,
+file: fileObj,
+videoBlobUrl: blobUrl,
+filmstripDataUrl: annotatedStrip,
+frames: sampledFrames,
+liveLandmarks: livePoseCapturedLandmarks,
+durationSec: durSec,
+status: "evaluating",
+approved: null,
+completenessScore: null,
+analysisModeLabel: "🦴本機33點骨架現場評量",
+stepChecklist: [],
+feedback: "🦴 正在比對教師示範骨架基準…",
+committed: false
+};
+qMap.set(entryId, entry);
+
+const correctChoice = Number.isInteger(correctIndexes?.[qIdx]) ? correctIndexes[qIdx] : 0;
+const correctOptText = String(curQ?.options?.[correctChoice] || "").trim();
+const cleanCriteria = (correctOptText && correctOptText !== "符合教師示範影片之操作動作") ? correctOptText : "";
+
+try {
+const imgPoseLm = await getHostImagePoseLandmarker();
+const demoLms = await getOrExtractDemoPoseLandmarksForQuestion(qIdx, curQ, imgPoseLm);
+const dtwRes = evaluatePoseSequenceViaDtw(demoLms, livePoseCapturedLandmarks, cleanCriteria);
+if (dtwRes.ok) {
+entry.completenessScore = dtwRes.completenessScore;
+entry.approved = dtwRes.completenessScore >= actionPassThresholdPct;
+entry.status = entry.approved ? "passed" : "failed";
+entry.stepChecklist = dtwRes.stepChecklist;
+entry.analysisModeLabel = `🦴現場鏡頭骨架比對(${livePoseCapturedLandmarks.length}幀${dtwRes.isMirroredMatch ? "・鏡像" : ""})`;
+entry.feedback = dtwRes.feedback;
+} else {
+entry.status = "pending";
+entry.feedback = dtwRes.feedback;
+}
+} catch (err) {
+entry.status = "pending";
+entry.feedback = "現場畫面已擷取，請在工作台確認評分：" + (err?.message || "");
+}
+
+renderHostActionEvalPanel(true);
+
+const banner = $("hostLivePoseResultBanner");
+if (banner) {
+banner.classList.remove("hidden", "err", "ok");
+if (Number.isFinite(entry.completenessScore)) {
+const iepG = accuracyToIepGrade(entry.completenessScore);
+banner.classList.add(entry.approved ? "ok" : "err");
+banner.textContent = `${entry.approved ? "✅ 達標通過" : "⚠️ 未達門檻"}｜#${seatNum} ${knownName} 動作完整度 ${entry.completenessScore}%（對應 IEP 等級 ${iepG.gradeStr}）— ${entry.feedback}（已排入下方工作台，可換下一位學生繼續評量！）`;
+} else {
+banner.classList.add("err");
+banner.textContent = `#${seatNum} ${knownName}：${entry.feedback}`;
+}
+}
+if (prog) prog.textContent = "✅ 本位學生評量完成";
+if ($("startLivePoseCaptureBtn")) $("startLivePoseCaptureBtn").disabled = false;
+populateLivePoseSeatOptions(seatNum);
+}
+
+function beginLivePoseCountdownAndCapture() {
+if (!livePoseStream || livePoseCapturing) return;
+const vid = $("hostLivePoseVideo");
+if (!vid || vid.readyState < 2) {
+notice("攝影機畫面尚未就緒，請稍候 1 秒再按開始。");
+return;
+}
+const startBtn = $("startLivePoseCaptureBtn");
+const stopBtn = $("stopLivePoseCaptureEarlyBtn");
+const cdEl = $("hostLivePoseCountdown");
+const prog = $("hostLivePoseProgressBadge");
+$("hostLivePoseResultBanner")?.classList.add("hidden");
+if (startBtn) startBtn.disabled = true;
+
+let remainCd = 3;
+if (cdEl) {
+cdEl.textContent = String(remainCd);
+cdEl.classList.remove("hidden");
+}
+if (prog) prog.textContent = `⏳ 準備開始（倒數 ${remainCd} 秒）…`;
+
+clearInterval(livePoseCountdownTimer);
+livePoseCountdownTimer = setInterval(() => {
+remainCd--;
+if (remainCd > 0) {
+if (cdEl) cdEl.textContent = String(remainCd);
+if (prog) prog.textContent = `⏳ 準備開始（倒數 ${remainCd} 秒）…`;
+return;
+}
+clearInterval(livePoseCountdownTimer);
+livePoseCountdownTimer = null;
+if (cdEl) cdEl.classList.add("hidden");
+
+// 正式開始採樣與錄製
+const durSec = Math.max(3, Math.min(15, Number($("livePoseDurationSelect")?.value) || 6));
+livePoseCapturing = true;
+livePoseCapturedFrames = [];
+livePoseCapturedLandmarks = [];
+livePoseRecordedChunks = [];
+livePoseCaptureStartMs = Date.now();
+stopBtn?.classList.remove("hidden");
+
+if (typeof MediaRecorder !== "undefined" && livePoseStream) {
+try {
+const mimeCand = ["video/webm;codecs=vp8", "video/webm", "video/mp4"].find(m => MediaRecorder.isTypeSupported?.(m)) || "";
+livePoseMediaRecorder = mimeCand ? new MediaRecorder(livePoseStream, { mimeType: mimeCand }) : new MediaRecorder(livePoseStream);
+livePoseMediaRecorder.ondataavailable = ev => {
+if (ev.data && ev.data.size > 0) livePoseRecordedChunks.push(ev.data);
+};
+livePoseMediaRecorder.start(250);
+} catch {
+livePoseMediaRecorder = null;
+}
+}
+
+const snapCanvas = document.createElement("canvas");
+const vw = vid.videoWidth || 640, vh = vid.videoHeight || 480;
+const sc = Math.min(1, 560 / Math.max(vw, vh));
+snapCanvas.width = Math.max(1, Math.round(vw * sc));
+snapCanvas.height = Math.max(1, Math.round(vh * sc));
+const sCtx = snapCanvas.getContext("2d");
+
+const captureTick = () => {
+if (!livePoseCapturing) return;
+const elapsed = (Date.now() - livePoseCaptureStartMs) / 1000;
+const left = Math.max(0, durSec - elapsed);
+if (prog) prog.textContent = `🔴 動作採樣中… 剩餘 ${left.toFixed(1)} 秒（已捕獲 ${livePoseCapturedLandmarks.length} 組骨架）`;
+if (livePoseLatestLandmark) {
+livePoseCapturedLandmarks.push(livePoseLatestLandmark);
+}
+try {
+sCtx.save();
+if (livePoseMirrored) {
+sCtx.translate(snapCanvas.width, 0);
+sCtx.scale(-1, 1);
+}
+sCtx.drawImage(vid, 0, 0, snapCanvas.width, snapCanvas.height);
+sCtx.restore();
+const b64 = snapCanvas.toDataURL("image/jpeg", 0.78).split(",")[1] || "";
+const lmForTile = livePoseLatestLandmark
+? livePoseLatestLandmark.map(p => ({
+x: livePoseMirrored ? (1 - p.x) : p.x,
+y: p.y,
+z: p.z,
+visibility: p.visibility
+}))
+: null;
+if (b64) {
+livePoseCapturedFrames.push({ timeSec: Number(elapsed.toFixed(2)), b64, lm: lmForTile });
+}
+} catch {}
+};
+
+captureTick();
+livePoseSampleTimer = setInterval(captureTick, 240);
+livePoseCaptureFinishTimer = setTimeout(() => {
+finalizeLivePoseCaptureAndScore();
+}, durSec * 1000);
+}, 900);
+}
+
+$("runBatchPoseEvalBtn").onclick = () => runBatchLocalPoseActionEvaluation("");
+$("openHostLivePoseCamBtn").onclick = () => openHostLivePoseModal(0);
+$("closeHostLivePoseTopBtn").onclick = closeHostLivePoseModal;
+$("closeHostLivePoseBottomBtn").onclick = closeHostLivePoseModal;
+$("startLivePoseCaptureBtn").onclick = beginLivePoseCountdownAndCapture;
+$("stopLivePoseCaptureEarlyBtn").onclick = () => finalizeLivePoseCaptureAndScore();
+$("livePoseNextSeatBtn").onclick = () => {
+const cur = Number($("livePoseSeatSelect")?.value) || 1;
+const qMap = room ? getOrInitActionMapForQ(room.currentIndex) : new Map();
+const used = new Set([...qMap.values()].map(x => Number(x.seatNumber)));
+let nextS = 0;
+for (let offset = 1; offset <= 30; offset++) {
+const cand = ((cur - 1 + offset) % 30) + 1;
+if (!used.has(cand)) { nextS = cand; break; }
+}
+populateLivePoseSeatOptions(nextS || ((cur % 30) + 1));
+$("hostLivePoseResultBanner")?.classList.add("hidden");
+};
+$("livePoseSwitchCamBtn").onclick = async () => {
+livePoseFacingMode = livePoseFacingMode === "user" ? "environment" : "user";
+if (livePoseFacingMode === "environment" && livePoseMirrored) {
+livePoseMirrored = false;
+$("hostLiveCamViewport")?.classList.remove("mirrored");
+$("livePoseMirrorBtn").textContent = "🪞 鏡像：關";
+}
+await startHostLivePoseCameraStream();
+};
+$("livePoseMirrorBtn").onclick = () => {
+livePoseMirrored = !livePoseMirrored;
+$("hostLiveCamViewport")?.classList.toggle("mirrored", livePoseMirrored);
+$("livePoseMirrorBtn").textContent = livePoseMirrored ? "🪞 鏡像：開" : "🪞 鏡像：關";
+};
 $("runBatchActionEvalBtn").onclick = () => runBatchAiActionEvaluation("");
 $("markAllActionPassBtn").onclick = () => {
 if (!room || actionBatchRunning) return;
