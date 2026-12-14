@@ -345,6 +345,16 @@
 <div id="canvasDrawHint" class="status hidden" style="background:#faf5ff;border:1.5px solid #c4b5fd;color:#5b21b6">
 🎨 啟用「<b>畫布評量</b>」後，可直接點題目區的「<b>✏️ 老師手繪出題畫布</b>」現場畫圖（亦可上傳基準圖，或在<b>主持大螢幕即時畫出圖形當題目送出</b>）；學生端將出現一屏自適應多色畫布（若加勾「<b>🖼️ 淺色基準底圖</b>」，基準圖會以半透明墊在畫布下供描邊、塗色、連線或圈出正確部位），畫完送出後即時透過 Firestore 原生通道傳至大螢幕與基準圖比對，未通過時保留既有筆跡供直接補畫修改，關房時自動清除！
 </div>
+<div style="margin-bottom:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+<label for="editorSubjectInput" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">📚 科目名稱</label>
+<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+<span id="editorSubjectLinkHint" style="font-size:11.5px;font-weight:900;color:var(--purple);background:#f5f3ff;border:1px solid #ddd6fe;padding:2px 9px;border-radius:999px">🔗 輸入或選取科目即可自動連結 IEP 評量表與單元講義</span>
+<select id="editorExistingSubjectPickSelect" class="hidden" style="width:auto;max-width:240px;margin:0;padding:3px 8px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid #c4b5fd" title="快速選取已建立的科目名稱並自動建立連結"></select>
+</div>
+</div>
+<input id="editorSubjectInput" type="text" list="subjectHistoryList" placeholder="例如：國語文、生活管理、社會技巧（輸入或選取後自動連結同科目 IEP 評量表與單元講義）">
+</div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
 <label for="quizTitle" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">題庫標題 / IEP 學期目標</label>
 <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -2390,7 +2400,7 @@ title: $("quizTitle").value,
 iepStage: editingIepStage || "baseline",
 iepSemesterKey: $("iepSemesterSelect").value,
 classGroup: $("iepClassGroupInput").value,
-subjectName: $("iepSubjectInput").value,
+subjectName: ($("editorSubjectInput")?.value ?? $("iepSubjectInput").value),
 iepDomain: "",
 iepIssue: "",
 iepSupportLevel: "auto",
@@ -2487,6 +2497,7 @@ if ($("practiceOnlyQuizCheck")) $("practiceOnlyQuizCheck").checked = (editingIep
 $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(data.iepSemesterKey) ? data.iepSemesterKey : "auto";
 $("iepClassGroupInput").value = data.classGroup || "";
 $("iepSubjectInput").value = data.subjectName || "";
+if ($("editorSubjectInput")) $("editorSubjectInput").value = data.subjectName || "";
 editingIepGoalSlotIndex = Number.isInteger(Number(data.iepGoalSlotIndex)) ? Math.max(-1, Math.min(30, Number(data.iepGoalSlotIndex))) : -1;
 $("iepAnnualGoalInput").value = data.annualGoal || "";
 $("iepSemesterGoalInput").value = data.semesterGoal || "";
@@ -3234,6 +3245,7 @@ editingBaselineItems = [];
 $("iepSemesterSelect").value = "auto";
 $("iepClassGroupInput").value = "";
 $("iepSubjectInput").value = "";
+if ($("editorSubjectInput")) $("editorSubjectInput").value = "";
 $("iepAnnualGoalInput").value = "";
 $("iepSemesterGoalInput").value = "";
 refreshEditorLinkedStudentPanel();
@@ -3375,15 +3387,60 @@ for (const metaId of [
 "iepAnnualGoalInput", "iepSemesterGoalInput"
 ]) {
 $(metaId).addEventListener("input", () => {
+if (metaId === "iepSubjectInput" && $("editorSubjectInput") && $("editorSubjectInput").value !== $("iepSubjectInput").value) {
+$("editorSubjectInput").value = $("iepSubjectInput").value;
+}
 if (metaId === "iepAnnualGoalInput") syncAnnualGoalToMatchedLedgerGroup();
 renderIepGoalRubricHint();
 refreshEditorLinkedStudentPanel();
+if (metaId === "iepSubjectInput") renderCategorizedCloudQuizList();
 scheduleDraftSave();
 });
 $(metaId).addEventListener("change", () => {
+if (metaId === "iepSubjectInput" && $("editorSubjectInput") && $("editorSubjectInput").value !== $("iepSubjectInput").value) {
+$("editorSubjectInput").value = $("iepSubjectInput").value;
+}
 if (metaId === "iepAnnualGoalInput") syncAnnualGoalToMatchedLedgerGroup();
 renderIepGoalRubricHint();
 refreshEditorLinkedStudentPanel();
+if (metaId === "iepSubjectInput") renderCategorizedCloudQuizList();
+scheduleDraftSave();
+});
+}
+if ($("editorSubjectInput")) {
+const onEditorSubjEdit = () => {
+const val = $("editorSubjectInput").value;
+if ($("iepSubjectInput") && $("iepSubjectInput").value !== val) {
+$("iepSubjectInput").value = val;
+}
+if ($("aiSubjectInput") && !$("aiSubjectInput").matches(":focus") && $("aiSubjectInput").value !== val) {
+$("aiSubjectInput").value = val;
+}
+renderIepGoalRubricHint();
+refreshEditorLinkedStudentPanel();
+renderCategorizedCloudQuizList();
+scheduleDraftSave();
+};
+$("editorSubjectInput").addEventListener("input", onEditorSubjEdit);
+$("editorSubjectInput").addEventListener("change", onEditorSubjEdit);
+}
+if ($("editorExistingSubjectPickSelect")) {
+$("editorExistingSubjectPickSelect").addEventListener("change", e => {
+const picked = String(e.target.value || "");
+if (!picked) return;
+if (picked === "__CLEAR__") {
+if ($("editorSubjectInput")) { $("editorSubjectInput").value = ""; $("editorSubjectInput").focus(); }
+if ($("iepSubjectInput")) $("iepSubjectInput").value = "";
+} else {
+if ($("editorSubjectInput")) $("editorSubjectInput").value = picked;
+if ($("iepSubjectInput")) $("iepSubjectInput").value = picked;
+if ($("aiSubjectInput") && !$("aiSubjectInput").matches(":focus")) $("aiSubjectInput").value = picked;
+setStatus("editorStatus", `🔗 已連結科目「${picked}」，儲存後將自動歸入同科目 IEP 評量表與單元講義！`, "ok");
+}
+e.target.value = "";
+renderIepGoalRubricHint();
+refreshEditorLinkedStudentPanel();
+renderCategorizedCloudQuizList();
 scheduleDraftSave();
 });
 }
@@ -3680,7 +3737,7 @@ iepStage: isPracticeQuiz
 : "goal"),
 iepSemesterKey: $("iepSemesterSelect").value || "auto",
 classGroup: $("iepClassGroupInput").value.trim(),
-subjectName: $("iepSubjectInput").value.trim(),
+subjectName: ($("editorSubjectInput") ? $("editorSubjectInput").value.trim() : $("iepSubjectInput").value.trim()),
 iepDomain: "",
 iepIssue: "",
 iepSupportLevel: "auto",
@@ -4407,6 +4464,7 @@ if (applySubjBtn) {
 const subj = applySubjBtn.dataset.applySubjToEditor || "";
 if (subj && subj !== "未分類科目") {
 $("iepSubjectInput").value = subj;
+if ($("editorSubjectInput")) $("editorSubjectInput").value = subj;
 refreshEditorLinkedStudentPanel();
 scheduleDraftSave();
 setStatus("editorStatus", `🔗 已將科目「${subj}」套用至上方 IEP 設定與編輯器！`, "ok");
@@ -4506,6 +4564,7 @@ if ($("practiceOnlyQuizCheck")) $("practiceOnlyQuizCheck").checked = isLoadedPra
 $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(d.iepSemesterKey) ? d.iepSemesterKey : "auto";
 $("iepClassGroupInput").value = d.classGroup || "";
 $("iepSubjectInput").value = d.subjectName || "";
+if ($("editorSubjectInput")) $("editorSubjectInput").value = d.subjectName || "";
 editingIepGoalSlotIndex = (d.iepGoalSlotIndex !== undefined && Number.isInteger(Number(d.iepGoalSlotIndex)))
 ? Math.max(-1, Math.min(30, Number(d.iepGoalSlotIndex)))
 : -1;
@@ -4596,6 +4655,7 @@ editingBaselineItems = [];
 $("iepSemesterSelect").value = "auto";
 $("iepClassGroupInput").value = "";
 $("iepSubjectInput").value = "";
+if ($("editorSubjectInput")) $("editorSubjectInput").value = "";
 $("iepAnnualGoalInput").value = "";
 $("iepSemesterGoalInput").value = "";
 renderIepGoalRubricHint();
@@ -8952,6 +9012,7 @@ $("aiSubjectInput").addEventListener("input", () => {
 const val = $("aiSubjectInput").value;
 if ($("iepSubjectInput") && $("iepSubjectInput").value !== val) {
 $("iepSubjectInput").value = val;
+if ($("editorSubjectInput") && !$("editorSubjectInput").matches(":focus")) $("editorSubjectInput").value = val;
 refreshEditorLinkedStudentPanel();
 scheduleDraftSave();
 }
@@ -8976,7 +9037,7 @@ if (!cg && !sb && sm === "auto") {
 return setStatus("aiStatus", "請先輸入「🏫 班級／組別」、「📚 科目名稱」或選擇「📅 上學期／下學期」，再套用連結。", "err");
 }
 if (cg) $("iepClassGroupInput").value = cg;
-if (sb) $("iepSubjectInput").value = sb;
+if (sb) { $("iepSubjectInput").value = sb; if ($("editorSubjectInput")) $("editorSubjectInput").value = sb; }
 if ($("iepSemesterSelect")) $("iepSemesterSelect").value = sm;
 refreshEditorLinkedStudentPanel();
 refreshAiLinkLedgerHint();
@@ -9365,7 +9426,7 @@ const autoLoadId = firstGoalId || createdBaselineId;
 if (autoLoadId) {
 await loadQuizToEditor(autoLoadId, { scrollToEditor: false });
 if (aiClassGroup && !$("iepClassGroupInput").value.trim()) $("iepClassGroupInput").value = aiClassGroup;
-if (subjectName && !$("iepSubjectInput").value.trim()) $("iepSubjectInput").value = subjectName;
+if (subjectName && !$("iepSubjectInput").value.trim()) { $("iepSubjectInput").value = subjectName; if ($("editorSubjectInput")) $("editorSubjectInput").value = subjectName; }
 if (!wantPracticeOnly) syncEditorGoalIntoLedgerGroup(false, false);
 }
 const resultBox = $("aiResultBox");
@@ -13922,6 +13983,16 @@ await patchHandoutVisualsFromSubjectQuizzes(window._latestUnitHandoutData, windo
 }
 await uploadUnitHandoutDocxToGoogleDrive(window._latestUnitHandoutData);
 };
+function computeIepSemesterPeriodText(semKey, refDate = null) {
+const d = (refDate instanceof Date && !Number.isNaN(refDate.getTime())) ? refDate : new Date();
+const y = d.getFullYear();
+const m = d.getMonth() + 1;
+const startYear = m >= 8 ? y : (y - 1);
+const nextYear = startYear + 1;
+return semKey === "sem2"
+? `${nextYear}02-${nextYear}06`
+: `${startYear}09-${nextYear}01`;
+}
 function prepareStudentIepViewModel(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "", formatOpts = {}) {
 const minGoalSlots = Math.max(4, Number(formatOpts.minGoalSlots) || 4);
 const extraBlankGoals = Math.max(0, Number(formatOpts.extraBlankGoals) || 0);
@@ -13972,7 +14043,7 @@ if (latest.fullDateStr && latest.fullDateStr > latestDateStr) latestDateStr = la
 }
 arr.push({
 goalText: fullGoalText,
-periodText: "",
+periodText: String(fullGoalText || "").trim() ? computeIepSemesterPeriodText(semKey) : "",
 methodCode: gDef.methodCode || "C",
 stdCode: stdInfo.stdStr,
 supportText: supInfo.supportText,
@@ -14032,7 +14103,7 @@ const semHeaderHtml = `<tr><th rowspan="2" colspan="2" class="shdGray">學習目
 const renderGoalRowsHtml = slot => {
 const formCells = slot ? slot.formCells : Array.from({ length: F }, () => ({ date: "/", score: "" }));
 const supTxt = slot ? (slot.supportWingdingsCheck ? "✓" : esc(slot.supportText)) : "&nbsp;";
-return `<tr><td rowspan="2" colspan="2" class="goalTextCell">${slot ? esc(slot.goalText) : "&nbsp;"}</td><td rowspan="2" colspan="3" class="centerCell">${slot ? esc(slot.periodText) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.methodCode) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.stdCode) : "&nbsp;"}</td><td rowspan="2" colspan="2" class="centerCell">${supTxt}</td>${formCells.map(fc => `<td class="dateRowCell">${esc(fc.date || "/")}</td>`).join("")}<td class="dateRowCell">${slot ? esc(slot.sumDate || "/") : "/"}</td><td rowspan="2" class="scoreRowCell">${slot ? esc(slot.decisionCode || "") : "&nbsp;"}</td></tr><tr>${formCells.map(fc => `<td class="scoreRowCell">${fc.score ? esc(fc.score) : "&nbsp;"}</td>`).join("")}<td class="scoreRowCell">${(slot && slot.sumScore) ? esc(slot.sumScore) : "&nbsp;"}</td></tr>`;
+return `<tr><td rowspan="2" colspan="2" class="goalTextCell">${slot ? esc(slot.goalText) : "&nbsp;"}</td><td rowspan="2" colspan="3" class="centerCell" style="font-size:11px;line-height:1.25;word-break:keep-all">${slot && slot.periodText ? esc(slot.periodText) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.methodCode) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.stdCode) : "&nbsp;"}</td><td rowspan="2" colspan="2" class="centerCell">${supTxt}</td>${formCells.map(fc => `<td class="dateRowCell">${esc(fc.date || "/")}</td>`).join("")}<td class="dateRowCell">${slot ? esc(slot.sumDate || "/") : "/"}</td><td rowspan="2" class="scoreRowCell">${slot ? esc(slot.decisionCode || "") : "&nbsp;"}</td></tr><tr>${formCells.map(fc => `<td class="scoreRowCell">${fc.score ? esc(fc.score) : "&nbsp;"}</td>`).join("")}<td class="scoreRowCell">${(slot && slot.sumScore) ? esc(slot.sumScore) : "&nbsp;"}</td></tr>`;
 };
 return `<div class="iepPaperSheet"><div class="iepPaperBanner">${esc(headerTitle)}</div><table class="iepDocTable" style="min-width:${tableMinWidthPx}px">${colgroupHtml}<tbody><tr><td class="centerCell" style="font-weight:800">科目名稱</td><td colspan="3" class="leftTextCell">${esc(subjectText)}</td><td colspan="4" class="centerCell" style="font-weight:800">教學者</td><td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td></tr><tr><td colspan="${totalCols}" class="shdGray">起點行為評量</td></tr><tr><td class="centerCell" style="font-weight:800">評量者</td><td colspan="3" class="leftTextCell">${esc(teacherName)}</td><td colspan="4" class="centerCell" style="font-weight:800">評量日期</td><td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:48px;padding:7px 9px">${baselineSummary ? esc(baselineSummary) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="shdGray">學年教育目標</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:36px;padding:7px 9px">${annualGoalText ? esc(annualGoalText) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="semBannerCell">上學期</td></tr>${semHeaderHtml}${sem1SlotArray.map(renderGoalRowsHtml).join("")}<tr><td colspan="${totalCols}" class="semBannerCell">下學期</td></tr>${semHeaderHtml}${sem2SlotArray.map(renderGoalRowsHtml).join("")}</tbody></table><div class="iepDocFootnote">※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他
 ※評量標準/結果：５達成100~90% ４達成90~80% ３達成80~70% ２達成70~60% １達成60%以下
@@ -14354,7 +14425,7 @@ return iepCellXml(fw, sStr, { gridSpan: 1, jc: "center", sz: F >= 5 ? 20 : 24, b
 const topRow = `<w:tr>
     <w:trPr><w:cantSplit/><w:trHeight w:val="220" w:hRule="atLeast"/></w:trPr>
     ${iepCellXml(L.sem_goalW, goalText, { gridSpan: 2, vMerge: "restart", jc: "both", sz: goalFontSz, bLeft: 12 })}
-    ${iepCellXml(L.sem_periodW, periodText, { gridSpan: 3, vMerge: "restart", jc: "center" })}
+    ${iepCellXml(L.sem_periodW, periodText, { gridSpan: 3, vMerge: "restart", jc: "center", sz: F >= 5 ? 15 : F >= 3 ? 17 : 18 })}
     ${iepCellXml(L.sem_methodW, methodCode, { gridSpan: 1, vMerge: "restart", jc: "center", sz: F >= 4 ? 20 : 24 })}
     ${iepCellXml(L.sem_stdW, stdCode, { gridSpan: 1, vMerge: "restart", jc: "center" })}
     ${iepCellXml(L.sem_supW, supportText, { gridSpan: 2, vMerge: "restart", jc: "center", wingdingsCheck: supportWingdingsCheck })}
@@ -15375,8 +15446,20 @@ if (grp?.classGroup) cgSet.add(String(grp.classGroup).trim());
 if (grp?.subjectName && grp.subjectName !== "未命名科目") sbSet.add(String(grp.subjectName).trim());
 }
 }
+const sortedSubjs = [...sbSet].filter(v => v && v !== "未分類科目" && v !== "未命名科目").sort((a, b) => a.localeCompare(b, "zh-Hant"));
 cgList.innerHTML = [...cgSet].filter(Boolean).sort((a, b) => a.localeCompare(b, "zh-Hant")).map(v => `<option value="${esc(v)}"></option>`).join("");
-sbList.innerHTML = [...sbSet].filter(Boolean).sort((a, b) => a.localeCompare(b, "zh-Hant")).map(v => `<option value="${esc(v)}"></option>`).join("");
+sbList.innerHTML = sortedSubjs.map(v => `<option value="${esc(v)}"></option>`).join("");
+const subjPickEl = $("editorExistingSubjectPickSelect");
+if (subjPickEl) {
+if (sortedSubjs.length > 0) {
+subjPickEl.classList.remove("hidden");
+subjPickEl.innerHTML = `<option value="">📂 快速選取既有科目（共 ${sortedSubjs.length} 科）…</option>` +
+sortedSubjs.map(v => `<option value="${esc(v)}">📚 ${esc(v)}</option>`).join("") +
+`<option value="__CLEAR__">➕ 清空以輸入新科目名稱</option>`;
+} else {
+subjPickEl.classList.add("hidden");
+}
+}
 }
 function getEditorMinGoalRows() {
 return 4;
@@ -16136,6 +16219,11 @@ refreshClassAndSubjectDatalists();
 if ($("aiClassGroupInput") && !$("aiClassGroupInput").matches(":focus") && $("iepClassGroupInput")?.value) {
 $("aiClassGroupInput").value = $("iepClassGroupInput").value;
 }
+if ($("editorSubjectInput") && !$("editorSubjectInput").matches(":focus") && $("iepSubjectInput")) {
+if ($("editorSubjectInput").value !== $("iepSubjectInput").value) {
+$("editorSubjectInput").value = $("iepSubjectInput").value;
+}
+}
 if ($("aiSubjectInput") && !$("aiSubjectInput").matches(":focus") && $("iepSubjectInput")?.value) {
 $("aiSubjectInput").value = $("iepSubjectInput").value;
 }
@@ -16169,6 +16257,25 @@ renderEditorLinkedBaselineItemsPreview(grp);
 renderEditorLinkedAnnualGoalsPreview(grp);
 renderEditorLinkedGoalsPreviewList(grp, activeSemKey, activeGoalSlot, matched);
 if (typeof updateTitleGoalLinkBadge === "function") updateTitleGoalLinkBadge(activeSemKey, activeGoalSlot);
+const subjHintEl = $("editorSubjectLinkHint");
+if (subjHintEl) {
+const curSubjClean = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "");
+if (curSubjClean) {
+const stSubj = summarizeLedgerGroupStats(grp);
+const extraParts = [];
+if (stSubj.totalCatalogGoals > 0) extraParts.push(`${stSubj.totalCatalogGoals} 項學期目標`);
+if (stSubj.studentCount > 0) extraParts.push(`${stSubj.studentCount} 位學生紀錄`);
+subjHintEl.style.background = "#f0fdf4";
+subjHintEl.style.borderColor = "#86efac";
+subjHintEl.style.color = "#166534";
+subjHintEl.textContent = `✅ 已連結科目「${curSubjClean}」${extraParts.length ? `（${extraParts.join("・")}）` : "（自動歸戶 IEP 與單元講義）"}`;
+} else {
+subjHintEl.style.background = "#f5f3ff";
+subjHintEl.style.borderColor = "#ddd6fe";
+subjHintEl.style.color = "var(--purple)";
+subjHintEl.textContent = "🔗 輸入或選取科目即可自動連結 IEP 評量表與單元講義";
+}
+}
 const prevStuVal = stuSel.value;
 const stuOrdered = Object.values(grp?.students || {}).sort((a, b) =>
 (a.seatNumber || 999) - (b.seatNumber || 999) ||
@@ -16447,6 +16554,7 @@ const grp = ledger.groups?.[gKey];
 if (!grp) return;
 $("iepClassGroupInput").value = grp.classGroup || "";
 $("iepSubjectInput").value = grp.subjectName || "";
+if ($("editorSubjectInput")) $("editorSubjectInput").value = grp.subjectName || "";
 if (grp.annualGoal && !$("iepAnnualGoalInput").value.trim()) {
 $("iepAnnualGoalInput").value = grp.annualGoal;
 }

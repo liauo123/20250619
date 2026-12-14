@@ -3346,7 +3346,7 @@ return iepCellXml(fw, sStr, { gridSpan: 1, jc: "center", sz: F >= 5 ? 20 : 24, b
 const topRow = `<w:tr>
     <w:trPr><w:cantSplit/><w:trHeight w:val="220" w:hRule="atLeast"/></w:trPr>
     ${iepCellXml(L.sem_goalW, goalText, { gridSpan: 2, vMerge: "restart", jc: "both", sz: goalFontSz, bLeft: 12 })}
-    ${iepCellXml(L.sem_periodW, periodText, { gridSpan: 3, vMerge: "restart", jc: "center" })}
+    ${iepCellXml(L.sem_periodW, periodText, { gridSpan: 3, vMerge: "restart", jc: "center", sz: F >= 5 ? 15 : F >= 3 ? 17 : 18 })}
     ${iepCellXml(L.sem_methodW, methodCode, { gridSpan: 1, vMerge: "restart", jc: "center", sz: F >= 4 ? 20 : 24 })}
     ${iepCellXml(L.sem_stdW, stdCode, { gridSpan: 1, vMerge: "restart", jc: "center" })}
     ${iepCellXml(L.sem_supW, supportText, { gridSpan: 2, vMerge: "restart", jc: "center", wingdingsCheck: supportWingdingsCheck })}
@@ -7026,6 +7026,16 @@ if ((room?.playMode || "classroom") === "classroom") closeQuestion(false, "leade
 else advanceFromReveal();
 };
 $("nextQuestionBtn").onclick = () => startQuestion(room.currentIndex + 1);
+function computeIepSemesterPeriodText(semKey, refDate = null) {
+const d = (refDate instanceof Date && !Number.isNaN(refDate.getTime())) ? refDate : new Date();
+const y = d.getFullYear();
+const m = d.getMonth() + 1;
+const startYear = m >= 8 ? y : (y - 1);
+const nextYear = startYear + 1;
+return semKey === "sem2"
+? `${nextYear}02-${nextYear}06`
+: `${startYear}09-${nextYear}01`;
+}
 function prepareStudentIepViewModel(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "", formatOpts = {}) {
 const minGoalSlots = Math.max(4, Number(formatOpts.minGoalSlots) || 4);
 const extraBlankGoals = Math.max(0, Number(formatOpts.extraBlankGoals) || 0);
@@ -7076,7 +7086,7 @@ if (latest.fullDateStr && latest.fullDateStr > latestDateStr) latestDateStr = la
 }
 arr.push({
 goalText: fullGoalText,
-periodText: "",
+periodText: String(fullGoalText || "").trim() ? computeIepSemesterPeriodText(semKey) : "",
 methodCode: gDef.methodCode || "C",
 stdCode: stdInfo.stdStr,
 supportText: supInfo.supportText,
@@ -7136,7 +7146,7 @@ const semHeaderHtml = `<tr><th rowspan="2" colspan="2" class="shdGray">學習目
 const renderGoalRowsHtml = slot => {
 const formCells = slot ? slot.formCells : Array.from({ length: F }, () => ({ date: "/", score: "" }));
 const supTxt = slot ? (slot.supportWingdingsCheck ? "✓" : esc(slot.supportText)) : "&nbsp;";
-return `<tr><td rowspan="2" colspan="2" class="goalTextCell">${slot ? esc(slot.goalText) : "&nbsp;"}</td><td rowspan="2" colspan="3" class="centerCell">${slot ? esc(slot.periodText) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.methodCode) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.stdCode) : "&nbsp;"}</td><td rowspan="2" colspan="2" class="centerCell">${supTxt}</td>${formCells.map(fc => `<td class="dateRowCell">${esc(fc.date || "/")}</td>`).join("")}<td class="dateRowCell">${slot ? esc(slot.sumDate || "/") : "/"}</td><td rowspan="2" class="scoreRowCell">${slot ? esc(slot.decisionCode || "") : "&nbsp;"}</td></tr><tr>${formCells.map(fc => `<td class="scoreRowCell">${fc.score ? esc(fc.score) : "&nbsp;"}</td>`).join("")}<td class="scoreRowCell">${(slot && slot.sumScore) ? esc(slot.sumScore) : "&nbsp;"}</td></tr>`;
+return `<tr><td rowspan="2" colspan="2" class="goalTextCell">${slot ? esc(slot.goalText) : "&nbsp;"}</td><td rowspan="2" colspan="3" class="centerCell" style="font-size:11px;line-height:1.25;word-break:keep-all">${slot && slot.periodText ? esc(slot.periodText) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.methodCode) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.stdCode) : "&nbsp;"}</td><td rowspan="2" colspan="2" class="centerCell">${supTxt}</td>${formCells.map(fc => `<td class="dateRowCell">${esc(fc.date || "/")}</td>`).join("")}<td class="dateRowCell">${slot ? esc(slot.sumDate || "/") : "/"}</td><td rowspan="2" class="scoreRowCell">${slot ? esc(slot.decisionCode || "") : "&nbsp;"}</td></tr><tr>${formCells.map(fc => `<td class="scoreRowCell">${fc.score ? esc(fc.score) : "&nbsp;"}</td>`).join("")}<td class="scoreRowCell">${(slot && slot.sumScore) ? esc(slot.sumScore) : "&nbsp;"}</td></tr>`;
 };
 return `<div class="iepPaperSheet"><div class="iepPaperBanner">${esc(headerTitle)}</div><table class="iepDocTable" style="min-width:${tableMinWidthPx}px">${colgroupHtml}<tbody><tr><td class="centerCell" style="font-weight:800">科目名稱</td><td colspan="3" class="leftTextCell">${esc(subjectText)}</td><td colspan="4" class="centerCell" style="font-weight:800">教學者</td><td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td></tr><tr><td colspan="${totalCols}" class="shdGray">起點行為評量</td></tr><tr><td class="centerCell" style="font-weight:800">評量者</td><td colspan="3" class="leftTextCell">${esc(teacherName)}</td><td colspan="4" class="centerCell" style="font-weight:800">評量日期</td><td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:48px;padding:7px 9px">${baselineSummary ? esc(baselineSummary) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="shdGray">學年教育目標</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:36px;padding:7px 9px">${annualGoalText ? esc(annualGoalText) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="semBannerCell">上學期</td></tr>${semHeaderHtml}${sem1SlotArray.map(renderGoalRowsHtml).join("")}<tr><td colspan="${totalCols}" class="semBannerCell">下學期</td></tr>${semHeaderHtml}${sem2SlotArray.map(renderGoalRowsHtml).join("")}</tbody></table><div class="iepDocFootnote">※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他
 ※評量標準/結果：５達成100~90% ４達成90~80% ３達成80~70% ２達成70~60% １達成60%以下
