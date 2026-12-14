@@ -86,6 +86,10 @@
 </select>
 <button id="syncGeminiModelsBtn" class="btnLight" type="button" style="flex:none" title="向 Google 查詢此金鑰目前可用的所有模型">🔄 同步模型</button>
 </div>
+<div id="builtinAiStatusBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0 8px;padding:6px 11px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;font-weight:800">
+<span id="builtinAiStatusBadge" style="color:#475569">🔍 正在偵測 Chrome 內建免費 AI（Gemini Nano）支援狀態…</span>
+<button id="enableBuiltinAiBtn" type="button" class="btnLight hidden" style="padding:4px 10px;font-size:12px;border-color:#86efac;background:#f0fdf4;color:#166534;font-weight:900">⬇️ 點此啟用 Chrome 本機免費 AI</button>
+</div>
 <div id="aiMaterialDrop" class="aiDropZone" tabindex="0">
 <input id="aiMaterialInput" type="file" class="hidden" multiple accept=".pdf,application/pdf,image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.csv">
 <div style="font-weight:900;color:var(--purple);font-size:15px">📄🖼️ 點擊選擇教材檔案、拖曳檔案至此，或在此區塊按 Ctrl+V 貼上教材截圖</div>
@@ -252,6 +256,7 @@
 <option value="sem2">📅 填入：下學期目標欄</option>
 </select>
 <select id="editorExistingGoalPickSelect" class="hidden" title="快速切換或編輯本班科已建立的學習目標"></select>
+<button id="aiPolishIepGoalBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12.5px;border:1.5px solid #a78bfa;background:#faf5ff;color:#5b21b6;font-weight:900" title="優先使用桌機 Chrome 內建免費 AI（免耗雲端金鑰額度）依 F1～F5 規準與本題庫考點潤飾學期目標；無內建 AI 時自動改用雲端金鑰或本機規則">✨ AI 智慧潤飾</button>
 <button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12.5px">🪄 依規準補齊</button>
 </div>
 <div class="editorGoalActionRow">
@@ -462,6 +467,13 @@
 <div id="unitHandoutModalSub" style="font-size:12px;opacity:.92;margin-top:2px">整合核心概念、分步驟操作圖解、情境引導與隨堂檢核</div>
 </div>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<div style="display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.16);padding:3px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.32)">
+<select id="handoutRewriteLevelSelect" aria-label="選擇講義閱讀難度" style="margin:0;padding:4px 7px;font-size:12px;font-weight:900;border-radius:7px;border:0;background:#fff;color:#1e293b;min-height:28px">
+<option value="standard">📘 標準完整步驟版</option>
+<option value="easy">🌱 極簡特教白話版（短句易讀）</option>
+</select>
+<button id="applyHandoutRewriteBtn" class="btnLight" type="button" style="padding:4px 9px;font-size:12px;background:#faf5ff;color:#5b21b6;border-color:#d8b4fe;font-weight:900;white-space:nowrap" title="優先使用 Chrome 內建免費 AI（Rewriter / LanguageModel）改寫講義閱讀難度，省下雲端金鑰額度">🪄 改寫難度</button>
+</div>
 <button id="attachHomeworkQrToHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px;border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="自動為本科目題庫派發回家作業 QR Code，並直接嵌入講義下方與匯出的 Word 檔中供學生掃碼重複練習">🏠 附入回家作業 QR</button>
 <button id="openHandoutYtStudioBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2" title="開啟 YouTube 影片截圖工作台，一鍵自動跳秒連拍或手動擷取畫面配入本講義各張圖卡">🎬 YouTube 截圖配圖</button>
 <button id="rebuildUnitHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px" title="依據目前最新修改的題目文字與新加入的題目圖片，重新同步編製本科目單元講義">🔄 同步最新題庫與圖片</button>
@@ -3375,6 +3387,114 @@ refreshEditorLinkedStudentPanel();
 scheduleDraftSave();
 });
 }
+$("aiPolishIepGoalBtn").onclick = async () => {
+const btn = $("aiPolishIepGoalBtn");
+if (!btn || btn.disabled) return;
+const curMode = ($("voiceAnswer").checked && $("fuzzyVoice").checked)
+? "voice_fuzzy"
+: $("voiceAnswer").checked
+? "voice"
+: ($("handwritingInput").checked && $("handwritingTrace").checked)
+? "handwriting_trace"
+: $("handwritingInput").checked
+? "handwriting"
+: $("photoCapture").checked
+? "photo"
+: $("actionEval")?.checked
+? "action"
+: ($("canvasDraw")?.checked && $("canvasTrace")?.checked)
+? "canvas_trace"
+: $("canvasDraw")?.checked
+? "canvas"
+: "choice";
+
+const rawInput = $("iepSemesterGoalInput").value.trim();
+const titleText = $("quizTitle").value.trim();
+const subjText = $("iepSubjectInput").value.trim() || "生活管理";
+const annualText = $("iepAnnualGoalInput").value.trim();
+const qDigests = (Array.isArray(questions) ? questions : [])
+.map((q, i) => {
+const st = stripQuestionModeTag(q?.text || "").trim();
+const ans = String(q?.options?.[Number(q?.correctIndex || 0)] || "").trim();
+return (st || ans) ? `Q${i + 1}: ${st}${ans ? `（正解：${ans}）` : ""}` : "";
+})
+.filter(Boolean)
+.slice(0, 8);
+
+const origBtnLabel = btn.textContent;
+btn.disabled = true;
+btn.textContent = "⏳ AI 潤飾中…";
+try {
+if (!AiEPHybridTextAI.isReadyNow() && AiEPHybridTextAI.canActivateOnGesture()) {
+try { await AiEPHybridTextAI.activateOnUserGesture(); await refreshBuiltinAiStatusUI(); } catch {}
+}
+const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+let aiDraftGoal = "";
+let engineTag = "本機規則引擎";
+
+if (AiEPHybridTextAI.isReadyNow() || apiKey) {
+const polishSchema = {
+type: "OBJECT",
+properties: {
+polishedGoal: {
+type: "STRING",
+description: "符合台灣特教 IEP F1~F5 規準的完整學期目標陳述句，格式：在[具體提示條件（註明獨立完成/部份協助/高度協助）]下，能於[生活化情境]中[單一可觀察動詞＋具體重點內容]，正確率達80%以上。"
+}
+},
+required: ["polishedGoal"]
+};
+const polishPrompt = `請將以下教師草稿與評量考點，潤飾為 1 句符合台灣特教 IEP《填寫目標標準》F1～F5 滿分規準的「學期目標」標準陳述句（繁體中文，32～58字）：
+- 科目：${subjText}
+${annualText ? `- 對應學年教育目標：${annualText}` : ""}
+- 教師目前輸入的目標草稿或標題：「${rawInput || titleText || subjText}」
+- 本題庫互動評量作答模式：${curMode}
+${qDigests.length ? `- 本題庫實際評量題目與正解：\n  ${qDigests.join("\n  ")}` : ""}
+
+【嚴格規準】
+1. 開頭必須註明支持程度（例如：「在視覺圖卡提示（部份協助）下」、「在無提示（獨立完成）下」或「在教師示範引導（高度協助）下」）。
+2. 句中只能使用「單一可觀察行為動詞」（如：指認、說出、寫出、選出、繪出、描繪並標示、操作並拍攝、分辨），嚴禁使用「認識、理解、了解、體會、知道、培養」等內隱動詞！
+3. 結尾必須統一寫為「正確率達 80% 以上。」（若原草稿已指定其他百分比則沿用該百分比，勿寫幾題答對幾題）。`;
+try {
+const res = await callGeminiWithFallback({
+apiKey,
+preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
+parts: [{ text: polishPrompt }],
+responseSchema: polishSchema,
+temperature: 0.2,
+preferBuiltinFirst: true
+});
+if (res?.polishedGoal) {
+aiDraftGoal = String(res.polishedGoal).trim();
+engineTag = res._usedModel === "chrome-builtin-gemini-nano"
+? "🟢 Chrome 本機免費 AI（0 耗雲端額度）"
+: "☁️ 雲端 Gemini AI";
+}
+} catch {}
+}
+
+const fallbackSeed = aiDraftGoal || rawInput || titleText || (qDigests[0] ? qDigests[0].replace(/^Q\d+:\s*/, "") : "");
+const finalGoal = enforceRubricOnSemesterGoal({
+rawGoal: fallbackSeed,
+shortTitle: titleText,
+domain: "認知",
+relatedIssue: "",
+supportLevel: "partial",
+standardGrade: "４",
+answerMode: curMode,
+questionCount: questions.length || 5
+});
+$("iepSemesterGoalInput").value = finalGoal;
+$("iepSemesterGoalInput").dataset.linkedToTitle = "1";
+syncGoalTextDownToQuizTitle(finalGoal, false);
+renderIepGoalRubricHint();
+refreshEditorLinkedStudentPanel();
+scheduleDraftSave();
+setStatus("editorStatus", `✨ 已透過【${engineTag}】完成 IEP 學期目標智慧潤飾（F1～F5 規準＋正確率達 % 以上）！`, "ok");
+} finally {
+btn.disabled = false;
+btn.textContent = origBtnLabel;
+}
+};
 $("autoBuildIepGoalBtn").onclick = () => {
 const curMode = ($("voiceAnswer").checked && $("fuzzyVoice").checked)
 ? "voice_fuzzy"
@@ -8277,6 +8397,7 @@ const userParts = [];
 if (semanticDirText) {
 userParts.push({ text: semanticDirText });
 }
+if (apiKey) {
 for (const cand of candidateImages) {
 const tagType = cand.isScreenshot ? "完整影片／畫面截圖（免裁切）" : cand.isStandalone ? "完整獨立原圖（免裁切）" : "整頁講義畫面";
 userParts.push({ text: `[圖片來源 imageIndex=${cand.index}｜${tagType}｜${cand.richSemanticLabel || cand.label}]` });
@@ -8284,6 +8405,7 @@ userParts.push(cand.geminiPart);
 }
 for (const rawPart of fallbackMediaParts) {
 userParts.push(rawPart);
+}
 }
 userParts.push({ text: promptInstruction });
 const requestBody = {
@@ -8301,7 +8423,341 @@ requestBody,
 onProgress
 });
 }
-async function executeGeminiJsonRequestWithFallback({ apiKey, preferredModel, requestBody, onProgress }) {
+
+// ================= AiEP v97: Chrome Built-in AI (LanguageModel / Rewriter) Dual-Track Router =================
+const AiEPHybridTextAI = (() => {
+let cachedLmState = "unknown";
+let cachedRwState = "unknown";
+
+function withTimeout(promise, ms = 1800, fallbackVal = null) {
+let timer = null;
+return Promise.race([
+Promise.resolve(promise).catch(() => fallbackVal),
+new Promise(resolve => { timer = setTimeout(() => resolve(fallbackVal), ms); })
+]).finally(() => clearTimeout(timer));
+}
+
+function normalizeAvailStatus(raw) {
+const s = String(raw?.available || raw || "").toLowerCase().trim();
+if (s === "available" || s === "readily") return "available";
+if (s === "downloadable" || s === "downloading" || s === "after-download") return "downloadable";
+return "unavailable";
+}
+
+function getLanguageModelApi() {
+if (typeof self !== "undefined" && typeof self.LanguageModel !== "undefined") {
+return { kind: "modern", api: self.LanguageModel };
+}
+if (typeof self !== "undefined" && self.ai && self.ai.languageModel) {
+return { kind: "legacy", api: self.ai.languageModel };
+}
+return null;
+}
+
+function getRewriterApi() {
+if (typeof self !== "undefined" && typeof self.Rewriter !== "undefined") {
+return { kind: "modern", api: self.Rewriter };
+}
+if (typeof self !== "undefined" && self.ai && self.ai.rewriter) {
+return { kind: "legacy", api: self.ai.rewriter };
+}
+return null;
+}
+
+async function checkAvailability() {
+const lmEntry = getLanguageModelApi();
+if (lmEntry) {
+let raw = null;
+if (typeof lmEntry.api.availability === "function") {
+raw = await withTimeout(lmEntry.api.availability(), 1800, null);
+} else if (typeof lmEntry.api.capabilities === "function") {
+raw = await withTimeout(lmEntry.api.capabilities(), 1800, null);
+}
+cachedLmState = normalizeAvailStatus(raw);
+} else {
+cachedLmState = "unavailable";
+}
+
+const rwEntry = getRewriterApi();
+if (rwEntry) {
+let rawRw = null;
+if (typeof rwEntry.api.availability === "function") {
+rawRw = await withTimeout(rwEntry.api.availability(), 1500, null);
+} else if (typeof rwEntry.api.capabilities === "function") {
+rawRw = await withTimeout(rwEntry.api.capabilities(), 1500, null);
+}
+cachedRwState = normalizeAvailStatus(rawRw);
+} else {
+cachedRwState = "unavailable";
+}
+return { lm: cachedLmState, rw: cachedRwState };
+}
+
+function isReadyNow() {
+return cachedLmState === "available";
+}
+
+function canActivateOnGesture() {
+return cachedLmState === "available" || cachedLmState === "downloadable";
+}
+
+function geminiSchemaToStandardJsonSchema(node) {
+if (!node || typeof node !== "object") return node;
+const mapType = {
+OBJECT: "object",
+ARRAY: "array",
+STRING: "string",
+INTEGER: "integer",
+NUMBER: "number",
+BOOLEAN: "boolean"
+};
+const out = {};
+if (node.type) {
+const up = String(node.type).toUpperCase();
+out.type = mapType[up] || String(node.type).toLowerCase();
+}
+if (node.description) out.description = String(node.description);
+if (Array.isArray(node.enum)) out.enum = [...node.enum];
+if (out.type === "object") {
+out.properties = {};
+if (node.properties && typeof node.properties === "object") {
+for (const [k, v] of Object.entries(node.properties)) {
+out.properties[k] = geminiSchemaToStandardJsonSchema(v);
+}
+}
+if (Array.isArray(node.required)) out.required = [...node.required];
+out.additionalProperties = false;
+} else if (out.type === "array" && node.items) {
+out.items = geminiSchemaToStandardJsonSchema(node.items);
+}
+return out;
+}
+
+function extractFirstJsonObject(rawText) {
+const trimmed = String(rawText || "").trim();
+if (!trimmed) throw new Error("本機 AI 未回傳內容");
+try {
+return JSON.parse(trimmed);
+} catch {}
+const stripped = trimmed.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+try {
+return JSON.parse(stripped);
+} catch {}
+const firstBrace = stripped.indexOf("{");
+const lastBrace = stripped.lastIndexOf("}");
+if (firstBrace >= 0 && lastBrace > firstBrace) {
+return JSON.parse(stripped.slice(firstBrace, lastBrace + 1));
+}
+throw new Error("本機 AI 回傳格式無法解析為 JSON");
+}
+
+async function createLmSession(systemPrompt = "你是一位台灣特殊教育與差異化教學專家，請一律使用繁體中文（台灣用語）回答。", onDownloadPct = null) {
+const lmEntry = getLanguageModelApi();
+if (!lmEntry) throw new Error("此瀏覽器不支援 Chrome Built-in LanguageModel");
+const monitorFn = typeof onDownloadPct === "function"
+? m => {
+try {
+m.addEventListener("downloadprogress", ev => {
+const ratio = Number(ev?.loaded ?? 0);
+const pct = ratio <= 1 ? Math.round(ratio * 100) : Math.min(99, Math.round(ratio));
+onDownloadPct(pct);
+});
+} catch {}
+}
+: undefined;
+
+let session = null;
+try {
+const opts = {
+initialPrompts: [{ role: "system", content: systemPrompt }]
+};
+if (monitorFn) opts.monitor = monitorFn;
+session = await lmEntry.api.create(opts);
+} catch {
+const fallbackOpts = { systemPrompt };
+if (monitorFn) fallbackOpts.monitor = monitorFn;
+session = await lmEntry.api.create(fallbackOpts);
+}
+cachedLmState = "available";
+return session;
+}
+
+async function activateOnUserGesture(onProgressPct = null) {
+const session = await createLmSession("請使用繁體中文回答。", onProgressPct);
+try { session.destroy?.(); } catch {}
+const rwEntry = getRewriterApi();
+if (rwEntry && cachedRwState === "downloadable") {
+try {
+const rw = await rwEntry.api.create({
+monitor: m => {
+try {
+m.addEventListener("downloadprogress", ev => {
+const ratio = Number(ev?.loaded ?? 0);
+onProgressPct?.(ratio <= 1 ? Math.round(ratio * 100) : 50);
+});
+} catch {}
+}
+});
+cachedRwState = "available";
+try { rw.destroy?.(); } catch {}
+} catch {}
+}
+await checkAvailability();
+return cachedLmState === "available";
+}
+
+async function promptStructuredJson({
+promptText,
+geminiSchema = null,
+systemPrompt = "你是一位台灣特殊教育與差異化教學設計專家，請一律使用繁體中文（台灣教育用語）並嚴格輸出 JSON 物件。",
+onProgress = null
+}) {
+if (cachedLmState === "unknown") await checkAvailability();
+if (cachedLmState === "unavailable") {
+throw new Error("Chrome 本機 AI 未啟用");
+}
+onProgress?.("🟢 正在使用 Chrome 本機免費 AI（Gemini Nano・0 耗雲端額度）進行推論…");
+const session = await createLmSession(systemPrompt, pct => {
+onProgress?.(`⬇️ 正在準備 Chrome 本機免費 AI 模型（${pct}%）…`);
+});
+try {
+const stdSchema = geminiSchema ? geminiSchemaToStandardJsonSchema(geminiSchema) : null;
+let rawOut = "";
+if (stdSchema) {
+try {
+rawOut = await session.prompt(promptText, { responseConstraint: stdSchema });
+} catch {
+const schemaKeys = stdSchema.properties ? Object.keys(stdSchema.properties).join(", ") : "";
+const strictJsonPrompt = `${promptText}\n\n【重要格式限制】請直接輸出合法的純 JSON 物件（不可加 \`\`\`json 標記或任何額外解說），頂層必要欄位：${schemaKeys}。`;
+rawOut = await session.prompt(strictJsonPrompt);
+}
+} else {
+rawOut = await session.prompt(`${promptText}\n\n請直接輸出合法的純 JSON 物件，不要加上任何說明文字。`);
+}
+const parsed = extractFirstJsonObject(rawOut);
+parsed._usedModel = "chrome-builtin-gemini-nano";
+return parsed;
+} finally {
+try { session.destroy?.(); } catch {}
+}
+}
+
+async function rewriteShortTextViaBuiltin(text, sharedContext = "", targetLength = "shorter") {
+const clean = String(text || "").trim();
+if (!clean) return "";
+if (cachedRwState === "unknown") await checkAvailability();
+const rwEntry = getRewriterApi();
+if (rwEntry && cachedRwState === "available") {
+let rw = null;
+try {
+rw = await rwEntry.api.create({
+tone: "more-casual",
+format: "plain-text",
+length: targetLength,
+sharedContext: sharedContext || "改寫為適合台灣特教生閱讀的極簡繁體中文短句，只保留正確答案的正面說明，不可提及錯誤選項。"
+});
+const out = await rw.rewrite(clean, {
+context: "請用繁體中文短句改寫，只針對正確答案正面說明，語意清楚好懂。"
+});
+const resStr = String(out || "").trim();
+if (resStr && /[\u4e00-\u9fff]/.test(resStr)) return resStr;
+} catch {} finally {
+try { rw?.destroy?.(); } catch {}
+}
+}
+return "";
+}
+
+return {
+checkAvailability,
+isReadyNow,
+canActivateOnGesture,
+activateOnUserGesture,
+geminiSchemaToStandardJsonSchema,
+promptStructuredJson,
+rewriteShortTextViaBuiltin,
+getStatusSnapshot: () => ({ lm: cachedLmState, rw: cachedRwState })
+};
+})();
+
+async function refreshBuiltinAiStatusUI() {
+const badge = $("builtinAiStatusBadge");
+const btn = $("enableBuiltinAiBtn");
+const bar = $("builtinAiStatusBar");
+if (!badge || !bar) return;
+const st = await AiEPHybridTextAI.checkAvailability();
+if (st.lm === "available") {
+bar.style.background = "#f0fdf4";
+bar.style.borderColor = "#86efac";
+badge.style.color = "#166534";
+badge.textContent = `🟢 Chrome 本機免費 AI 已就緒${st.rw === "available" ? "（含 Rewriter 改寫引擎）" : ""}｜目標潤飾、講義改寫與無金鑰講義生成將自動優先免費執行，省下雲端金鑰額度！`;
+btn?.classList.add("hidden");
+} else if (st.lm === "downloadable") {
+bar.style.background = "#fffbeb";
+bar.style.borderColor = "#fcd34d";
+badge.style.color = "#92400e";
+badge.textContent = "💡 偵測到此電腦支援 Chrome 內建免費 AI（Gemini Nano），啟用後可免耗雲端金鑰額度進行目標潤飾與講義改寫！";
+btn?.classList.remove("hidden");
+} else {
+bar.style.background = "#f8fafc";
+bar.style.borderColor = "#e2e8f0";
+badge.style.color = "#64748b";
+badge.textContent = "☁️ 目前瀏覽器採「雲端 Gemini API Key ＋ 本機規則保底」雙軌模式（桌機版 Chrome 138+ 可自動啟用內建免費 AI 省額度）";
+btn?.classList.add("hidden");
+}
+}
+
+setTimeout(() => {
+refreshBuiltinAiStatusUI();
+const enableBtn = $("enableBuiltinAiBtn");
+if (enableBtn) {
+enableBtn.onclick = async () => {
+enableBtn.disabled = true;
+const badge = $("builtinAiStatusBadge");
+try {
+if (badge) badge.textContent = "⏳ 正在喚醒並下載 Chrome 本機免費 AI 模型…";
+await AiEPHybridTextAI.activateOnUserGesture(pct => {
+if (badge) badge.textContent = `⬇️ 正在下載 Chrome 本機免費 AI 模型（${pct}%）…`;
+});
+await refreshBuiltinAiStatusUI();
+} catch (err) {
+if (badge) badge.textContent = "⚠️ 無法自動啟用本機模型（請確認 Chrome 版本與磁碟空間），系統將自動使用雲端 API 或本機規則：" + (err?.message || "");
+} finally {
+enableBtn.disabled = false;
+}
+};
+}
+}, 120);
+
+function isRequestBodyPureTextForBuiltin(requestBody) {
+const parts = requestBody?.contents?.[0]?.parts;
+if (!Array.isArray(parts) || !parts.length) return false;
+return parts.every(p => p && typeof p.text === "string" && !p.inlineData && !p.fileData);
+}
+
+async function tryExecuteRequestViaBuiltinNano(requestBody, onProgress) {
+if (!isRequestBodyPureTextForBuiltin(requestBody)) return null;
+const parts = requestBody.contents[0].parts;
+const combinedPrompt = parts.map(p => p.text).join("\n\n");
+const geminiSchema = requestBody?.generationConfig?.responseSchema || null;
+return await AiEPHybridTextAI.promptStructuredJson({
+promptText: combinedPrompt,
+geminiSchema,
+onProgress
+});
+}
+
+async function executeGeminiJsonRequestWithFallback({ apiKey, preferredModel, requestBody, onProgress, preferBuiltinFirst = false }) {
+const pureText = isRequestBodyPureTextForBuiltin(requestBody);
+if (pureText && (preferBuiltinFirst || !String(apiKey || "").trim())) {
+try {
+const localRes = await tryExecuteRequestViaBuiltinNano(requestBody, onProgress);
+if (localRes) return localRes;
+} catch (localErr) {
+if (!String(apiKey || "").trim()) throw localErr;
+}
+}
+
 const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
 const triedSet = new Set();
 let autoListed = false;
@@ -8421,9 +8877,16 @@ break;
 throw new Error(`Gemini API 呼叫失敗 (${res.status})：${detail || "請檢查網路與 API Key"}`);
 }
 }
+if (pureText && AiEPHybridTextAI.isReadyNow()) {
+try {
+onProgress?.("🟢 雲端金鑰忙碌或達免費額度上限，自動切換至 Chrome 本機免費 AI 接手完成…");
+const rescued = await tryExecuteRequestViaBuiltinNano(requestBody, onProgress);
+if (rescued) return rescued;
+} catch {}
+}
 throw primaryBusyError || lastError || new Error("無法連線至 Gemini 模型，請點「🔄 同步模型」或稍後再試。");
 }
-async function callGeminiWithFallback({ apiKey, preferredModel = "gemini-3.5-flash-lite", parts = [], responseSchema = null, temperature = 0.3, onProgress = null }) {
+async function callGeminiWithFallback({ apiKey, preferredModel = "gemini-3.5-flash-lite", parts = [], responseSchema = null, temperature = 0.3, onProgress = null, preferBuiltinFirst = false }) {
 const generationConfig = {
 temperature,
 responseMimeType: "application/json"
@@ -8437,7 +8900,8 @@ return await executeGeminiJsonRequestWithFallback({
 apiKey,
 preferredModel,
 requestBody,
-onProgress
+onProgress,
+preferBuiltinFirst
 });
 }
 async function searchAndVerifyConcreteIllustration(keywordZh, contextDesc, apiKey, modelName = "gemini-3.5-flash-lite") {
@@ -8534,8 +8998,22 @@ return setAiStatus("請至少勾選「起點評量」、「學期目標」或「
 }
 const apiKey = $("geminiApiKeyInput").value.trim();
 if (!apiKey) {
+if (!AiEPHybridTextAI.isReadyNow() && AiEPHybridTextAI.canActivateOnGesture()) {
+setAiStatus("⏳ 未填雲端金鑰，正在嘗試喚醒 Chrome 本機免費 AI（Gemini Nano）…");
+try {
+await AiEPHybridTextAI.activateOnUserGesture(pct => setAiStatus(`⬇️ 正在下載 Chrome 本機免費 AI 模型（${pct}%）…`));
+await refreshBuiltinAiStatusUI();
+} catch {}
+}
+if (!AiEPHybridTextAI.isReadyNow()) {
 $("geminiApiKeyInput").focus();
-return setAiStatus("請先貼上你的 Gemini API Key（可點擊右上角免費取得）。", "err");
+return setAiStatus("請先貼上你的 Gemini API Key（若使用桌機版 Chrome 138+ 亦可點上方啟用本機免費 AI）。", "err");
+}
+const hasOnlyVisualFiles = !($("aiMaterialText").value.trim()) && aiYoutubeItems.length > 0;
+if (hasOnlyVisualFiles) {
+$("geminiApiKeyInput").focus();
+return setAiStatus("分析 YouTube 教學影片畫面需使用雲端多模態模型，請先貼上 Gemini API Key（純文字／Word／PDF 文字教材則可直接免金鑰由本機 AI 生成）。", "err");
+}
 }
 if ($("aiYoutubeUrlInput")?.value?.trim()) {
 const addedOk = await addYoutubeItemFromInputs(true);
@@ -8580,7 +9058,7 @@ extraText,
 canAttachImages,
 aiYoutubeItems
 );
-if (canAttachImages && rawPageCandidates.length) {
+if (apiKey && canAttachImages && rawPageCandidates.length) {
 await extractStandaloneFiguresFromPagesViaGemini(
 apiKey,
 $("geminiModelSelect").value,
@@ -8589,7 +9067,7 @@ candidateImages,
 progressMsg => setAiStatus(progressMsg)
 );
 }
-if (canAttachImages && candidateImages.length) {
+if (apiKey && canAttachImages && candidateImages.length) {
 await analyzeCandidateImagesSemanticsViaGemini(
 apiKey,
 $("geminiModelSelect").value,
@@ -9358,7 +9836,8 @@ goalPayloads,
 baselinePayload,
 visualPool
 });
-if (!apiKey) return fallbackHandout;
+const canUseBuiltinForHandout = AiEPHybridTextAI.isReadyNow();
+if (!apiKey && !canUseBuiltinForHandout) return fallbackHandout;
 const findPairedPoolIdxForQuestion = (q) => {
 const cIdx = Number(q?.correctIndex || 0);
 const optId = validDriveId(q?.optionImageDriveIds?.[cIdx]);
@@ -9536,13 +10015,40 @@ handoutParts.push(...youtubeMediaParts);
 }
 handoutParts.push({ text: prompt });
 try {
-const aiOut = await callGeminiWithFallback({
+let aiOut = null;
+let usedBuiltinHandout = false;
+if (apiKey) {
+try {
+aiOut = await callGeminiWithFallback({
 apiKey,
 preferredModel: modelName,
 parts: handoutParts,
 responseSchema: handoutSchema,
 temperature: 0.25
 });
+} catch (cloudHdErr) {
+if (!AiEPHybridTextAI.isReadyNow()) throw cloudHdErr;
+}
+}
+if (!aiOut && AiEPHybridTextAI.isReadyNow()) {
+const textOnlyParts = [];
+if (visualPool.length) {
+const dirLines = visualPool.map((vp, vi) =>
+`- [screenshotIndex=${vi}] ${vp.richSemanticLabel || vp.caption || "題庫綁定配圖"}`
+);
+textOnlyParts.push({ text: `【講義配圖候選索引表】\n${dirLines.join("\n")}` });
+}
+textOnlyParts.push({ text: prompt });
+aiOut = await callGeminiWithFallback({
+apiKey: "",
+preferredModel: modelName,
+parts: textOnlyParts,
+responseSchema: handoutSchema,
+temperature: 0.25,
+preferBuiltinFirst: true
+});
+usedBuiltinHandout = true;
+}
 const allSectionsRaw = [
 { key: "cog", list: (Array.isArray(aiOut.cognitiveCards) ? aiOut.cognitiveCards : []).slice(0, 12) },
 { key: "skill", list: (Array.isArray(aiOut.skillCards) ? aiOut.skillCards : []).slice(0, 12) },
@@ -9569,7 +10075,9 @@ autoTrusted: isDirectQuizPair
 });
 }
 const approvedCardPairs = cardVerifyJobs.length
+? ((apiKey && !usedBuiltinHandout)
 ? await verifyBatchImageAssignmentsViaGemini(apiKey, modelName, cardVerifyJobs, visualPool)
+: new Set(cardVerifyJobs.map(j => j.pairId)))
 : new Set();
 const usedPoolIndices = new Set();
 const attachVisualsToCards = async (rawCards, secKey) => {
@@ -9761,6 +10269,9 @@ return `
 function openUnitHandoutModal(handout) {
 if (!handout) return;
 window._latestUnitHandoutData = handout;
+if ($("handoutRewriteLevelSelect")) {
+$("handoutRewriteLevelSelect").value = handout._readingLevel === "easy" ? "easy" : "standard";
+}
 const modal = $("unitHandoutModal");
 const sheet = $("unitHandoutPreviewSheet");
 const sub = $("unitHandoutModalSub");
@@ -12407,11 +12918,17 @@ initialHandout.homeworkQrItems = existingHandoutData.homeworkQrItems;
 }
 if (existingHandoutDocId) initialHandout.cloudDocId = existingHandoutDocId;
 openUnitHandoutModal(initialHandout);
-if (apiKey) {
+if (!apiKey && !AiEPHybridTextAI.isReadyNow() && AiEPHybridTextAI.canActivateOnGesture()) {
+try { await AiEPHybridTextAI.activateOnUserGesture(); await refreshBuiltinAiStatusUI(); } catch {}
+}
+const useBuiltinForSubjHd = !apiKey && AiEPHybridTextAI.isReadyNow();
+if (apiKey || useBuiltinForSubjHd) {
 const st = $("unitHandoutStatus");
 if (st) {
 st.classList.remove("hidden", "err", "ok");
-st.textContent = `⏳ 正在依據最新修改的題庫與 ${hydratedPool.length} 張題目配圖，透過 Gemini AI 同步編製單元講義…`;
+st.textContent = useBuiltinForSubjHd
+? `🟢 正在透過 Chrome 本機免費 AI（0 耗雲端額度）依據最新題庫與 ${hydratedPool.length} 張配圖編製單元講義…`
+: `⏳ 正在依據最新修改的題庫與 ${hydratedPool.length} 張題目配圖，透過 Gemini AI 同步編製單元講義…`;
 }
 const recoveredYtSpecs = recoverYoutubeSpecsFromDocsAndState(matchedQuizzes, existingHandoutData);
 const recoveredYtParts = recoveredYtSpecs.map(buildGeminiYoutubePart);
@@ -13146,6 +13663,236 @@ openUnitHandoutModal(handout);
 await uploadUnitHandoutDocxToGoogleDrive(handout);
 }
 }
+
+function simplifySentenceForEasyReadingLocal(txt) {
+const s = String(txt || "").trim();
+if (!s) return "";
+const clauses = s
+.replace(/（[^）]{8,}）/g, "")
+.split(/[。；;！!]+/)
+.map(x => x.trim())
+.filter(Boolean);
+if (!clauses.length) return s;
+return clauses.slice(0, 2).map(c => (c.length > 42 ? c.slice(0, 42) + "…" : c)).join("。") + "。";
+}
+
+async function rewriteCurrentUnitHandoutDifficulty() {
+const hd = window._latestUnitHandoutData;
+if (!hd) return;
+const targetLevel = $("handoutRewriteLevelSelect")?.value || "easy";
+const btn = $("applyHandoutRewriteBtn");
+const st = $("unitHandoutStatus");
+const setHdMsg = (msg, cls = "") => {
+if (!st) return;
+st.classList.remove("hidden", "err", "ok");
+if (cls) st.classList.add(cls);
+st.textContent = msg;
+};
+
+// 首次改寫前先封存完整標準版文字快照，切回「📘 標準完整步驟版」即可 0 秒無損還原
+if (!hd._origStandardSnapshot) {
+hd._origStandardSnapshot = JSON.stringify({
+unitPreface: hd.unitPreface || null,
+cogCards: (hd.cognitiveSection?.cards || []).map(c => ({ heading: c.heading, summary: c.summary, examCue: c.examCue, tip: c.tip })),
+skillCards: (hd.skillSection?.cards || []).map(c => ({ heading: c.heading, summary: c.summary, examCue: c.examCue, tip: c.tip })),
+affCards: (hd.affectiveSection?.cards || []).map(c => ({ heading: c.heading, summary: c.summary, examCue: c.examCue, tip: c.tip })),
+practiceItems: (hd.practiceItems || []).map(p => ({ question: p.question, answer: p.answer, explanation: p.explanation }))
+});
+}
+
+if (targetLevel === "standard") {
+try {
+const snap = JSON.parse(hd._origStandardSnapshot);
+if (snap.unitPreface && hd.unitPreface) hd.unitPreface = JSON.parse(JSON.stringify(snap.unitPreface));
+const restoreSec = (sec, arr) => {
+if (!sec?.cards || !Array.isArray(arr)) return;
+sec.cards.forEach((c, i) => {
+if (arr[i]) {
+c.heading = arr[i].heading;
+c.summary = arr[i].summary;
+c.examCue = arr[i].examCue;
+c.tip = arr[i].tip;
+}
+});
+};
+restoreSec(hd.cognitiveSection, snap.cogCards);
+restoreSec(hd.skillSection, snap.skillCards);
+restoreSec(hd.affectiveSection, snap.affCards);
+if (Array.isArray(hd.practiceItems) && Array.isArray(snap.practiceItems)) {
+hd.practiceItems.forEach((p, i) => {
+if (snap.practiceItems[i]) p.explanation = snap.practiceItems[i].explanation;
+});
+}
+hd._readingLevel = "standard";
+openUnitHandoutModal(hd);
+setHdMsg("✅ 已還原為「📘 標準完整步驟版」講義內容！", "ok");
+if (currentUser) {
+saveUnitHandoutToCloud({
+handout: hd,
+user: currentUser,
+versionSnapshot: editorVersion,
+folderSpec: $("driveFolderInput")?.value?.trim() || "",
+autoUploadToDrive: false
+}).catch(() => {});
+}
+} catch {}
+return;
+}
+
+if (btn) btn.disabled = true;
+try {
+if (!AiEPHybridTextAI.isReadyNow() && AiEPHybridTextAI.canActivateOnGesture()) {
+try {
+setHdMsg("⏳ 正在喚醒 Chrome 本機免費 AI 模型…");
+await AiEPHybridTextAI.activateOnUserGesture(pct => setHdMsg(`⬇️ 正在準備 Chrome 本機免費 AI 模型（${pct}%）…`));
+await refreshBuiltinAiStatusUI();
+} catch {}
+}
+
+const baseSnap = JSON.parse(hd._origStandardSnapshot);
+const allCardRefs = [];
+const collectSec = (secKey, secObj, origArr) => {
+(secObj?.cards || []).forEach((card, idx) => {
+const src = origArr?.[idx] || card;
+allCardRefs.push({ secKey, idx, card, src });
+});
+};
+collectSec("cog", hd.cognitiveSection, baseSnap.cogCards);
+collectSec("skill", hd.skillSection, baseSnap.skillCards);
+collectSec("aff", hd.affectiveSection, baseSnap.affCards);
+
+let usedEngineLabel = "本機短句精簡引擎";
+let rewrittenDone = false;
+
+// 第 1 軌優先：嘗試 Chrome 原生 Rewriter API 逐卡輕量改寫（0 耗雲端額度）
+const avail = AiEPHybridTextAI.getStatusSnapshot();
+if (avail.rw === "available" && allCardRefs.length > 0) {
+setHdMsg("🟢 正在使用 Chrome 內建 Rewriter API（0 耗雲端額度）改寫為極簡特教白話版…");
+let rwSuccessCnt = 0;
+if (baseSnap.unitPreface?.storyIntro && hd.unitPreface) {
+const rwStory = await AiEPHybridTextAI.rewriteShortTextViaBuiltin(baseSnap.unitPreface.storyIntro, "將單元前言改寫為 2 句溫暖好懂的國小特教短句。", "shorter");
+if (rwStory) hd.unitPreface.storyIntro = rwStory;
+}
+for (let i = 0; i < allCardRefs.length; i++) {
+const item = allCardRefs[i];
+setHdMsg(`🟢 Chrome 內建 Rewriter 正在白話改寫重點圖卡（${i + 1} / ${allCardRefs.length}）…`);
+const rwSum = await AiEPHybridTextAI.rewriteShortTextViaBuiltin(item.src.summary, `主題：${item.src.heading}。改寫為 25～48 字極簡特教短句，只正面說明正確答案。`, "shorter");
+if (rwSum) {
+item.card.summary = rwSum;
+rwSuccessCnt++;
+}
+if (item.src.examCue) {
+const rwCue = await AiEPHybridTextAI.rewriteShortTextViaBuiltin(item.src.examCue, "濃縮為一句 25 字內的正面答題重點。", "shorter");
+if (rwCue) item.card.examCue = rwCue;
+}
+}
+if (rwSuccessCnt >= Math.ceil(allCardRefs.length * 0.5)) {
+rewrittenDone = true;
+usedEngineLabel = "🟢 Chrome 內建 Rewriter API（免費本機改寫）";
+}
+}
+
+// 第 1B / 第 2 軌：使用 Chrome 內建 LanguageModel（優先）或雲端 Gemini API Key 批次結構化白話改寫
+const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+if (!rewrittenDone && (AiEPHybridTextAI.isReadyNow() || apiKey)) {
+const isLocalLm = AiEPHybridTextAI.isReadyNow();
+setHdMsg(isLocalLm
+? "🟢 正在使用 Chrome 本機免費 AI（Gemini Nano・0 耗雲端額度）改寫為極簡特教白話版…"
+: "☁️ 正在透過雲端 Gemini AI 改寫為極簡特教白話版…");
+
+const rewriteSchema = {
+type: "OBJECT",
+properties: {
+easyStoryIntro: { type: "STRING", description: "極簡白話前言（2～3句短句，45字內）" },
+cards: {
+type: "ARRAY",
+items: {
+type: "OBJECT",
+properties: {
+id: { type: "INTEGER" },
+easySummary: { type: "STRING", description: "極簡特教白話短句（28～55字，句子短、詞彙具體，只正面說明正確答案，嚴禁提錯誤選項）" },
+easyExamCue: { type: "STRING", description: "一句話答題重點（28字內，只正面說明正確答案）" }
+},
+required: ["id", "easySummary", "easyExamCue"]
+}
+}
+},
+required: ["easyStoryIntro", "cards"]
+};
+
+const cardsDigest = allCardRefs.map((it, idx) =>
+`[id=${idx}] 標題：${it.src.heading}\n原解說：${it.src.summary}\n原考點：${it.src.examCue || ""}`
+).join("\n\n");
+
+const rwPrompt = `請將以下「${hd.subjectName || "本單元"}」講義改寫為適合中重度特教生與低年級學生閱讀的「🌱 極簡特教白話版」（繁體中文）：
+【改寫原則】
+1. 每張圖卡改為 1～2 句簡短、具體、好懂的白話短句（28～55字），技能步驟用「1.先… 2.再…」極簡呈現。
+2. **無錯誤學習原則**：只針對「正確答案」做正面說明，絕對不可提及任何錯誤選項或反面做法！
+3. 保留原本每張卡片的 id 編號（0 到 ${allCardRefs.length - 1}）。
+
+【原版前言】
+${baseSnap.unitPreface?.storyIntro || ""}
+
+【原版圖卡清單】
+${cardsDigest}`;
+
+try {
+const res = await callGeminiWithFallback({
+apiKey,
+preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
+parts: [{ text: rwPrompt }],
+responseSchema: rewriteSchema,
+temperature: 0.2,
+preferBuiltinFirst: true
+});
+if (Array.isArray(res?.cards) && res.cards.length) {
+if (res.easyStoryIntro && hd.unitPreface) {
+hd.unitPreface.storyIntro = String(res.easyStoryIntro).trim();
+}
+for (const rc of res.cards) {
+const target = allCardRefs[Number(rc?.id)];
+if (target) {
+if (rc.easySummary) target.card.summary = String(rc.easySummary).trim();
+if (rc.easyExamCue) target.card.examCue = String(rc.easyExamCue).trim();
+}
+}
+rewrittenDone = true;
+usedEngineLabel = res._usedModel === "chrome-builtin-gemini-nano"
+? "🟢 Chrome 本機免費 AI（0 耗雲端額度）"
+: "☁️ 雲端 Gemini AI";
+}
+} catch {}
+}
+
+// 第 3 軌保底：離線本機短句精簡
+if (!rewrittenDone) {
+if (baseSnap.unitPreface?.storyIntro && hd.unitPreface) {
+hd.unitPreface.storyIntro = simplifySentenceForEasyReadingLocal(baseSnap.unitPreface.storyIntro);
+}
+for (const item of allCardRefs) {
+item.card.summary = simplifySentenceForEasyReadingLocal(item.src.summary);
+if (item.src.examCue) item.card.examCue = simplifySentenceForEasyReadingLocal(item.src.examCue);
+}
+}
+
+hd._readingLevel = "easy";
+openUnitHandoutModal(hd);
+setHdMsg(`✨ 已透過【${usedEngineLabel}】轉換為「🌱 極簡特教白話版」（只針對正確答案短句說明）！可直接下載 Word (.docx)。`, "ok");
+if (currentUser) {
+saveUnitHandoutToCloud({
+handout: hd,
+user: currentUser,
+versionSnapshot: editorVersion,
+folderSpec: $("driveFolderInput")?.value?.trim() || "",
+autoUploadToDrive: false
+}).catch(() => {});
+}
+} finally {
+if (btn) btn.disabled = false;
+}
+}
+
+$("applyHandoutRewriteBtn").onclick = () => rewriteCurrentUnitHandoutDifficulty();
 $("rebuildUnitHandoutBtn").onclick = async () => {
 const cur = window._latestUnitHandoutData;
 const subj = String(cur?.subjectName || $("iepSubjectInput")?.value || "").trim() || "未分類科目";
