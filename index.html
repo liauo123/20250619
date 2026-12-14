@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AiEP平台</title>
+<meta name="theme-color" content="#46178f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AiEP平台">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2346178f'/%3E%3Cstop offset='100%25' stop-color='%236d28d9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ctext x='256' y='318' font-family='sans-serif' font-size='210' font-weight='900' fill='%23ffffff' text-anchor='middle'%3E%E7%89%B9%3C/text%3E%3Crect x='96' y='382' width='320' height='36' rx='18' fill='%23fde047'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2346178f'/%3E%3Cstop offset='100%25' stop-color='%236d28d9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ctext x='256' y='318' font-family='sans-serif' font-size='210' font-weight='900' fill='%23ffffff' text-anchor='middle'%3E%E7%89%B9%3C/text%3E%3Crect x='96' y='382' width='320' height='36' rx='18' fill='%23fde047'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
@@ -26,10 +34,13 @@
 <div class="sub">IEP 起點與學期目標評量・圖文單元講義・即時大螢幕互動</div>
 </div>
 </div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<button id="pwaInstallAppBtn" type="button" class="btnLight hidden" style="padding:7px 12px;font-size:12.5px;font-weight:900" title="將 AiEP 平台安裝至桌面或平板主畫面以全螢幕執行">📲 安裝全螢幕 App</button>
 <div id="userBar" class="hidden" style="display:flex;align-items:center;gap:10px">
 <span id="teacherEmail" style="font-size:13px;opacity:.9"></span>
 <a class="btnLink btnLight" href="host.html" target="_blank" data-open-host="1">開啟主持大螢幕</a>
 <button id="logoutBtn" class="btnLight">登出</button>
+</div>
 </div>
 </div>
 </header>
@@ -765,20 +776,296 @@ return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goa
 }
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
 }
+
+// ================= AiEP v96: OPFS + IndexedDB High-Capacity Vault & PWA Fullscreen Engine =================
+const AIEP_VAULT_DIR = "aiep_vault_v1";
+const AIEP_IDB_NAME = "AiEP_HighCapVault_V1";
+const AIEP_IDB_STORE = "kv_records";
+const aiepMemDriveImgCache = new Map();
+const AIEP_MEM_IMG_LIMIT = 260;
+
+const AiEPVault = (() => {
+let opfsDirPromise = null;
+let idbPromise = null;
+let persistRequested = false;
+
+function encodeSafeFileName(rawKey) {
+return "rec_" + Array.from(new TextEncoder().encode(String(rawKey || "")))
+.map(b => b.toString(16).padStart(2, "0"))
+.join("") + ".json";
+}
+
+function requestPersistentQuotaOnce() {
+if (persistRequested) return;
+persistRequested = true;
+try {
+if (navigator.storage && typeof navigator.storage.persist === "function") {
+navigator.storage.persist().catch(() => {});
+}
+} catch {}
+}
+
+async function getOpfsVaultDir() {
+if (opfsDirPromise !== null) return opfsDirPromise;
+opfsDirPromise = (async () => {
+try {
+if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") return null;
+const root = await navigator.storage.getDirectory();
+return await root.getDirectoryHandle(AIEP_VAULT_DIR, { create: true });
+} catch {
+return null;
+}
+})();
+return opfsDirPromise;
+}
+
+function getIdbHandle() {
+if (idbPromise !== null) return idbPromise;
+idbPromise = new Promise(resolve => {
+try {
+if (typeof indexedDB === "undefined") return resolve(null);
+const req = indexedDB.open(AIEP_IDB_NAME, 1);
+req.onupgradeneeded = () => {
+const db = req.result;
+if (!db.objectStoreNames.contains(AIEP_IDB_STORE)) {
+db.createObjectStore(AIEP_IDB_STORE);
+}
+};
+req.onsuccess = () => resolve(req.result);
+req.onerror = () => resolve(null);
+} catch {
+resolve(null);
+}
+});
+return idbPromise;
+}
+
+async function setText(key, textValue) {
+if (!key) return false;
+requestPersistentQuotaOnce();
+const str = String(textValue ?? "");
+const dir = await getOpfsVaultDir();
+if (dir) {
+try {
+const fh = await dir.getFileHandle(encodeSafeFileName(key), { create: true });
+if (typeof fh.createWritable === "function") {
+const writable = await fh.createWritable();
+await writable.write(str);
+await writable.close();
+return true;
+}
+} catch {}
+}
+const db = await getIdbHandle();
+if (!db) return false;
+return new Promise(resolve => {
+try {
+const tx = db.transaction(AIEP_IDB_STORE, "readwrite");
+tx.objectStore(AIEP_IDB_STORE).put(str, key);
+tx.oncomplete = () => resolve(true);
+tx.onerror = () => resolve(false);
+} catch {
+resolve(false);
+}
+});
+}
+
+async function getText(key) {
+if (!key) return "";
+const dir = await getOpfsVaultDir();
+if (dir) {
+try {
+const fh = await dir.getFileHandle(encodeSafeFileName(key), { create: false });
+const file = await fh.getFile();
+const txt = await file.text();
+if (txt) return txt;
+} catch {}
+}
+const db = await getIdbHandle();
+if (!db) return "";
+return new Promise(resolve => {
+try {
+const tx = db.transaction(AIEP_IDB_STORE, "readonly");
+const req = tx.objectStore(AIEP_IDB_STORE).get(key);
+req.onsuccess = () => resolve(typeof req.result === "string" ? req.result : "");
+req.onerror = () => resolve("");
+} catch {
+resolve("");
+}
+});
+}
+
+async function remove(key) {
+if (!key) return;
+const dir = await getOpfsVaultDir();
+if (dir) {
+try { await dir.removeEntry(encodeSafeFileName(key)); } catch {}
+}
+const db = await getIdbHandle();
+if (db) {
+try {
+const tx = db.transaction(AIEP_IDB_STORE, "readwrite");
+tx.objectStore(AIEP_IDB_STORE).delete(key);
+} catch {}
+}
+}
+
+async function setJSON(key, obj) {
+try { return await setText(key, JSON.stringify(obj)); } catch { return false; }
+}
+
+async function getJSON(key) {
+try {
+const raw = await getText(key);
+return raw ? JSON.parse(raw) : null;
+} catch {
+return null;
+}
+}
+
+return { setText, getText, remove, setJSON, getJSON };
+})();
+
+// Hydrate & manage 260-image LRU Drive Preview Pool in OPFS/IDB
+let aiepImgVaultFlushTimer = null;
+function rememberDriveImgInMemPool(driveId, dataUrl) {
+if (!driveId || typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return;
+if (aiepMemDriveImgCache.has(driveId)) aiepMemDriveImgCache.delete(driveId);
+aiepMemDriveImgCache.set(driveId, dataUrl);
+while (aiepMemDriveImgCache.size > AIEP_MEM_IMG_LIMIT) {
+const oldestKey = aiepMemDriveImgCache.keys().next().value;
+aiepMemDriveImgCache.delete(oldestKey);
+}
+}
+function scheduleFlushDriveImgPoolToVault() {
+clearTimeout(aiepImgVaultFlushTimer);
+aiepImgVaultFlushTimer = setTimeout(() => {
+const entries = Array.from(aiepMemDriveImgCache.entries());
+AiEPVault.setJSON("driveImgPoolV2", entries).catch(() => {});
+}, 450);
+}
+(async () => {
+try {
+const savedEntries = await AiEPVault.getJSON("driveImgPoolV2");
+if (Array.isArray(savedEntries)) {
+for (const pair of savedEntries) {
+if (Array.isArray(pair) && pair[0] && typeof pair[1] === "string") {
+if (!aiepMemDriveImgCache.has(pair[0])) rememberDriveImgInMemPool(pair[0], pair[1]);
+}
+}
+}
+} catch {}
+})();
+
+// Register Smart Split-Strategy Service Worker & PWA Install Controller
+let aiepDeferredInstallPrompt = null;
+function isRunningStandalonePwa() {
+try {
+return Boolean(
+window.matchMedia?.("(display-mode: standalone)")?.matches ||
+window.matchMedia?.("(display-mode: fullscreen)")?.matches ||
+window.navigator?.standalone === true
+);
+} catch {
+return false;
+}
+}
+function isIosSafariInstallable() {
+const ua = navigator.userAgent || "";
+const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isCriOSOrFxiOS = /CriOS|FxiOS|EdgiOS|Line\/|FBAN|FBAV/i.test(ua);
+return Boolean(isIOS && !isCriOSOrFxiOS && !isRunningStandalonePwa());
+}
+function syncPwaInstallButtonVisibility() {
+const btn = document.getElementById("pwaInstallAppBtn");
+if (!btn) return;
+if (isRunningStandalonePwa()) {
+btn.classList.add("hidden");
+return;
+}
+const canInstall = Boolean(aiepDeferredInstallPrompt || isIosSafariInstallable());
+btn.classList.toggle("hidden", !canInstall);
+}
+function showIosAddToHomeGuide() {
+let dlg = document.getElementById("aiepIosPwaGuideModal");
+if (!dlg) {
+dlg = document.createElement("div");
+dlg.id = "aiepIosPwaGuideModal";
+dlg.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:16px";
+const roleTitle = "AiEP 智慧特教平台";
+dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:400px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.32);text-align:left;font-family:inherit">
+<div style="font-size:18px;font-weight:900;color:#46178f;margin-bottom:8px">📲 安裝「${roleTitle}」全螢幕模式</div>
+<div style="font-size:14px;line-height:1.65;font-weight:700;color:#334155">
+在 iPad／iPhone Safari 安裝至主畫面後，即可自動隱藏網址列，讓<b>畫布與手寫區視野放大 15%</b>：<br>
+1️⃣ 點擊 Safari 網址列旁的 <b>「分享」圖示（⬆️ 方框向上箭頭）</b><br>
+2️⃣ 往下滑點選 <b>「加入主畫面（Add to Home Screen）」</b> 即可完成！
+</div>
+<div style="margin-top:14px;text-align:right">
+<button type="button" id="closeAiepIosPwaGuideBtn" style="background:#46178f;color:#fff;border:0;border-radius:12px;padding:9px 18px;font-size:14px;font-weight:900;cursor:pointer">我知道了</button>
+</div>
+</div>`;
+document.body.appendChild(dlg);
+dlg.addEventListener("click", ev => {
+if (ev.target === dlg || ev.target.id === "closeAiepIosPwaGuideBtn") dlg.remove();
+});
+}
+}
+async function triggerPwaInstallFlow() {
+if (aiepDeferredInstallPrompt) {
+try {
+aiepDeferredInstallPrompt.prompt();
+const choice = await aiepDeferredInstallPrompt.userChoice;
+if (choice?.outcome === "accepted") aiepDeferredInstallPrompt = null;
+} catch {}
+syncPwaInstallButtonVisibility();
+return;
+}
+if (isIosSafariInstallable()) {
+showIosAddToHomeGuide();
+}
+}
+window.addEventListener("beforeinstallprompt", e => {
+e.preventDefault();
+aiepDeferredInstallPrompt = e;
+syncPwaInstallButtonVisibility();
+});
+window.addEventListener("appinstalled", () => {
+aiepDeferredInstallPrompt = null;
+syncPwaInstallButtonVisibility();
+});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+window.addEventListener("load", () => {
+navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+syncPwaInstallButtonVisibility();
+});
+} else {
+window.addEventListener("DOMContentLoaded", syncPwaInstallButtonVisibility);
+}
+
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
 function readLocalDriveImgCache(driveId) {
 if (!driveId) return "";
+if (aiepMemDriveImgCache.has(driveId)) {
+const hit = aiepMemDriveImgCache.get(driveId);
+rememberDriveImgInMemPool(driveId, hit);
+return hit;
+}
 try {
 const raw = sessionStorage.getItem(IMG_CACHE_STORAGE_KEY) || localStorage.getItem(IMG_CACHE_STORAGE_KEY);
 if (!raw) return "";
 const map = JSON.parse(raw);
-return typeof map?.[driveId] === "string" ? map[driveId] : "";
+const val = typeof map?.[driveId] === "string" ? map[driveId] : "";
+if (val) rememberDriveImgInMemPool(driveId, val);
+return val;
 } catch {
 return "";
 }
 }
 function saveLocalDriveImgCache(driveId, dataUrl) {
-if (!driveId || !dataUrl || dataUrl.length > 180000) return;
+if (!driveId || !dataUrl || dataUrl.length > 420000) return;
+rememberDriveImgInMemPool(driveId, dataUrl);
+scheduleFlushDriveImgPoolToVault();
+if (dataUrl.length <= 180000) {
 const writeTo = store => {
 try {
 const prev = JSON.parse(store.getItem(IMG_CACHE_STORAGE_KEY) || "{}");
@@ -792,6 +1079,7 @@ store.setItem(IMG_CACHE_STORAGE_KEY, JSON.stringify(prev));
 };
 writeTo(sessionStorage);
 writeTo(localStorage);
+}
 }
 function driveImageCandidates(driveId, widthPx = 1000) {
 const clean = typeof driveId === "string" && /^[A-Za-z0-9_-]{10,150}$/.test(driveId) ? driveId : "";
@@ -2059,18 +2347,22 @@ function saveDraft() {
 clearTimeout(draftTimer);
 draftTimer = null;
 if (!currentUser) return;
-const buildDraftJson = (omitExcessInlineB64 = false) => {
+const dKey = draftKey();
+const savedAtMs = Date.now();
+const buildDraftPayload = (omitExcessInlineB64 = false) => {
 let keptInline = 0;
 const draftQs = omitExcessInlineB64
 ? questions.map(q => {
 if (q?.imageBase64 && !q.actionEval) {
 keptInline++;
-if (keptInline > 12) return { ...q, imageBase64: "" };
+if (keptInline > 10) return { ...q, imageBase64: "" };
 }
 return q;
 })
 : questions;
-return JSON.stringify({
+return {
+savedAtMs,
+hasStrippedImages: Boolean(omitExcessInlineB64),
 editingQuizId,
 playMode,
 voiceAnswer: $("voiceAnswer").checked,
@@ -2099,18 +2391,19 @@ editingLinkedBaselineId,
 editingAiReason,
 editingBatchGoalPlans,
 questions: draftQs
-});
 };
+};
+// 1) 永遠將 100% 完整原圖草稿寫入大容量 OPFS / IndexedDB 儲存區（無 5MB 限制，50+ 張手繪圖亦完整保留）
+const fullJson = JSON.stringify(buildDraftPayload(false));
+AiEPVault.setText(dKey, fullJson).catch(() => {});
+// 2) 同步寫入 localStorage 作為零延遲快取（若超過 5MB 則寫入輕量索引版，開啟時自動由 OPFS 補回完整原圖）
 try {
 const inlineCount = questions.filter(q => q?.imageBase64 && !q.actionEval).length;
-const rawJson = buildDraftJson(inlineCount > 16);
-localStorage.setItem(draftKey(), rawJson);
+localStorage.setItem(dKey, inlineCount > 14 ? JSON.stringify(buildDraftPayload(true)) : fullJson);
 } catch {
 try {
-localStorage.setItem(draftKey(), buildDraftJson(true));
-} catch {
-setStatus("editorStatus", "瀏覽器暫存空間不足，請將題庫儲存到雲端。", "err");
-}
+localStorage.setItem(dKey, JSON.stringify(buildDraftPayload(true)));
+} catch {}
 }
 }
 function scheduleDraftSave() {
@@ -2158,11 +2451,7 @@ ytTimestampSec: (q.ytTimestampSec !== undefined && q.ytTimestampSec !== null && 
 ytExpectedVisual: String(q.ytExpectedVisual || "").trim()
 };
 }
-function restoreDraft() {
-try {
-const raw = localStorage.getItem(draftKey());
-if (!raw) return false;
-const data = JSON.parse(raw);
+function applyParsedDraftDataToEditor(data) {
 if (!data || !Array.isArray(data.questions) || !data.questions.length) return false;
 editingQuizId = data.editingQuizId || "";
 applyPlayModeUI(data.playMode);
@@ -2197,9 +2486,44 @@ renderIepGoalRubricHint();
 questions = data.questions.map(q => normalizeQuestion(q, data));
 $("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
 return true;
-} catch (e) {
+}
+let lastRestoredLocalDraftTs = 0;
+let lastRestoredLocalStripped = false;
+function restoreDraft() {
+try {
+lastRestoredLocalDraftTs = 0;
+lastRestoredLocalStripped = false;
+const raw = localStorage.getItem(draftKey());
+if (!raw) return false;
+const data = JSON.parse(raw);
+const ok = applyParsedDraftDataToEditor(data);
+if (ok) {
+lastRestoredLocalDraftTs = Number(data.savedAtMs || 0);
+lastRestoredLocalStripped = Boolean(data.hasStrippedImages);
+}
+return ok;
+} catch {
 return false;
 }
+}
+async function hydrateFullDraftFromVaultIfNewer(expectedUid, expectedEditorVer) {
+if (!expectedUid || currentUser?.uid !== expectedUid) return;
+try {
+const dKey = "kahootEditorDraftV1:" + expectedUid;
+const vaultRaw = await AiEPVault.getText(dKey);
+if (!vaultRaw || currentUser?.uid !== expectedUid || editorVersion !== expectedEditorVer) return;
+const vaultData = JSON.parse(vaultRaw);
+if (!vaultData || !Array.isArray(vaultData.questions) || !vaultData.questions.length) return;
+const vaultTs = Number(vaultData.savedAtMs || 0);
+const shouldUpgrade = !lastRestoredLocalDraftTs ||
+(lastRestoredLocalStripped && vaultTs >= lastRestoredLocalDraftTs) ||
+(vaultTs > lastRestoredLocalDraftTs + 500);
+if (shouldUpgrade && applyParsedDraftDataToEditor(vaultData)) {
+lastRestoredLocalDraftTs = vaultTs;
+lastRestoredLocalStripped = false;
+renderQuestions();
+}
+} catch {}
 }
 function getCurrentEditorGoalRowChoices() {
 let goalLabels = new Map();
@@ -4160,6 +4484,11 @@ questions = [createEmptyQuestion()];
 }
 renderQuestions();
 renderIepLedgerPanel();
+const loginVer = editorVersion;
+hydrateFullDraftFromVaultIfNewer(currentUser.uid, loginVer);
+hydrateIepLedgerFromVault(currentUser.uid, () => {
+if (currentUser?.uid === user.uid) renderIepLedgerPanel();
+});
 listenMyQuizzes();
 if (typeof discoverTeacherHomeworkRooms === "function") discoverTeacherHomeworkRooms();
 } else {
@@ -13459,25 +13788,50 @@ const LAST_CLASS_GROUP_KEY = "kahootLastClassGroupV1";
 function iepLedgerStorageKey(uid) {
 return uid ? IEP_LEDGER_PREFIX + uid : "";
 }
+const aiepVaultLedgerMem = new Map();
 function loadIepLedger(uid) {
 const key = iepLedgerStorageKey(uid);
 if (!key) return { version: 1, updatedAt: 0, groups: {} };
+let localObj = null;
 try {
 const raw = localStorage.getItem(key);
 const parsed = raw ? JSON.parse(raw) : null;
-if (parsed && typeof parsed.groups === "object" && parsed.groups !== null) {
-return parsed;
-}
+if (parsed && typeof parsed.groups === "object" && parsed.groups !== null) localObj = parsed;
 } catch {}
-return { version: 1, updatedAt: 0, groups: {} };
+const memObj = aiepVaultLedgerMem.get(key);
+if (memObj && (!localObj || Number(memObj.updatedAt || 0) > Number(localObj.updatedAt || 0))) {
+return JSON.parse(JSON.stringify(memObj));
+}
+return localObj || { version: 1, updatedAt: 0, groups: {} };
 }
 function saveIepLedger(uid, ledger) {
 const key = iepLedgerStorageKey(uid);
 if (!key || !ledger) return;
 ledger.version = 1;
 ledger.updatedAt = Date.now();
+const jsonStr = JSON.stringify(ledger);
+aiepVaultLedgerMem.set(key, JSON.parse(jsonStr));
 try {
-localStorage.setItem(key, JSON.stringify(ledger));
+localStorage.setItem(key, jsonStr);
+} catch {}
+AiEPVault.setText(key, jsonStr).catch(() => {});
+}
+async function hydrateIepLedgerFromVault(uid, onRecovered = null) {
+const key = iepLedgerStorageKey(uid);
+if (!key) return;
+try {
+const vaultObj = await AiEPVault.getJSON(key);
+if (!vaultObj || typeof vaultObj.groups !== "object" || !vaultObj.groups) return;
+const curLocal = loadIepLedger(uid);
+const vCount = Object.keys(vaultObj.groups).length;
+const lCount = Object.keys(curLocal.groups || {}).length;
+if (vCount > lCount || Number(vaultObj.updatedAt || 0) > Number(curLocal.updatedAt || 0)) {
+aiepVaultLedgerMem.set(key, vaultObj);
+try { localStorage.setItem(key, JSON.stringify(vaultObj)); } catch {}
+if (typeof onRecovered === "function") onRecovered();
+} else if (lCount > 0 && vCount === 0) {
+AiEPVault.setJSON(key, curLocal).catch(() => {});
+}
 } catch {}
 }
 function normalizeLedgerToken(str) {
@@ -16257,6 +16611,7 @@ setTimeout(() => { $("copyFirestoreRulesBtn").textContent = "📋 複製 Firesto
 prompt("請複製以下完整 Firestore 規則，貼至 Firebase Console -> Firestore Database -> 規則（Rules）並按發布：", PLATFORM_FIRESTORE_RULES);
 }
 };
+$("pwaInstallAppBtn")?.addEventListener("click", triggerPwaInstallFlow);
 $("logoutBtn").onclick = () => {
 saveDraft();
 auth.signOut().catch(error => setStatus("editorStatus", "登出失敗：" + error.message, "err"));

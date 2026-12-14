@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#46178f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AiEP搶答器">
+<link rel="manifest" href="./play-manifest.json">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231368ce'/%3E%3Cstop offset='100%25' stop-color='%2346178f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Crect x='86' y='86' width='156' height='156' rx='32' fill='%23e21b3c'/%3E%3Crect x='270' y='86' width='156' height='156' rx='32' fill='%231368ce' stroke='%23ffffff' stroke-width='10'/%3E%3Crect x='86' y='270' width='156' height='156' rx='32' fill='%23d89e00'/%3E%3Crect x='270' y='270' width='156' height='156' rx='32' fill='%2326890c'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231368ce'/%3E%3Cstop offset='100%25' stop-color='%2346178f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Crect x='86' y='86' width='156' height='156' rx='32' fill='%23e21b3c'/%3E%3Crect x='270' y='86' width='156' height='156' rx='32' fill='%231368ce' stroke='%23ffffff' stroke-width='10'/%3E%3Crect x='86' y='270' width='156' height='156' rx='32' fill='%23d89e00'/%3E%3Crect x='270' y='270' width='156' height='156' rx='32' fill='%2326890c'/%3E%3C/svg%3E">
 <title>AiEP平台｜學生搶答器</title>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -21,7 +28,10 @@
 <div class="wrap">
 <section id="joinView" class="card">
 <div id="hwWelcomeBanner" class="hidden" style="background:linear-gradient(90deg,#0f766e,#46178f);color:#fff;padding:10px 14px;border-radius:13px;margin-bottom:10px;text-align:center;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(15,118,110,.2)"></div>
-<div id="joinTopHint" style="text-align:center;color:var(--muted);font-size:13px;margin-bottom:12px">輸入大螢幕上的 6 位數字（或回家作業代碼）</div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+<div id="joinTopHint" style="flex:1;text-align:center;color:var(--muted);font-size:13px">輸入大螢幕上的 6 位數字（或回家作業代碼）</div>
+<button id="pwaInstallAppBtn" type="button" class="hidden" style="background:#ede9fe;color:var(--purple);border:1.5px solid #c4b5fd;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:900;white-space:nowrap" title="安裝至平板主畫面，全螢幕作答免網址列干擾">📲 安裝全螢幕</button>
+</div>
 <input id="pinInput" type="tel" aria-label="房號" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數房間 PIN 碼">
 <div style="font-size:13px;font-weight:800;color:var(--muted);margin-top:8px">快速選擇座號（1～30 號，選填）</div>
 <div id="seatGrid" class="seatGrid"></div>
@@ -410,17 +420,308 @@ return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goa
 }
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
 }
+
+// ================= AiEP v96: OPFS + IndexedDB High-Capacity Vault & PWA Fullscreen Engine =================
+const AIEP_VAULT_DIR = "aiep_vault_v1";
+const AIEP_IDB_NAME = "AiEP_HighCapVault_V1";
+const AIEP_IDB_STORE = "kv_records";
+const aiepMemDriveImgCache = new Map();
+const AIEP_MEM_IMG_LIMIT = 260;
+
+const AiEPVault = (() => {
+let opfsDirPromise = null;
+let idbPromise = null;
+let persistRequested = false;
+
+function encodeSafeFileName(rawKey) {
+return "rec_" + Array.from(new TextEncoder().encode(String(rawKey || "")))
+.map(b => b.toString(16).padStart(2, "0"))
+.join("") + ".json";
+}
+
+function requestPersistentQuotaOnce() {
+if (persistRequested) return;
+persistRequested = true;
+try {
+if (navigator.storage && typeof navigator.storage.persist === "function") {
+navigator.storage.persist().catch(() => {});
+}
+} catch {}
+}
+
+async function getOpfsVaultDir() {
+if (opfsDirPromise !== null) return opfsDirPromise;
+opfsDirPromise = (async () => {
+try {
+if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") return null;
+const root = await navigator.storage.getDirectory();
+return await root.getDirectoryHandle(AIEP_VAULT_DIR, { create: true });
+} catch {
+return null;
+}
+})();
+return opfsDirPromise;
+}
+
+function getIdbHandle() {
+if (idbPromise !== null) return idbPromise;
+idbPromise = new Promise(resolve => {
+try {
+if (typeof indexedDB === "undefined") return resolve(null);
+const req = indexedDB.open(AIEP_IDB_NAME, 1);
+req.onupgradeneeded = () => {
+const db = req.result;
+if (!db.objectStoreNames.contains(AIEP_IDB_STORE)) {
+db.createObjectStore(AIEP_IDB_STORE);
+}
+};
+req.onsuccess = () => resolve(req.result);
+req.onerror = () => resolve(null);
+} catch {
+resolve(null);
+}
+});
+return idbPromise;
+}
+
+async function setText(key, textValue) {
+if (!key) return false;
+requestPersistentQuotaOnce();
+const str = String(textValue ?? "");
+const dir = await getOpfsVaultDir();
+if (dir) {
+try {
+const fh = await dir.getFileHandle(encodeSafeFileName(key), { create: true });
+if (typeof fh.createWritable === "function") {
+const writable = await fh.createWritable();
+await writable.write(str);
+await writable.close();
+return true;
+}
+} catch {}
+}
+const db = await getIdbHandle();
+if (!db) return false;
+return new Promise(resolve => {
+try {
+const tx = db.transaction(AIEP_IDB_STORE, "readwrite");
+tx.objectStore(AIEP_IDB_STORE).put(str, key);
+tx.oncomplete = () => resolve(true);
+tx.onerror = () => resolve(false);
+} catch {
+resolve(false);
+}
+});
+}
+
+async function getText(key) {
+if (!key) return "";
+const dir = await getOpfsVaultDir();
+if (dir) {
+try {
+const fh = await dir.getFileHandle(encodeSafeFileName(key), { create: false });
+const file = await fh.getFile();
+const txt = await file.text();
+if (txt) return txt;
+} catch {}
+}
+const db = await getIdbHandle();
+if (!db) return "";
+return new Promise(resolve => {
+try {
+const tx = db.transaction(AIEP_IDB_STORE, "readonly");
+const req = tx.objectStore(AIEP_IDB_STORE).get(key);
+req.onsuccess = () => resolve(typeof req.result === "string" ? req.result : "");
+req.onerror = () => resolve("");
+} catch {
+resolve("");
+}
+});
+}
+
+async function remove(key) {
+if (!key) return;
+const dir = await getOpfsVaultDir();
+if (dir) {
+try { await dir.removeEntry(encodeSafeFileName(key)); } catch {}
+}
+const db = await getIdbHandle();
+if (db) {
+try {
+const tx = db.transaction(AIEP_IDB_STORE, "readwrite");
+tx.objectStore(AIEP_IDB_STORE).delete(key);
+} catch {}
+}
+}
+
+async function setJSON(key, obj) {
+try { return await setText(key, JSON.stringify(obj)); } catch { return false; }
+}
+
+async function getJSON(key) {
+try {
+const raw = await getText(key);
+return raw ? JSON.parse(raw) : null;
+} catch {
+return null;
+}
+}
+
+return { setText, getText, remove, setJSON, getJSON };
+})();
+
+// Hydrate & manage 260-image LRU Drive Preview Pool in OPFS/IDB
+let aiepImgVaultFlushTimer = null;
+function rememberDriveImgInMemPool(driveId, dataUrl) {
+if (!driveId || typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return;
+if (aiepMemDriveImgCache.has(driveId)) aiepMemDriveImgCache.delete(driveId);
+aiepMemDriveImgCache.set(driveId, dataUrl);
+while (aiepMemDriveImgCache.size > AIEP_MEM_IMG_LIMIT) {
+const oldestKey = aiepMemDriveImgCache.keys().next().value;
+aiepMemDriveImgCache.delete(oldestKey);
+}
+}
+function scheduleFlushDriveImgPoolToVault() {
+clearTimeout(aiepImgVaultFlushTimer);
+aiepImgVaultFlushTimer = setTimeout(() => {
+const entries = Array.from(aiepMemDriveImgCache.entries());
+AiEPVault.setJSON("driveImgPoolV2", entries).catch(() => {});
+}, 450);
+}
+(async () => {
+try {
+const savedEntries = await AiEPVault.getJSON("driveImgPoolV2");
+if (Array.isArray(savedEntries)) {
+for (const pair of savedEntries) {
+if (Array.isArray(pair) && pair[0] && typeof pair[1] === "string") {
+if (!aiepMemDriveImgCache.has(pair[0])) rememberDriveImgInMemPool(pair[0], pair[1]);
+}
+}
+}
+} catch {}
+})();
+
+// Register Smart Split-Strategy Service Worker & PWA Install Controller
+let aiepDeferredInstallPrompt = null;
+function isRunningStandalonePwa() {
+try {
+return Boolean(
+window.matchMedia?.("(display-mode: standalone)")?.matches ||
+window.matchMedia?.("(display-mode: fullscreen)")?.matches ||
+window.navigator?.standalone === true
+);
+} catch {
+return false;
+}
+}
+function isIosSafariInstallable() {
+const ua = navigator.userAgent || "";
+const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isCriOSOrFxiOS = /CriOS|FxiOS|EdgiOS|Line\/|FBAN|FBAV/i.test(ua);
+return Boolean(isIOS && !isCriOSOrFxiOS && !isRunningStandalonePwa());
+}
+function syncPwaInstallButtonVisibility() {
+const btn = document.getElementById("pwaInstallAppBtn");
+if (!btn) return;
+if (isRunningStandalonePwa()) {
+btn.classList.add("hidden");
+return;
+}
+const canInstall = Boolean(aiepDeferredInstallPrompt || isIosSafariInstallable());
+btn.classList.toggle("hidden", !canInstall);
+}
+function showIosAddToHomeGuide() {
+let dlg = document.getElementById("aiepIosPwaGuideModal");
+if (!dlg) {
+dlg = document.createElement("div");
+dlg.id = "aiepIosPwaGuideModal";
+dlg.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:16px";
+const roleTitle = "學生全螢幕搶答器";
+dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:400px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.32);text-align:left;font-family:inherit">
+<div style="font-size:18px;font-weight:900;color:#46178f;margin-bottom:8px">📲 安裝「${roleTitle}」全螢幕模式</div>
+<div style="font-size:14px;line-height:1.65;font-weight:700;color:#334155">
+在 iPad／iPhone Safari 安裝至主畫面後，即可自動隱藏網址列，讓<b>畫布與手寫區視野放大 15%</b>：<br>
+1️⃣ 點擊 Safari 網址列旁的 <b>「分享」圖示（⬆️ 方框向上箭頭）</b><br>
+2️⃣ 往下滑點選 <b>「加入主畫面（Add to Home Screen）」</b> 即可完成！
+</div>
+<div style="margin-top:14px;text-align:right">
+<button type="button" id="closeAiepIosPwaGuideBtn" style="background:#46178f;color:#fff;border:0;border-radius:12px;padding:9px 18px;font-size:14px;font-weight:900;cursor:pointer">我知道了</button>
+</div>
+</div>`;
+document.body.appendChild(dlg);
+dlg.addEventListener("click", ev => {
+if (ev.target === dlg || ev.target.id === "closeAiepIosPwaGuideBtn") dlg.remove();
+});
+}
+}
+async function triggerPwaInstallFlow() {
+if (aiepDeferredInstallPrompt) {
+try {
+aiepDeferredInstallPrompt.prompt();
+const choice = await aiepDeferredInstallPrompt.userChoice;
+if (choice?.outcome === "accepted") aiepDeferredInstallPrompt = null;
+} catch {}
+syncPwaInstallButtonVisibility();
+return;
+}
+if (isIosSafariInstallable()) {
+showIosAddToHomeGuide();
+}
+}
+window.addEventListener("beforeinstallprompt", e => {
+e.preventDefault();
+aiepDeferredInstallPrompt = e;
+syncPwaInstallButtonVisibility();
+});
+window.addEventListener("appinstalled", () => {
+aiepDeferredInstallPrompt = null;
+syncPwaInstallButtonVisibility();
+});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+window.addEventListener("load", () => {
+navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+syncPwaInstallButtonVisibility();
+});
+} else {
+window.addEventListener("DOMContentLoaded", syncPwaInstallButtonVisibility);
+}
+
 const IMG_CACHE_STORAGE_KEY = "kahootDriveImgPreviewCacheV1";
 function readLocalDriveImgCache(driveId) {
 if (!driveId) return "";
+if (aiepMemDriveImgCache.has(driveId)) {
+const hit = aiepMemDriveImgCache.get(driveId);
+rememberDriveImgInMemPool(driveId, hit);
+return hit;
+}
 try {
 const raw = sessionStorage.getItem(IMG_CACHE_STORAGE_KEY) || localStorage.getItem(IMG_CACHE_STORAGE_KEY);
 if (!raw) return "";
 const map = JSON.parse(raw);
-return typeof map?.[driveId] === "string" ? map[driveId] : "";
+const val = typeof map?.[driveId] === "string" ? map[driveId] : "";
+if (val) rememberDriveImgInMemPool(driveId, val);
+return val;
 } catch {
 return "";
 }
+}
+function cacheLoadedCorsDriveImageToVault(driveId, imgObj) {
+if (!driveId || !imgObj || !imgObj.naturalWidth || aiepMemDriveImgCache.has(driveId)) return;
+try {
+const sc = Math.min(1, 640 / Math.max(1, imgObj.naturalWidth, imgObj.naturalHeight));
+const c = document.createElement("canvas");
+c.width = Math.max(1, Math.round(imgObj.naturalWidth * sc));
+c.height = Math.max(1, Math.round(imgObj.naturalHeight * sc));
+const x = c.getContext("2d");
+x.fillStyle = "#ffffff";
+x.fillRect(0, 0, c.width, c.height);
+x.drawImage(imgObj, 0, 0, c.width, c.height);
+const dataUrl = c.toDataURL("image/jpeg", 0.78);
+if (dataUrl && dataUrl.length <= 360000) {
+rememberDriveImgInMemPool(driveId, dataUrl);
+scheduleFlushDriveImgPoolToVault();
+}
+} catch {}
 }
 const resolvedDriveUrlCache = new Map();
 const inFlightPreloads = new Set();
@@ -5701,7 +6002,7 @@ const im = new Image();
 if (!urls[idx].startsWith("data:")) im.crossOrigin = "anonymous";
 im.onload = () => {
 if (drawTraceCorsKey !== qKey) return;
-if (im.naturalWidth > 0) drawTraceCorsImg = im;
+if (im.naturalWidth > 0) { drawTraceCorsImg = im; if (dId && !urls[idx].startsWith("data:")) cacheLoadedCorsDriveImageToVault(dId, im); }
 else { idx++; tryNext(); }
 };
 im.onerror = () => { idx++; tryNext(); };
@@ -6382,6 +6683,7 @@ render();
 }
 }
 }
+$("pwaInstallAppBtn")?.addEventListener("click", triggerPwaInstallFlow);
 $("joinBtn").onclick = joinRoom;
 for (const id of ["pinInput", "nameInput"]) {
 $(id).onkeydown = event => { if (event.key === "Enter") joinRoom(); };
