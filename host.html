@@ -5520,14 +5520,33 @@ const cInfo = resolveCanonicalStudentInfo(playerObj);
 await exportWord(cInfo.studentKey);
 }
 async function clearCollection(name, targetRef = roomRef) {
+if (!targetRef) return;
 const collection = targetRef.collection(name);
-while (true) {
-const snapshot = await collection.limit(15).get({ source: "server" });
-if (snapshot.empty) return;
+let guard = 0;
+while (guard++ < 40) {
+let snapshot = null;
+try {
+snapshot = await collection.limit(20).get({ source: "server" });
+} catch {
+snapshot = await collection.limit(20).get();
+}
+if (!snapshot || snapshot.empty) return;
 const batch = db.batch();
 snapshot.docs.forEach(doc => batch.delete(doc.ref));
 await batch.commit();
 }
+}
+async function purgeRoomRecordCompletely(targetRef) {
+if (!targetRef) return;
+await targetRef.update({ status: "closed" }).catch(() => {});
+for (const colName of ["photos", "answers", "seats", "players"]) {
+try { await clearCollection(colName, targetRef); } catch {}
+}
+await targetRef.collection("private").doc("key").delete().catch(() => {});
+await targetRef.collection("private").doc("actionRoster").delete().catch(() => {});
+await targetRef.delete().catch(async () => {
+await targetRef.update({ status: "closed" }).catch(() => {});
+});
 }
 function closeHostPage() {
 resetListeners();
@@ -5554,13 +5573,7 @@ if (busy || !roomRef || !confirm("確定清除這場遊戲的所有玩家與作�
 return run(async () => {
 const ref = roomRef;
 resetListeners();
-await ref.update({ status: "closed" });
-for (const collection of ["photos", "answers", "seats", "players"]) await clearCollection(collection, ref);
-const batch = db.batch();
-batch.delete(ref.collection("private").doc("key"));
-batch.delete(ref.collection("private").doc("actionRoster"));
-batch.delete(ref);
-await batch.commit();
+await purgeRoomRecordCompletely(ref);
 closeHostPage();
 });
 }
@@ -5624,38 +5637,110 @@ const unfinishedRooms = (activeRoomsSnap.docs || [])
 .filter(r => r.status !== "closed" && !isHomeworkRoomObj(r))
 .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
 if (resumeBox) {
-if (unfinishedRooms.length) {
+let remainingRooms = [...unfinishedRooms];
+const refreshResumeHeaderOrHide = () => {
+if (!remainingRooms.length) {
+resumeBox.classList.add("hidden");
+resumeBox.replaceChildren();
+return;
+}
+const cntSpan = resumeBox.querySelector("[data-unfinished-count]");
+if (cntSpan) cntSpan.textContent = `共 ${remainingRooms.length} 間`;
+};
+if (remainingRooms.length) {
 resumeBox.classList.remove("hidden");
+resumeBox.replaceChildren();
 const statusMap = { lobby: "等待室", question: "作答進行中", grading: "結算待續傳", reveal: "已揭曉本題", leaderboard: "排行榜", finished: "已結算待匯出/關房" };
-resumeBox.innerHTML = `<div style="font-size:15px;font-weight:900;color:#b45309">⚡ 偵測到尚未關閉的房間（重開主持頁可直接接續計分與收題）</div>`;
-for (const r of unfinishedRooms.slice(0, 5)) {
+const headBar = document.createElement("div");
+headBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap";
+const headTitle = document.createElement("div");
+headTitle.style.cssText = "font-size:15px;font-weight:900;color:#b45309";
+headTitle.innerHTML = `⚡ 偵測到尚未關閉的房間（<span data-unfinished-count>共 ${remainingRooms.length} 間</span>｜可接續計分或直接刪除清理）`;
+const clearAllRoomsBtn = document.createElement("button");
+clearAllRoomsBtn.type = "button";
+clearAllRoomsBtn.className = "btnDanger";
+clearAllRoomsBtn.style.cssText = "padding:6px 12px;font-size:12.5px";
+clearAllRoomsBtn.textContent = "🧹 一鍵清除全部未關房間";
+clearAllRoomsBtn.onclick = async () => {
+if (busy || !remainingRooms.length) return;
+if (!confirm(`確定一次清除全部 ${remainingRooms.length} 間尚未關閉的舊房間與作答暫存嗎？`)) return;
+clearAllRoomsBtn.disabled = true;
+clearAllRoomsBtn.textContent = "⏳ 正在清除全部房間…";
+try {
+const snapshotList = [...remainingRooms];
+for (const item of snapshotList) {
+await purgeRoomRecordCompletely(db.collection("rooms").doc(item.id));
+}
+remainingRooms = [];
+refreshResumeHeaderOrHide();
+notice("✅ 已清除全部未關閉的舊房間！");
+} catch (err) {
+notice("清除部分房間時發生錯誤：" + (err?.message || err));
+clearAllRoomsBtn.disabled = false;
+clearAllRoomsBtn.textContent = "🧹 一鍵清除全部未關房間";
+}
+};
+headBar.append(headTitle, clearAllRoomsBtn);
+const rowsWrap = document.createElement("div");
+rowsWrap.style.cssText = "display:grid;gap:8px;max-height:320px;overflow-y:auto;padding-right:2px";
+for (const r of remainingRooms) {
 const row = document.createElement("div");
 row.className = "activeResumeRow";
 const info = document.createElement("div");
 info.style.cssText = "font-size:14px;font-weight:900;color:var(--ink)";
 info.textContent = `PIN ${r.id}｜${cleanRoomTitle(r.title) || "未命名"}（${r.playMode === "remote" ? "遠端" : "教室"}・${statusMap[r.status] || r.status}）`;
 const btns = document.createElement("div");
-btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center";
 const resumeBtn = document.createElement("button");
 resumeBtn.type = "button";
 resumeBtn.className = "btnGreen";
 resumeBtn.style.cssText = "padding:7px 13px;font-size:13px";
 resumeBtn.textContent = "⚡ 接續主持與計分";
+const delOneBtn = document.createElement("button");
+delOneBtn.type = "button";
+delOneBtn.className = "btnDanger";
+delOneBtn.style.cssText = "padding:7px 12px;font-size:13px";
+delOneBtn.textContent = "🗑️ 刪除";
+delOneBtn.title = "直接關閉並刪除此舊房間";
+const performDeleteThisRow = async (skipConfirm = false) => {
+if (!skipConfirm && !confirm(`確定刪除房間「PIN ${r.id}｜${cleanRoomTitle(r.title) || "未命名"}」並清除作答暫存嗎？`)) return;
+delOneBtn.disabled = true;
+resumeBtn.disabled = true;
+delOneBtn.textContent = "⏳ 刪除中…";
+try {
+await purgeRoomRecordCompletely(db.collection("rooms").doc(r.id));
+remainingRooms = remainingRooms.filter(x => x.id !== r.id);
+row.remove();
+refreshResumeHeaderOrHide();
+} catch (err) {
+notice("刪除房間失敗：" + (err?.message || err));
+delOneBtn.disabled = false;
+resumeBtn.disabled = false;
+delOneBtn.textContent = "🗑️ 刪除";
+}
+};
+delOneBtn.onclick = () => performDeleteThisRow(false);
 resumeBtn.onclick = () => run(async () => {
 const ref = db.collection("rooms").doc(r.id);
-const keySnap = await getDocFresh(ref.collection("private").doc("key"));
-const keys = keySnap.data()?.correctIndexes;
-if (!Array.isArray(keys)) throw new Error("此房間缺少正解資料。");
+const keySnap = await getDocFresh(ref.collection("private").doc("key")).catch(() => null);
+const keys = keySnap?.data()?.correctIndexes;
+if (!Array.isArray(keys)) {
+if (confirm(`此舊房間（PIN ${r.id}）已缺少正解資料無法接續，是否直接為您刪除此舊房間？`)) {
+await performDeleteThisRow(true);
+}
+return;
+}
 const url = new URL(location.href);
 url.searchParams.set("room", r.id);
 history.replaceState(null, "", url);
 resumeBox.classList.add("hidden");
 attachRoom(ref, keys);
 });
-btns.append(resumeBtn);
+btns.append(resumeBtn, delOneBtn);
 row.append(info, btns);
-resumeBox.append(row);
+rowsWrap.append(row);
 }
+resumeBox.append(headBar, rowsWrap);
 } else {
 resumeBox.classList.add("hidden");
 resumeBox.replaceChildren();
