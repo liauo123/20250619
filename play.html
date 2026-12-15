@@ -3030,6 +3030,8 @@ answerReady = playerSeen = false;
 if (!preservePin) {
 $("pinInput").value = "";
 setPinInUrl("");
+prefetchedJoinInfo = { pin: "", ready: false, roomStatus: "", memberExists: false, memberLeft: false, isHomework: false, title: "", needsMic: false, needsCamera: false };
+applyHomeworkJoinBannerUI(false);
 }
 showView("joinView");
 chooseSeat(0);
@@ -6911,43 +6913,19 @@ retryRemoteNarration();
 };
 document.addEventListener("click", unlockSpeechAndAudioOnUserGesture);
 document.addEventListener("pointerdown", unlockSpeechAndAudioOnUserGesture, { passive: true });
-let playPageClosing = false;
-function closePlayPage(reason = "遊戲已結束，搶答畫面已自動關閉。") {
-if (playPageClosing) return;
-playPageClosing = true;
-generation++;
-releaseStudentScreenWakeLock();
-clearThreeSecCountdown();
-stopVoiceRecognition(true);
-stopPhotoCamera();
-destroyStudentPhotoPeer();
-stopRemoteSpeech();
-clearTimeout(remoteFeedbackTimer);
-remoteFeedbackTimer = null;
-clearResultSyncPull();
+function closePlayPage(reason = "遊戲已結束。") {
 stopSeats?.();
-stopRoom?.();
-stopPlayer?.();
-stopAnswer?.();
-stopSeats = stopRoom = stopPlayer = stopAnswer = null;
-roomRef = playerRef = room = player = answer = null;
-setPinInUrl("");
+stopSeats = null;
+const cleanReason = String(reason || "此房間或作業已結束。")
+.replace(/，?搶答畫面已自動關閉。?/g, "")
+.replace(/[。]+$/g, "");
+// 直接清除所有連線狀態並退回學生端首頁（輸入房號／📷 掃碼頁），徹底移除無法關閉的紫色結束死胡同畫面！
+resetSession(`✅ ${cleanReason}。可輸入新房號或按「📷 掃碼」加入下一場！`, false);
 try { window.liff?.closeWindow?.(); } catch {}
 try { window.WeixinJSBridge?.call?.("closeWindow"); } catch {}
+if (window.opener) {
 try { window.close(); } catch {}
-try { const selfWin = window.open("", "_self"); selfWin?.close?.(); } catch {}
-try { window.top?.close?.(); } catch {}
-setTimeout(() => {
-document.title = "遊戲已結束";
-document.body.innerHTML = `
-      <div style="min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:linear-gradient(145deg,#46178f,#25076b);color:#fff;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif">
-        <div style="font-size:68px;margin-bottom:12px">👋</div>
-        <h2 style="margin:0 0 10px;font-size:26px">${reason}</h2>
-        <p style="margin:0 0 20px;opacity:.88;font-size:15px;line-height:1.6">感謝參與！若瀏覽器未自動關閉此分頁，請點擊下方按鈕或直接關閉分頁。</p>
-        <button type="button" onclick="window.close()" style="border:0;border-radius:14px;padding:12px 26px;font-weight:900;font-size:16px;cursor:pointer;background:#fff;color:#25076b">關閉此分頁</button>
-      </div>
-    `;
-}, 160);
+}
 }
 $("leaveBtn").onclick = () => {
 const ref = playerRef;
@@ -6984,6 +6962,13 @@ const [active, member] = await Promise.all([
 getRoomDocFast(pin),
 ref.collection("players").doc(student.uid).get()
 ]);
+if (!active.exists || active.data()?.status === "closed") {
+$("pinInput").value = "";
+setPinInUrl("");
+applyHomeworkJoinBannerUI(false);
+joinStatus("⚠️ 此房間或作業已關閉，請輸入新房號或按「📷 掃碼」加入。");
+return;
+}
 if (active.exists) {
 const aData = active.data() || {};
 const isHw = isHomeworkRoomObj(aData);

@@ -5561,7 +5561,7 @@ document.body.innerHTML = `
         <h2 style="margin:0 0 10px;font-size:28px">遊戲已結束並清除房間資料</h2>
         <p style="margin:0 0 20px;opacity:.88;font-size:16px">若瀏覽器未自動關閉此分頁，請點擊下方按鈕或直接關閉分頁。</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
-          <button type="button" onclick="window.close()" style="border:0;border-radius:12px;padding:12px 24px;font-weight:900;font-size:16px;cursor:pointer;background:#fff;color:#25076b">關閉此分頁</button>
+          <button type="button" onclick="try{window.close()}catch(e){}setTimeout(function(){location.replace('host.html')},120)" style="border:0;border-radius:12px;padding:12px 24px;font-weight:900;font-size:16px;cursor:pointer;background:#fff;color:#25076b">關閉／返回主持首頁</button>
           <a href="index.html" style="border-radius:12px;padding:12px 24px;font-weight:900;font-size:16px;text-decoration:none;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.4)">返回題庫管理</a>
         </div>
       </div>
