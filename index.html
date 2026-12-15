@@ -1807,7 +1807,7 @@ iepDomain: metaObj.iepDomain || "",
 iepIssue: metaObj.iepIssue || "",
 iepSupportLevel: metaObj.iepSupportLevel || "auto",
 iepStandardGrade: normalizeFullWidthGrade(metaObj.iepStandardGrade || "４"),
-iepGoalSlotIndex: Number.isInteger(Number(metaObj.iepGoalSlotIndex)) ? Math.max(-1, Math.min(30, Number(metaObj.iepGoalSlotIndex))) : -1,
+iepGoalSlotIndex: Number.isInteger(Number(metaObj.iepGoalSlotIndex)) ? Math.max(-1, Math.min(64, Number(metaObj.iepGoalSlotIndex))) : -1,
 batchGoalPlans: Array.isArray(metaObj.batchGoalPlans) ? metaObj.batchGoalPlans : [],
 baselineItems: Array.isArray(metaObj.baselineItems) ? metaObj.baselineItems : [],
 fuzzyVoice: Boolean(metaObj.fuzzyVoice),
@@ -2547,7 +2547,7 @@ $("iepSubjectInput").value = data.subjectName || "";
 if ($("editorSubjectInput")) $("editorSubjectInput").value = data.subjectName || "";
 if ($("iepUnitInput")) $("iepUnitInput").value = data.unitName || "";
 if ($("editorUnitInput")) $("editorUnitInput").value = data.unitName || "";
-editingIepGoalSlotIndex = Number.isInteger(Number(data.iepGoalSlotIndex)) ? Math.max(-1, Math.min(30, Number(data.iepGoalSlotIndex))) : -1;
+editingIepGoalSlotIndex = Number.isInteger(Number(data.iepGoalSlotIndex)) ? Math.max(-1, Math.min(64, Number(data.iepGoalSlotIndex))) : -1;
 $("iepAnnualGoalInput").value = data.annualGoal || "";
 $("iepSemesterGoalInput").value = data.semesterGoal || "";
 editingBaselineItems = String(data.baselineItemsText || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -4003,11 +4003,14 @@ if (!isHandoutDoc && !isPracticeDoc && (md.semesterGoal || md.annualGoal || (Arr
 const pmList = (Array.isArray(md.questions) ? md.questions : []).map(q => parseQuestionModeFromObj(q, md));
 const mSet = new Set(pmList.map(p => (p.photoCapture || p.actionEval || p.canvasDraw) ? "D" : p.handwritingInput ? "A" : p.voiceAnswer ? "B" : "C"));
 const mCode = ["A", "B", "C", "D"].filter(c => mSet.has(c)).join("、") || "C";
+const rawDocData = doc.data() || {};
+const createdMs = rawDocData.createdAt?.toMillis?.() || rawDocData.updatedAt?.toMillis?.() || 0;
 window._knownQuizGoalCatalog.push({
 quizId: doc.id,
 classGroup: String(md.classGroup || "").trim(),
 subjectName: effSubj,
 explicitSubject: String(md.subjectName || "").trim(),
+unitName: knownUnit || "",
 annualGoal: String(md.annualGoal || "").trim(),
 semesterGoal: String(md.semesterGoal || "").trim(),
 iepSemesterKey: md.iepSemesterKey || "auto",
@@ -4017,9 +4020,19 @@ stdCode: md.iepStandardGrade || "４",
 supportLevel: md.iepSupportLevel || "auto",
 fuzzySupport: Boolean(md.fuzzyVoice),
 baselineItems: Array.isArray(md.baselineItems) ? md.baselineItems : [],
-slotIndex: Number.isInteger(Number(md.iepGoalSlotIndex)) ? Number(md.iepGoalSlotIndex) : -1
+slotIndex: Number.isInteger(Number(md.iepGoalSlotIndex)) ? Number(md.iepGoalSlotIndex) : -1,
+createdMs
 });
 }
+});
+// 依建立時間由舊到新（單元 1 ➔ 單元 2 ➔ 單元 3）、同單元內依目標列序排列，確保同一科目所有單元的學期目標依序穩定放入同一張 IEP 表格！
+window._knownQuizGoalCatalog.sort((a, b) => {
+const ta = a.createdMs || 0, tb = b.createdMs || 0;
+if (Math.abs(ta - tb) > 15000) return ta - tb;
+const sa = a.slotIndex >= 0 ? a.slotIndex : 999;
+const sb = b.slotIndex >= 0 ? b.slotIndex : 999;
+if (sa !== sb) return sa - sb;
+return ta - tb;
 });
 syncCloudQuizGoalsIntoExistingLedgerGroups();
 if (mergedFromCloudHost) renderIepLedgerPanel();
@@ -4883,7 +4896,7 @@ const loadedUnitVal = cleanUnitNameText(d.unitName || window._inferredUnitNameBy
 if ($("iepUnitInput")) $("iepUnitInput").value = loadedUnitVal;
 if ($("editorUnitInput")) $("editorUnitInput").value = loadedUnitVal;
 editingIepGoalSlotIndex = (d.iepGoalSlotIndex !== undefined && Number.isInteger(Number(d.iepGoalSlotIndex)))
-? Math.max(-1, Math.min(30, Number(d.iepGoalSlotIndex)))
+? Math.max(-1, Math.min(64, Number(d.iepGoalSlotIndex)))
 : -1;
 $("iepAnnualGoalInput").value = d.annualGoal || "";
 $("iepSemesterGoalInput").value = d.semesterGoal || "";
@@ -9616,6 +9629,34 @@ const rawGoals = Array.isArray(result?.semesterGoalAssessments)
 ? [result.semesterGoalAssessment]
 : [];
 if (!rawGoals.length) throw new Error("AI 未回傳學期目標題庫資料，請重試一次。");
+// 自動計算同科目既有單元的學期目標數量作為起始列偏移量，確保新單元接續排在既有單元之後放入同一份 IEP 表格
+let baseSubjectSlotOffset = 0;
+if (!wantPracticeOnly) {
+const existingGoalsSameSubj = new Set();
+const normTargetSb = normalizeLedgerToken(subjectName);
+const normTargetCg = normalizeLedgerToken(aiClassGroup);
+for (const qg of (window._knownQuizGoalCatalog || [])) {
+if (normalizeLedgerToken(qg.explicitSubject || qg.subjectName) !== normTargetSb) continue;
+const qCg = normalizeLedgerToken(qg.classGroup);
+if (normTargetCg && qCg && qCg !== normTargetCg) continue;
+const cmp = normalizeGoalCompareKey(qg.semesterGoal);
+if (cmp) existingGoalsSameSubj.add(cmp);
+}
+const curLedger = loadIepLedger(user.uid);
+for (const g of Object.values(curLedger.groups || {})) {
+if (normalizeLedgerToken(g.subjectName) !== normTargetSb) continue;
+const gCg = normalizeLedgerToken(g.classGroup);
+if (normTargetCg && gCg && gCg !== normTargetCg) continue;
+const tSem = ($("aiSemesterSelect")?.value === "sem1" || $("aiSemesterSelect")?.value === "sem2")
+? $("aiSemesterSelect").value
+: resolveTargetSemesterKeyForGroup(g);
+for (const gl of (g.semesters?.[tSem]?.goals || [])) {
+const cmp = normalizeGoalCompareKey(gl?.goalText || "");
+if (cmp) existingGoalsSameSubj.add(cmp);
+}
+}
+baseSubjectSlotOffset = existingGoalsSameSubj.size;
+}
 const preparedGoals = [];
 for (let gi = 0; gi < rawGoals.length; gi++) {
 const gItem = rawGoals[gi] || {};
@@ -9664,7 +9705,7 @@ questionCount: gQuestions.length
 const methodCode = (gModeFlags.photoCapture || gModeFlags.canvasDraw) ? "D" : gModeFlags.handwritingInput ? "A" : gModeFlags.voiceAnswer ? "B" : "C";
 preparedGoals.push({
 gi,
-slotIndex: gi,
+slotIndex: baseSubjectSlotOffset + gi,
 gItem,
 gModeFlags,
 gQuestions,
@@ -14530,7 +14571,7 @@ const { layout, F, totalCols, subjectText, teacherName, annualGoalText, sem1Slot
 const totalGridDxa = layout.grid.reduce((sum, w) => sum + w, 0) || 10206;
 const colgroupHtml = `<colgroup>${layout.grid.map(w => `<col style="width:${((w / totalGridDxa) * 100).toFixed(4)}%">`).join("")}</colgroup>`;
 const tableMinWidthPx = Math.max(860, 740 + F * 58);
-const semHeaderHtml = `<tr><th rowspan="2" colspan="2" class="shdGray">學習目標／學期目標</th><th rowspan="2" colspan="3" class="shdGray">評量<br>期程</th><th rowspan="2" class="shdGray">評量<br>方式</th><th rowspan="2" class="shdGray">評量<br>標準</th><th rowspan="2" colspan="2" class="shdGray">支持<br>程度</th><th colspan="${F}" class="shdGray">形成性評量</th><th rowspan="2" class="shdGray">總結<br>評量</th><th rowspan="2" class="shdGray">決定</th></tr><tr>${Array.from({ length: F }, (_, i) => `<th class="shdGray">${i + 1}</th>`).join("")}</tr>`;
+const semHeaderHtml = `<tr><th colspan="2" class="shdGray">學習目標／學期目標</th><th colspan="3" class="shdGray">起訖<br>日期</th><th class="shdGray">評量<br>方式</th><th class="shdGray">評量<br>標準</th><th colspan="2" class="shdGray">支持<br>程度</th><th colspan="${F}" class="shdGray">形成性評量</th><th class="shdGray">總結<br>評量</th><th class="shdGray">教學<br>決定</th></tr>`;
 const renderGoalRowsHtml = slot => {
 const formCells = slot ? slot.formCells : Array.from({ length: F }, () => ({ date: "/", score: "" }));
 const supTxt = slot ? (slot.supportWingdingsCheck ? "✓" : esc(slot.supportText)) : "&nbsp;";
@@ -14747,7 +14788,11 @@ const shdXml = shd ? `<w:shd w:val="clear" w:color="auto" w:fill="${shd}"/>` : "
 const rPr = `<w:rPr><w:rFonts w:ascii="標楷體" w:eastAsia="標楷體" w:hAnsi="標楷體"/></w:rPr>`;
 const body = (vMerge !== "continue" && (content || wingdingsCheck)) ? iepRunXml(content, { sz, bold, wingdingsCheck }) : "";
 const pXml = `<w:p><w:pPr><w:jc w:val="${jc}"/><w:spacing w:before="0" w:after="0"/>${rPr}</w:pPr>${body}</w:p>`;
-return `<w:tc><w:tcPr><w:tcW w:w="${vMerge === "continue" ? 0 : widthDxa}" w:type="dxa"/>${gsXml}${vmXml}<w:tcBorders><w:top w:val="single" w:sz="${bTop}" w:space="0" w:color="auto"/><w:left w:val="single" w:sz="${bLeft}" w:space="0" w:color="auto"/><w:bottom w:val="single" w:sz="${bBottom}" w:space="0" w:color="auto"/><w:right w:val="single" w:sz="${bRight}" w:space="0" w:color="auto"/></w:tcBorders>${shdXml}<w:vAlign w:val="${vAlign}"/></w:tcPr>${pXml}</w:tc>`;
+const topBorderXml = (vMerge === "continue" || bTop <= 0) ? `<w:top w:val="nil"/>` : `<w:top w:val="single" w:sz="${bTop}" w:space="0" w:color="auto"/>`;
+const botBorderXml = (vMerge === "restart" || bBottom <= 0) ? `<w:bottom w:val="nil"/>` : `<w:bottom w:val="single" w:sz="${bBottom}" w:space="0" w:color="auto"/>`;
+const leftBorderXml = bLeft <= 0 ? `<w:left w:val="nil"/>` : `<w:left w:val="single" w:sz="${bLeft}" w:space="0" w:color="auto"/>`;
+const rightBorderXml = bRight <= 0 ? `<w:right w:val="nil"/>` : `<w:right w:val="single" w:sz="${bRight}" w:space="0" w:color="auto"/>`;
+return `<w:tc><w:tcPr><w:tcW w:w="${vMerge === "continue" ? 0 : widthDxa}" w:type="dxa"/>${gsXml}${vmXml}<w:tcBorders>${topBorderXml}${leftBorderXml}${botBorderXml}${rightBorderXml}</w:tcBorders>${shdXml}<w:vAlign w:val="${vAlign}"/></w:tcPr>${pXml}</w:tc>`;
 }
 function computeIepGridLayout(formColCount = 2) {
 const F = Math.max(2, Math.min(8, Math.floor(Number(formColCount) || 2)));
@@ -15197,14 +15242,65 @@ delete ledger.groups[groupKey];
 function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
 semObj.goals = Array.isArray(semObj.goals) ? semObj.goals : [];
 const goals = semObj.goals;
+const MAX_GOAL_SLOTS = 64;
+const excludedGoalKeys = new Set(
+(Array.isArray(semObj.removedGoalKeys) ? semObj.removedGoalKeys : []).filter(Boolean)
+);
+
+const findExistingGoalIdx = (qId, gText, shortTxt = "") => {
+const gCmp = normalizeGoalCompareKey(gText);
+const sCmp = normalizeGoalCompareKey(shortTxt);
+if (qId) {
+for (let i = 0; i < goals.length; i++) {
+const g = goals[i];
+if (g && Array.isArray(g.quizIds) && g.quizIds.includes(qId)) {
+if (!gCmp || !g.goalText || normalizeGoalCompareKey(g.goalText) === gCmp) return i;
+}
+}
+}
+if (gCmp) {
+for (let i = 0; i < goals.length; i++) {
+const g = goals[i];
+if (g && normalizeGoalCompareKey(g.goalText) === gCmp) return i;
+}
+}
+if (!gCmp && sCmp) {
+for (let i = 0; i < goals.length; i++) {
+const g = goals[i];
+if (g && g.cleanShortTitle && normalizeGoalCompareKey(g.cleanShortTitle) === sCmp) return i;
+}
+}
+return -1;
+};
+
+const pickFreeSlotFrom = (prefIdx = -1) => {
+if (Number.isInteger(prefIdx) && prefIdx >= 0 && prefIdx <= MAX_GOAL_SLOTS && !goals[prefIdx]) {
+return prefIdx;
+}
+let k = 0;
+while (goals[k] && k < MAX_GOAL_SLOTS) k++;
+return k;
+};
+
+// 1) 同批次／同單元學期目標計畫展開：若指定列號已被「不同單元的學期目標」佔用，絕不覆蓋，自動順延排入下一空白列！
 if (Array.isArray(goalInfo.batchGoalPlans)) {
 for (const bp of goalInfo.batchGoalPlans) {
 const sIdx = Number(bp?.slotIndex);
 const bpGoalText = String(bp?.semesterGoal || "").trim();
-if (!Number.isInteger(sIdx) || sIdx < 0 || sIdx > 30 || !bpGoalText) continue;
-if (!goals[sIdx]) {
-goals[sIdx] = {
-goalUid: bp.quizId || `plan_${sIdx}`,
+if (!bpGoalText) continue;
+const bpCmp = normalizeGoalCompareKey(bpGoalText);
+if (bpCmp && excludedGoalKeys.has(bpCmp)) continue;
+const existBpIdx = findExistingGoalIdx(bp?.quizId || "", bpGoalText, "");
+if (existBpIdx >= 0) {
+const gEx = goals[existBpIdx];
+gEx.quizIds = Array.isArray(gEx.quizIds) ? gEx.quizIds : [];
+if (bp.quizId && !gEx.quizIds.includes(bp.quizId)) gEx.quizIds.push(bp.quizId);
+if (!gEx.goalText) gEx.goalText = bpGoalText;
+continue;
+}
+const targetIdx = pickFreeSlotFrom(Number.isInteger(sIdx) && sIdx >= 0 ? sIdx : -1);
+goals[targetIdx] = {
+goalUid: bp.quizId || `plan_${targetIdx}`,
 quizIds: bp.quizId ? [bp.quizId] : [],
 goalText: bpGoalText,
 cleanShortTitle: "",
@@ -15216,18 +15312,24 @@ supportLevel: bp.supportLevel || "auto",
 fuzzySupport: false,
 isPlaceholder: true
 };
-} else if (!goals[sIdx].goalText && bpGoalText) {
-goals[sIdx].goalText = bpGoalText;
 }
 }
-}
+
 if (goalInfo.isBaseline) return -1;
-const rawPref = Number(goalInfo.preferredSlot);
-const hasExplicitSlot = Number.isInteger(rawPref) && rawPref >= 0 && rawPref <= 30;
 const targetCompare = normalizeGoalCompareKey(goalInfo.goalText);
-const shortCompare = normalizeGoalCompareKey(goalInfo.cleanTitle);
-let matchIdx = -1;
-if (hasExplicitSlot) {
+if (goalInfo.isCatalogSync && targetCompare && excludedGoalKeys.has(targetCompare)) {
+return -1;
+}
+
+// 2) 優先全表搜尋是否已有相同 quizId 或相同學期目標文字（避免重複新增）
+let matchIdx = findExistingGoalIdx(goalInfo.quizId || "", goalInfo.goalText || "", goalInfo.cleanTitle || "");
+
+// 3) 若尚未存在，檢查 preferredSlot：
+//    - 若該列為空白（或未填文字）➔ 直接放入該列
+//    - 若該列已被其他單元的學期目標佔用 ➔ 僅在「使用者於編輯器明確指定覆寫 (allowOverwriteExplicitSlot)」時才更新該列；否則一律自動順延排入下一空白列！
+const rawPref = Number(goalInfo.preferredSlot);
+const hasExplicitSlot = Number.isInteger(rawPref) && rawPref >= 0 && rawPref <= MAX_GOAL_SLOTS;
+if (matchIdx < 0 && hasExplicitSlot) {
 if (!goals[rawPref]) {
 goals[rawPref] = {
 goalUid: goalInfo.quizId ? `${goalInfo.quizId}_s${rawPref}` : `goal_${Date.now()}_${rawPref}`,
@@ -15245,35 +15347,13 @@ isPlaceholder: false
 return rawPref;
 }
 const gAtPref = goals[rawPref];
-if (!targetCompare || !gAtPref.goalText || normalizeGoalCompareKey(gAtPref.goalText) === targetCompare || gAtPref.isPlaceholder) {
+const existingCmp = normalizeGoalCompareKey(gAtPref.goalText);
+const sameQuiz = Boolean(goalInfo.quizId && Array.isArray(gAtPref.quizIds) && gAtPref.quizIds.includes(goalInfo.quizId));
+if (!existingCmp || (targetCompare && existingCmp === targetCompare) || sameQuiz || goalInfo.allowOverwriteExplicitSlot === true) {
 matchIdx = rawPref;
-} else {
-matchIdx = rawPref;
 }
 }
-if (matchIdx < 0 && targetCompare) {
-for (let i = 0; i < goals.length; i++) {
-const g = goals[i];
-if (g && normalizeGoalCompareKey(g.goalText) === targetCompare) {
-matchIdx = i;
-break;
-}
-}
-}
-if (matchIdx < 0 && !targetCompare) {
-for (let i = 0; i < goals.length; i++) {
-const g = goals[i];
-if (!g) continue;
-if (goalInfo.quizId && Array.isArray(g.quizIds) && g.quizIds.includes(goalInfo.quizId)) {
-matchIdx = i;
-break;
-}
-if (shortCompare && g.cleanShortTitle && normalizeGoalCompareKey(g.cleanShortTitle) === shortCompare) {
-matchIdx = i;
-break;
-}
-}
-}
+
 if (matchIdx >= 0) {
 const g = goals[matchIdx];
 g.quizIds = Array.isArray(g.quizIds) ? g.quizIds : [];
@@ -15289,8 +15369,8 @@ g.fuzzySupport = Boolean(g.fuzzySupport || goalInfo.fuzzySupport);
 g.isPlaceholder = false;
 return matchIdx;
 }
-let assigned = 0;
-while (goals[assigned]) assigned++;
+
+const assigned = pickFreeSlotFrom(-1);
 goals[assigned] = {
 goalUid: goalInfo.quizId ? `${goalInfo.quizId}_s${assigned}` : `goal_${Date.now()}_${assigned}`,
 quizIds: goalInfo.quizId ? [goalInfo.quizId] : [],
@@ -15510,9 +15590,30 @@ planMapBySlot.set(Number(bp.slotIndex), bp);
 const qIndicesBySlot = new Map();
 const hasAnyGoalSlot = !isBaselineSession && (assignedSlotIdx >= 0 || evalQs.some(q => parseQuestionGoalSlotFromObj(q) >= 0));
 if (hasAnyGoalSlot) {
+const remappedQSlotCache = new Map();
+const resolveSafeSlotForQ = rawQSlot => {
+if (rawQSlot < 0) return assignedSlotIdx;
+if (remappedQSlotCache.has(rawQSlot)) return remappedQSlotCache.get(rawQSlot);
+const bpForQ = planMapBySlot.get(rawQSlot);
+if (!bpForQ?.semesterGoal) {
+remappedQSlotCache.set(rawQSlot, rawQSlot);
+return rawQSlot;
+}
+const resolved = findOrAssignSemesterGoalSlot(grp.semesters[semKey], {
+isBaseline: false,
+quizId: bpForQ.quizId || "",
+goalText: bpForQ.semesterGoal,
+preferredSlot: rawQSlot,
+methodCode: bpForQ.methodCode || payload.methodCode || "C",
+stdCode: bpForQ.stdCode || payload.stdCode || "４",
+supportLevel: bpForQ.supportLevel || payload.supportLevel || "auto"
+});
+remappedQSlotCache.set(rawQSlot, resolved);
+return resolved;
+};
 for (let qi = 0; qi < qCount; qi++) {
 const qSlot = parseQuestionGoalSlotFromObj(evalQs[qi]);
-const targetSlot = qSlot >= 0 ? qSlot : assignedSlotIdx;
+const targetSlot = qSlot >= 0 ? resolveSafeSlotForQ(qSlot) : assignedSlotIdx;
 if (targetSlot < 0) continue;
 if (!qIndicesBySlot.has(targetSlot)) qIndicesBySlot.set(targetSlot, []);
 qIndicesBySlot.get(targetSlot).push(qi);
@@ -15546,8 +15647,8 @@ isPlaceholder: false
 };
 } else {
 const gExisting = grp.semesters[semKey].goals[slotIdx];
-if (bp?.semesterGoal) gExisting.goalText = bp.semesterGoal;
-else if (slotIdx === assignedSlotIdx && payload.fullGoalText) gExisting.goalText = payload.fullGoalText;
+if (slotIdx === assignedSlotIdx && payload.fullGoalText) gExisting.goalText = payload.fullGoalText;
+else if (!gExisting.goalText && bp?.semesterGoal) gExisting.goalText = bp.semesterGoal;
 gExisting.methodCode = mergeMethodCodesStr(gExisting.methodCode, subMethod);
 gExisting.isPlaceholder = false;
 }
@@ -15923,7 +16024,7 @@ function getEditorMinFormCols() {
 return 2;
 }
 function setGoalSlotSelectSafe(slotVal) {
-editingIepGoalSlotIndex = Number.isInteger(Number(slotVal)) ? Math.max(-1, Math.min(30, Number(slotVal))) : -1;
+editingIepGoalSlotIndex = Number.isInteger(Number(slotVal)) ? Math.max(-1, Math.min(64, Number(slotVal))) : -1;
 }
 function getActiveEditorLedgerGroupAndKey(createIfMissing = false) {
 if (!currentUser) return { ledger: null, grp: null, exactKey: "" };
@@ -16222,7 +16323,8 @@ const targetSb = normalizeLedgerToken(cloned.subjectName);
 for (const qg of (window._knownQuizGoalCatalog || [])) {
 const qCg = normalizeLedgerToken(qg.classGroup);
 const qSb = normalizeLedgerToken(qg.explicitSubject || qg.subjectName);
-if (qCg !== targetCg || qSb !== targetSb) continue;
+if (!targetSb || targetSb === "未命名科目" || qSb !== targetSb) continue;
+if (targetCg && qCg && qCg !== targetCg) continue;
 if (qg.annualGoal) {
 const excludedAnnualKeys = new Set(
 (Array.isArray(cloned.removedAnnualGoals) ? cloned.removedAnnualGoals : [])
@@ -16264,6 +16366,7 @@ if (qg.semesterGoal) {
 const semK = resolveTargetSemesterKeyForGroup(cloned, qg.iepSemesterKey);
 findOrAssignSemesterGoalSlot(cloned.semesters[semK], {
 isBaseline: false,
+isCatalogSync: true,
 quizId: qg.quizId || "",
 goalText: qg.semesterGoal,
 cleanTitle: "",
@@ -16281,18 +16384,51 @@ return cloned;
 function syncCloudQuizGoalsIntoExistingLedgerGroups() {
 if (!currentUser || !Array.isArray(window._knownQuizGoalCatalog) || !window._knownQuizGoalCatalog.length) return;
 const ledger = loadIepLedger(currentUser.uid);
+const allGroups = Object.values(ledger.groups || {});
+if (!allGroups.length) return;
 let changed = false;
 for (const qg of window._knownQuizGoalCatalog) {
-if (!qg.semesterGoal || !qg.explicitSubject) continue;
-const gKey = makeLedgerGroupKey(qg.classGroup, qg.explicitSubject);
-const grp = ledger.groups?.[gKey];
-if (!grp) continue;
+const qSb = normalizeLedgerToken(qg.explicitSubject || qg.subjectName);
+if (!qSb || qSb === "未命名科目") continue;
+const qCg = normalizeLedgerToken(qg.classGroup);
+const targetGroups = allGroups.filter(g => {
+if (normalizeLedgerToken(g.subjectName) !== qSb) return false;
+const gCg = normalizeLedgerToken(g.classGroup);
+return (!gCg || !qCg || gCg === qCg);
+});
+for (const grp of targetGroups) {
+if (qg.annualGoal) {
+const mergedAnn = splitAnnualGoalsToList([
+...(Array.isArray(grp.annualGoals) ? grp.annualGoals : splitAnnualGoalsToList(grp.annualGoal)),
+...splitAnnualGoalsToList(qg.annualGoal)
+]);
+const nextAnnText = formatAnnualGoalsForWord(mergedAnn, grp.annualGoal);
+if (nextAnnText && nextAnnText !== grp.annualGoal) {
+grp.annualGoals = mergedAnn;
+grp.annualGoal = nextAnnText;
+changed = true;
+}
+}
+if (Array.isArray(qg.baselineItems) && qg.baselineItems.length) {
+grp.baselineItems = Array.isArray(grp.baselineItems) ? grp.baselineItems : [];
+const exSet = new Set(grp.baselineItems.map(x => toDeclarativeBaselineItem(x)));
+for (const bi of qg.baselineItems) {
+const decl = toDeclarativeBaselineItem(bi);
+if (decl && !exSet.has(decl)) {
+exSet.add(decl);
+grp.baselineItems.push(decl);
+changed = true;
+}
+}
+}
+if (qg.semesterGoal) {
 const semK = resolveTargetSemesterKeyForGroup(grp, qg.iepSemesterKey);
 grp.semesters = grp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
 grp.semesters[semK] = grp.semesters[semK] || { goals: [] };
 const beforeJson = JSON.stringify(grp.semesters[semK].goals);
 findOrAssignSemesterGoalSlot(grp.semesters[semK], {
 isBaseline: false,
+isCatalogSync: true,
 quizId: qg.quizId || "",
 goalText: qg.semesterGoal,
 cleanTitle: "",
@@ -16304,7 +16440,8 @@ fuzzySupport: Boolean(qg.fuzzySupport),
 batchGoalPlans: []
 });
 if (JSON.stringify(grp.semesters[semK].goals) !== beforeJson) changed = true;
-if (!grp.annualGoal && qg.annualGoal) { grp.annualGoal = qg.annualGoal; changed = true; }
+}
+}
 }
 if (changed) saveIepLedger(currentUser.uid, ledger);
 }
@@ -16498,8 +16635,13 @@ if (typedGoalText) {
 cloned.semesters = cloned.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
 cloned.semesters[semKey] = cloned.semesters[semKey] || { goals: [] };
 const slotPref = Number(editingIepGoalSlotIndex ?? -1);
-if (Number.isInteger(slotPref) && slotPref >= 0 && cloned.semesters[semKey].goals[slotPref]) {
-cloned.semesters[semKey].goals[slotPref].goalText = typedGoalText;
+const existingAtSlot = (Number.isInteger(slotPref) && slotPref >= 0) ? cloned.semesters[semKey].goals[slotPref] : null;
+const ownsExistingSlot = Boolean(existingAtSlot && (
+(editingQuizId && Array.isArray(existingAtSlot.quizIds) && existingAtSlot.quizIds.includes(editingQuizId)) ||
+normalizeGoalCompareKey(existingAtSlot.goalText) === normalizeGoalCompareKey(typedGoalText)
+));
+if (ownsExistingSlot) {
+existingAtSlot.goalText = typedGoalText;
 activeGoalSlot = slotPref;
 } else {
 activeGoalSlot = findOrAssignSemesterGoalSlot(cloned.semesters[semKey], {
@@ -16996,6 +17138,11 @@ const gKey = makeLedgerGroupKey(classGroup, rawSubj || fallbackTitleSubj || "未
 const grp = ledger.groups?.[gKey];
 if (grp?.semesters?.[semK]?.goals?.[slotIdx]) {
 if (!confirm(`確定從 Word 評量庫移除「第 ${slotIdx + 1} 列」的學習目標文字？`)) return;
+const removedCmp = normalizeGoalCompareKey(grp.semesters[semK].goals[slotIdx]?.goalText || "");
+if (removedCmp) {
+grp.semesters[semK].removedGoalKeys = Array.isArray(grp.semesters[semK].removedGoalKeys) ? grp.semesters[semK].removedGoalKeys : [];
+if (!grp.semesters[semK].removedGoalKeys.includes(removedCmp)) grp.semesters[semK].removedGoalKeys.push(removedCmp);
+}
 grp.semesters[semK].goals[slotIdx] = null;
 while (grp.semesters[semK].goals.length && !grp.semesters[semK].goals[grp.semesters[semK].goals.length - 1]) {
 grp.semesters[semK].goals.pop();
