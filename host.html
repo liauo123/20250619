@@ -1364,6 +1364,35 @@ return cleanSpec + IEP_SPEC_DELIM + b64;
 } catch {}
 return cleanSpec;
 }
+function dedupeSemesterGoalCriterionText(rawText) {
+const orig = String(rawText ?? "").trim();
+if (!orig) return "";
+const hadPeriod = /[。！!]$/.test(orig);
+let s = orig.replace(/[。；;！!\s]+$/gu, "").trim();
+const tailCritRe = /([，,、；;\s]*(?:(?:並使|且)?(?:評量標準為)?(?:正確率|達成率|通過率|精熟度|成功率)\s*達?到?\s*(?:百分之\s*\d+|\d+\s*[%％])\s*(?:以上)?|(?:達|達到)\s*\d+\s*[%％]\s*(?:以上)?\s*(?:正確率|達成率)?|\d+\s*[題次項個]中?\s*(?:答對|達成|完成|正確|通過)\s*\d+\s*[題次項個]\s*(?:以上)?(?:\s*（[^）]*）|\s*\([^)]*\))?))$/u;
+const matchedClauses = [];
+let guard = 0;
+while (guard++ < 8) {
+const m = tailCritRe.exec(s);
+if (!m || !m[1]) break;
+matchedClauses.unshift(m[1].trim());
+s = s.slice(0, m.index).replace(/[，,、；;\s]+$/gu, "").trim();
+}
+if (matchedClauses.length === 0) return orig;
+if (matchedClauses.length === 1 && !/，，/.test(orig)) {
+return orig;
+}
+const lastClause = matchedClauses[matchedClauses.length - 1];
+const pctM = /(\d{2,3})\s*[%％]/.exec(lastClause);
+let cleanCrit = "";
+if (pctM) {
+cleanCrit = `正確率達 ${Number(pctM[1])}% 以上`;
+} else {
+cleanCrit = lastClause.replace(/^[，,、；;\s]+/u, "").trim();
+}
+const rebuilt = s ? `${s}，${cleanCrit}` : cleanCrit;
+return rebuilt.replace(/，，+/g, "，") + (hadPeriod || /以上$/.test(rebuilt) ? "。" : "");
+}
 function unpackQuizDocWithEmbeddedIepMeta(rawDoc, localMeta = null) {
 const d = { ...(localMeta || {}), ...(rawDoc || {}) };
 const rawSpec = String(rawDoc?.driveFolderSpec ?? d.driveFolderSpec ?? "");
@@ -1386,6 +1415,18 @@ if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iep
 if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
 if ((!Array.isArray(d.batchGoalPlans) || !d.batchGoalPlans.length) && Array.isArray(parsed.bg)) d.batchGoalPlans = parsed.bg;
 if (parsed.lg && typeof parsed.lg === "object") d.embeddedLedgerGroup = parsed.lg;
+}
+}
+if (d.semesterGoal) d.semesterGoal = dedupeSemesterGoalCriterionText(d.semesterGoal);
+if (Array.isArray(d.batchGoalPlans)) {
+d.batchGoalPlans = d.batchGoalPlans.map(bp => bp && bp.semesterGoal ? { ...bp, semesterGoal: dedupeSemesterGoalCriterionText(bp.semesterGoal) } : bp);
+}
+if (d.embeddedLedgerGroup?.semesters) {
+for (const sk of ["sem1", "sem2"]) {
+const gArr = d.embeddedLedgerGroup.semesters[sk]?.goals;
+if (Array.isArray(gArr)) {
+gArr.forEach(g => { if (g?.goalText) g.goalText = dedupeSemesterGoalCriterionText(g.goalText); });
+}
 }
 }
 return d;
@@ -3504,7 +3545,7 @@ return fuzzySupport
 : { supportText: "", supportWingdingsCheck: true };
 }
 function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo) {
-const s = String(rawGoalText || "").trim();
+const s = dedupeSemesterGoalCriterionText(rawGoalText);
 if (s) return s;
 const base = cleanTitle || "完成單元重點目標";
 if (/獨立完成|部份協助|部分協助|高度協助/.test(base) && /[%％]|答對/.test(base)) return base;
@@ -3612,6 +3653,21 @@ function iepLedgerStorageKey(uid) {
 return uid ? IEP_LEDGER_PREFIX + uid : "";
 }
 const aiepVaultLedgerMem = new Map();
+function sanitizeLedgerGoalTextsInPlace(ledgerObj) {
+if (!ledgerObj || typeof ledgerObj.groups !== "object" || !ledgerObj.groups) return ledgerObj;
+for (const grp of Object.values(ledgerObj.groups)) {
+if (!grp?.semesters) continue;
+for (const sk of ["sem1", "sem2"]) {
+const gArr = grp.semesters[sk]?.goals;
+if (Array.isArray(gArr)) {
+gArr.forEach(g => {
+if (g?.goalText) g.goalText = dedupeSemesterGoalCriterionText(g.goalText);
+});
+}
+}
+}
+return ledgerObj;
+}
 function loadIepLedger(uid) {
 const key = iepLedgerStorageKey(uid);
 if (!key) return { version: 1, updatedAt: 0, groups: {} };
@@ -3623,9 +3679,9 @@ if (parsed && typeof parsed.groups === "object" && parsed.groups !== null) local
 } catch {}
 const memObj = aiepVaultLedgerMem.get(key);
 if (memObj && (!localObj || Number(memObj.updatedAt || 0) > Number(localObj.updatedAt || 0))) {
-return JSON.parse(JSON.stringify(memObj));
+return sanitizeLedgerGoalTextsInPlace(JSON.parse(JSON.stringify(memObj)));
 }
-return localObj || { version: 1, updatedAt: 0, groups: {} };
+return sanitizeLedgerGoalTextsInPlace(localObj || { version: 1, updatedAt: 0, groups: {} });
 }
 function saveIepLedger(uid, ledger) {
 const key = iepLedgerStorageKey(uid);
@@ -3715,7 +3771,7 @@ return `#${seat} ${name}`;
 return name || "學生";
 }
 function normalizeGoalCompareKey(str) {
-return stripQuizStagePrefix(str)
+return dedupeSemesterGoalCriterionText(stripQuizStagePrefix(str))
 .replace(/[\s，,。；;：:！!？?（）()「」『』]/g, "")
 .toLowerCase();
 }
