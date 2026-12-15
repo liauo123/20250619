@@ -3940,7 +3940,7 @@ baselineItems: isPracticeQuiz
 ? []
 : ((/^\[起點評量\]/.test(title) || (editingIepStage === "baseline" && !$("iepSemesterGoalInput").value.trim()))
 ? deriveEffectiveBaselineItems(editingBaselineItems, questions)
-: (Array.isArray(editingBaselineItems) ? editingBaselineItems : [])),
+: (editingLinkedBaselineId && Array.isArray(editingBaselineItems) ? editingBaselineItems : [])),
 ...(Array.isArray(effectiveBatchPlans) && effectiveBatchPlans.length ? { batchGoalPlans: effectiveBatchPlans } : {}),
 ...(editingLinkedBaselineId ? { linkedBaselineQuizId: editingLinkedBaselineId } : {}),
 ...(editingAiReason ? { aiModeReason: editingAiReason } : {}),
@@ -4126,7 +4126,7 @@ methodCode: mCode,
 stdCode: md.iepStandardGrade || "４",
 supportLevel: md.iepSupportLevel || "auto",
 fuzzySupport: Boolean(md.fuzzyVoice),
-baselineItems: Array.isArray(md.baselineItems) ? md.baselineItems : [],
+baselineItems: (isBaseDoc || Boolean(String(md.linkedBaselineQuizId || "").trim())) && Array.isArray(md.baselineItems) ? md.baselineItems : [],
 slotIndex: Number.isInteger(Number(md.iepGoalSlotIndex)) ? Number(md.iepGoalSlotIndex) : -1,
 createdMs
 });
@@ -5012,7 +5012,10 @@ $("iepAnnualGoalInput").value = d.annualGoal || "";
 $("iepSemesterGoalInput").value = d.semesterGoal || "";
 $("iepSemesterGoalInput").dataset.autoFromTitle = "";
 $("iepSemesterGoalInput").dataset.linkedToTitle = (!d.semesterGoal || normalizeGoalCompareKey(d.semesterGoal) === normalizeGoalCompareKey(dispTitle)) ? "1" : "";
-editingBaselineItems = Array.isArray(d.baselineItems) ? d.baselineItems.map(s => String(s || "").trim()).filter(Boolean) : [];
+const hasUnitBaselineQuiz = editingIepStage === "baseline" || /^\[起點評量\]/.test(dispTitle) || Boolean(String(d.linkedBaselineQuizId || "").trim());
+editingBaselineItems = (hasUnitBaselineQuiz && Array.isArray(d.baselineItems))
+? d.baselineItems.map(s => String(s || "").trim()).filter(Boolean)
+: [];
 editingLinkedBaselineId = d.linkedBaselineQuizId || "";
 editingAiReason = d.aiModeReason || "";
 editingBatchGoalPlans = Array.isArray(d.batchGoalPlans) ? d.batchGoalPlans : [];
@@ -8361,13 +8364,6 @@ items: questionSchema
 required: ["quizTitle", "answerMode", "modeReason", "checkItems", "questions"]
 };
 required.push("baselineAssessment");
-} else {
-properties.baselineCheckItems = {
-type: "ARRAY",
-items: { type: "STRING" },
-description: "3至4項學習本教材應具備的起點行為評量檢核項目（供匯出 IEP Word 表參考）"
-};
-required.push("baselineCheckItems");
 }
 if (wantGoal) {
 properties.semesterGoalAssessments = {
@@ -8820,8 +8816,7 @@ const baselineInstruction = wantBaseline
 - 設計剛好 ${baseCount} 題難度退階、檢驗先備基礎能力的選擇題，並獨立決定最適合的 answerMode。
 - 嚴格對應規則：「每 1 條起點行為評量項目（checkItems）對應 2 題起點行為測驗題」！因此 checkItems 陣列必須剛好列出 ${expectedBaselineItemCount} 條（第 1 條對應第 1～2 題、第 2 條對應第 3～4 題，依此類推）。
 - 句型強制規則：每一條 checkItems 都必須寫成具體可觀察的「行為能力肯定句」（例如：「能辨識常見地震防災用品」、「能說出基本避難掩護動作」），絕對禁止使用疑問句或出現問號（？）。`
-: `【起點行為評量檢核項目 (baselineCheckItems)】
-- 本次不需建立起點評量題目，但請列出 2～3 項學習本教材所需的先備能力與舊有經驗檢核項目（B5）於 baselineCheckItems，一律使用行為能力肯定句（嚴禁疑問句或問號），供 IEP 報表填寫參考。`;
+: "";
 const youtubeTimestampInstruction = hasYoutubeVideos
 ? `【核心任務：先建立 YouTube 視覺示範分鏡表 (videoVisualStoryboard)，再精準錨定每題截圖秒數】
 上方已附加 ${youtubeSpecs.length} 支 YouTube 教學影片：
@@ -9628,12 +9623,14 @@ if ($("editorSubjectInput")) $("editorSubjectInput").value = subjectName;
 if ($("iepUnitInput")) $("iepUnitInput").value = unitName;
 if ($("editorUnitInput")) $("editorUnitInput").value = unitName;
 const annualGoal = String(result?.annualGoal || "").trim();
-const baseRaw = result?.baselineAssessment || {};
-const baselineItems = Array.isArray(baseRaw.checkItems) && baseRaw.checkItems.length
+const baseRaw = wantBaseline ? (result?.baselineAssessment || {}) : {};
+const baselineItems = (wantBaseline && Array.isArray(baseRaw.checkItems) && baseRaw.checkItems.length)
 ? baseRaw.checkItems.map(s => toDeclarativeBaselineItem(s)).filter(Boolean)
-: Array.isArray(result?.baselineCheckItems)
-? result.baselineCheckItems.map(s => toDeclarativeBaselineItem(s)).filter(Boolean)
 : [];
+if (!wantBaseline) {
+editingBaselineItems = [];
+editingPickedBaselineOldText = "";
+}
 const folderSpec = $("driveFolderInput").value.trim();
 const compactYtMeta = compactYoutubeSpecsMeta(youtubeSpecs);
 const currentPlayMode = playMode;
@@ -9847,7 +9844,7 @@ iepGoalSlotIndex: pg.slotIndex,
 annualGoal,
 semesterGoal: pg.fullStandardGoalStmt,
 batchGoalPlans,
-baselineItems,
+baselineItems: (wantBaseline && createdBaselineId) ? baselineItems : [],
 ...(createdBaselineId ? { linkedBaselineQuizId: createdBaselineId } : {}),
 aiModeReason: String(pg.gItem.modeReason || "").trim(),
 ytQuestionRefs: pg.gYtRefs,
@@ -9941,7 +9938,7 @@ subjectName,
 unitName,
 classGroup: aiClassGroup,
 annualGoal,
-baselineItems,
+baselineItems: wantBaseline ? baselineItems : [],
 goalPayloads: effectiveGoalPayloads,
 baselinePayload: baselineSavedPayload,
 materialText: combinedText,
@@ -13486,7 +13483,7 @@ if (!resolvedLinkedBaseId && qz.linkedBaselineQuizId) resolvedLinkedBaseId = Str
 if (!resolvedBatchPlans.length && Array.isArray(qz.batchGoalPlans) && qz.batchGoalPlans.length) {
 resolvedBatchPlans = qz.batchGoalPlans;
 }
-if (Array.isArray(qz.baselineItems) && qz.baselineItems.length) {
+if ((info.isBase || Boolean(String(qz.linkedBaselineQuizId || "").trim())) && Array.isArray(qz.baselineItems) && qz.baselineItems.length) {
 baselineItems = [...new Set([...baselineItems, ...qz.baselineItems])];
 }
 if (info.isBase && !baselinePayload) {
@@ -15531,7 +15528,14 @@ changed = true;
 }
 }
 
-if (Array.isArray(grp.baselineItems) && grp.baselineItems.length && baseCmpToSubjs.size > 0) {
+const subjCatalogEntries = sortedAll.filter(it => normalizeLedgerToken(it.explicitSubject || it.subjectName || "") === targetSb);
+const subjHasAnyValidBaselineQuizItems = subjCatalogEntries.some(it => Array.isArray(it.baselineItems) && it.baselineItems.length > 0);
+const subjHasTestedBaseline = Object.values(grp.students || {}).some(s => Boolean(s?.baseline));
+if (Array.isArray(grp.baselineItems) && grp.baselineItems.length) {
+if (subjCatalogEntries.length > 0 && !subjHasAnyValidBaselineQuizItems && !grp.hasManualBaselineEdit && !subjHasTestedBaseline) {
+grp.baselineItems = [];
+changed = true;
+} else if (baseCmpToSubjs.size > 0) {
 const keptBase = grp.baselineItems.filter(bItem => {
 const bCmp = toDeclarativeBaselineItem(bItem).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
 if (!bCmp || !baseCmpToSubjs.has(bCmp)) return true;
@@ -15540,6 +15544,7 @@ return baseCmpToSubjs.get(bCmp).has(targetSb);
 if (keptBase.length !== grp.baselineItems.length) {
 grp.baselineItems = keptBase;
 changed = true;
+}
 }
 }
 
@@ -16671,9 +16676,46 @@ out.push(decl);
 }
 return out;
 }
+function doesActiveEditorUnitSuppressBaselineDisplay(grp) {
+const curSubj = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || grp?.subjectName || "");
+const rawUnit = cleanUnitNameText($("editorUnitInput")?.value || $("iepUnitInput")?.value || "", curSubj);
+const curUnitKey = normalizeUnitCompareKey(rawUnit);
+if (!curSubj || !curUnitKey) return false;
+// 若教師曾在此單元手動點選「➕ 加入起點項目」，則尊重教師手動加入並正常顯示
+if (Array.isArray(grp?.manualBaselineUnitKeys) && grp.manualBaselineUnitKeys.includes(curUnitKey)) {
+return false;
+}
+if (editingIepStage === "baseline" || /^\[起點評量\]/.test(String($("quizTitle")?.value || "").trim()) || editingLinkedBaselineId) {
+return false;
+}
+const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+let unitQuizCount = 0;
+let unitHasBaselineQuiz = false;
+for (const doc of docs) {
+if (!doc?.id) continue;
+const md = unpackQuizDocWithEmbeddedIepMeta(doc.data() || {}, loadLocalQuizIepMeta(doc.id));
+const dispT = cleanQuizTitleText(md.title || "");
+const info = classifyQuizStageAndDomain(md, dispT);
+if (info.isHandout || info.isPractice) continue;
+if (normalizeLedgerToken(md.subjectName || "") !== curSubj) continue;
+const qUnit = cleanUnitNameText(md.unitName || window._inferredUnitNameByQuizId?.get?.(doc.id) || "", curSubj);
+if (normalizeUnitCompareKey(qUnit) !== curUnitKey) continue;
+unitQuizCount++;
+if (info.isBase || Boolean(String(md.linkedBaselineQuizId || "").trim())) {
+unitHasBaselineQuiz = true;
+break;
+}
+}
+return unitQuizCount > 0 && !unitHasBaselineQuiz;
+}
 function renderEditorLinkedBaselineItemsPreview(grp) {
 const box = $("editorLinkedBaselineItemsPreview");
 if (!box) return;
+if (doesActiveEditorUnitSuppressBaselineDisplay(grp)) {
+box.classList.add("hidden");
+box.innerHTML = "";
+return;
+}
 const combined = getCombinedBaselineItemsForPreview(grp);
 if (!combined.length) {
 box.classList.add("hidden");
@@ -16755,6 +16797,12 @@ $("appendBaselineItemBtn").textContent = "➕ 加入起點項目";
 } else if (!grp.baselineItems.some(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase() === declCmp)) {
 grp.baselineItems.push(decl);
 }
+const activeManualUnitK = normalizeUnitCompareKey(cleanUnitNameText($("editorUnitInput")?.value || $("iepUnitInput")?.value || "", grp.subjectName || ""));
+if (activeManualUnitK) {
+grp.manualBaselineUnitKeys = Array.isArray(grp.manualBaselineUnitKeys) ? grp.manualBaselineUnitKeys : [];
+if (!grp.manualBaselineUnitKeys.includes(activeManualUnitK)) grp.manualBaselineUnitKeys.push(activeManualUnitK);
+}
+grp.hasManualBaselineEdit = true;
 editingBaselineItems = [...grp.baselineItems];
 grp.updatedAt = Date.now();
 saveIepLedger(currentUser.uid, ledger);

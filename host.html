@@ -3983,7 +3983,14 @@ changed = true;
 }
 }
 
-if (Array.isArray(grp.baselineItems) && grp.baselineItems.length && baseCmpToSubjs.size > 0) {
+const subjCatalogEntries = sortedAll.filter(it => normalizeLedgerToken(it.explicitSubject || it.subjectName || "") === targetSb);
+const subjHasAnyValidBaselineQuizItems = subjCatalogEntries.some(it => Array.isArray(it.baselineItems) && it.baselineItems.length > 0);
+const subjHasTestedBaseline = Object.values(grp.students || {}).some(s => Boolean(s?.baseline));
+if (Array.isArray(grp.baselineItems) && grp.baselineItems.length) {
+if (subjCatalogEntries.length > 0 && !subjHasAnyValidBaselineQuizItems && !grp.hasManualBaselineEdit && !subjHasTestedBaseline) {
+grp.baselineItems = [];
+changed = true;
+} else if (baseCmpToSubjs.size > 0) {
 const keptBase = grp.baselineItems.filter(bItem => {
 const bCmp = toDeclarativeBaselineItem(bItem).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
 if (!bCmp || !baseCmpToSubjs.has(bCmp)) return true;
@@ -3992,6 +3999,7 @@ return baseCmpToSubjs.get(bCmp).has(targetSb);
 if (keptBase.length !== grp.baselineItems.length) {
 grp.baselineItems = keptBase;
 changed = true;
+}
 }
 }
 
@@ -5081,7 +5089,7 @@ annualGoal: String(md.annualGoal || "").trim(),
 semesterGoal: effectiveSemGoal,
 iepSemesterKey: md.iepSemesterKey || "auto",
 iepStage: isBase ? "baseline" : "goal",
-baselineItems: Array.isArray(md.baselineItems) ? md.baselineItems : [],
+baselineItems: (isBase || Boolean(String(md.linkedBaselineQuizId || "").trim())) && Array.isArray(md.baselineItems) ? md.baselineItems : [],
 methodCode,
 stdCode: md.iepStandardGrade || "４",
 supportLevel: md.iepSupportLevel || "auto",
