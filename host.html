@@ -3731,11 +3731,13 @@ if (!vaultObj || typeof vaultObj.groups !== "object" || !vaultObj.groups) return
 const curLocal = loadIepLedger(uid);
 const vCount = Object.keys(vaultObj.groups).length;
 const lCount = Object.keys(curLocal.groups || {}).length;
-if (vCount > lCount || Number(vaultObj.updatedAt || 0) > Number(curLocal.updatedAt || 0)) {
+const vUpdated = Number(vaultObj.updatedAt || 0);
+const lUpdated = Number(curLocal.updatedAt || 0);
+if (vUpdated > lUpdated || (lUpdated === 0 && vCount > lCount)) {
 aiepVaultLedgerMem.set(key, vaultObj);
 try { localStorage.setItem(key, JSON.stringify(vaultObj)); } catch {}
 if (typeof onRecovered === "function") onRecovered();
-} else if (lCount > 0 && vCount === 0) {
+} else if (lUpdated > vUpdated || (lCount > 0 && vCount === 0)) {
 AiEPVault.setJSON(key, curLocal).catch(() => {});
 }
 } catch {}

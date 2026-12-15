@@ -4055,11 +4055,20 @@ const ta = a.data().updatedAt?.toMillis?.() || a.data().createdAt?.toMillis?.() 
 const tb = b.data().updatedAt?.toMillis?.() || b.data().createdAt?.toMillis?.() || 0;
 return tb - ta;
 });
+window._cloudQuizSnapshotLoaded = true;
+if (!snap.metadata.fromCache) window._cloudQuizSnapshotFromServer = true;
 if (!docs.length) {
 window._latestCloudQuizDocs = [];
+window._knownQuizClassGroups = new Set();
+window._knownQuizSubjects = new Set();
+window._knownQuizUnitsBySubject = new Map();
+window._knownAllUnits = new Set();
+window._knownQuizGoalCatalog = [];
 recentSavedHandoutRecords.clear();
 autoCleanedDupHandoutIds.clear();
+if (!snap.metadata.fromCache) pruneOrphanLedgerGroupsAgainstActiveCloud();
 renderDatabaseHandoutList([]);
+refreshEditorLinkedStudentPanel();
 if ($("quizSubjectExpandedDrawer")) {
 $("quizSubjectExpandedDrawer").classList.add("hidden");
 $("quizSubjectExpandedDrawer").innerHTML = "";
@@ -4082,8 +4091,12 @@ let mergedFromCloudHost = false;
 docs.forEach(doc => {
 const md = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
 if (md.embeddedLedgerGroup && currentUser) {
+const docSbNorm = normalizeLedgerToken(md.subjectName || "");
+const embSbNorm = normalizeLedgerToken(md.embeddedLedgerGroup.subjectName || "");
+if (docSbNorm && embSbNorm === docSbNorm) {
 if (mergeIncomingLedgerGroupIntoLocal(currentUser.uid, md.embeddedLedgerGroup)) {
 mergedFromCloudHost = true;
+}
 }
 }
 const dispT = cleanQuizTitleText(md.title) || "";
@@ -4142,6 +4155,27 @@ qg.unitName = window._inferredUnitNameByQuizId.get(qg.quizId) || "";
 }
 }
 window._knownQuizGoalCatalog = sortSubjectCatalogItemsByUnitOrder(window._knownQuizGoalCatalog, window._inferredUnitNameByQuizId);
+if (!snap.metadata.fromCache) {
+pruneOrphanLedgerGroupsAgainstActiveCloud();
+// 若目前編輯器為未載入任何雲端題庫的空白表單，且殘留著『已被刪除的舊科目名稱』，自動一併清空該舊科目殘留字串
+if (!editingQuizId) {
+const curDraftSubj = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "");
+const hasAnyTypedQuestion = Array.isArray(questions) && questions.some(q => String(q?.text || "").trim() || q?.imageBase64 || validDriveId(q?.imageDriveId));
+if (curDraftSubj && !hasAnyTypedQuestion) {
+const dirCheck = collectActiveCloudGroupDirectory();
+if (!dirCheck.explicitSubjSet.has(curDraftSubj) && !dirCheck.fallbackSubjSet.has(curDraftSubj)) {
+if ($("iepSubjectInput")) $("iepSubjectInput").value = "";
+if ($("editorSubjectInput")) $("editorSubjectInput").value = "";
+if ($("iepUnitInput")) $("iepUnitInput").value = "";
+if ($("editorUnitInput")) $("editorUnitInput").value = "";
+if ($("iepAnnualGoalInput")) $("iepAnnualGoalInput").value = "";
+if ($("iepSemesterGoalInput")) $("iepSemesterGoalInput").value = "";
+activeEditorBoundSubjectNorm = "";
+scheduleDraftSave();
+}
+}
+}
+}
 syncCloudQuizGoalsIntoExistingLedgerGroups();
 if (mergedFromCloudHost) renderIepLedgerPanel();
 else refreshEditorLinkedStudentPanel();
@@ -5064,9 +5098,34 @@ setStatus("editorStatus", "複製失敗：" + e.message, "err");
 async function deleteQuiz(id) {
 if (!confirm("確定刪除此題庫？刪除後無法復原。")) return;
 try {
+const docSnap = (window._latestCloudQuizDocs || []).find(d => d.id === id);
+const delMd = docSnap ? unpackQuizDocWithEmbeddedIepMeta(docSnap.data() || {}, loadLocalQuizIepMeta(id)) : loadLocalQuizIepMeta(id);
+const delSubjNorm = normalizeLedgerToken(delMd?.subjectName || "");
 await db.collection("quizzes").doc(id).delete();
-if (editingQuizId === id) $("newQuizBtn").click();
-setStatus("editorStatus", "題庫已刪除。", "ok");
+try { localStorage.removeItem("kahootQuizIepMetaV1:" + id); } catch {}
+if (editingQuizId === id) {
+$("newQuizBtn").click();
+} else if (!editingQuizId && delSubjNorm) {
+const remainingHasSubj = (window._latestCloudQuizDocs || []).some(d => {
+if (!d?.id || d.id === id) return false;
+const m = unpackQuizDocWithEmbeddedIepMeta(d.data() || {}, loadLocalQuizIepMeta(d.id));
+return normalizeLedgerToken(m?.subjectName || "") === delSubjNorm;
+});
+const curSubj = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "");
+if (!remainingHasSubj && curSubj === delSubjNorm) {
+if ($("iepSubjectInput")) $("iepSubjectInput").value = "";
+if ($("editorSubjectInput")) $("editorSubjectInput").value = "";
+if ($("iepUnitInput")) $("iepUnitInput").value = "";
+if ($("editorUnitInput")) $("editorUnitInput").value = "";
+if ($("iepAnnualGoalInput")) $("iepAnnualGoalInput").value = "";
+if ($("iepSemesterGoalInput")) $("iepSemesterGoalInput").value = "";
+activeEditorBoundSubjectNorm = "";
+}
+}
+window._latestCloudQuizDocs = (window._latestCloudQuizDocs || []).filter(d => d.id !== id);
+if (window._cloudQuizSnapshotFromServer) pruneOrphanLedgerGroupsAgainstActiveCloud();
+refreshEditorLinkedStudentPanel();
+setStatus("editorStatus", "題庫已刪除（已同步移除關聯舊快取）。", "ok");
 } catch (e) {
 setStatus("editorStatus", "刪除失敗：" + e.message, "err");
 }
@@ -5116,8 +5175,13 @@ renderQuestions();
 renderIepLedgerPanel();
 const loginVer = editorVersion;
 hydrateFullDraftFromVaultIfNewer(currentUser.uid, loginVer);
+window._cloudQuizSnapshotLoaded = false;
+window._cloudQuizSnapshotFromServer = false;
 hydrateIepLedgerFromVault(currentUser.uid, () => {
-if (currentUser?.uid === user.uid) renderIepLedgerPanel();
+if (currentUser?.uid === user.uid) {
+if (window._cloudQuizSnapshotFromServer) pruneOrphanLedgerGroupsAgainstActiveCloud();
+renderIepLedgerPanel();
+}
 });
 listenMyQuizzes();
 if (typeof discoverTeacherHomeworkRooms === "function") discoverTeacherHomeworkRooms();
@@ -15281,11 +15345,13 @@ if (!vaultObj || typeof vaultObj.groups !== "object" || !vaultObj.groups) return
 const curLocal = loadIepLedger(uid);
 const vCount = Object.keys(vaultObj.groups).length;
 const lCount = Object.keys(curLocal.groups || {}).length;
-if (vCount > lCount || Number(vaultObj.updatedAt || 0) > Number(curLocal.updatedAt || 0)) {
+const vUpdated = Number(vaultObj.updatedAt || 0);
+const lUpdated = Number(curLocal.updatedAt || 0);
+if (vUpdated > lUpdated || (lUpdated === 0 && vCount > lCount)) {
 aiepVaultLedgerMem.set(key, vaultObj);
 try { localStorage.setItem(key, JSON.stringify(vaultObj)); } catch {}
 if (typeof onRecovered === "function") onRecovered();
-} else if (lCount > 0 && vCount === 0) {
+} else if (lUpdated > vUpdated || (lCount > 0 && vCount === 0)) {
 AiEPVault.setJSON(key, curLocal).catch(() => {});
 }
 } catch {}
@@ -16495,10 +16561,14 @@ if (!cgList || !sbList) return;
 const cgSet = new Set(window._knownQuizClassGroups || []);
 const sbSet = new Set(window._knownQuizSubjects || []);
 if (currentUser) {
+const dir = collectActiveCloudGroupDirectory();
 const ledger = loadIepLedger(currentUser.uid);
 for (const grp of Object.values(ledger.groups || {})) {
+if (!isLedgerGroupBackedByActiveCloud(grp, dir)) continue;
 if (grp?.classGroup) cgSet.add(String(grp.classGroup).trim());
-if (grp?.subjectName && grp.subjectName !== "未命名科目") sbSet.add(String(grp.subjectName).trim());
+if (grp?.subjectName && grp.subjectName !== "未命名科目" && grp.subjectName !== "未分類科目") {
+sbSet.add(String(grp.subjectName).trim());
+}
 }
 }
 const sortedSubjs = [...sbSet].filter(v => v && v !== "未分類科目" && v !== "未命名科目").sort((a, b) => a.localeCompare(b, "zh-Hant"));
@@ -16574,6 +16644,7 @@ grp = {
 groupKey: exactKey,
 classGroup,
 subjectName,
+_isFreshDraftGroup: true,
 teacherName: String(currentUser.displayName || (currentUser.email ? currentUser.email.split("@")[0] : "")).trim(),
 annualGoal: "",
 annualGoals: [],
@@ -17148,6 +17219,209 @@ batchGoalPlans: []
 sanitizeForeignSubjectAndReorderGoalsByUnit(cloned, window._knownQuizGoalCatalog || []);
 return cloned;
 }
+
+function collectActiveCloudGroupDirectory() {
+const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+const activeQuizIds = new Set();
+const explicitSubjSet = new Set();
+const fallbackSubjSet = new Set();
+const classGroupsBySubj = new Map();
+const exactPairsMap = new Map();
+const catalogGoalCmpBySubj = new Map();
+
+for (const doc of docs) {
+if (!doc?.id || autoCleanedDupHandoutIds.has(doc.id)) continue;
+activeQuizIds.add(doc.id);
+const raw = doc.data() || {};
+const md = unpackQuizDocWithEmbeddedIepMeta(raw, loadLocalQuizIepMeta(doc.id));
+const dispT = cleanQuizTitleText(md.title || "");
+const cleanSubj = normalizeLedgerToken(md.subjectName || "");
+const isPlaceholderSubj = !cleanSubj || cleanSubj === "未分類科目" || cleanSubj === "未命名科目";
+const info = classifyQuizStageAndDomain(md, dispT);
+const cleanCg = normalizeLedgerToken(md.classGroup || "");
+
+let effSubj = "";
+if (!isPlaceholderSubj) {
+effSubj = cleanSubj;
+explicitSubjSet.add(effSubj);
+} else if (!info.isHandout && !info.isPractice) {
+const fb = normalizeLedgerToken(stripQuizStagePrefix(dispT) || dispT);
+if (fb && fb !== "未分類科目" && fb !== "未命名科目") {
+effSubj = fb;
+fallbackSubjSet.add(fb);
+}
+}
+if (!effSubj) continue;
+
+if (!classGroupsBySubj.has(effSubj)) classGroupsBySubj.set(effSubj, new Set());
+classGroupsBySubj.get(effSubj).add(cleanCg);
+
+if (!info.isHandout && !info.isPractice && !info.isBase) {
+const gText = String(md.semesterGoal || "").trim() || (!isPlaceholderSubj ? stripQuizStagePrefix(dispT) : "");
+const gCmp = normalizeGoalCompareKey(gText);
+if (gCmp) {
+if (!catalogGoalCmpBySubj.has(effSubj)) catalogGoalCmpBySubj.set(effSubj, new Set());
+catalogGoalCmpBySubj.get(effSubj).add(gCmp);
+}
+}
+
+const gKey = makeLedgerGroupKey(cleanCg, effSubj);
+const updatedMs = raw.updatedAt?.toMillis?.() || raw.createdAt?.toMillis?.() || 0;
+if (!exactPairsMap.has(gKey)) {
+exactPairsMap.set(gKey, {
+groupKey: gKey,
+classGroup: cleanCg,
+subjectName: effSubj,
+quizCount: 0,
+goalQuizCount: 0,
+latestMs: updatedMs
+});
+}
+const entry = exactPairsMap.get(gKey);
+entry.quizCount++;
+if (!info.isHandout && !info.isPractice && !info.isBase) entry.goalQuizCount++;
+if (updatedMs > entry.latestMs) entry.latestMs = updatedMs;
+}
+
+return {
+loaded: Boolean(window._cloudQuizSnapshotLoaded),
+fromServer: Boolean(window._cloudQuizSnapshotFromServer),
+activeQuizIds,
+explicitSubjSet,
+fallbackSubjSet,
+classGroupsBySubj,
+exactPairsMap,
+catalogGoalCmpBySubj
+};
+}
+
+function isLedgerGroupBackedByActiveCloud(grp, dir = null) {
+if (!grp || typeof grp !== "object") return false;
+const gSubj = normalizeLedgerToken(grp.subjectName || "");
+if (!gSubj || gSubj === "未分類科目" || gSubj === "未命名科目") return false;
+const d = dir || collectActiveCloudGroupDirectory();
+if (!d.loaded) return true;
+// 若為教師剛在當前編輯視窗新建但尚未按儲存到雲端的草稿科目（10 分鐘內明確建立），暫予保留
+if (grp._isFreshDraftGroup === true && (Date.now() - Number(grp.updatedAt || 0) < 10 * 60 * 1000)) {
+const curEdSubj = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "");
+if (curEdSubj && curEdSubj === gSubj) return true;
+}
+const subjExistsInCloud = d.explicitSubjSet.has(gSubj) || d.fallbackSubjSet.has(gSubj);
+if (!subjExistsInCloud) return false;
+
+const gCg = normalizeLedgerToken(grp.classGroup || "");
+const gKey = makeLedgerGroupKey(gCg, gSubj);
+const allowedCgs = d.classGroupsBySubj.get(gSubj) || new Set();
+const st = summarizeLedgerGroupStats(grp);
+const hasStudentData = st.studentCount > 0 || st.hasBaselineResult || st.testedGoalCount > 0;
+
+if (!gCg && !hasStudentData && [...allowedCgs].some(Boolean)) {
+return false;
+}
+if (d.exactPairsMap.has(gKey)) return true;
+if (!hasStudentData) return false;
+if (allowedCgs.has(gCg) || allowedCgs.has("")) return true;
+
+// 若有學生施測紀錄但班組名稱與現存題庫不同，檢查施測紀錄所引用的題庫 ID 是否仍存在於現有雲端題庫中
+let anyRecordedQuizId = false;
+let anyActiveQuizIdHit = false;
+for (const stu of Object.values(grp.students || {})) {
+if (stu?.baseline?.quizId) {
+anyRecordedQuizId = true;
+if (d.activeQuizIds.has(stu.baseline.quizId)) anyActiveQuizIdHit = true;
+}
+for (const rv of Object.values(stu?.goalResults || {})) {
+for (const att of (rv?.attempts || [])) {
+if (att?.quizId) {
+anyRecordedQuizId = true;
+if (d.activeQuizIds.has(att.quizId)) anyActiveQuizIdHit = true;
+}
+}
+}
+}
+if (anyRecordedQuizId && !anyActiveQuizIdHit) return false;
+return anyActiveQuizIdHit;
+}
+
+function pruneOrphanLedgerGroupsAgainstActiveCloud() {
+if (!currentUser || !window._cloudQuizSnapshotFromServer) return false;
+const dir = collectActiveCloudGroupDirectory();
+const ledger = loadIepLedger(currentUser.uid);
+if (!ledger?.groups || typeof ledger.groups !== "object") return false;
+let changed = false;
+
+for (const [gKey, grp] of Object.entries(ledger.groups)) {
+if (!isLedgerGroupBackedByActiveCloud(grp, dir)) {
+delete ledger.groups[gKey];
+changed = true;
+continue;
+}
+const gSubj = normalizeLedgerToken(grp.subjectName || "");
+if (grp._isFreshDraftGroup && (dir.explicitSubjSet.has(gSubj) || dir.fallbackSubjSet.has(gSubj))) {
+delete grp._isFreshDraftGroup;
+changed = true;
+}
+// 同步清理同科目底下『雲端題庫已被刪除』的孤兒學期目標列，並重映射剩餘目標列的學生成績索引
+const activeGoalCmpsForSubj = dir.catalogGoalCmpBySubj.get(gSubj) || new Set();
+if (grp.semesters) {
+for (const semK of ["sem1", "sem2"]) {
+const semObj = grp.semesters[semK];
+if (!semObj || !Array.isArray(semObj.goals) || !semObj.goals.length) continue;
+const keptEntries = [];
+let semPruned = false;
+semObj.goals.forEach((g, oldIdx) => {
+if (!g || !String(g.goalText || "").trim()) {
+semPruned = true;
+return;
+}
+const origQIds = Array.isArray(g.quizIds) ? g.quizIds.filter(Boolean) : [];
+const aliveQIds = origQIds.filter(id => dir.activeQuizIds.has(id));
+if (aliveQIds.length !== origQIds.length) {
+g.quizIds = aliveQIds;
+changed = true;
+}
+const gCmp = normalizeGoalCompareKey(g.goalText);
+const stillInCloudCatalog = gCmp && activeGoalCmpsForSubj.has(gCmp);
+// 若此列目標原本綁定雲端題庫、如今綁定的題庫已被全數刪除且雲端也無同名目標題庫 ➔ 同步移除該舊目標列
+if (origQIds.length > 0 && aliveQIds.length === 0 && !stillInCloudCatalog) {
+semPruned = true;
+return;
+}
+keptEntries.push({ g, oldIdx });
+});
+if (semPruned) {
+changed = true;
+const oldToNew = new Map();
+semObj.goals = keptEntries.map((ent, newIdx) => {
+oldToNew.set(ent.oldIdx, newIdx);
+return ent.g;
+});
+if (grp.students && typeof grp.students === "object") {
+const pfx = `${semK}:`;
+for (const stu of Object.values(grp.students)) {
+if (!stu?.goalResults || typeof stu.goalResults !== "object") continue;
+const nextRes = {};
+for (const [rk, rv] of Object.entries(stu.goalResults)) {
+if (!rk.startsWith(pfx)) { nextRes[rk] = rv; continue; }
+const oldS = Number(rk.slice(pfx.length));
+if (Number.isInteger(oldS) && oldToNew.has(oldS)) {
+nextRes[`${semK}:${oldToNew.get(oldS)}`] = rv;
+}
+}
+stu.goalResults = nextRes;
+}
+}
+}
+}
+}
+}
+
+if (changed) {
+saveIepLedger(currentUser.uid, ledger);
+}
+return changed;
+}
+
 function syncCloudQuizGoalsIntoExistingLedgerGroups() {
 if (!currentUser || !Array.isArray(window._knownQuizGoalCatalog) || !window._knownQuizGoalCatalog.length) return;
 const ledger = loadIepLedger(currentUser.uid);
@@ -17258,6 +17532,7 @@ grp = {
 groupKey: exactKey,
 classGroup,
 subjectName,
+_isFreshDraftGroup: true,
 teacherName: String(currentUser.displayName || (currentUser.email ? currentUser.email.split("@")[0] : "")).trim(),
 annualGoal,
 baselineItems: [],
@@ -17655,16 +17930,56 @@ if (typeof refreshAiLinkLedgerHint === "function") refreshAiLinkLedgerHint();
 if (typeof updateAiCollapsedBadge === "function") updateAiCollapsedBadge();
 if (typeof updateIepGoalLinkCollapsedBadge === "function") updateIepGoalLinkCollapsedBadge();
 const ledger = currentUser ? loadIepLedger(currentUser.uid) : { groups: {} };
-const allGroups = Object.values(ledger.groups || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+const activeDir = collectActiveCloudGroupDirectory();
+const displayGroupMap = new Map();
+for (const g of Object.values(ledger.groups || {})) {
+if (!isLedgerGroupBackedByActiveCloud(g, activeDir)) continue;
+displayGroupMap.set(g.groupKey, {
+groupKey: g.groupKey,
+classGroup: normalizeLedgerToken(g.classGroup || ""),
+subjectName: normalizeLedgerToken(g.subjectName || ""),
+persistedGrp: g,
+sortMs: Number(g.updatedAt || 0)
+});
+}
+for (const [pKey, pInfo] of activeDir.exactPairsMap.entries()) {
+if (displayGroupMap.has(pKey)) {
+const cur = displayGroupMap.get(pKey);
+if (pInfo.latestMs > cur.sortMs) cur.sortMs = pInfo.latestMs;
+continue;
+}
+// 若該科目已有具名班組（如「汽美一/不分組」），則不重複列出空白班組列
+if (!pInfo.classGroup) {
+const subjCgs = activeDir.classGroupsBySubj.get(pInfo.subjectName);
+if (subjCgs && [...subjCgs].some(Boolean)) continue;
+}
+displayGroupMap.set(pKey, {
+groupKey: pKey,
+classGroup: pInfo.classGroup,
+subjectName: pInfo.subjectName,
+persistedGrp: null,
+sortMs: pInfo.latestMs
+});
+}
+const activeDisplayGroups = [...displayGroupMap.values()].sort((a, b) =>
+(b.sortMs - a.sortMs) ||
+a.classGroup.localeCompare(b.classGroup, "zh-Hant") ||
+a.subjectName.localeCompare(b.subjectName, "zh-Hant")
+);
 if (quickGrpSel) {
-if (allGroups.length > 0) {
+if (activeDisplayGroups.length > 0) {
 quickGrpSel.classList.remove("hidden");
 const prevG = quickGrpSel.value;
-quickGrpSel.innerHTML = `<option value="">⚡ 快速帶入已施測班組／科目（共 ${allGroups.length} 組）…</option>` +
-allGroups.map(g => {
-const st = summarizeLedgerGroupStats(g);
-const lbl = `${g.classGroup ? `🏫 ${g.classGroup}｜` : ""}📚 ${g.subjectName}（${st.studentCount}人・${st.testedGoalCount}目標）`;
-return `<option value="${esc(g.groupKey)}">${esc(lbl)}</option>`;
+quickGrpSel.innerHTML = `<option value="">⚡ 快速帶入現有班組／科目（共 ${activeDisplayGroups.length} 組）…</option>` +
+activeDisplayGroups.map(item => {
+const st = item.persistedGrp ? summarizeLedgerGroupStats(item.persistedGrp) : { studentCount: 0, testedGoalCount: 0, totalCatalogGoals: 0 };
+const catGoalCnt = activeDir.catalogGoalCmpBySubj.get(item.subjectName)?.size || 0;
+const totalGoals = Math.max(st.totalCatalogGoals, catGoalCnt, st.testedGoalCount);
+const metaNote = st.studentCount > 0
+? `${st.studentCount}人・${totalGoals}目標`
+: `共${totalGoals}目標`;
+const lbl = `${item.classGroup ? `🏫 ${item.classGroup}｜` : ""}📚 ${item.subjectName}（${metaNote}）`;
+return `<option value="${esc(item.groupKey)}">${esc(lbl)}</option>`;
 }).join("");
 if ([...quickGrpSel.options].some(o => o.value === prevG)) quickGrpSel.value = prevG;
 } else {
@@ -18084,13 +18399,16 @@ $("editorQuickSwitchGroupSelect").addEventListener("change", e => {
 const gKey = e.target.value;
 if (!gKey || !currentUser) return;
 const ledger = loadIepLedger(currentUser.uid);
-const grp = ledger.groups?.[gKey];
-if (!grp) return;
-$("iepClassGroupInput").value = grp.classGroup || "";
-$("iepSubjectInput").value = grp.subjectName || "";
-if ($("editorSubjectInput")) $("editorSubjectInput").value = grp.subjectName || "";
-isolateEditorStateOnSubjectSwitch(grp.subjectName || "");
-editingBaselineItems = Array.isArray(grp.baselineItems) ? [...grp.baselineItems] : [];
+const grp = ledger.groups?.[gKey] || null;
+const [rawCgPart, rawSbPart] = String(gKey).split("||");
+const pickedCg = grp ? (grp.classGroup || "") : (rawCgPart === "__DEFAULT__" ? "" : (rawCgPart || ""));
+const pickedSb = grp ? (grp.subjectName || "") : (rawSbPart || "");
+if (!pickedSb) return;
+$("iepClassGroupInput").value = pickedCg;
+$("iepSubjectInput").value = pickedSb;
+if ($("editorSubjectInput")) $("editorSubjectInput").value = pickedSb;
+isolateEditorStateOnSubjectSwitch(pickedSb);
+editingBaselineItems = Array.isArray(grp?.baselineItems) ? [...grp.baselineItems] : [];
 editingPickedBaselineOldText = "";
 editingPickedAnnualOldText = "";
 if ($("appendAnnualGoalBtn")) $("appendAnnualGoalBtn").textContent = "➕ 加入條列學年目標";
