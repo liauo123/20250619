@@ -2562,6 +2562,52 @@ ytTimestampSec: (q.ytTimestampSec !== undefined && q.ytTimestampSec !== null && 
 ytExpectedVisual: String(q.ytExpectedVisual || "").trim()
 };
 }
+let activeEditorBoundSubjectNorm = "";
+function isolateEditorStateOnSubjectSwitch(nextSubjectRaw) {
+const nextNorm = normalizeLedgerToken(nextSubjectRaw);
+if (activeEditorBoundSubjectNorm && nextNorm !== activeEditorBoundSubjectNorm) {
+if (editingQuizId) {
+editingQuizId = "";
+$("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
+}
+editingIepGoalSlotIndex = -1;
+editingLinkedBaselineId = "";
+editingBatchGoalPlans = [];
+editingBaselineItems = [];
+editingPickedBaselineOldText = "";
+window._explicitlyPickedLedgerSlot = -1;
+if ($("appendBaselineItemBtn")) $("appendBaselineItemBtn").textContent = "➕ 加入起點項目";
+if ($("iepUnitInput")) $("iepUnitInput").value = "";
+if ($("editorUnitInput")) $("editorUnitInput").value = "";
+if ($("iepAnnualGoalInput")) $("iepAnnualGoalInput").value = "";
+if ($("iepSemesterGoalInput")) {
+if ($("iepSemesterGoalInput").dataset.linkedToTitle === "1" && $("quizTitle")) {
+$("quizTitle").value = "";
+}
+$("iepSemesterGoalInput").value = "";
+$("iepSemesterGoalInput").dataset.autoFromTitle = "";
+$("iepSemesterGoalInput").dataset.linkedToTitle = "";
+}
+if (nextNorm && currentUser) {
+const ledger = loadIepLedger(currentUser.uid);
+const cgNorm = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+const exactGrp = ledger.groups?.[makeLedgerGroupKey(cgNorm, nextNorm)] ||
+Object.values(ledger.groups || {}).find(g => normalizeLedgerToken(g.subjectName) === nextNorm);
+if (exactGrp?.annualGoal && $("iepAnnualGoalInput")) {
+$("iepAnnualGoalInput").value = exactGrp.annualGoal;
+} else {
+const catHit = (window._knownQuizGoalCatalog || []).find(qg => normalizeLedgerToken(qg.explicitSubject || qg.subjectName) === nextNorm && qg.annualGoal);
+if (catHit?.annualGoal && $("iepAnnualGoalInput")) $("iepAnnualGoalInput").value = catHit.annualGoal;
+}
+}
+}
+if (nextNorm) {
+activeEditorBoundSubjectNorm = nextNorm;
+} else {
+activeEditorBoundSubjectNorm = "";
+}
+}
+
 function applyParsedDraftDataToEditor(data) {
 if (!data || !Array.isArray(data.questions) || !data.questions.length) return false;
 editingQuizId = data.editingQuizId || "";
@@ -2587,6 +2633,7 @@ $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(data.iepSemeste
 $("iepClassGroupInput").value = data.classGroup || "";
 $("iepSubjectInput").value = data.subjectName || "";
 if ($("editorSubjectInput")) $("editorSubjectInput").value = data.subjectName || "";
+activeEditorBoundSubjectNorm = normalizeLedgerToken(data.subjectName || "");
 if ($("iepUnitInput")) $("iepUnitInput").value = data.unitName || "";
 if ($("editorUnitInput")) $("editorUnitInput").value = data.unitName || "";
 editingIepGoalSlotIndex = Number.isInteger(Number(data.iepGoalSlotIndex)) ? Math.max(-1, Math.min(64, Number(data.iepGoalSlotIndex))) : -1;
@@ -3338,6 +3385,7 @@ $("iepSemesterSelect").value = "auto";
 $("iepClassGroupInput").value = "";
 $("iepSubjectInput").value = "";
 if ($("editorSubjectInput")) $("editorSubjectInput").value = "";
+activeEditorBoundSubjectNorm = "";
 if ($("iepUnitInput")) $("iepUnitInput").value = "";
 if ($("editorUnitInput")) $("editorUnitInput").value = "";
 $("iepAnnualGoalInput").value = "";
@@ -3481,8 +3529,11 @@ for (const metaId of [
 "iepAnnualGoalInput", "iepSemesterGoalInput"
 ]) {
 $(metaId).addEventListener("input", () => {
-if (metaId === "iepSubjectInput" && $("editorSubjectInput") && $("editorSubjectInput").value !== $("iepSubjectInput").value) {
+if (metaId === "iepSubjectInput") {
+if ($("editorSubjectInput") && $("editorSubjectInput").value !== $("iepSubjectInput").value) {
 $("editorSubjectInput").value = $("iepSubjectInput").value;
+}
+isolateEditorStateOnSubjectSwitch($("iepSubjectInput").value);
 }
 if (metaId === "iepUnitInput" && $("editorUnitInput") && $("editorUnitInput").value !== $("iepUnitInput").value) {
 $("editorUnitInput").value = $("iepUnitInput").value;
@@ -3494,8 +3545,11 @@ if (metaId === "iepSubjectInput" || metaId === "iepUnitInput") renderCategorized
 scheduleDraftSave();
 });
 $(metaId).addEventListener("change", () => {
-if (metaId === "iepSubjectInput" && $("editorSubjectInput") && $("editorSubjectInput").value !== $("iepSubjectInput").value) {
+if (metaId === "iepSubjectInput") {
+if ($("editorSubjectInput") && $("editorSubjectInput").value !== $("iepSubjectInput").value) {
 $("editorSubjectInput").value = $("iepSubjectInput").value;
+}
+isolateEditorStateOnSubjectSwitch($("iepSubjectInput").value);
 }
 if (metaId === "iepUnitInput" && $("editorUnitInput") && $("editorUnitInput").value !== $("iepUnitInput").value) {
 $("editorUnitInput").value = $("iepUnitInput").value;
@@ -3510,15 +3564,10 @@ scheduleDraftSave();
 if ($("editorSubjectInput")) {
 const onEditorSubjEdit = () => {
 const val = $("editorSubjectInput").value;
-editingBaselineItems = [];
-editingPickedBaselineOldText = "";
-if ($("appendBaselineItemBtn")) $("appendBaselineItemBtn").textContent = "➕ 加入起點項目";
 if ($("iepSubjectInput") && $("iepSubjectInput").value !== val) {
 $("iepSubjectInput").value = val;
 }
-if ($("aiSubjectInput") && !$("aiSubjectInput").matches(":focus") && $("aiSubjectInput").value !== val) {
-$("aiSubjectInput").value = val;
-}
+isolateEditorStateOnSubjectSwitch(val);
 renderIepGoalRubricHint();
 refreshEditorLinkedStudentPanel();
 renderCategorizedCloudQuizList();
@@ -3534,11 +3583,12 @@ if (!picked) return;
 if (picked === "__CLEAR__") {
 if ($("editorSubjectInput")) { $("editorSubjectInput").value = ""; $("editorSubjectInput").focus(); }
 if ($("iepSubjectInput")) $("iepSubjectInput").value = "";
+isolateEditorStateOnSubjectSwitch("");
 } else {
 if ($("editorSubjectInput")) $("editorSubjectInput").value = picked;
 if ($("iepSubjectInput")) $("iepSubjectInput").value = picked;
-if ($("aiSubjectInput") && !$("aiSubjectInput").matches(":focus")) $("aiSubjectInput").value = picked;
-setStatus("editorStatus", `🔗 已連結科目「${picked}」，儲存後將自動歸入同科目 IEP 評量表與單元講義！`, "ok");
+isolateEditorStateOnSubjectSwitch(picked);
+setStatus("editorStatus", `🔗 已連結科目「${picked}」，已自動隔離其他科目目標，儲存後將歸入本科目 IEP 評量表與單元講義！`, "ok");
 }
 e.target.value = "";
 renderIepGoalRubricHint();
@@ -4061,6 +4111,8 @@ const effectiveSemGoal = isBaseDoc
 if (effectiveSemGoal || md.annualGoal || (Array.isArray(md.baselineItems) && md.baselineItems.length)) {
 window._knownQuizGoalCatalog.push({
 quizId: doc.id,
+quizTitle: dispT,
+domain: String(md.iepDomain || "").trim(),
 qCount: Array.isArray(md.questions) ? md.questions.length : 0,
 classGroup: String(md.classGroup || "").trim(),
 subjectName: effSubj,
@@ -4081,15 +4133,13 @@ createdMs
 }
 }
 });
-window._knownQuizGoalCatalog.sort((a, b) => {
-const ta = a.createdMs || 0, tb = b.createdMs || 0;
-if (Math.abs(ta - tb) > 15000) return ta - tb;
-const sa = a.slotIndex >= 0 ? a.slotIndex : 999;
-const sb = b.slotIndex >= 0 ? b.slotIndex : 999;
-if (sa !== sb) return sa - sb;
-return ta - tb;
-});
 renderCategorizedCloudQuizList();
+for (const qg of window._knownQuizGoalCatalog) {
+if (!qg.unitName && window._inferredUnitNameByQuizId?.has?.(qg.quizId)) {
+qg.unitName = window._inferredUnitNameByQuizId.get(qg.quizId) || "";
+}
+}
+window._knownQuizGoalCatalog = sortSubjectCatalogItemsByUnitOrder(window._knownQuizGoalCatalog, window._inferredUnitNameByQuizId);
 syncCloudQuizGoalsIntoExistingLedgerGroups();
 if (mergedFromCloudHost) renderIepLedgerPanel();
 else refreshEditorLinkedStudentPanel();
@@ -4644,7 +4694,12 @@ if (it.slotOrder < bucket.minSlot) bucket.minSlot = it.slotOrder;
 }
 }
 
-const unitGroups = [...mergedByUnitKey.values()].sort((a, b) => (a.minTime - b.minTime) || (a.minSlot - b.minSlot));
+const unitGroups = [...mergedByUnitKey.values()].sort((a, b) => {
+const na = parseExplicitUnitOrderNum(a.unitName);
+const nb = parseExplicitUnitOrderNum(b.unitName);
+if (na !== nb) return na - nb;
+return (a.minTime - b.minTime) || (a.minSlot - b.minSlot) || String(a.unitName || "").localeCompare(String(b.unitName || ""), "zh-Hant", { numeric: true });
+});
 const flatOrderedForSubj = [];
 for (const ug of unitGroups) {
 ug.items.sort((a, b) =>
@@ -4798,7 +4853,7 @@ editingQuizId = "";
 if (subj && subj !== "未分類科目") {
 $("iepSubjectInput").value = subj;
 if ($("editorSubjectInput")) $("editorSubjectInput").value = subj;
-if ($("aiSubjectInput")) $("aiSubjectInput").value = subj;
+isolateEditorStateOnSubjectSwitch(subj);
 }
 if (unitName) {
 if ($("iepUnitInput")) $("iepUnitInput").value = unitName;
@@ -4844,6 +4899,7 @@ const subj = applySubjBtn.dataset.applySubjToEditor || "";
 if (subj && subj !== "未分類科目") {
 $("iepSubjectInput").value = subj;
 if ($("editorSubjectInput")) $("editorSubjectInput").value = subj;
+isolateEditorStateOnSubjectSwitch(subj);
 refreshEditorLinkedStudentPanel();
 scheduleDraftSave();
 scrollToEditorMainCardSmooth();
@@ -4945,6 +5001,7 @@ $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(d.iepSemesterKe
 $("iepClassGroupInput").value = d.classGroup || "";
 $("iepSubjectInput").value = d.subjectName || "";
 if ($("editorSubjectInput")) $("editorSubjectInput").value = d.subjectName || "";
+activeEditorBoundSubjectNorm = normalizeLedgerToken(d.subjectName || "");
 const loadedUnitVal = cleanUnitNameText(d.unitName || window._inferredUnitNameByQuizId?.get?.(snap.id) || "", d.subjectName || "");
 if ($("iepUnitInput")) $("iepUnitInput").value = loadedUnitVal;
 if ($("editorUnitInput")) $("editorUnitInput").value = loadedUnitVal;
@@ -6184,14 +6241,10 @@ const ledger = loadIepLedger(uid);
 const normCg = normalizeLedgerToken(classGroup);
 const normSb = normalizeLedgerToken(subjectName);
 const groups = Object.values(ledger.groups || {});
-let matched = null;
-if (normSb) {
-matched = groups.find(g => normalizeLedgerToken(g.classGroup) === normCg && normalizeLedgerToken(g.subjectName) === normSb)
-|| groups.find(g => normalizeLedgerToken(g.subjectName) === normSb);
-} else if (normCg) {
-const sameCg = groups.filter(g => normalizeLedgerToken(g.classGroup) === normCg);
-if (sameCg.length === 1) matched = sameCg[0];
-}
+if (!normSb || normSb === "未命名科目" || normSb === "未分類科目") return null;
+const matched = groups.find(g => normalizeLedgerToken(g.classGroup) === normCg && normalizeLedgerToken(g.subjectName) === normSb)
+|| groups.find(g => normalizeLedgerToken(g.subjectName) === normSb)
+|| null;
 if (!matched) return null;
 const enriched = enrichLedgerGroupWithCatalogGoals(matched);
 const existingSemGoals = [];
@@ -9398,27 +9451,11 @@ refreshAiLinkLedgerHint();
 updateAiCollapsedBadge();
 });
 $("aiSubjectInput").addEventListener("input", () => {
-const val = $("aiSubjectInput").value;
-if ($("iepSubjectInput") && $("iepSubjectInput").value !== val) {
-$("iepSubjectInput").value = val;
-if ($("editorSubjectInput") && !$("editorSubjectInput").matches(":focus")) $("editorSubjectInput").value = val;
-refreshEditorLinkedStudentPanel();
-scheduleDraftSave();
-}
 refreshAiLinkLedgerHint();
 updateAiCollapsedBadge();
 });
 $("aiUnitInput")?.addEventListener("input", () => {
-const val = $("aiUnitInput").value;
-if ($("iepUnitInput") && $("iepUnitInput").value !== val) {
-$("iepUnitInput").value = val;
-}
-if ($("editorUnitInput") && !$("editorUnitInput").matches(":focus") && $("editorUnitInput").value !== val) {
-$("editorUnitInput").value = val;
-}
-refreshEditorLinkedStudentPanel();
 refreshAiLinkLedgerHint();
-scheduleDraftSave();
 });
 $("aiSemesterSelect").addEventListener("change", () => {
 const val = $("aiSemesterSelect").value || "auto";
@@ -9439,7 +9476,7 @@ if (!cg && !sb && !un && sm === "auto") {
 return setStatus("aiStatus", "請先輸入「🏫 班級／組別」、「📚 科目名稱」、「🗂️ 單元名稱」或選擇「📅 上學期／下學期」，再套用連結。", "err");
 }
 if (cg) $("iepClassGroupInput").value = cg;
-if (sb) { $("iepSubjectInput").value = sb; if ($("editorSubjectInput")) $("editorSubjectInput").value = sb; }
+if (sb) { $("iepSubjectInput").value = sb; if ($("editorSubjectInput")) $("editorSubjectInput").value = sb; isolateEditorStateOnSubjectSwitch(sb); }
 if (un) { if ($("iepUnitInput")) $("iepUnitInput").value = un; if ($("editorUnitInput")) $("editorUnitInput").value = un; }
 if ($("iepSemesterSelect")) $("iepSemesterSelect").value = sm;
 refreshEditorLinkedStudentPanel();
@@ -9577,9 +9614,6 @@ progressMsg => setAiStatus(progressMsg)
 );
 if (currentUser !== user) return;
 const subjectName = aiManualSubject || String(result?.subjectName || "").trim() || "特教評量";
-if (!aiManualSubject && $("aiSubjectInput")) {
-$("aiSubjectInput").value = subjectName;
-}
 const fallbackFileUnit = aiMaterialFiles[0]?.name
 ? cleanUnitNameText(String(aiMaterialFiles[0].name).replace(/\.[a-z0-9]{2,5}$/i, ""), subjectName)
 : (aiYoutubeItems[0]?.title ? cleanUnitNameText(aiYoutubeItems[0].title, subjectName) : "");
@@ -9588,7 +9622,9 @@ cleanUnitNameText(result?.unitName || "", subjectName) ||
 fallbackFileUnit ||
 cleanUnitNameText(result?.baselineAssessment?.quizTitle || "", subjectName) ||
 `${subjectName}核心單元`;
-if ($("aiUnitInput") && !aiManualUnit) $("aiUnitInput").value = unitName;
+activeEditorBoundSubjectNorm = normalizeLedgerToken(subjectName);
+if ($("iepSubjectInput")) $("iepSubjectInput").value = subjectName;
+if ($("editorSubjectInput")) $("editorSubjectInput").value = subjectName;
 if ($("iepUnitInput")) $("iepUnitInput").value = unitName;
 if ($("editorUnitInput")) $("editorUnitInput").value = unitName;
 const annualGoal = String(result?.annualGoal || "").trim();
@@ -15337,6 +15373,250 @@ if ((!grp.recordedPins || grp.recordedPins.length === 0) && Object.keys(students
 delete ledger.groups[groupKey];
 }
 }
+
+function parseChineseOrArabicNumberToken(tok) {
+const s = String(tok || "").trim();
+if (!s) return NaN;
+if (/^\d+$/.test(s)) return Number(s);
+const map = { "零": 0, "〇": 0, "一": 1, "壹": 1, "二": 2, "貳": 2, "兩": 2, "三": 3, "參": 3, "四": 4, "肆": 4, "五": 5, "伍": 5, "六": 6, "陸": 6, "七": 7, "柒": 7, "八": 8, "捌": 8, "九": 9, "玖": 9 };
+if (s === "十") return 10;
+if (s.includes("十")) {
+const [tensPart, onesPart] = s.split("十");
+const tens = tensPart ? (map[tensPart] ?? NaN) : 1;
+const ones = onesPart ? (map[onesPart] ?? NaN) : 0;
+if (Number.isFinite(tens) && Number.isFinite(ones)) return tens * 10 + ones;
+}
+if (s.length === 1 && map[s] !== undefined) return map[s];
+return NaN;
+}
+
+function parseExplicitUnitOrderNum(unitName) {
+const s = String(unitName || "").trim();
+if (!s) return 999999;
+const patterns = [
+/第\s*([0-9]+|[一二兩三四五六七八九十壹貳參肆伍陸柒捌玖]+)\s*(?:單元|課|章|節|主題|週|周)/u,
+/(?:單元|主題|課|章|Unit|UNIT|unit|U)\s*[\-_:：・·(（\[]?\s*([0-9]+|[一二兩三四五六七八九十壹貳參肆伍陸柒捌玖]+)/u,
+/^\s*[\(（\[]?\s*([0-9]+|[一二三四五六七八九十]+)\s*[\)）\]、.．\-_\s]/u
+];
+for (const re of patterns) {
+const m = re.exec(s);
+if (m && m[1]) {
+const n = parseChineseOrArabicNumberToken(m[1]);
+if (Number.isFinite(n) && n >= 0 && n <= 999) return n;
+}
+}
+return 999999;
+}
+
+function parseIntraUnitGoalTitleRank(rawTitle, rawDomain = "") {
+const t = String(rawTitle || "").trim();
+const numM = /^\[學期目標\s*(\d+)/u.exec(t);
+const explicitGoalNum = numM ? Number(numM[1]) : 999;
+const dom = rawDomain || (t.includes("認知") ? "認知" : t.includes("技能") ? "技能" : t.includes("情意") ? "情意" : "");
+const domRank = dom === "認知" ? 1 : dom === "技能" ? 2 : dom === "情意" ? 3 : 4;
+return { explicitGoalNum, domRank };
+}
+
+function sortSubjectCatalogItemsByUnitOrder(catalogItems, inferredUnitMap = null) {
+if (!Array.isArray(catalogItems) || catalogItems.length <= 1) return catalogItems || [];
+const unitBucketMeta = new Map();
+for (const it of catalogItems) {
+const sb = normalizeLedgerToken(it.explicitSubject || it.subjectName || "");
+const rawU = String(it.unitName || (inferredUnitMap?.get?.(it.quizId)) || "").trim();
+const uClean = rawU || "__UNSPECIFIED_UNIT__";
+const uKey = `${sb}||${uClean.replace(/[\s｜|:：・·\-_—()（）【】\[\]「」『』、，,。！？!?]+/gu, "").toLowerCase()}`;
+it._sortUnitKey = uKey;
+it._sortUnitName = rawU;
+if (!unitBucketMeta.has(uKey)) {
+unitBucketMeta.set(uKey, {
+explicitNum: rawU ? parseExplicitUnitOrderNum(rawU) : 999998,
+minCreatedMs: Number(it.createdMs || 0) || Number.MAX_SAFE_INTEGER,
+minSlot: it.slotIndex >= 0 ? it.slotIndex : 999
+});
+} else {
+const meta = unitBucketMeta.get(uKey);
+const cMs = Number(it.createdMs || 0);
+if (cMs > 0 && cMs < meta.minCreatedMs) meta.minCreatedMs = cMs;
+if (it.slotIndex >= 0 && it.slotIndex < meta.minSlot) meta.minSlot = it.slotIndex;
+const expN = rawU ? parseExplicitUnitOrderNum(rawU) : 999998;
+if (expN < meta.explicitNum) meta.explicitNum = expN;
+}
+}
+return [...catalogItems].sort((a, b) => {
+const sbA = normalizeLedgerToken(a.explicitSubject || a.subjectName || "");
+const sbB = normalizeLedgerToken(b.explicitSubject || b.subjectName || "");
+if (sbA !== sbB) return sbA.localeCompare(sbB, "zh-Hant");
+if (a._sortUnitKey !== b._sortUnitKey) {
+const ma = unitBucketMeta.get(a._sortUnitKey);
+const mb = unitBucketMeta.get(b._sortUnitKey);
+if (ma.explicitNum !== mb.explicitNum) return ma.explicitNum - mb.explicitNum;
+if (ma.minCreatedMs !== mb.minCreatedMs) return ma.minCreatedMs - mb.minCreatedMs;
+if (ma.minSlot !== mb.minSlot) return ma.minSlot - mb.minSlot;
+return String(a._sortUnitName || "").localeCompare(String(b._sortUnitName || ""), "zh-Hant", { numeric: true });
+}
+const ra = parseIntraUnitGoalTitleRank(a.quizTitle || "", a.domain || "");
+const rb = parseIntraUnitGoalTitleRank(b.quizTitle || "", b.domain || "");
+if (ra.explicitGoalNum !== rb.explicitGoalNum) return ra.explicitGoalNum - rb.explicitGoalNum;
+const sa = a.slotIndex >= 0 ? a.slotIndex : 999;
+const sbIdx = b.slotIndex >= 0 ? b.slotIndex : 999;
+if (sa !== sbIdx) return sa - sbIdx;
+if (ra.domRank !== rb.domRank) return ra.domRank - rb.domRank;
+return (Number(a.createdMs || 0) - Number(b.createdMs || 0));
+});
+}
+
+function sanitizeForeignSubjectAndReorderGoalsByUnit(grp, allCatalogItems = []) {
+if (!grp || typeof grp !== "object") return false;
+const targetSb = normalizeLedgerToken(grp.subjectName);
+if (!targetSb || targetSb === "未命名科目") return false;
+let changed = false;
+
+const quizIdToSubj = new Map();
+const goalCmpToSubjs = new Map();
+const annualCmpToSubjs = new Map();
+const baseCmpToSubjs = new Map();
+const sortedAll = sortSubjectCatalogItemsByUnitOrder(allCatalogItems, typeof window !== "undefined" ? window._inferredUnitNameByQuizId : null);
+
+const canonicalRankByQuizId = new Map();
+const canonicalRankByGoalCmp = new Map();
+let nextSubjRank = 0;
+
+for (const it of sortedAll) {
+const qSb = normalizeLedgerToken(it.explicitSubject || it.subjectName || "");
+if (!qSb || qSb === "未命名科目" || qSb === "未分類科目") continue;
+if (it.quizId) quizIdToSubj.set(it.quizId, qSb);
+if (it.semesterGoal) {
+const gCmp = normalizeGoalCompareKey(it.semesterGoal);
+if (gCmp) {
+if (!goalCmpToSubjs.has(gCmp)) goalCmpToSubjs.set(gCmp, new Set());
+goalCmpToSubjs.get(gCmp).add(qSb);
+}
+if (qSb === targetSb) {
+const r = nextSubjRank++;
+if (it.quizId && !canonicalRankByQuizId.has(it.quizId)) canonicalRankByQuizId.set(it.quizId, r);
+if (gCmp && !canonicalRankByGoalCmp.has(gCmp)) canonicalRankByGoalCmp.set(gCmp, r);
+}
+}
+if (it.annualGoal) {
+for (const aItem of splitAnnualGoalsToList(it.annualGoal)) {
+const aCmp = normalizeAnnualGoalItemText(aItem).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+if (aCmp) {
+if (!annualCmpToSubjs.has(aCmp)) annualCmpToSubjs.set(aCmp, new Set());
+annualCmpToSubjs.get(aCmp).add(qSb);
+}
+}
+}
+if (Array.isArray(it.baselineItems)) {
+for (const bItem of it.baselineItems) {
+const bCmp = toDeclarativeBaselineItem(bItem).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+if (bCmp) {
+if (!baseCmpToSubjs.has(bCmp)) baseCmpToSubjs.set(bCmp, new Set());
+baseCmpToSubjs.get(bCmp).add(qSb);
+}
+}
+}
+}
+
+const curAnnuals = splitAnnualGoalsToList(Array.isArray(grp.annualGoals) && grp.annualGoals.length ? grp.annualGoals : grp.annualGoal);
+if (curAnnuals.length && annualCmpToSubjs.size > 0) {
+const keptAnnuals = curAnnuals.filter(aItem => {
+const aCmp = normalizeAnnualGoalItemText(aItem).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+if (!aCmp || !annualCmpToSubjs.has(aCmp)) return true;
+return annualCmpToSubjs.get(aCmp).has(targetSb);
+});
+if (keptAnnuals.length !== curAnnuals.length) {
+grp.annualGoals = keptAnnuals;
+grp.annualGoal = keptAnnuals.length ? formatAnnualGoalsForWord(keptAnnuals, "") : "";
+changed = true;
+}
+}
+
+if (Array.isArray(grp.baselineItems) && grp.baselineItems.length && baseCmpToSubjs.size > 0) {
+const keptBase = grp.baselineItems.filter(bItem => {
+const bCmp = toDeclarativeBaselineItem(bItem).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+if (!bCmp || !baseCmpToSubjs.has(bCmp)) return true;
+return baseCmpToSubjs.get(bCmp).has(targetSb);
+});
+if (keptBase.length !== grp.baselineItems.length) {
+grp.baselineItems = keptBase;
+changed = true;
+}
+}
+
+grp.semesters = grp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
+for (const semK of ["sem1", "sem2"]) {
+const semObj = grp.semesters[semK];
+if (!semObj || !Array.isArray(semObj.goals) || !semObj.goals.length) continue;
+const validEntries = [];
+semObj.goals.forEach((g, oldIdx) => {
+if (!g || !String(g.goalText || "").trim()) return;
+const qIds = Array.isArray(g.quizIds) ? g.quizIds.filter(Boolean) : [];
+const knownQSubjs = qIds.map(id => quizIdToSubj.get(id)).filter(Boolean);
+if (knownQSubjs.length > 0 && !knownQSubjs.includes(targetSb)) {
+changed = true;
+return;
+}
+const gCmp = normalizeGoalCompareKey(g.goalText);
+if (knownQSubjs.length === 0 && gCmp && goalCmpToSubjs.has(gCmp) && !goalCmpToSubjs.get(gCmp).has(targetSb)) {
+changed = true;
+return;
+}
+let rank = 100000 + oldIdx;
+for (const qid of qIds) {
+if (canonicalRankByQuizId.has(qid)) {
+rank = Math.min(rank, canonicalRankByQuizId.get(qid));
+}
+}
+if (rank >= 100000 && gCmp && canonicalRankByGoalCmp.has(gCmp)) {
+rank = canonicalRankByGoalCmp.get(gCmp);
+}
+validEntries.push({ g, oldIdx, rank });
+});
+
+validEntries.sort((a, b) => (a.rank - b.rank) || (a.oldIdx - b.oldIdx));
+const isIdenticalOrder = validEntries.length === semObj.goals.length &&
+validEntries.every((ent, newIdx) => ent.oldIdx === newIdx);
+if (!isIdenticalOrder) {
+changed = true;
+const oldToNewIdx = new Map();
+const reorderedGoals = [];
+validEntries.forEach((ent, newIdx) => {
+oldToNewIdx.set(ent.oldIdx, newIdx);
+reorderedGoals.push(ent.g);
+});
+semObj.goals = reorderedGoals;
+if (grp.students && typeof grp.students === "object") {
+const prefix = `${semK}:`;
+for (const stu of Object.values(grp.students)) {
+if (!stu?.goalResults || typeof stu.goalResults !== "object") continue;
+const nextGoalResults = {};
+for (const [rk, rv] of Object.entries(stu.goalResults)) {
+if (!rk.startsWith(prefix)) {
+nextGoalResults[rk] = rv;
+continue;
+}
+const oldSlot = Number(rk.slice(prefix.length));
+if (!Number.isInteger(oldSlot) || !oldToNewIdx.has(oldSlot)) continue;
+const newRk = `${semK}:${oldToNewIdx.get(oldSlot)}`;
+if (!nextGoalResults[newRk]) {
+nextGoalResults[newRk] = rv;
+} else if (Array.isArray(rv?.attempts)) {
+nextGoalResults[newRk].attempts = nextGoalResults[newRk].attempts || [];
+for (const ia of rv.attempts) {
+if (!ia.roomPin || !nextGoalResults[newRk].attempts.some(a => a?.roomPin === ia.roomPin)) {
+nextGoalResults[newRk].attempts.push(ia);
+}
+}
+}
+}
+stu.goalResults = nextGoalResults;
+}
+}
+}
+}
+return changed;
+}
+
 function findOrAssignSemesterGoalSlot(semObj, goalInfo) {
 semObj.goals = Array.isArray(semObj.goals) ? semObj.goals : [];
 const goals = semObj.goals;
@@ -16213,9 +16493,9 @@ function getActiveEditorLedgerGroupAndKey(createIfMissing = false) {
 if (!currentUser) return { ledger: null, grp: null, exactKey: "" };
 const ledger = loadIepLedger(currentUser.uid);
 const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
-const rawSubj = normalizeLedgerToken($("iepSubjectInput")?.value || "");
+const rawSubj = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "");
 const fallbackTitleSubj = stripQuizStagePrefix($("quizTitle")?.value || "");
-const subjectName = rawSubj || fallbackTitleSubj || "未命名科目";
+const subjectName = rawSubj || "未命名科目";
 const exactKey = makeLedgerGroupKey(classGroup, subjectName);
 let grp = ledger.groups?.[exactKey] || null;
 if (!grp && rawSubj) {
@@ -16228,10 +16508,7 @@ grp = sameSubjList[0];
 grp = sameSubjList.find(g => !normalizeLedgerToken(g.classGroup)) || null;
 }
 }
-if (!grp && !rawSubj && classGroup) {
-const sameClass = Object.values(ledger.groups || {}).filter(g => normalizeLedgerToken(g.classGroup) === classGroup);
-if (sameClass.length === 1) grp = sameClass[0];
-}
+
 if (!grp && createIfMissing) {
 grp = {
 groupKey: exactKey,
@@ -16750,6 +17027,7 @@ batchGoalPlans: []
 });
 }
 }
+sanitizeForeignSubjectAndReorderGoalsByUnit(cloned, window._knownQuizGoalCatalog || []);
 return cloned;
 }
 function syncCloudQuizGoalsIntoExistingLedgerGroups() {
@@ -16828,6 +17106,11 @@ if (JSON.stringify(grp.semesters[semK].goals) !== beforeJson) changed = true;
 }
 }
 }
+for (const grp of allGroups) {
+if (sanitizeForeignSubjectAndReorderGoalsByUnit(grp, window._knownQuizGoalCatalog || [])) {
+changed = true;
+}
+}
 if (changed) saveIepLedger(currentUser.uid, ledger);
 }
 function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false, forceAppendNewRow = false) {
@@ -16835,9 +17118,9 @@ if (!currentUser) return null;
 if (typeof isEditorPracticeModeActive === "function" && isEditorPracticeModeActive()) return null;
 const ledger = loadIepLedger(currentUser.uid);
 const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
-const rawSubj = normalizeLedgerToken($("iepSubjectInput")?.value || "");
+const rawSubj = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "");
 const fallbackTitleSubj = stripQuizStagePrefix($("quizTitle")?.value || "");
-const subjectName = rawSubj || fallbackTitleSubj || "未命名科目";
+const subjectName = rawSubj || "未命名科目";
 const exactKey = makeLedgerGroupKey(classGroup, subjectName);
 let grp = ledger.groups?.[exactKey] || null;
 if (!grp && rawSubj) {
@@ -16847,10 +17130,7 @@ const sameSubjList = Object.values(ledger.groups || {})
 if (!classGroup && sameSubjList.length >= 1) grp = sameSubjList[0];
 else if (classGroup) grp = sameSubjList.find(g => !normalizeLedgerToken(g.classGroup)) || null;
 }
-if (!grp && !rawSubj && classGroup) {
-const sameClass = Object.values(ledger.groups || {}).filter(g => normalizeLedgerToken(g.classGroup) === classGroup);
-if (sameClass.length === 1) grp = sameClass[0];
-}
+
 if (!grp && onlyIfGroupExists) return null;
 const curGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
 const annualGoal = $("iepAnnualGoalInput")?.value?.trim() || "";
@@ -16987,9 +17267,9 @@ setStatus(
 function buildEditorTempOrMatchedLedgerGroup(overlayCurrentEditorGoal = true) {
 const ledger = currentUser ? loadIepLedger(currentUser.uid) : { groups: {} };
 const classGroup = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
-const rawSubj = normalizeLedgerToken($("iepSubjectInput")?.value || "");
+const rawSubj = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "");
 const fallbackTitleSubj = stripQuizStagePrefix($("quizTitle")?.value || "");
-const subjectName = rawSubj || fallbackTitleSubj || "未命名科目";
+const subjectName = rawSubj || "未命名科目";
 const exactKey = makeLedgerGroupKey(classGroup, subjectName);
 let matchedGrp = ledger.groups?.[exactKey] || null;
 if (!matchedGrp && rawSubj) {
@@ -17002,12 +17282,7 @@ matchedGrp = sameSubjGroups[0];
 matchedGrp = sameSubjGroups.find(g => !normalizeLedgerToken(g.classGroup)) || null;
 }
 }
-if (!matchedGrp && !rawSubj && classGroup) {
-const sameClassGroups = Object.values(ledger.groups || {}).filter(g => normalizeLedgerToken(g.classGroup) === classGroup);
-if (sameClassGroups.length === 1) {
-matchedGrp = sameClassGroups[0];
-}
-}
+
 const curStage = (typeof isEditorPracticeModeActive === "function" && isEditorPracticeModeActive()) ? "practice" : (editingIepStage || "baseline");
 if (curStage === "practice") overlayCurrentEditorGoal = false;
 const typedGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
@@ -17061,6 +17336,15 @@ batchGoalPlans: []
 });
 }
 }
+sanitizeForeignSubjectAndReorderGoalsByUnit(cloned, window._knownQuizGoalCatalog || []);
+if (typedGoalText) {
+const tCmp = normalizeGoalCompareKey(typedGoalText);
+const foundIdx = (cloned.semesters?.[semKey]?.goals || []).findIndex(g =>
+(editingQuizId && Array.isArray(g?.quizIds) && g.quizIds.includes(editingQuizId)) ||
+(tCmp && normalizeGoalCompareKey(g?.goalText || "") === tCmp)
+);
+if (foundIdx >= 0) activeGoalSlot = foundIdx;
+}
 return { group: cloned, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot, activeSemKey: semKey };
 }
 const tempBase = enrichLedgerGroupWithCatalogGoals({
@@ -17091,6 +17375,15 @@ supportLevel: curSup,
 fuzzySupport: Boolean($("fuzzyVoice")?.checked),
 batchGoalPlans: []
 });
+}
+sanitizeForeignSubjectAndReorderGoalsByUnit(tempBase, window._knownQuizGoalCatalog || []);
+if (curGoalText) {
+const tCmp = normalizeGoalCompareKey(curGoalText);
+const foundIdx = (tempBase.semesters?.[semKey]?.goals || []).findIndex(g =>
+(editingQuizId && Array.isArray(g?.quizIds) && g.quizIds.includes(editingQuizId)) ||
+(tCmp && normalizeGoalCompareKey(g?.goalText || "") === tCmp)
+);
+if (foundIdx >= 0) activeGoalSlot = foundIdx;
 }
 return {
 matched: false,
@@ -17128,8 +17421,9 @@ label: `📌 [${semLbl}第${idx + 1}列] ${shortTxt}`
 }
 }
 for (const qg of (window._knownQuizGoalCatalog || [])) {
+const qgSubjNorm = normalizeLedgerToken(qg.explicitSubject || qg.subjectName);
+if (!subjectName || subjectName === "未命名科目" || qgSubjNorm !== subjectName) continue;
 if (classGroup && qg.classGroup && normalizeLedgerToken(qg.classGroup) !== classGroup) continue;
-if (subjectName && qg.subjectName && normalizeLedgerToken(qg.subjectName) !== subjectName) continue;
 const cmp = normalizeGoalCompareKey(qg.semesterGoal);
 if (!cmp || seenKeys.has(cmp)) continue;
 seenKeys.add(cmp);
@@ -17228,12 +17522,7 @@ if ($("editorUnitInput").value !== $("iepUnitInput").value) {
 $("editorUnitInput").value = $("iepUnitInput").value;
 }
 }
-if ($("aiUnitInput") && !$("aiUnitInput").matches(":focus") && $("iepUnitInput")?.value) {
-$("aiUnitInput").value = $("iepUnitInput").value;
-}
-if ($("aiSubjectInput") && !$("aiSubjectInput").matches(":focus") && $("iepSubjectInput")?.value) {
-$("aiSubjectInput").value = $("iepSubjectInput").value;
-}
+// 不再將下方編輯器的舊科目／舊單元反向自動填入上方 AI 出題欄，確保下次上傳新科目教材時維持「留白由 AI 獨立辨識」不串科！
 if ($("aiSemesterSelect") && $("iepSemesterSelect")) {
 $("aiSemesterSelect").value = $("iepSemesterSelect").value || "auto";
 }
@@ -17665,10 +17954,11 @@ if (!grp) return;
 $("iepClassGroupInput").value = grp.classGroup || "";
 $("iepSubjectInput").value = grp.subjectName || "";
 if ($("editorSubjectInput")) $("editorSubjectInput").value = grp.subjectName || "";
+isolateEditorStateOnSubjectSwitch(grp.subjectName || "");
 editingBaselineItems = Array.isArray(grp.baselineItems) ? [...grp.baselineItems] : [];
 editingPickedBaselineOldText = "";
-if (grp.annualGoal && !$("iepAnnualGoalInput").value.trim()) {
-$("iepAnnualGoalInput").value = grp.annualGoal;
+if ($("iepAnnualGoalInput")) {
+$("iepAnnualGoalInput").value = grp.annualGoal || "";
 }
 e.target.value = "";
 refreshEditorLinkedStudentPanel();
