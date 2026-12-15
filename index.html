@@ -59,6 +59,32 @@
 .editorSaveSecondaryRow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .editorSaveSecondaryRow>*{flex:1;min-width:160px}
 
+
+/* === v114 Left-Column Two-Level Inline Accordion (Subject -> Unit -> Assessments) === */
+.quizSubjectFolderCard{cursor:default;padding:0;overflow:hidden}
+.quizSubjectFolderCard:hover{transform:none}
+.quizSubjectHeaderBtn{width:100%;text-align:left;background:transparent;border:0;border-radius:0;padding:12px 14px;cursor:pointer;display:block;font-family:inherit;color:inherit}
+.quizSubjectHeaderBtn:hover{background:rgba(139,92,246,.06);transform:none;filter:none}
+.subjInlineExpandBody{border-top:1.5px dashed #ddd6fe;padding:10px 11px 12px;background:#faf8ff;display:grid;gap:8px}
+.subjInlineToolsBar{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px dashed #e2e8f0}
+.inlineUnitAccordionCard{border:1.5px solid #cbd5e1;border-radius:11px;background:#fff;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.inlineUnitAccordionCard.unitActive{border-color:var(--purple);box-shadow:0 4px 14px rgba(70,23,143,.1)}
+.inlineUnitHeaderBtn{width:100%;text-align:left;background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);border:0;border-radius:0;padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-family:inherit;color:var(--ink)}
+.inlineUnitHeaderBtn:hover{background:#f5f3ff;transform:none;filter:none}
+.inlineUnitAccordionCard.unitActive .inlineUnitHeaderBtn{background:linear-gradient(90deg,#f5f3ff 0%,#faf5ff 100%)}
+.inlineUnitTitleWrap{display:grid;gap:4px;min-width:0;flex:1}
+.inlineUnitNameLine{font-size:14px;font-weight:900;color:var(--purple-dark);display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.35}
+.inlineUnitSubBadges{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.inlineUnitChevron{font-size:12px;font-weight:900;color:var(--purple);background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px 9px;white-space:nowrap;flex-shrink:0}
+.inlineUnitExpandBody{border-top:1.5px dashed #ddd6fe;padding:10px;background:#fcfbff;display:grid;gap:8px}
+.inlineUnitToolsRow{display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding-bottom:6px;border-bottom:1px dashed #e2e8f0}
+.inlineUnitToolsRow button{padding:4px 9px!important;font-size:11.5px!important;border-radius:8px!important}
+.inlineUnitQuizStack{display:grid;gap:8px}
+.inlineUnitQuizStack .quizItem{padding:10px 12px;gap:8px}
+.inlineUnitQuizStack .quizTitle{font-size:14px;line-height:1.4}
+.inlineUnitQuizStack .quizActions{display:flex;gap:5px;flex-wrap:wrap}
+.inlineUnitQuizStack .quizActions button,.inlineUnitQuizStack .quizActions a{padding:6px 10px;font-size:12px;border-radius:8px;flex:none}
+
 </style>
 </head>
 <body>
@@ -411,7 +437,7 @@
 <aside id="cloudQuizzesAside" style="display:grid;gap:16px;align-content:start">
 <section id="myCloudQuizzesCard" class="card" style="margin-bottom:0">
 <h2 class="sectionTitleUnified" style="margin-bottom:6px">📚 我的雲端題庫</h2>
-<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">點選科目即可展開各單元評量與主持測驗。</div>
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">點選<b>科目名稱</b>展開單元列表 ➔ 點選<b>單元名稱</b>展開起點評量與學期目標。</div>
 <div id="quizList">
 <div class="status">正在載入雲端題庫…</div>
 </div>
@@ -430,8 +456,8 @@
 <div class="cleanEditorToolbar" role="group" aria-label="整卷使用場域與作答模式設定">
 <div class="cleanModeCluster">
 <div class="cleanVenueToggle" role="group" aria-label="使用場域">
-<button id="venueBtnClassroom" type="button" class="cleanVenueBtn active">🏫 教室互動</button>
-<button id="venueBtnRemote" type="button" class="cleanVenueBtn">🌐 遠端自學</button>
+<button id="venueBtnClassroom" type="button" class="cleanVenueBtn active" title="由教師在大螢幕引導解題，語音念題並講解後按下「學生作答」才開放回答">👨‍🏫 教師解題</button>
+<button id="venueBtnRemote" type="button" class="cleanVenueBtn" title="由學生在平板或手機獨立聽題、依個人步調自主作答">🧑‍🎓 學生自答</button>
 </div>
 <select id="editorPrimaryModeSelect" class="cleanModeSelect" aria-label="整卷作答模式" title="一鍵切換整份題庫的預設作答方式">
 <option value="choice">👆 作答：四色點選</option>
@@ -2159,7 +2185,7 @@ if (modes.has("canvas_trace")) names.push("畫布(底圖)");
 if (modes.has("canvas")) names.push("畫布");
 inputLabel = `・單題混合(${names.join("/")})`;
 }
-return (normalizePlayMode(merged.playMode) === "remote" ? "遠端使用" : "教室內使用") + inputLabel;
+return (normalizePlayMode(merged.playMode) === "remote" ? "學生自答" : "教師解題") + inputLabel;
 }
 function applyTopModeToAllQuestions() {
 const v = $("voiceAnswer").checked || $("fuzzyVoice").checked;
@@ -4335,6 +4361,7 @@ $("quizList").innerHTML = `<div class="status err">載入題庫失敗：${esc(er
 });
 }
 let activeExpandedQuizSubject = "";
+let activeExpandedQuizUnitKey = "";
 function classifyQuizStageAndDomain(d, dispTitle) {
 const isHandout = d.iepStage === "handout" || /^\[單元講義\]/.test(dispTitle) || Boolean(d.handoutData);
 if (isHandout) {
@@ -4912,16 +4939,27 @@ refreshClassAndSubjectDatalists();
 
 if (activeExpandedQuizSubject && !subjectMap.has(activeExpandedQuizSubject)) {
 activeExpandedQuizSubject = "";
+activeExpandedQuizUnitKey = "";
+}
+if (drawerEl) {
+drawerEl.classList.add("hidden");
+drawerEl.innerHTML = "";
 }
 const subjectEntries = [...subjectMap.entries()];
 if (!subjectEntries.length) {
 listEl.innerHTML = cachedNotice + `<div class="status" style="margin-top:0">目前尚無測驗題庫（已建立之單元講義已歸入上方「單元講義資料庫」）。</div>`;
-if (drawerEl) { drawerEl.classList.add("hidden"); drawerEl.innerHTML = ""; }
 return;
 }
 
+if (activeExpandedQuizSubject && activeExpandedQuizUnitKey) {
+const validUKeys = new Set((subjectUnitGroupsMap.get(activeExpandedQuizSubject) || []).map(ug => `${activeExpandedQuizSubject}||${ug.unitKey}`));
+if (!validUKeys.has(activeExpandedQuizUnitKey)) {
+activeExpandedQuizUnitKey = "";
+}
+}
+
 listEl.innerHTML = cachedNotice + `<div class="quizSubjectFolderList">` + subjectEntries.map(([subjName, items]) => {
-const isSelected = activeExpandedQuizSubject === subjName;
+const isSubjExpanded = activeExpandedQuizSubject === subjName;
 const uGroups = subjectUnitGroupsMap.get(subjName) || [];
 const baseCnt = items.filter(it => it.info.isBase).length;
 const cogCnt = items.filter(it => it.info.domain === "認知").length;
@@ -4936,76 +4974,91 @@ if (skillCnt) tags.push(`<span class="stageTag domainSkill">技能 ${skillCnt}</
 if (affCnt) tags.push(`<span class="stageTag domainAff">情意 ${affCnt}</span>`);
 if (otherGoalCnt) tags.push(`<span class="stageTag goal">學期目標 ${otherGoalCnt}</span>`);
 if (pracCnt) tags.push(`<span class="stageTag practiceTag">🎮 純練習 ${pracCnt}</span>`);
-return `
-      <div class="quizSubjectFolderCard ${isSelected ? "active" : ""}" data-select-quiz-subject="${esc(subjName)}" role="button" tabindex="0" aria-expanded="${isSelected ? "true" : "false"}">
-        <div class="quizSubjectFolderHead">
-          <div class="quizSubjectFolderName">
-            <span>${isSelected ? "📂" : "📁"}</span>
-            <span>${esc(subjName)}</span>
-          </div>
-          <span class="quizSubjectCountPill">${uGroups.length} 單元・${items.length} 份題庫 ${isSelected ? "▲" : "▼"}</span>
-        </div>
-        <div class="quizSubjectSubCounts">${tags.join("")}</div>
-      </div>
-    `;
-}).join("") + `</div>`;
 
-if (drawerEl) {
-if (!activeExpandedQuizSubject) {
-drawerEl.classList.add("hidden");
-drawerEl.innerHTML = "";
-} else {
-const selectedItems = subjectMap.get(activeExpandedQuizSubject) || [];
-const uGroups = subjectUnitGroupsMap.get(activeExpandedQuizSubject) || [];
-drawerEl.classList.remove("hidden");
-const unitBoxesHtml = uGroups.map((ug, uIdx) => {
-const baseCnt = ug.items.filter(x => x.info.isBase).length;
-const goalCnt = ug.items.filter(x => !x.info.isBase && !x.info.isPractice).length;
+let inlineUnitsSectionHtml = "";
+if (isSubjExpanded) {
+const unitAccordionsHtml = uGroups.map((ug, uIdx) => {
+const compoundUKey = `${subjName}||${ug.unitKey}`;
+const isUnitExpanded = activeExpandedQuizUnitKey === compoundUKey;
+const uBaseCnt = ug.items.filter(x => x.info.isBase).length;
+const uGoalCnt = ug.items.filter(x => !x.info.isBase && !x.info.isPractice).length;
+const uPracCnt = ug.items.filter(x => x.info.isPractice).length;
 const hdDocId = ug.handoutItem?.id || "";
 const seedQuizId = ug.items[0]?.id || "";
+const hasEditingInside = Boolean(editingQuizId && ug.items.some(x => x.id === editingQuizId));
+
+const uBadges = [];
+if (uBaseCnt) uBadges.push(`<span class="stageTag baseline" style="margin:0">起點評量 ${uBaseCnt}</span>`);
+if (uGoalCnt) uBadges.push(`<span class="stageTag goal" style="margin:0">學期目標 ${uGoalCnt}</span>`);
+if (uPracCnt) uBadges.push(`<span class="stageTag practiceTag" style="margin:0">🎮 純練習 ${uPracCnt}</span>`);
+if (hdDocId) uBadges.push(`<span class="stageTag handoutTag" style="margin:0">📖 已有講義</span>`);
+if (hasEditingInside) uBadges.push(`<span class="stageTag" style="margin:0;background:#46178f;color:#fff">✏️ 編輯中</span>`);
+
 const handoutBtnsHtml = hdDocId
-? `<button type="button" class="btnPrimary" data-handout-action="preview" data-quiz-id="${esc(hdDocId)}" style="padding:5px 11px;font-size:12px" title="預覽或下載此單元的唯一教材講義">👁️ 本單元講義</button>
-   <button type="button" class="btnLight" data-build-unit-handout="${esc(activeExpandedQuizSubject)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="${esc(hdDocId)}" data-seed-qid="${esc(seedQuizId)}" style="padding:5px 10px;font-size:12px" title="依本單元最新題目與配圖同步更新此單元的講義">🔄 同步本單元講義</button>`
-: `<button type="button" class="btnGreen" data-build-unit-handout="${esc(activeExpandedQuizSubject)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="" data-seed-qid="${esc(seedQuizId)}" style="padding:5px 11px;font-size:12px" title="整合此單元的起點評量與所有學期目標題目，製作此單元的專屬講義">📖 製作本單元講義</button>`;
-return `
-          <div class="unitClusterBox">
-            <div class="unitClusterHead">
-              <div class="unitClusterTitle">
-                <span>🗂️ 單元 ${uIdx + 1}：${esc(ug.unitName)}</span>
-                <span class="unitTagPill">${baseCnt ? `起點 ${baseCnt} ＋ ` : ""}學期目標 ${goalCnt}（共 ${ug.items.length} 份題庫）</span>
-                ${hdDocId ? `<span class="stageTag handoutTag" style="margin:0">📖 已有本單元講義</span>` : `<span style="font-size:11.5px;font-weight:800;color:var(--muted)">（尚未建立本單元講義）</span>`}
-              </div>
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+? `<button type="button" class="btnPrimary" data-handout-action="preview" data-quiz-id="${esc(hdDocId)}" title="預覽或下載此單元的教材講義">👁️ 本單元講義</button>
+   <button type="button" class="btnLight" data-build-unit-handout="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="${esc(hdDocId)}" data-seed-qid="${esc(seedQuizId)}" title="依最新題目同步更新本單元講義">🔄 同步講義</button>`
+: `<button type="button" class="btnGreen" data-build-unit-handout="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="" data-seed-qid="${esc(seedQuizId)}" title="整合本單元題目製作單元講義">📖 製作講義</button>`;
+
+const inlineQuizzesHtml = isUnitExpanded ? `
+            <div class="inlineUnitExpandBody">
+              <div class="inlineUnitToolsRow">
                 ${handoutBtnsHtml}
-                <button type="button" class="btnLight" data-batch-unit-homework="${esc(activeExpandedQuizSubject)}" data-unit-name="${esc(ug.unitName)}" style="padding:5px 10px;font-size:12px;border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="一鍵為本單元所有題庫派發 24H 回家作業 QR Code">🏠 本單元作業 QR</button>
-                <button type="button" class="btnLight" data-apply-unit-to-editor="${esc(activeExpandedQuizSubject)}" data-unit-name="${esc(ug.unitName)}" style="padding:5px 10px;font-size:12px;border-color:#c4b5fd;color:var(--purple)" title="在下方編輯器套用此科目與單元名稱，以便新增同一單元的其他學期目標題庫">➕ 新增本單元目標</button>
+                <button type="button" class="btnLight" data-batch-unit-homework="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" style="border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="一鍵派發本單元回家作業 QR Code">🏠 單元作業 QR</button>
+                <button type="button" class="btnLight" data-apply-unit-to-editor="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" style="border-color:#c4b5fd;color:var(--purple)" title="在右側編輯器建立此單元的新題庫">➕ 新增本單元題庫</button>
+              </div>
+              <div class="inlineUnitQuizStack">
+                ${ug.items.map(renderSingleQuizCardHtml).join("")}
               </div>
             </div>
-            <div style="display:grid;gap:9px">
-              ${ug.items.map(renderSingleQuizCardHtml).join("")}
-            </div>
+          ` : "";
+
+return `
+          <div class="inlineUnitAccordionCard ${isUnitExpanded ? "unitActive" : ""}">
+            <button type="button" class="inlineUnitHeaderBtn" data-select-quiz-unit="${esc(compoundUKey)}" aria-expanded="${isUnitExpanded ? "true" : "false"}">
+              <div class="inlineUnitTitleWrap">
+                <div class="inlineUnitNameLine">
+                  <span>${isUnitExpanded ? "📂" : "🗂️"}</span>
+                  <span>單元 ${uIdx + 1}：${esc(ug.unitName)}</span>
+                </div>
+                <div class="inlineUnitSubBadges">${uBadges.join("")}</div>
+              </div>
+              <span class="inlineUnitChevron">${ug.items.length} 份 ${isUnitExpanded ? "▲" : "▼"}</span>
+            </button>
+            ${inlineQuizzesHtml}
           </div>
         `;
 }).join("");
 
-drawerEl.innerHTML = `
-        <div class="quizExpandedHead">
-          <div class="quizExpandedTitle">
-            <span>📂 科目：${esc(activeExpandedQuizSubject)}</span>
-            <span class="quizSubjectCountPill">共 ${uGroups.length} 個單元・${selectedItems.length} 份評量題庫</span>
+inlineUnitsSectionHtml = `
+        <div class="subjInlineExpandBody">
+          <div class="subjInlineToolsBar">
+            <span style="font-size:12px;font-weight:900;color:var(--purple)">👇 點選單元名稱展開起點評量與學期目標：</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <button type="button" class="btnLight" data-batch-subject-homework="${esc(subjName)}" style="padding:3px 9px;font-size:11.5px;border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="派發全科目回家作業 QR">🏠 全科作業 QR</button>
+              <button type="button" class="btnLight" data-apply-subj-to-editor="${esc(subjName)}" style="padding:3px 9px;font-size:11.5px" title="將此科目套用至右側編輯器">🔗 套用科目</button>
+            </div>
           </div>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <button type="button" class="btnLight" data-batch-subject-homework="${esc(activeExpandedQuizSubject)}" style="padding:5px 11px;font-size:12px;border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="一鍵為此科目底下所有單元的題庫派發回家作業 QR Code">🏠 派發全科目作業 QR</button>
-            <button type="button" class="btnLight" data-apply-subj-to-editor="${esc(activeExpandedQuizSubject)}" style="padding:5px 10px;font-size:12px">🔗 套用此科目至編輯器</button>
-            <button type="button" class="aiToggleZoomBtn" data-close-quiz-drawer="1">🔼 收合</button>
-          </div>
-        </div>
-        <div class="quizExpandedGrid">
-          ${unitBoxesHtml}
+          ${unitAccordionsHtml}
         </div>
       `;
 }
-}
+
+return `
+      <div class="quizSubjectFolderCard ${isSubjExpanded ? "active" : ""}">
+        <button type="button" class="quizSubjectHeaderBtn" data-select-quiz-subject="${esc(subjName)}" aria-expanded="${isSubjExpanded ? "true" : "false"}">
+          <div class="quizSubjectFolderHead">
+            <div class="quizSubjectFolderName">
+              <span>${isSubjExpanded ? "📂" : "📁"}</span>
+              <span>${esc(subjName)}</span>
+            </div>
+            <span class="quizSubjectCountPill">${uGroups.length} 單元・${items.length} 份 ${isSubjExpanded ? "▲" : "▼"}</span>
+          </div>
+          <div class="quizSubjectSubCounts">${tags.join("")}</div>
+        </button>
+        ${inlineUnitsSectionHtml}
+      </div>
+    `;
+}).join("") + `</div>`;
 }
 
 async function handleQuizContainerActionClick(event) {
@@ -5077,6 +5130,7 @@ return;
 const closeDrawerBtn = event.target.closest("button[data-close-quiz-drawer]");
 if (closeDrawerBtn) {
 activeExpandedQuizSubject = "";
+activeExpandedQuizUnitKey = "";
 renderCategorizedCloudQuizList();
 return;
 }
@@ -5090,18 +5144,29 @@ isolateEditorStateOnSubjectSwitch(subj);
 refreshEditorLinkedStudentPanel();
 scheduleDraftSave();
 scrollToEditorMainCardSmooth();
-setStatus("editorStatus", `🔗 已將科目「${subj}」套用至上方 IEP 設定與編輯器！`, "ok");
+setStatus("editorStatus", `🔗 已將科目「${subj}」套用至上方 IEP 設定與右側編輯器！`, "ok");
 }
 return;
 }
-const folderCard = event.target.closest("[data-select-quiz-subject]");
-if (folderCard) {
-const subj = folderCard.dataset.selectQuizSubject || "";
-activeExpandedQuizSubject = (activeExpandedQuizSubject === subj) ? "" : subj;
+const unitHeaderBtn = event.target.closest("[data-select-quiz-unit]");
+if (unitHeaderBtn) {
+const uCompound = unitHeaderBtn.dataset.selectQuizUnit || "";
+activeExpandedQuizUnitKey = (activeExpandedQuizUnitKey === uCompound) ? "" : uCompound;
 renderCategorizedCloudQuizList();
-if (activeExpandedQuizSubject) {
-$("quizSubjectExpandedDrawer")?.scrollIntoView({ behavior: "smooth", block: "start" });
+return;
 }
+const folderHeaderBtn = event.target.closest("[data-select-quiz-subject]");
+if (folderHeaderBtn) {
+const subj = folderHeaderBtn.dataset.selectQuizSubject || "";
+if (activeExpandedQuizSubject === subj) {
+activeExpandedQuizSubject = "";
+activeExpandedQuizUnitKey = "";
+} else {
+activeExpandedQuizSubject = subj;
+// 點選科目後先只展開單元列表，待點選單元名稱後再展開該單元的起點評量與學期目標！
+activeExpandedQuizUnitKey = "";
+}
+renderCategorizedCloudQuizList();
 return;
 }
 const hostLink = event.target.closest("a[data-host-quiz-id]");
@@ -5192,6 +5257,11 @@ activeEditorBoundSubjectNorm = normalizeLedgerToken(d.subjectName || "");
 const loadedUnitVal = cleanUnitNameText(d.unitName || window._inferredUnitNameByQuizId?.get?.(snap.id) || "", d.subjectName || "");
 if ($("iepUnitInput")) $("iepUnitInput").value = loadedUnitVal;
 if ($("editorUnitInput")) $("editorUnitInput").value = loadedUnitVal;
+const loadedSubjKey = String(d.subjectName || "").trim() || "未分類科目";
+activeExpandedQuizSubject = loadedSubjKey;
+if (loadedUnitVal) {
+activeExpandedQuizUnitKey = `${loadedSubjKey}||${normalizeUnitCompareKey(loadedUnitVal)}`;
+}
 editingIepGoalSlotIndex = (d.iepGoalSlotIndex !== undefined && Number.isInteger(Number(d.iepGoalSlotIndex)))
 ? Math.max(-1, Math.min(64, Number(d.iepGoalSlotIndex)))
 : -1;
@@ -18906,7 +18976,7 @@ const isPracHw = quizObj.iepStage === "practice" || /^\[(?:純練習|課堂練�
 $("hwImportBestToIepBtn")?.classList.toggle("hidden", isPracHw);
 $("hwImportFirstToIepBtn")?.classList.toggle("hidden", isPracHw);
 $("hwActiveQuizTitle").textContent = `${isPracHw ? "🎮 [純練習・不入IEP] " : ""}${subj !== "未分類科目" ? `【${subj}】` : ""}${dispTitle}`;
-$("hwModeSummaryTag").textContent = `共 ${(quizObj.questions || []).length} 題${formatModeSummary(quizObj, quizId).replace(/^(?:教室內使用|遠端使用)/, "")}`;
+$("hwModeSummaryTag").textContent = `共 ${(quizObj.questions || []).length} 題${formatModeSummary(quizObj, quizId).replace(/^(?:教師解題|學生自答|教室內使用|遠端使用)/, "")}`;
 $("hwPinDisplay").textContent = `作業碼 ${pin}`;
 $("hwDirectUrlInput").value = playUrl;
 $("hwOpenStudentPreviewLink").href = playUrl;
@@ -19248,7 +19318,7 @@ title: disp || "回家作業",
 pin,
 url: buildStudentHomeworkPlayUrl(pin),
 qCount: Array.isArray(d.questions) ? d.questions.length : 0,
-modeText: formatModeSummary(d, doc.id).replace(/^(?:教室內使用|遠端使用)・?/, ""),
+modeText: formatModeSummary(d, doc.id).replace(/^(?:教師解題|學生自答|教室內使用|遠端使用)・?/, ""),
 rank: info.rank ?? 4
 });
 }
@@ -19299,7 +19369,7 @@ title: it.disp,
 pin,
 url: buildStudentHomeworkPlayUrl(pin),
 qCount: Array.isArray(it.d.questions) ? it.d.questions.length : 0,
-modeText: formatModeSummary(it.d, it.id).replace(/^(?:教室內使用|遠端使用)・?/, ""),
+modeText: formatModeSummary(it.d, it.id).replace(/^(?:教師解題|學生自答|教室內使用|遠端使用)・?/, ""),
 rank: it.info.rank ?? 4
 });
 }

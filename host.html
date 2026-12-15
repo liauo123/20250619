@@ -41,6 +41,10 @@
 .hostLiveCamCountdownBig{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;font-weight:1000;color:#fde047;text-shadow:0 6px 24px rgba(0,0,0,.75);pointer-events:none;z-index:4}
 .hostLiveCamFoot{padding:10px 16px;background:#f8fafc;border-top:1.5px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 
+
+@keyframes hostAnsReadyPulse{0%,100%{box-shadow:0 0 0 0 rgba(38,137,12,.45),0 6px 18px rgba(38,137,12,.32);transform:scale(1)}50%{box-shadow:0 0 0 8px rgba(38,137,12,0),0 8px 22px rgba(38,137,12,.42);transform:scale(1.03)}}
+#openStudentAnswerBtn.readyPulse{animation:hostAnsReadyPulse 1.5s infinite}
+
 </style>
 </head>
 <body>
@@ -97,7 +101,7 @@
 <div class="hostModeSwitchRow">
 <span id="hostLobbyModePill" class="hostModeBadge">📊 本場模式：正式評量（結束自動寫入 IEP 評量表）</span>
 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-<button id="hostToggleScoringModeBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:12.5px;border:1.5px solid #86efac;background:#f0fdf4;color:#166534" title="遠端與正式評量預設按正確度計分（答對固定 1000 分，不扣朗讀與輔具操作時間）；教室純練習預設開啟搶答速度分">🎯 計分：按正確度（答對 1000 分）</button>
+<button id="hostToggleScoringModeBtn" type="button" class="btnLight" style="padding:6px 12px;font-size:12.5px;border:1.5px solid #86efac;background:#f0fdf4;color:#166534" title="學生自答與正式評量預設按正確度計分（答對固定 1000 分，不扣朗讀與輔具操作時間）；教師解題純練習預設開啟搶答速度分">🎯 計分：按正確度（答對 1000 分）</button>
 <button id="hostTogglePracticeModeBtn" type="button" class="btnLight" style="padding:6px 13px;font-size:12.5px;border:1.5px solid #38bdf8;background:#f0f9ff;color:#0369a1">🎮 切換為純練習（不記入 IEP）</button>
 </div>
 </div>
@@ -118,7 +122,9 @@
 <section id="questionView" class="hidden">
 <div class="stageTop">
 <span id="qProgressBadge" class="qBadge">第 1 / 1 題</span>
-<div style="display:flex;gap:10px;flex-wrap:wrap">
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+<button id="replayQuestionSpeechBtn" class="btnLight hidden" type="button" style="border:1.5px solid #c4b5fd" title="重新以語音朗讀本題題目">🔊 重念題目</button>
+<button id="openStudentAnswerBtn" class="btnGreen hidden" type="button" style="font-size:17px;padding:11px 22px;box-shadow:0 6px 18px rgba(38,137,12,.32)">🙋 學生作答</button>
 <button id="revealNowBtn" class="btnBlue" type="button">提前揭曉答案</button>
 <button id="stageNextQuestionBtn" class="btnPrimary hidden" type="button">下一題</button>
 <button id="nextStepBtn" class="btnGreen hidden" type="button">查看即時排行榜</button>
@@ -1688,7 +1694,7 @@ $("endAllBtn").disabled = busy || !canFinish;
 const canStartWithoutPhones = roomHasActionEvalQuestion(room);
 const onlinePlayers = getOnlineParticipatingPlayers();
 $("startGameBtn").disabled = busy || (!canStartWithoutPhones && (!playersReady || !onlinePlayers.length));
-for (const id of ["revealNowBtn", "remoteManualCollectBtn", "stageNextQuestionBtn", "nextStepBtn", "nextQuestionBtn", "previewIepBtn", "exportWordBtn", "endRoomBtn", "finishCleanupBtn"]) {
+for (const id of ["openStudentAnswerBtn", "replayQuestionSpeechBtn", "revealNowBtn", "remoteManualCollectBtn", "stageNextQuestionBtn", "nextStepBtn", "nextQuestionBtn", "previewIepBtn", "exportWordBtn", "endRoomBtn", "finishCleanupBtn"]) {
 if ($(id)) $(id).disabled = busy;
 }
 const classroom = room && (room.playMode || "classroom") === "classroom";
@@ -2170,7 +2176,7 @@ function renderLobby() {
 ensureRoomIepContextLoaded();
 preloadRoomQuestionsImages(room.questions, 0, 2, 1000, 640);
 const voiceLabel = summarizeQuestionsModeLabel(room, room.quizId);
-const modeLabel = (room.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceLabel;
+const modeLabel = (room.playMode === "remote" ? "學生自答" : "教師解題") + voiceLabel;
 const quizTitleStr = cleanRoomTitle(room.title) + "（共 " + room.questions.length + " 題・" + modeLabel + "）";
 if ($("lobbyQuizTitle").textContent !== quizTitleStr) $("lobbyQuizTitle").textContent = quizTitleStr;
 const hasActionQ = roomHasActionEvalQuestion(room);
@@ -2464,7 +2470,19 @@ $("stageQuestionBox").classList.toggle("hidden", !isClassroom);
 $("remoteProgress").classList.toggle("hidden", isClassroom);
 $("liveHud").classList.toggle("hidden", room.selfPaced || room.status !== "question");
 if (room.selfPaced || room.status !== "question") $("liveStudentStrip")?.classList.add("hidden");
-$("revealNowBtn").classList.toggle("hidden", isClassroom ? false : !["question", "grading"].includes(room.status));
+const curQForMode = parseQuestionModeFromObj(question, room);
+const isActionEvalQ = Boolean(curQForMode.actionEval);
+const isClassroomAnswerOpen = !isClassroom || isActionEvalQ || room.narrationDoneIndex === room.currentIndex;
+const showOpenStudentBtn = Boolean(isClassroom && !isActionEvalQ && room.status === "question" && !isClassroomAnswerOpen);
+$("openStudentAnswerBtn")?.classList.toggle("hidden", !showOpenStudentBtn);
+$("openStudentAnswerBtn")?.classList.toggle("readyPulse", Boolean(showOpenStudentBtn && room.narrationDoneIndex === -2));
+if ($("openStudentAnswerBtn") && showOpenStudentBtn) {
+$("openStudentAnswerBtn").textContent = room.narrationDoneIndex === -2
+? "🙋 學生作答（語音已念完・點此開放）"
+: "🙋 學生作答（提前開放回答）";
+}
+$("replayQuestionSpeechBtn")?.classList.toggle("hidden", !(isClassroom && room.status === "question" && Boolean(window.speechSynthesis)));
+$("revealNowBtn").classList.toggle("hidden", isClassroom ? (room.status === "question" && !isClassroomAnswerOpen) : !["question", "grading"].includes(room.status));
 $("revealNowBtn").textContent = room.status === "grading"
 ? "⚡ 接續完成結算"
 : isClassroom
@@ -2663,49 +2681,60 @@ $("livePromptText").textContent = qMode.actionEval
 : "不限時作答，請在手機上點擊對應選項。";
 }
 let activePrepareTick = null;
+function syncClassroomPhaseControlsUI() {
+if (!room || room.status !== "question") return;
+const isClassroom = (room.playMode || "classroom") === "classroom";
+if (!isClassroom) return;
+const curQ = room.questions?.[room.currentIndex];
+const qMode = parseQuestionModeFromObj(curQ, room);
+const isActionQ = Boolean(qMode.actionEval);
+const isOpen = isActionQ || room.narrationDoneIndex === room.currentIndex;
+const openBtn = $("openStudentAnswerBtn");
+if (openBtn) {
+openBtn.classList.toggle("hidden", isOpen);
+openBtn.classList.toggle("readyPulse", !isOpen && room.narrationDoneIndex === -2);
+if (!isOpen) {
+openBtn.textContent = room.narrationDoneIndex === -2
+? "🙋 學生作答（語音已念完・點此開放）"
+: "🙋 學生作答（提前開放回答）";
+}
+}
+$("revealNowBtn")?.classList.toggle("hidden", !isOpen);
+}
 function startPrepareCountdown() {
+clearInterval(countdown);
 activePrepareTick = null;
-if (room.playMode === "remote" || room.narrationDoneIndex === room.currentIndex) {
+const curQ = room?.questions?.[room?.currentIndex];
+const qMode = parseQuestionModeFromObj(curQ, room);
+if (room.playMode === "remote" || qMode.actionEval || room.narrationDoneIndex === room.currentIndex) {
+syncClassroomPhaseControlsUI();
 showOpenQuestion();
 return;
 }
 const index = room.currentIndex;
-let prepareEndMs = 0;
-let attemptedOpenAt = 0;
 const tick = () => {
 if (room?.status !== "question" || room.currentIndex !== index) {
 activePrepareTick = null;
 return;
 }
-const nowMs = Date.now();
-if (room.narrationDoneIndex === index && (!prepareEndMs || nowMs >= prepareEndMs)) {
+syncClassroomPhaseControlsUI();
+if (room.narrationDoneIndex === index) {
 clearInterval(countdown);
 activePrepareTick = null;
 showOpenQuestion();
 return;
 }
-const startedAt = room.questionStartedAt?.toMillis?.();
 const timer = $("timerCircle");
 const prompt = $("livePromptText");
-if (room.narrationDoneIndex === -1 || (!prepareEndMs && !Number.isFinite(startedAt))) {
-timer.textContent = "—";
-prompt.textContent = "正在念題目，請學生等候。";
-return;
-}
-if (!prepareEndMs && Number.isFinite(startedAt)) {
-prepareEndMs = startedAt + PREPARE_MS;
-}
-const remainMs = Math.max(0, prepareEndMs - nowMs);
-const remainingSec = Math.max(0, Math.min(3, Math.ceil(remainMs / 1000)));
-timer.textContent = remainingSec || "1";
-prompt.textContent = "請準備作答";
-if (remainMs <= 130 && room.narrationDoneIndex === -2 && !busy && nowMs >= attemptedOpenAt) {
-attemptedOpenAt = nowMs + 1500;
-updateClassroomPhase(index, -2, index);
+if ((room.narrationDoneIndex ?? -1) === -1) {
+timer.textContent = "🔊";
+prompt.textContent = "🔊 正在語音朗讀題目，學生端暫停作答中（亦可直接按上方「🙋 學生作答」提前開放）。";
+} else {
+timer.textContent = "👨‍🏫";
+prompt.textContent = "👨‍🏫 語音題目已念完！教師解題說明後，請按上方綠色「🙋 學生作答」開放全班回答。";
 }
 };
 activePrepareTick = tick;
-countdown = setInterval(tick, 70);
 tick();
 }
 function standardPoints(answer, correct, startedAt) {
@@ -5688,7 +5717,7 @@ const row = document.createElement("div");
 row.className = "activeResumeRow";
 const info = document.createElement("div");
 info.style.cssText = "font-size:14px;font-weight:900;color:var(--ink)";
-info.textContent = `PIN ${r.id}｜${cleanRoomTitle(r.title) || "未命名"}（${r.playMode === "remote" ? "遠端" : "教室"}・${statusMap[r.status] || r.status}）`;
+info.textContent = `PIN ${r.id}｜${cleanRoomTitle(r.title) || "未命名"}（${r.playMode === "remote" ? "學生自答" : "教師解題"}・${statusMap[r.status] || r.status}）`;
 const btns = document.createElement("div");
 btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;align-items:center";
 const resumeBtn = document.createElement("button");
@@ -5763,7 +5792,7 @@ const quiz = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(d
 const dispT = cleanRoomTitle(quiz.title) || "未命名題庫";
 const isNativePrac = quiz.iepStage === "practice" || /^\[(?:純練習|課堂練習)\]/.test(dispT);
 const voiceText = summarizeQuestionsModeLabel(quiz, doc.id);
-const modeText = (quiz.playMode === "remote" ? "遠端使用" : "教室內使用") + voiceText;
+const modeText = (quiz.playMode === "remote" ? "學生自答" : "教師解題") + voiceText;
 const row = document.createElement("div");
 row.className = "hostQuizPickRow";
 const titleDiv = document.createElement("div");
@@ -6630,7 +6659,7 @@ $("hostPhotoWallTitle").textContent = isCanvasCurQ ? "🎨 學生即時畫布評
 $("hostWallLiveDrawBtn")?.classList.toggle("hidden", !(isCanvasCurQ && room.status === "question"));
 if (targetBadge) {
 if (isRemote) {
-targetBadge.textContent = "🌐 遠端拍照／畫布實作即時監看牆";
+targetBadge.textContent = "🧑‍🎓 學生自答・拍照／畫布實作即時監看牆";
 } else {
 const placeholders = ["符合題目基準照片之目標物", "繪出符合題目基準圖片之圖案", "於基準底圖正確描繪或圈選標示目標"];
 const cleanTarget = (rawTarget && !placeholders.includes(rawTarget))
@@ -8901,6 +8930,52 @@ notice("目前無法自動複製，請選取下方網址手動複製。");
 }
 };
 $("startGameBtn").onclick = () => { unlockAudio(); primeClassroomSpeech(); startQuestion(0); };
+$("openStudentAnswerBtn").onclick = () => run(async () => {
+if (!roomRef || room?.status !== "question") return;
+unlockAudio();
+stopClassroomSpeech();
+const idx = room.currentIndex;
+await roomRef.update({ narrationDoneIndex: idx, questionStartedAt: stamp() });
+room = { ...room, narrationDoneIndex: idx };
+syncClassroomPhaseControlsUI();
+showOpenQuestion();
+tone(659.25, 0.12);
+setTimeout(() => tone(880, 0.18), 110);
+});
+$("replayQuestionSpeechBtn").onclick = () => {
+if (!room || room.status !== "question") return;
+unlockAudio();
+primeClassroomSpeech();
+const curQ = room.questions?.[room.currentIndex];
+const qMode = parseQuestionModeFromObj(curQ, room);
+spokenQuestionKey = "";
+stopClassroomSpeech();
+const chunks = splitNarration(String(qMode.cleanText || "").trim());
+const synth = window.speechSynthesis;
+if (!chunks.length || !synth || typeof SpeechSynthesisUtterance === "undefined") {
+notice("目前瀏覽器無可朗讀的題目文字或語音引擎。");
+return;
+}
+try {
+synth.cancel();
+let idxPart = 0;
+const speakPart = () => {
+if (!room || room.status !== "question" || idxPart >= chunks.length) return;
+const seg = chunks[idxPart++];
+const segText = typeof seg === "string" ? seg : seg.text;
+const segLang = (typeof seg === "object" && seg?.lang) ? seg.lang : "zh-TW";
+const u = new SpeechSynthesisUtterance(segText);
+u.lang = segLang;
+const pv = segLang === "en-US" ? getEnglishVoice(synth) : getChineseVoice(synth);
+if (pv) u.voice = pv;
+u.rate = segLang === "en-US" ? 0.94 : 1;
+u.onend = speakPart;
+synth.resume?.();
+synth.speak(u);
+};
+speakPart();
+} catch {}
+};
 $("revealNowBtn").onclick = () => {
 if (room?.selfPaced) confirmAndCollectRemote();
 else closeQuestion();

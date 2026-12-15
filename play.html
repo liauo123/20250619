@@ -2387,9 +2387,7 @@ localPrepareEndMs = Number.isFinite(startedAt)
 return localPrepareEndMs;
 }
 function isStillInPrepareCountdown(index) {
-if (!room || room.playMode === "remote") return false;
-if (room.narrationDoneIndex === -2) return true;
-return localPrepareKey === ((roomRef?.id || "") + ":" + index) && Date.now() < localPrepareEndMs;
+return false;
 }
 function updatePrepareCountdown() {
 const nowMs = Date.now();
@@ -3751,9 +3749,7 @@ photoAwaitingVerify = false;
 }
 window._lastLiveCanvasQImgSig = curImgSig;
 }
-if (room.status === "question" && !isRemote && room.narrationDoneIndex === -2) {
-ensureLocalPrepareDeadline(index);
-}
+// 教師解題模式：語音念完 (narrationDoneIndex === -2) 後不自動倒數開放，嚴格等候教師按下「🙋 學生作答」(narrationDoneIndex === index)！
 const sending = room.status === "question" && sendingIndex === index;
 const countingDown = room.status === "question" && isStillInPrepareCountdown(index);
 const narrationFinished = isRemote || (room.narrationDoneIndex === index && !countingDown);
@@ -3801,8 +3797,13 @@ choices,
 waiting: waitingForNarration || sending || Boolean(answer)
 });
 if (waitingForNarration) {
-$("submittedBanner").querySelector("h2").textContent = "主持人正在念題目…";
-$("submittedMessage").textContent = "題目念完後將倒數 3 秒並顯示選項";
+if (room.narrationDoneIndex === -2) {
+$("submittedBanner").querySelector("h2").textContent = "👨‍🏫 老師正在解題說明…";
+$("submittedMessage").textContent = "請專心聽老師解題，等老師按下「🙋 學生作答」後畫面就會自動開放回答！";
+} else {
+$("submittedBanner").querySelector("h2").textContent = "🔊 正在語音朗讀題目…";
+$("submittedMessage").textContent = "請看大螢幕聽題與老師解題，等老師按下「🙋 學生作答」後即可回答！";
+}
 } else {
 $("submittedBanner").querySelector("h2").textContent = sending ? "正在送出答案…" : "已送出答案！";
 $("submittedMessage").textContent = isRemote ? "全員作答後會自動進入下一題或顯示最終成績。" : "正在等待其他同學作答與大螢幕揭曉…";
