@@ -1422,11 +1422,21 @@ if (d.semesterGoal) d.semesterGoal = dedupeSemesterGoalCriterionText(d.semesterG
 if (Array.isArray(d.batchGoalPlans)) {
 d.batchGoalPlans = d.batchGoalPlans.map(bp => bp && bp.semesterGoal ? { ...bp, semesterGoal: dedupeSemesterGoalCriterionText(bp.semesterGoal) } : bp);
 }
-if (d.embeddedLedgerGroup?.semesters) {
+if (d.embeddedLedgerGroup && typeof d.embeddedLedgerGroup === "object") {
+if (d.embeddedLedgerGroup.annualGoal || Array.isArray(d.embeddedLedgerGroup.annualGoals)) {
+const healedEmbAnn = splitAnnualGoalsToList([
+...(Array.isArray(d.embeddedLedgerGroup.annualGoals) ? d.embeddedLedgerGroup.annualGoals : []),
+...(d.embeddedLedgerGroup.annualGoal ? [d.embeddedLedgerGroup.annualGoal] : [])
+]);
+d.embeddedLedgerGroup.annualGoals = healedEmbAnn;
+d.embeddedLedgerGroup.annualGoal = healedEmbAnn.length ? formatAnnualGoalsForWord(healedEmbAnn, "") : "";
+}
+if (d.embeddedLedgerGroup.semesters) {
 for (const sk of ["sem1", "sem2"]) {
 const gArr = d.embeddedLedgerGroup.semesters[sk]?.goals;
 if (Array.isArray(gArr)) {
 gArr.forEach(g => { if (g?.goalText) g.goalText = dedupeSemesterGoalCriterionText(g.goalText); });
+}
 }
 }
 }
@@ -3574,7 +3584,7 @@ function normalizeAnnualGoalItemText(str) {
 return String(str ?? "")
 .replace(/\u200B/g, "")
 .trim()
-.replace(/^(?:\d+[.、)）]\s*|[•·\-]\s*)/, "")
+.replace(/^(?:[\(（]\s*(?:\d+|[０-９]+|[一二三四五六七八九十]+)\s*[\)）]\s*|(?:\d+|[０-９]+)[.、)）](?!\d)\s*|[①②③④⑤⑥⑦⑧⑨⑩•·\-]\s*)+/u, "")
 .replace(/[。；;]+$/g, "")
 .trim();
 }
@@ -3582,13 +3592,12 @@ function splitAnnualGoalsToList(rawInput) {
 const arr = Array.isArray(rawInput) ? rawInput : String(rawInput ?? "").split(/\r?\n/);
 const out = [];
 const seen = new Set();
-for (const rawLine of arr) {
-const line = String(rawLine ?? "").trim();
-if (!line) continue;
-const subParts = /(?:^|\s)\d+[.、)）]\s*/.test(line)
-? line.split(/(?:^|\s+)\d+[.、)）]\s*/).map(s => s.trim()).filter(Boolean)
-: [line];
-for (const part of subParts) {
+for (const rawEntry of arr) {
+const preSplit = String(rawEntry ?? "")
+.replace(/([。；;！!])\s*(?=(?:[\(（]\s*(?:\d+|[０-９]+|[一二三四五六七八九十]+)\s*[\)）]|(?:\d+|[０-９]+)[.、)）](?!\d)|[①②③④⑤⑥⑦⑧⑨⑩]))/gu, "$1\n")
+.replace(/\s+(?=(?:[\(（]\s*(?:\d+|[０-９]+|[一二三四五六七八九十]+)\s*[\)）]|(?:\d+|[０-９]+)[.、)）](?!\d)|[①②③④⑤⑥⑦⑧⑨⑩]))/gu, "\n")
+.split(/\r?\n/);
+for (const part of preSplit) {
 const clean = normalizeAnnualGoalItemText(part);
 if (!clean) continue;
 const cmp = clean.replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
@@ -3657,7 +3666,24 @@ const aiepVaultLedgerMem = new Map();
 function sanitizeLedgerGoalTextsInPlace(ledgerObj) {
 if (!ledgerObj || typeof ledgerObj.groups !== "object" || !ledgerObj.groups) return ledgerObj;
 for (const grp of Object.values(ledgerObj.groups)) {
-if (!grp?.semesters) continue;
+if (!grp || typeof grp !== "object") continue;
+if (grp.annualGoal || (Array.isArray(grp.annualGoals) && grp.annualGoals.length)) {
+const removedAnnCmp = new Set(
+(Array.isArray(grp.removedAnnualGoals) ? grp.removedAnnualGoals : [])
+.map(x => normalizeAnnualGoalItemText(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase())
+.filter(Boolean)
+);
+const healedAnn = splitAnnualGoalsToList([
+...(Array.isArray(grp.annualGoals) ? grp.annualGoals : []),
+...(grp.annualGoal ? [grp.annualGoal] : [])
+]).filter(item => {
+const c = normalizeAnnualGoalItemText(item).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+return c && !removedAnnCmp.has(c);
+});
+grp.annualGoals = healedAnn;
+grp.annualGoal = healedAnn.length ? formatAnnualGoalsForWord(healedAnn, "") : "";
+}
+if (!grp.semesters) continue;
 for (const sk of ["sem1", "sem2"]) {
 const gArr = grp.semesters[sk]?.goals;
 if (Array.isArray(gArr)) {
@@ -3924,6 +3950,8 @@ if (!targetSb || targetSb === "未命名科目") return false;
 let changed = false;
 
 const quizIdToSubj = new Map();
+const quizIdToGoalCmp = new Map();
+const goalCmpToQuizIds = new Map();
 const goalCmpToSubjs = new Map();
 const annualCmpToSubjs = new Map();
 const baseCmpToSubjs = new Map();
@@ -3940,10 +3968,15 @@ if (it.quizId) quizIdToSubj.set(it.quizId, qSb);
 if (it.semesterGoal) {
 const gCmp = normalizeGoalCompareKey(it.semesterGoal);
 if (gCmp) {
+if (it.quizId) quizIdToGoalCmp.set(it.quizId, gCmp);
 if (!goalCmpToSubjs.has(gCmp)) goalCmpToSubjs.set(gCmp, new Set());
 goalCmpToSubjs.get(gCmp).add(qSb);
 }
 if (qSb === targetSb) {
+if (gCmp && it.quizId) {
+if (!goalCmpToQuizIds.has(gCmp)) goalCmpToQuizIds.set(gCmp, []);
+if (!goalCmpToQuizIds.get(gCmp).includes(it.quizId)) goalCmpToQuizIds.get(gCmp).push(it.quizId);
+}
 const r = nextSubjRank++;
 if (it.quizId && !canonicalRankByQuizId.has(it.quizId)) canonicalRankByQuizId.set(it.quizId, r);
 if (gCmp && !canonicalRankByGoalCmp.has(gCmp)) canonicalRankByGoalCmp.set(gCmp, r);
@@ -4010,19 +4043,36 @@ if (!semObj || !Array.isArray(semObj.goals) || !semObj.goals.length) continue;
 const validEntries = [];
 semObj.goals.forEach((g, oldIdx) => {
 if (!g || !String(g.goalText || "").trim()) return;
-const qIds = Array.isArray(g.quizIds) ? g.quizIds.filter(Boolean) : [];
-const knownQSubjs = qIds.map(id => quizIdToSubj.get(id)).filter(Boolean);
+const rawQIds = Array.isArray(g.quizIds) ? g.quizIds.filter(Boolean) : [];
+const gCmp = normalizeGoalCompareKey(g.goalText);
+// 先剔除曾因早期列號重疊而殘留在同一列 quizIds 內的『其他科目或其他單元異名學期目標』題庫 ID！
+let cleanedQIds = rawQIds.filter(id => {
+if (quizIdToSubj.has(id) && quizIdToSubj.get(id) !== targetSb) return false;
+if (gCmp && quizIdToGoalCmp.has(id) && quizIdToGoalCmp.get(id) !== gCmp) return false;
+return true;
+});
+if (cleanedQIds.length === 0 && gCmp && goalCmpToQuizIds.has(gCmp)) {
+cleanedQIds = [...goalCmpToQuizIds.get(gCmp)];
+}
+if (JSON.stringify(cleanedQIds) !== JSON.stringify(rawQIds)) {
+g.quizIds = cleanedQIds;
+changed = true;
+}
+const knownQSubjs = cleanedQIds.map(id => quizIdToSubj.get(id)).filter(Boolean);
+if (rawQIds.length > 0 && cleanedQIds.length === 0 && gCmp && goalCmpToSubjs.has(gCmp) && !goalCmpToSubjs.get(gCmp).has(targetSb)) {
+changed = true;
+return;
+}
 if (knownQSubjs.length > 0 && !knownQSubjs.includes(targetSb)) {
 changed = true;
 return;
 }
-const gCmp = normalizeGoalCompareKey(g.goalText);
 if (knownQSubjs.length === 0 && gCmp && goalCmpToSubjs.has(gCmp) && !goalCmpToSubjs.get(gCmp).has(targetSb)) {
 changed = true;
 return;
 }
 let rank = 100000 + oldIdx;
-for (const qid of qIds) {
+for (const qid of cleanedQIds) {
 if (canonicalRankByQuizId.has(qid)) {
 rank = Math.min(rank, canonicalRankByQuizId.get(qid));
 }
