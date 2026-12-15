@@ -3951,27 +3951,111 @@ for (const b of incomingGrp.baselineItems) {
 if (b && !ex.has(b)) { ex.add(b); localGrp.baselineItems.push(b); changed = true; }
 }
 }
+if (Array.isArray(incomingGrp.removedBaselineItems) && incomingGrp.removedBaselineItems.length) {
+localGrp.removedBaselineItems = Array.isArray(localGrp.removedBaselineItems) ? localGrp.removedBaselineItems : [];
+const exRemB = new Set(localGrp.removedBaselineItems.map(x => toDeclarativeBaselineItem(x)));
+for (const rb of incomingGrp.removedBaselineItems) {
+const dRb = toDeclarativeBaselineItem(rb);
+if (dRb && !exRemB.has(dRb)) {
+exRemB.add(dRb);
+localGrp.removedBaselineItems.push(rb);
+changed = true;
+}
+}
+}
+if (Array.isArray(localGrp.removedBaselineItems) && localGrp.removedBaselineItems.length && Array.isArray(localGrp.baselineItems)) {
+const remBaseCmpSet = new Set(
+localGrp.removedBaselineItems.map(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase()).filter(Boolean)
+);
+const filteredBase = localGrp.baselineItems.filter(
+x => !remBaseCmpSet.has(toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase())
+);
+if (filteredBase.length !== localGrp.baselineItems.length) {
+localGrp.baselineItems = filteredBase;
+changed = true;
+}
+}
 localGrp.semesters = localGrp.semesters || { sem1: { goals: [] }, sem2: { goals: [] } };
+const slotRemapBySem = { sem1: new Map(), sem2: new Map() };
 for (const semK of ["sem1", "sem2"]) {
-const incGoals = incomingGrp.semesters?.[semK]?.goals || [];
+const incSem = incomingGrp.semesters?.[semK] || {};
+const incGoals = Array.isArray(incSem.goals) ? incSem.goals : [];
 localGrp.semesters[semK] = localGrp.semesters[semK] || { goals: [] };
+if (Array.isArray(incSem.removedGoalKeys) && incSem.removedGoalKeys.length) {
+localGrp.semesters[semK].removedGoalKeys = Array.isArray(localGrp.semesters[semK].removedGoalKeys) ? localGrp.semesters[semK].removedGoalKeys : [];
+for (const rgk of incSem.removedGoalKeys) {
+if (rgk && !localGrp.semesters[semK].removedGoalKeys.includes(rgk)) {
+localGrp.semesters[semK].removedGoalKeys.push(rgk);
+changed = true;
+}
+}
+}
 const locGoals = localGrp.semesters[semK].goals;
+const beforeSemJson = JSON.stringify(locGoals);
 incGoals.forEach((ig, idx) => {
 if (!ig?.goalText) return;
-if (!locGoals[idx]) {
-locGoals[idx] = JSON.parse(JSON.stringify(ig));
-changed = true;
-} else if (locGoals[idx].isPlaceholder && !ig.isPlaceholder) {
-locGoals[idx] = JSON.parse(JSON.stringify(ig));
-changed = true;
+const firstQid = Array.isArray(ig.quizIds) && ig.quizIds.length ? ig.quizIds[0] : "";
+const targetSlot = findOrAssignSemesterGoalSlot(localGrp.semesters[semK], {
+isBaseline: false,
+isCatalogSync: true,
+quizId: firstQid,
+goalText: ig.goalText,
+cleanTitle: ig.cleanShortTitle || "",
+domain: ig.domain || "",
+relatedIssue: ig.relatedIssue || "",
+preferredSlot: idx,
+methodCode: ig.methodCode || "C",
+stdCode: ig.stdCode || "４",
+supportLevel: ig.supportLevel || "auto",
+fuzzySupport: Boolean(ig.fuzzySupport),
+batchGoalPlans: []
+});
+if (targetSlot >= 0) {
+slotRemapBySem[semK].set(idx, targetSlot);
+const gTarget = locGoals[targetSlot];
+if (gTarget && Array.isArray(ig.quizIds)) {
+gTarget.quizIds = Array.isArray(gTarget.quizIds) ? gTarget.quizIds : [];
+for (const qid of ig.quizIds) {
+if (qid && !gTarget.quizIds.includes(qid)) gTarget.quizIds.push(qid);
+}
+}
+if (gTarget && !ig.isPlaceholder) gTarget.isPlaceholder = false;
 }
 });
+if (JSON.stringify(locGoals) !== beforeSemJson) changed = true;
 }
+const remapGoalResultKey = rawRk => {
+const parts = String(rawRk || "").split(":");
+if (parts.length !== 2) return rawRk;
+const sk = parts[0];
+const oldIdx = Number(parts[1]);
+if ((sk === "sem1" || sk === "sem2") && Number.isInteger(oldIdx) && slotRemapBySem[sk].has(oldIdx)) {
+return `${sk}:${slotRemapBySem[sk].get(oldIdx)}`;
+}
+return rawRk;
+};
 localGrp.students = localGrp.students || {};
 for (const [sKey, incStu] of Object.entries(incomingGrp.students || {})) {
 if (!incStu) continue;
 if (!localGrp.students[sKey]) {
-localGrp.students[sKey] = JSON.parse(JSON.stringify(incStu));
+const clonedStu = JSON.parse(JSON.stringify(incStu));
+if (clonedStu.goalResults && typeof clonedStu.goalResults === "object") {
+const remappedRes = {};
+for (const [rk, rv] of Object.entries(clonedStu.goalResults)) {
+const newRk = remapGoalResultKey(rk);
+if (!remappedRes[newRk]) remappedRes[newRk] = rv;
+else if (Array.isArray(rv?.attempts)) {
+remappedRes[newRk].attempts = remappedRes[newRk].attempts || [];
+for (const ia of rv.attempts) {
+if (!ia.roomPin || !remappedRes[newRk].attempts.some(a => a?.roomPin === ia.roomPin)) {
+remappedRes[newRk].attempts.push(ia);
+}
+}
+}
+}
+clonedStu.goalResults = remappedRes;
+}
+localGrp.students[sKey] = clonedStu;
 changed = true;
 continue;
 }
@@ -3985,7 +4069,8 @@ locStu.baseline = JSON.parse(JSON.stringify(incStu.baseline));
 changed = true;
 }
 locStu.goalResults = locStu.goalResults || {};
-for (const [rk, incRes] of Object.entries(incStu.goalResults || {})) {
+for (const [rawRk, incRes] of Object.entries(incStu.goalResults || {})) {
+const rk = remapGoalResultKey(rawRk);
 const incAtts = Array.isArray(incRes?.attempts) ? incRes.attempts : [];
 if (!incAtts.length) continue;
 if (!locStu.goalResults[rk] || !Array.isArray(locStu.goalResults[rk].attempts)) {
@@ -4675,19 +4760,26 @@ const isPracticeDoc = md.iepStage === "practice" || /^\[(?:純練習|課堂練�
 if (isHandoutDoc || isPracticeDoc) return;
 const qSb = normalizeLedgerToken(md.subjectName || "");
 if (qSb !== targetSb) return;
-const qCg = normalizeLedgerToken(md.classGroup || "");
-if (targetCg && qCg && qCg !== targetCg) return;
+if (md.embeddedLedgerGroup && normalizeLedgerToken(md.embeddedLedgerGroup.subjectName) === targetSb) {
+const embCopy = JSON.parse(JSON.stringify(md.embeddedLedgerGroup));
+embCopy.classGroup = targetCg;
+mergeIncomingLedgerGroupIntoLocal(uid, embCopy);
+}
+const isBase = md.iepStage === "baseline" || /^\[起點評量\]/.test(dispT);
 const createdMs = raw.createdAt?.toMillis?.() || raw.updatedAt?.toMillis?.() || 0;
 const slotIndex = Number.isInteger(Number(md.iepGoalSlotIndex)) ? Number(md.iepGoalSlotIndex) : -1;
 const pmList = (Array.isArray(md.questions) ? md.questions : []).map(q => parseQuestionModeFromObj(q, md));
 const mSet = new Set(pmList.map(p => (p.photoCapture || p.actionEval || p.canvasDraw) ? "D" : p.handwritingInput ? "A" : p.voiceAnswer ? "B" : "C"));
 const methodCode = ["A", "B", "C", "D"].filter(c => mSet.has(c)).join("、") || "C";
+const effectiveSemGoal = isBase
+? ""
+: (String(md.semesterGoal || "").trim() || stripQuizStagePrefix(dispT));
 items.push({
 quizId: doc.id,
 annualGoal: String(md.annualGoal || "").trim(),
-semesterGoal: String(md.semesterGoal || "").trim(),
+semesterGoal: effectiveSemGoal,
 iepSemesterKey: md.iepSemesterKey || "auto",
-iepStage: md.iepStage || (/^\[起點評量\]/.test(dispT) ? "baseline" : "goal"),
+iepStage: isBase ? "baseline" : "goal",
 baselineItems: Array.isArray(md.baselineItems) ? md.baselineItems : [],
 methodCode,
 stdCode: md.iepStandardGrade || "４",
@@ -4704,13 +4796,29 @@ const sa = a.slotIndex >= 0 ? a.slotIndex : 999;
 const sb = b.slotIndex >= 0 ? b.slotIndex : 999;
 return (sa - sb) || ((a.createdMs || 0) - (b.createdMs || 0));
 });
-const ledger = loadIepLedger(uid);
 const gKey = makeLedgerGroupKey(targetCg, targetSb);
+const preLedger = loadIepLedger(uid);
+for (const otherGrp of Object.values(preLedger.groups || {})) {
+if (!otherGrp || otherGrp.groupKey === gKey) continue;
+if (normalizeLedgerToken(otherGrp.subjectName) !== targetSb) continue;
+const oCg = normalizeLedgerToken(otherGrp.classGroup);
+if (!targetCg || !oCg || targetCg === oCg) {
+const copyForTarget = JSON.parse(JSON.stringify(otherGrp));
+copyForTarget.classGroup = targetCg;
+mergeIncomingLedgerGroupIntoLocal(uid, copyForTarget);
+}
+}
+const ledger = loadIepLedger(uid);
 const grp = ledger.groups?.[gKey];
 if (!grp) return null;
 const month = new Date().getMonth() + 1;
 const defaultSem = (month >= 8 || month === 1) ? "sem1" : "sem2";
 let changed = false;
+const excludedBaseSet = new Set(
+(Array.isArray(grp.removedBaselineItems) ? grp.removedBaselineItems : [])
+.map(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase())
+.filter(Boolean)
+);
 for (const it of items) {
 if (it.annualGoal) {
 const mergedAnn = splitAnnualGoalsToList([
@@ -4726,11 +4834,12 @@ changed = true;
 }
 if (it.baselineItems.length) {
 grp.baselineItems = Array.isArray(grp.baselineItems) ? grp.baselineItems : [];
-const exSet = new Set(grp.baselineItems.map(x => toDeclarativeBaselineItem(x)));
+const exSet = new Set(grp.baselineItems.map(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase()));
 for (const bi of it.baselineItems) {
 const decl = toDeclarativeBaselineItem(bi);
-if (decl && !exSet.has(decl)) {
-exSet.add(decl);
+const cmp = decl.replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+if (decl && cmp && !excludedBaseSet.has(cmp) && !exSet.has(cmp)) {
+exSet.add(cmp);
 grp.baselineItems.push(decl);
 changed = true;
 }
@@ -4746,7 +4855,7 @@ isBaseline: false,
 isCatalogSync: true,
 quizId: it.quizId,
 goalText: it.semesterGoal,
-preferredSlot: it.slotIndex,
+preferredSlot: -1,
 methodCode: it.methodCode,
 stdCode: it.stdCode,
 supportLevel: it.supportLevel,
@@ -8373,7 +8482,21 @@ const classGroup = normalizeLedgerToken(grp?.classGroup);
 const subjectText = normalizeLedgerToken(grp?.subjectName) || "未命名科目";
 const teacherName = normalizeLedgerToken(grp?.teacherName || fallbackTeacherName);
 const annualGoalText = formatAnnualGoalsForWord(grp?.annualGoals, grp?.annualGoal);
-const baselineItems = Array.isArray(grp?.baselineItems) ? grp.baselineItems.filter(Boolean) : [];
+const excludedBaseCmpSet = new Set(
+(Array.isArray(grp?.removedBaselineItems) ? grp.removedBaselineItems : [])
+.map(x => toDeclarativeBaselineItem(x).replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase())
+.filter(Boolean)
+);
+const baselineItems = [];
+const seenBaseCmpSet = new Set();
+for (const rawBi of (Array.isArray(grp?.baselineItems) ? grp.baselineItems : [])) {
+const declBi = toDeclarativeBaselineItem(rawBi);
+if (!declBi) continue;
+const cmpBi = declBi.replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+if (!cmpBi || excludedBaseCmpSet.has(cmpBi) || seenBaseCmpSet.has(cmpBi)) continue;
+seenBaseCmpSet.add(cmpBi);
+baselineItems.push(declBi);
+}
 let latestDateStr = stu?.baseline?.fullDateStr || "";
 let completedGoalCount = 0;
 const buildSemesterSlotArray = semKey => {
@@ -8422,27 +8545,43 @@ return arr;
 const sem1SlotArray = buildSemesterSlotArray("sem1");
 const sem2SlotArray = buildSemesterSlotArray("sem2");
 const baselineLines = [];
-if (stu?.baseline && Array.isArray(stu.baseline.itemResults) && stu.baseline.itemResults.length) {
-stu.baseline.itemResults.forEach((ir, i) => {
-baselineLines.push(`${i + 1}. ${toDeclarativeBaselineItem(ir.itemText)}（${ir.passed ? "通過" : "不通過"}）`);
-});
-} else if (baselineItems.length) {
+if (baselineItems.length) {
 const b = stu?.baseline;
 const wrongSetFallback = new Set();
 for (const wStr of (b?.wrongQuestions || [])) {
 const m = /^第(\d+)題/.exec(String(wStr || ""));
 if (m) wrongSetFallback.add(Number(m[1]) - 1);
 }
+const itemResByCmp = new Map();
+if (Array.isArray(b?.itemResults)) {
+for (const ir of b.itemResults) {
+const irCmp = toDeclarativeBaselineItem(ir?.itemText || "").replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+if (irCmp && !itemResByCmp.has(irCmp)) itemResByCmp.set(irCmp, Boolean(ir.passed));
+}
+}
 baselineItems.forEach((it, i) => {
 const cleanStmt = toDeclarativeBaselineItem(it);
-if (!b) baselineLines.push(`${i + 1}. ${cleanStmt}`);
-else {
+if (!b) {
+baselineLines.push(`${i + 1}. ${cleanStmt}`);
+} else {
+const stmtCmp = cleanStmt.replace(/[\s，,。；;：:！!？?（）()]/g, "").toLowerCase();
+let passed = false;
+if (stmtCmp && itemResByCmp.has(stmtCmp)) {
+passed = itemResByCmp.get(stmtCmp);
+} else if (Array.isArray(b.itemResults) && b.itemResults[i] !== undefined) {
+passed = Boolean(b.itemResults[i].passed);
+} else {
 const pairedQs = [i * 2, i * 2 + 1].filter(qi => qi < Number(b.qCount || 0));
-const passed = pairedQs.length > 0
+passed = pairedQs.length > 0
 ? pairedQs.every(qi => !wrongSetFallback.has(qi))
-: (Number(b.correctCount || 0) === Number(b.qCount || 0) && Number(b.qCount || 0) > 0);
+: (Number(b.pct ?? 0) >= 80 || (Number(b.correctCount || 0) === Number(b.qCount || 0) && Number(b.qCount || 0) > 0));
+}
 baselineLines.push(`${i + 1}. ${cleanStmt}（${passed ? "通過" : "不通過"}）`);
 }
+});
+} else if (stu?.baseline && Array.isArray(stu.baseline.itemResults) && stu.baseline.itemResults.length) {
+stu.baseline.itemResults.forEach((ir, i) => {
+baselineLines.push(`${i + 1}. ${toDeclarativeBaselineItem(ir.itemText)}（${ir.passed ? "通過" : "不通過"}）`);
 });
 }
 const classPrefix = classGroup ? `班級／組別：${classGroup}　　` : "";
