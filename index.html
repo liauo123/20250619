@@ -22,6 +22,43 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{--purple:#46178f;--purple-dark:#2f0e63;--blue:#1368ce;--green:#26890c;--red:#e21b3c;--yellow:#d89e00;--ink:#1e293b;--muted:#64748b;--line:#dbe4ee;--bg:#f3f5f9;--surface:#ffffff}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);min-height:100vh}header{background:var(--purple);color:#fff;padding:14px 20px;position:sticky;top:0;z-index:20;box-shadow:0 4px 16px rgba(47,14,99,.22)}.head{max-width:1200px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.brandLogo{min-width:56px;height:42px;padding:0 10px;border-radius:12px;background:#fff;color:var(--purple);font-weight:1000;font-size:19px;letter-spacing:.04em;white-space:nowrap;display:grid;place-items:center}h1{margin:0;font-size:21px;letter-spacing:.03em}.sub{font-size:12px;opacity:.88}main{max-width:1200px;margin:auto;padding:20px 16px 48px}.card{background:var(--surface);border:2px solid #c4b5fd;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(70,23,143,.07);margin-bottom:16px}.workspace{display:grid;gap:18px}@media(min-width:960px){.workspace{grid-template-columns:minmax(0,1.55fr) minmax(330px,.85fr);align-items:start}}input,select,textarea{width:100%;padding:11px 13px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink);outline:none;transition:.16s}input:focus,select:focus,textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(70,23,143,.14)}button,.btnLink{border:0;border-radius:10px;padding:10px 15px;font-weight:800;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s}button:hover,.btnLink:hover{transform:translateY(-1px);filter:brightness(.97)}button:disabled{opacity:.55;cursor:not-allowed;transform:none}.btnPrimary{background:var(--purple);color:#fff}.btnGreen{background:var(--green);color:#fff}.btnBlue{background:var(--blue);color:#fff}.btnLight{background:#fff;color:var(--purple);border:1px solid #c4b5fd}.btnDanger{background:#fff1f2;color:var(--red);border:1px solid #fecdd3}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}.status{padding:11px 13px;border-radius:10px;background:#f3e8ff;color:var(--purple);font-size:13px;font-weight:700;margin-top:10px;white-space:pre-wrap;line-height:1.5}.status.ok{background:#dcfce7;color:#166534}.status.err{background:#fee2e2;color:#991b1b}.hidden{display:none!important}.editorTitleRow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.editorTitleLeft{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.modeChecks{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;padding:6px 12px;border-radius:10px}.modeCheckLabel{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:var(--purple);cursor:pointer;user-select:none}.modeCheckLabel input[type="checkbox"]{width:16px;height:16px;margin:0;accent-color:var(--purple);cursor:pointer}.driveConfigBox{background:linear-gradient(180deg,#faf5ff,#f8fafc);border:2px solid #c4b5fd;border-radius:16px;padding:14px 20px;box-shadow:0 8px 24px rgba(70,23,143,.07);grid-column:1/-1;margin-bottom:2px}.driveConfigHead{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);margin-bottom:8px}.driveConfigRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.driveConfigRow input{flex:1;min-width:220px}.aiGenBox{background:linear-gradient(135deg,#eef2ff 0%,#faf5ff 55%,#f0fdf4 100%);border:2px solid #a78bfa;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(70,23,143,.08);grid-column:1/-1;margin-bottom:2px;transition:padding .16s ease}.aiGenBox.collapsed{padding:13px 20px}.aiGenBox.collapsed #aiGenBody{display:none}.aiGenHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;margin-bottom:8px;cursor:pointer;user-select:none}.aiGenBox.collapsed .aiGenHead{margin-bottom:0}.aiGenTitle{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}.aiGenTitle>span:first-child{white-space:nowrap;flex-shrink:0}.aiHeadActions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;flex-shrink:0;margin-left:auto}.aiCollapsedBadge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.92);color:var(--purple-dark);border:1px solid #c4b5fd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}.aiGenBox:not(.collapsed) .aiCollapsedBadge{display:none}.aiToggleZoomBtn{background:var(--purple);color:#fff;padding:6px 13px;font-size:12.5px;border-radius:999px;box-shadow:0 3px 8px rgba(70,23,143,.22);white-space:nowrap;flex-shrink:0}.aiBadgeAuto{background:var(--purple);color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px}.aiKeyRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.aiKeyRow input[type="password"],.aiKeyRow input[type="text"]{flex:1.4;min-width:210px}.aiKeyRow select{flex:1;min-width:190px}.aiDropZone{border:2px dashed #8b5cf6;border-radius:12px;padding:14px;text-align:center;background:rgba(255,255,255,.86);cursor:pointer;transition:.15s;margin-top:8px}.aiDropZone:hover,.aiDropZone.dragover,.aiDropZone:focus{background:#f5f3ff;border-color:var(--purple-dark);outline:none}.aiFileChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}.aiFileChip{background:#ede9fe;color:var(--purple-dark);border:1px solid #c4b5fd;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px}.aiFileChip.imgChip{border-radius:11px;padding:5px 9px 5px 6px;background:#fff;border:1.5px solid #a78bfa;box-shadow:0 2px 7px rgba(70,23,143,.07)}.aiFileChipThumb{width:48px;height:32px;object-fit:cover;border-radius:6px;border:1px solid #ddd6fe;background:#0f172a;flex:none}.aiFileHintInput{width:172px!important;padding:4px 8px!important;font-size:11.5px!important;border-radius:7px!important;border:1px solid #c4b5fd!important;background:#faf5ff!important;font-weight:700}.aiFileChip button{background:transparent;color:var(--red);padding:0 3px;font-size:13px;border-radius:50%}.aiYoutubeBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 11px;background:rgba(255,255,255,.9);border:1.5px solid #fecdd3;border-radius:11px}.aiYoutubeBar .ytIconLabel{font-size:13px;font-weight:900;color:#be123c;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}.aiYoutubeBar input.ytUrlInput{flex:1.6;min-width:210px;padding:8px 11px;font-size:13.5px}.aiYoutubeBar input.ytTimeInput{width:92px;flex:none;padding:8px 9px;font-size:13px;text-align:center}.aiYtChips{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}.aiYtChip{background:#fff1f2;color:#9f1239;border:1px solid #fda4af;border-radius:10px;padding:4px 10px 4px 6px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:7px;box-shadow:0 2px 6px rgba(190,18,60,.06)}.aiYtChip img{width:46px;height:28px;object-fit:cover;border-radius:5px;border:1px solid #fecdd3;background:#0f172a;flex:none}.aiYtChip a{color:#9f1239;text-decoration:none}.aiYtChip a:hover{text-decoration:underline}.aiYtChip button{background:transparent;color:var(--red);padding:0 3px;font-size:13px;border-radius:50%}.aiOptionsRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:9px 12px;background:rgba(255,255,255,.82);border:1px solid #ddd6fe;border-radius:11px}.aiCtrlBar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}.aiNumField{width:142px;flex:none}.aiSelectField{min-width:215px;flex:0.8}.aiNumField label,.aiSelectField label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px}.aiResultGrid{display:grid;gap:12px;margin-top:12px}@media(min-width:760px){.aiResultGrid{grid-template-columns:1fr 1fr}}.aiCreatedCard{background:#fff;border:1.5px solid #c4b5fd;border-radius:13px;padding:13px 15px;box-shadow:0 4px 12px rgba(15,23,42,.05)}.aiCreatedCard.baselineCard{border-color:#6ee7b7;background:#f0fdf4}.aiMetaSummary{background:#fff;border:1px solid #ddd6fe;border-radius:12px;padding:11px 14px;margin-top:10px;font-size:13px;line-height:1.55}.stageTag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:900;margin-right:5px;vertical-align:middle}.stageTag.baseline{background:#dcfce7;color:#166534;border:1px solid #86efac}.stageTag.handoutTag{background:#ccfbf1;color:#0f766e;border:1px solid #5eead4}.stageTag.goal{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd}.stageTag.domainCog{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}.stageTag.domainSkill{background:#fef3c7;color:#b45309;border:1px solid #fcd34d}.stageTag.domainAff{background:#fce7f3;color:#9d174d;border:1px solid #f9a8d4}.stageTag.issueTag{background:#ecfdf5;color:#047857;border:1px solid #6ee7b7}.stageTag.classTag{background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc}.stageTag.subjTag{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}.aiRubricRow{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px;padding:10px 12px;background:rgba(255,255,255,.86);border:1px solid #ddd6fe;border-radius:11px}@media(min-width:640px){.aiRubricRow{grid-template-columns:1fr 1fr}}@media(min-width:1040px){.aiRubricRow{grid-template-columns:1fr 1fr 1fr .95fr}}.ledgerCardBox{background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);border:1.5px solid #c4b5fd}.ledgerGroupItem{border:1px solid #ddd6fe;border-radius:12px;padding:12px;margin-bottom:10px;background:#fff;box-shadow:0 3px 10px rgba(70,23,143,.04)}.ledgerStuDetails{margin:7px 0;font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px}.ledgerStuDetails summary{cursor:pointer;font-weight:800;color:var(--purple);user-select:none}.ledgerStuLine{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed #e2e8f0;line-height:1.45;color:var(--ink)}.ledgerStuLine:last-child{border-bottom:0}.iepGoalLinkCard{background:linear-gradient(180deg,#faf5ff 0%,#f8fafc 100%);border:2px solid #c4b5fd;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(70,23,143,.07);grid-column:1/-1;margin-bottom:2px;transition:padding .16s ease}.iepGoalLinkCard.collapsed{padding:13px 20px}.iepGoalLinkCard.collapsed #iepGoalLinkBody{display:none}.iepGoalLinkHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;margin-bottom:12px;cursor:pointer;user-select:none}.iepGoalLinkCard.collapsed .iepGoalLinkHead{margin-bottom:0}.iepGoalLinkTitle{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--purple);flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}.iepGoalLinkTitle>span:first-child{white-space:nowrap;flex-shrink:0}.iepGoalLinkCard:not(.collapsed) .aiCollapsedBadge{display:none}.sectionTitleUnified{margin:0;font-size:17px;font-weight:900;color:var(--purple);display:flex;align-items:center;gap:8px}.dbHandoutLibraryBox{grid-column:1/-1;background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);border:1.5px solid #5eead4;border-radius:12px;padding:12px 14px;display:grid;gap:10px;transition:padding .16s ease}.dbHandoutLibraryBox.collapsed{padding:10px 14px;gap:0}.dbHandoutLibraryBox.collapsed #dbHandoutSubjectList{display:none!important}.dbHandoutHeadBar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;user-select:none}.dbHandoutToggleBtn{background:#0f766e;color:#fff;padding:4px 11px;font-size:12px;border-radius:999px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(15,118,110,.2)}.dbHandoutSubjGroup{border:1px solid #99f6e4;border-radius:10px;background:#fff;overflow:hidden}.dbHandoutSubjSummary{padding:9px 12px;font-size:14px;font-weight:900;color:#0f766e;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f0fdfa;user-select:none;list-style:none}.dbHandoutSubjSummary::-webkit-details-marker{display:none}.dbHandoutSubjBody{padding:10px 12px;display:grid;gap:8px;border-top:1px dashed #99f6e4}.editorClassSubjGrid{display:grid;grid-template-columns:1fr;gap:12px;margin:0}@media(min-width:640px){.editorClassSubjGrid{grid-template-columns:1fr 1fr}}@media(min-width:920px){.editorClassSubjGrid.threeCols{grid-template-columns:1fr 1fr 1.15fr}}.editorLinkedExportBar{grid-column:1/-1;background:#fff;border:1.5px solid #c4b5fd;border-radius:12px;padding:12px 14px;display:grid;gap:8px}.editorLinkedControls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.editorLinkedControls select{flex:1;min-width:170px;padding:7px 10px;font-size:13px;font-weight:800}.stuQuickExportRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.stuQuickChipBtn{padding:4px 10px;font-size:12px;border-radius:999px;background:#f0fdf4;color:#166534;border:1px solid #86efac;font-weight:900;cursor:pointer}.stuQuickChipBtn:hover{background:#dcfce7}.editorGoalTopBox{grid-column:1/-1;background:#fff;border:1.5px solid #c4b5fd;border-radius:12px;padding:12px 14px;display:grid;gap:8px}.editorAnnualGoalRow{display:grid;gap:4px;padding-bottom:6px;border-bottom:1px dashed #e2e8f0}.editorGoalTopHead{display:grid;gap:6px}.editorGoalTopTools{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.editorGoalTopTools select{width:auto;max-width:265px;margin:0;padding:6px 10px;font-size:12.5px;font-weight:800;border-radius:9px}.editorGoalActionRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.linkedGoalsListBox{background:#faf5ff;border:1px dashed #c4b5fd;border-radius:9px;padding:7px 10px;font-size:12px;display:grid;gap:4px}.linkedGoalRowItem{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:7px;padding:4px 8px;line-height:1.4}.linkedGoalRowItem.activeSlot{border-color:#8b5cf6;background:#f5f3ff}.linkedGoalDelBtn{padding:2px 6px;font-size:11px;border-radius:5px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;cursor:pointer;flex-shrink:0}.qGoalSlotSelect{width:auto;max-width:215px;margin:0;padding:3px 8px;font-size:12px;font-weight:900;border-radius:999px;border:1.5px solid #86efac;background:#f0fdf4;color:#166534;cursor:pointer}.aiRubricField label{display:block;font-size:12px;font-weight:800;color:var(--purple);margin-bottom:3px;white-space:nowrap}.aiRubricField select,.aiRubricField input{padding:8px 10px;font-size:13px}.goalFullStmtBox{background:#faf5ff;border:1px solid #ddd6fe;border-radius:9px;padding:8px 10px;margin-top:6px;font-size:12.5px;line-height:1.55;color:var(--ink)}.quizGoalPreview{font-size:12px;color:#4c1d95;background:#faf5ff;border-left:3px solid #8b5cf6;padding:5px 8px;border-radius:0 7px 7px 0;margin:4px 0 8px;line-height:1.45}.rubricCheckHint{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;font-weight:800}.rubricPill{padding:2px 8px;border-radius:999px;border:1px solid transparent}.rubricPill.pass{background:#dcfce7;color:#166534;border-color:#86efac}.rubricPill.warn{background:#fef3c7;color:#92400e;border-color:#fcd34d}.qCard{border:2px solid #e2e8f0;border-radius:14px;padding:16px;margin:14px 0;background:#fafbfe;position:relative}.qHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}.qHeadLeft{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.qNum{font-weight:900;color:var(--purple);font-size:16px}.qModeBar{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;padding:4px 10px;border-radius:9px}.qModeLabel{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--purple);cursor:pointer;user-select:none}.qModeLabel input[type="checkbox"]{width:15px;height:15px;margin:0;accent-color:var(--purple);cursor:pointer}.photoModeBanner{background:linear-gradient(90deg,#ecfdf5,#f0f9ff);border:1.5px solid #6ee7b7;color:#065f46;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:12.5px;font-weight:800;line-height:1.5}.qTools{display:flex;gap:6px;flex-wrap:wrap}.qTools button{padding:6px 10px;font-size:12px}.imgDrop{border:2px dashed #cbd5e1;border-radius:12px;padding:12px;text-align:center;background:#fff;cursor:pointer;margin:8px 0;transition:.15s}.imgDrop:hover,.imgDrop.dragover,.imgDrop:focus{border-color:var(--purple);background:#f5f3ff;outline:none}.imgPreviewWrap{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}img{image-orientation:from-image}.imgPreview{max-height:130px;max-width:220px;border-radius:10px;border:1px solid #cbd5e1;object-fit:contain;background:#fff}.rotMiniBtn{padding:4px 8px!important;font-size:12px!important;font-weight:900!important;line-height:1.15;min-width:0!important}.mediaPreviewFrame{display:block;width:min(100%,320px);height:180px;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}.optGrid{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}@media(min-width:640px){.optGrid{grid-template-columns:1fr 1fr}}.optBox{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;color:#fff;font-weight:800;transition:transform .15s,opacity .15s,box-shadow .15s}.optBox.dragover,.optBox:focus-within{outline:3px dashed #fff;outline-offset:-4px;filter:brightness(1.06)}.optBox.optDragging{opacity:.48;transform:scale(.97);cursor:grabbing}.optBox.optDropTarget{outline:3px dashed #fde047;outline-offset:2px;box-shadow:0 0 0 4px rgba(250,204,21,.38);transform:scale(1.015)}.optDragHandle{cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;font-size:18px;line-height:1;padding:6px 5px;border-radius:7px;background:rgba(0,0,0,.2);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}.optDragHandle:hover{background:rgba(0,0,0,.34)}.optDragHandle:active{cursor:grabbing}.opt0{background:var(--red)}.opt1{background:var(--blue)}.opt2{background:var(--yellow)}.opt3{background:var(--green)}.optBox input[type="text"]{flex:1;min-width:110px;border:0;border-radius:8px;padding:9px 10px;font-size:14px;font-weight:700;color:var(--ink)}.optBox{flex-wrap:wrap}.optMedia{flex-basis:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.optMedia img{width:92px;height:72px;object-fit:contain;background:#fff;border-radius:8px}.videoEditor{margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:10px}.videoEditor iframe{display:block;width:min(100%,480px);aspect-ratio:16/9;border:0}.optRadio{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap;cursor:pointer;background:rgba(0,0,0,.22);padding:6px 8px;border-radius:8px}.optRadio input{width:16px;height:16px;margin:0;accent-color:#fff;cursor:pointer}.quizSubjectFolderList{display:grid;gap:10px}.quizSubjectFolderCard{border:1.5px solid #ddd6fe;border-radius:13px;padding:12px 14px;background:linear-gradient(180deg,#ffffff 0%,#faf5ff 100%);cursor:pointer;transition:.16s;box-shadow:0 3px 10px rgba(70,23,143,.04)}.quizSubjectFolderCard:hover{border-color:var(--purple);transform:translateY(-1px);box-shadow:0 6px 16px rgba(70,23,143,.1)}.quizSubjectFolderCard.active{border:2px solid var(--purple);background:#f5f3ff;box-shadow:0 6px 18px rgba(70,23,143,.14)}.quizSubjectFolderHead{display:flex;justify-content:space-between;align-items:center;gap:8px}.quizSubjectFolderName{font-size:16px;font-weight:900;color:var(--purple-dark);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.quizSubjectCountPill{background:var(--purple);color:#fff;font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;white-space:nowrap}.quizSubjectSubCounts{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.quizExpandedDrawer{grid-column:1/-1;background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 100%);border:2px solid var(--purple);border-radius:16px;padding:14px 18px;box-shadow:0 10px 28px rgba(70,23,143,.14);margin-bottom:2px;animation:fadeSlideIn .16s ease}@keyframes fadeSlideIn{from{opacity:.4;transform:translateY(-4px)}to{opacity:1;transform:none}}.quizExpandedHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1.5px dashed #ddd6fe}.quizExpandedTitle{font-size:16.5px;font-weight:900;color:var(--purple);display:flex;align-items:center;gap:8px;flex-wrap:wrap}.quizExpandedGrid{display:grid;grid-template-columns:1fr;gap:12px;align-items:stretch}.unitClusterBox{border:1.5px solid #c4b5fd;border-radius:14px;background:linear-gradient(180deg,#ffffff 0%,#faf5ff 100%);padding:12px 14px;display:grid;gap:10px;box-shadow:0 3px 10px rgba(70,23,43,.05)}.unitClusterHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1.5px dashed #ddd6fe}.unitClusterTitle{font-size:15px;font-weight:900;color:var(--purple-dark);display:flex;align-items:center;gap:7px;flex-wrap:wrap}.unitTagPill{background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;font-size:11.5px;font-weight:900;padding:2px 9px;border-radius:999px;white-space:nowrap}.dbUnitSubBlock{border:1px solid #a7f3d0;border-radius:11px;padding:9px 11px;background:linear-gradient(180deg,#f0fdfa 0%,#ffffff 100%);display:grid;gap:7px}.dbUnitSubHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:900;color:#0f766e}.aiGoalLinkSummaryBox{grid-column:1/-1;display:grid;gap:10px;margin-bottom:12px}.quizItem{border:1.5px solid var(--line);border-radius:13px;padding:13px 16px;margin-bottom:0;background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,.04)}@media(min-width:720px){.quizExpandedGrid .quizItem,.dbHandoutSubjBody .quizItem{flex-direction:row;align-items:center;justify-content:space-between;gap:16px}.quizExpandedGrid .quizItemMain,.dbHandoutSubjBody .quizItemMain{flex:1;min-width:0}.quizExpandedGrid .quizMeta,.dbHandoutSubjBody .quizMeta{margin-bottom:4px}.quizExpandedGrid .quizActions,.dbHandoutSubjBody .quizActions{flex:none;margin-top:0;flex-wrap:nowrap}.quizExpandedGrid .quizActions button,.quizExpandedGrid .quizActions a,.dbHandoutSubjBody .quizActions button,.dbHandoutSubjBody .quizActions a{flex:none;min-width:74px;padding:8px 12px}}.quizItem.stageBaseline{border-color:#86efac;background:#f0fdf4}.quizItem.stageHandout{border-color:#5eead4;background:linear-gradient(90deg,#f0fdfa 0%,#ffffff 100%)}.quizItem.stagePractice{border-color:#7dd3fc;background:linear-gradient(90deg,#f0f9ff 0%,#ffffff 100%)}.actionModeBanner{background:linear-gradient(90deg,#f0fdfa,#eff6ff);border:1.5px solid #5eead4;color:#0f766e;padding:9px 13px;border-radius:11px;font-size:12.5px;line-height:1.55;margin:6px 0 8px}.canvasModeBanner{background:linear-gradient(90deg,#faf5ff,#fdf2f8);border:1.5px solid #c4b5fd;color:#5b21b6;padding:9px 13px;border-radius:11px;font-size:12.5px;line-height:1.55;margin:6px 0 8px}.tDrawModalCard{background:#fff;border-radius:18px;width:min(820px,96vw);max-height:94dvh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.38);overflow:hidden}.tDrawToolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:8px 12px;background:#f8fafc;border-bottom:1.5px solid #e2e8f0}.tDrawColorBtn{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;padding:0;cursor:pointer}.tDrawColorBtn.active{transform:scale(1.16);box-shadow:0 0 0 2.5px var(--purple)}.tDrawToolBtn{padding:5px 9px;font-size:12px;font-weight:900;border-radius:8px;background:#fff;color:var(--ink);border:1.5px solid #cbd5e1;cursor:pointer}.tDrawToolBtn.active{background:var(--purple);color:#fff;border-color:var(--purple)}.tDrawStageWrap{flex:1;min-height:0;padding:10px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;overflow:auto}.tDrawCanvas{width:min(100%,640px);aspect-ratio:4/3;height:auto;max-height:58dvh;background:#fff;background-image:linear-gradient(to right,rgba(148,163,184,.18) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.18) 1px,transparent 1px);background-size:30px 30px;border:2.5px solid #7c3aed;border-radius:12px;touch-action:none;cursor:crosshair;display:block;box-shadow:0 4px 16px rgba(15,23,42,.08)}.stageTag.practiceTag{background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc}.sessionHistoryBox{margin-top:8px;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:11px;padding:10px 12px;display:grid;gap:7px}.sessionHistoryRow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:9px;font-size:12.5px}.quizItem.domainCogCard{border-color:#93c5fd;background:#eff6ff}.quizItem.domainSkillCard{border-color:#fcd34d;background:#fffbeb}.quizItem.domainAffCard{border-color:#f9a8d4;background:#fdf2f8}.quizItem.activeEditingCard{border:2px solid var(--purple)!important;box-shadow:0 0 0 3px rgba(70,23,143,.16),0 6px 16px rgba(70,23,143,.1)!important}#editorMainCard{scroll-margin-top:74px}@keyframes editorCardFocusPulse{0%{box-shadow:0 0 0 0 rgba(70,23,143,.45),0 8px 24px rgba(70,23,143,.12)}45%{box-shadow:0 0 0 6px rgba(124,58,237,.28),0 14px 34px rgba(70,23,143,.2)}100%{box-shadow:0 8px 24px rgba(70,23,143,.07)}}#editorMainCard.editorFocusPulse{animation:editorCardFocusPulse 1.35s ease}.quizTitle{font-size:15.5px;font-weight:900;color:var(--ink);margin-bottom:4px;line-height:1.4}.quizMeta{font-size:12px;color:var(--muted);margin-bottom:10px}.quizActions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}.quizActions button,.quizActions a{flex:1;min-width:76px;padding:8px 10px;font-size:12.5px}.webSearchBackdrop{position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.68);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}.webSearchModalCard{background:#fff;border-radius:18px;width:min(1060px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.32);overflow:hidden}.webSearchHeader{padding:14px 18px;background:var(--purple);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.webSearchToolbar{padding:12px 16px;background:#f8fafc;border-bottom:1px solid var(--line);display:grid;gap:8px}.webSearchInputRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.webSearchInputRow input{flex:1;min-width:200px}.webSearchChipsRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:2px 0}.webQueryChip{padding:4px 10px;font-size:12px;font-weight:800;border-radius:999px;background:#f5f3ff;color:var(--purple);border:1px solid #c4b5fd;cursor:pointer;transition:.14s}.webQueryChip:hover,.webQueryChip.active{background:var(--purple);color:#fff;border-color:var(--purple)}.webSearchAssistRow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:12px;color:var(--muted)}.webSearchBody{flex:1;min-height:280px;max-height:62vh;padding:14px;overflow-y:auto;background:#eef2f6}.webSearchGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px}.webImgCard{position:relative;background:#fff;border:2px solid #e2e8f0;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:.15s;text-align:left}.webImgCard:hover,.webImgCard:focus-visible{border-color:var(--purple);transform:translateY(-2px);box-shadow:0 8px 18px rgba(70,23,143,.16);outline:none}.webImgCard.aiRecommended{border:2.5px solid #16a34a;background:linear-gradient(180deg,#f0fdf4 0%,#ffffff 38%);box-shadow:0 6px 16px rgba(22,163,74,.15)}.webImgCard.aiDemoted{opacity:.54;border-style:dashed}.webImgAiBadge{position:absolute;top:6px;left:6px;z-index:2;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:900;background:#15803d;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);pointer-events:none}.webImgAiBadge.warn{background:#64748b}.webImgThumbWrap{position:relative;width:100%;height:128px;background:#f8fafc;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden}.webImgThumbWrap img{width:100%;height:100%;object-fit:contain;display:block}.webImgMeta{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:800}.webImgSourceTag{background:#f3e8ff;color:var(--purple);padding:2px 6px;border-radius:6px;white-space:nowrap}.webImgTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;color:var(--ink)}.webSearchFooter{padding:11px 18px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.handoutModalCard{background:#fff;border-radius:18px;width:min(980px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.36);overflow:hidden}.handoutBody{padding:18px 22px;overflow-y:auto;display:grid;gap:16px;background:#f8fafc}.handoutSheet{background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;padding:22px 26px;box-shadow:0 4px 16px rgba(15,23,42,.05);display:grid;gap:16px}.handoutBanner{border-bottom:3px solid var(--purple);padding-bottom:12px;display:grid;gap:6px}.handoutSecCard{border:1.5px solid #e2e8f0;border-radius:13px;padding:14px 16px;background:#fff;display:grid;gap:10px}.handoutSecCard.cogSec{border-color:#93c5fd;background:linear-gradient(180deg,#eff6ff 0%,#ffffff 100%)}.handoutSecCard.skillSec{border-color:#fcd34d;background:linear-gradient(180deg,#fffbeb 0%,#ffffff 100%)}.handoutSecCard.affSec{border-color:#f9a8d4;background:linear-gradient(180deg,#fdf2f8 0%,#ffffff 100%)}.handoutSecCard.checkSec{border-color:#86efac;background:linear-gradient(180deg,#f0fdf4 0%,#ffffff 100%)}.handoutSecTitle{font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.handoutCardGrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.handoutIllusCard{border:1px solid #cbd5e1;border-radius:11px;padding:12px;background:#fff;display:grid;gap:8px;align-content:start}.handoutIllusCard img{width:100%;max-height:175px;object-fit:contain;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;padding:4px}.handoutCardToolRow{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}.ytStudioBackdrop{position:fixed;inset:0;z-index:130;background:rgba(15,23,42,.76);display:flex;align-items:center;justify-content:center;padding:12px}.ytStudioModalCard{background:#fff;border-radius:18px;width:min(1160px,100%);max-height:94vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.42);overflow:hidden;border:2px solid #fda4af}.ytStudioHeader{padding:13px 18px;background:linear-gradient(90deg,#9f1239 0%,#46178f 100%);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ytStudioBody{flex:1;overflow-y:auto;padding:14px 18px;background:#f8fafc;display:grid;gap:14px}@media(min-width:940px){.ytStudioBody{grid-template-columns:minmax(0,1.18fr) minmax(350px,.88fr);align-items:start}.ytPlayerCol{position:sticky;top:0;z-index:4}}.ytPlayerCol{display:grid;gap:9px;background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:12px}.ytSourceRow{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.ytSourceRow select{flex:1.1;min-width:170px;padding:7px 10px;font-size:13px;font-weight:800}.ytSourceRow input{flex:1.2;min-width:180px;padding:7px 10px;font-size:13px}.ytStageFrameWrap{background:#000;border:2px solid #1e293b;border-radius:10px;padding:0;overflow:hidden}#ytCaptureCropStage{position:relative;width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;border-radius:0;margin:0;padding:0}#ytStudioPlayerHost,#ytCaptureCropStage iframe,#ytStudioPlayerMount{width:100%;height:100%;border:0;display:block}.ytMouseShield{position:absolute;inset:0;z-index:6;background:transparent;cursor:pointer}#ytCaptureCropStage.cleanShield #ytStudioPlayerHost,#ytCaptureCropStage.cleanShield iframe{pointer-events:none!important}#ytCaptureCropStage:not(.cleanShield) .ytMouseShield{display:none}#ytCaptureCropStage.capturingLock,#ytCaptureCropStage.capturingLock *{pointer-events:none!important;cursor:none!important}.ytLiveStreamSink{position:fixed;left:-9999px;top:0;width:480px;height:270px;opacity:.02;pointer-events:none;z-index:1;overflow:hidden}.ytScrubRow{display:flex;gap:10px;align-items:center;padding:6px 10px;background:#f1f5f9;border-radius:9px;border:1px solid #cbd5e1}.ytScrubRow input[type="range"]{flex:1;padding:0;margin:0;accent-color:#be123c;cursor:pointer;height:6px}.ytTimeReadout{font-size:12.5px;font-weight:900;color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}.ytFineTuneBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ytFineTuneBar button{padding:6px 10px;font-size:12.5px;flex:none}.ytManualActions{display:flex;gap:7px;flex-wrap:wrap;padding-top:4px;border-top:1px dashed #e2e8f0}.ytManualActions button{flex:1;min-width:165px;padding:8px 11px;font-size:12.5px}.ytQueueCol{display:grid;gap:10px;background:#fff;border:1.5px solid #ddd6fe;border-radius:14px;padding:12px;max-height:74vh;overflow-y:auto}.ytTargetList{display:grid;gap:8px}.ytTargetRow{border:1.5px solid #e2e8f0;border-radius:11px;padding:9px 10px;background:#f8fafc;display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:center;cursor:pointer;transition:.14s}.ytTargetRow:hover{border-color:#a78bfa;background:#faf5ff}.ytTargetRow.active{border:2px solid #be123c;background:#fff1f2;box-shadow:0 3px 10px rgba(190,18,60,.1)}.ytTargetThumbBox{width:88px;height:52px;border-radius:7px;background:#0f172a;border:1px solid #cbd5e1;overflow:hidden;display:grid;place-items:center;color:#94a3b8;font-size:11px;font-weight:800;text-align:center}.ytTargetThumbBox img{width:100%;height:100%;object-fit:cover;display:block}.ytTargetMeta{display:grid;gap:4px;min-width:0}.ytTargetTitle{font-size:12.5px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ytTargetCtrlLine{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.ytTargetSecInput{width:64px!important;padding:3px 6px!important;font-size:12px!important;font-weight:900;text-align:center;border-radius:6px!important}.ytStudioFooter{padding:10px 18px;background:#fff;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.iepPreviewBackdrop{position:fixed;inset:0;z-index:110;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px)}.iepPreviewModalCard{background:#fff;border-radius:18px;width:min(1120px,100%);max-height:93vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(15,23,42,.38);overflow:hidden}.iepPreviewHeader{padding:14px 18px;background:var(--purple);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.iepPreviewToolbar{padding:10px 18px;background:#f8fafc;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.iepPreviewBody{padding:18px 20px;overflow:auto;background:#e2e8f0;display:grid;gap:22px}.iepPaperSheet{background:#fff;border:1px solid #94a3b8;box-shadow:0 8px 24px rgba(15,23,42,.12);padding:22px 24px;border-radius:4px;font-family:"BiauKai","DFKai-SB","標楷體","Noto Serif TC",serif;color:#000;overflow-x:auto}.iepPaperBanner{font-size:15.5px;font-weight:900;margin-bottom:8px;text-align:left;color:#0f172a}.iepDocTable{width:100%;min-width:860px;table-layout:fixed;border-collapse:collapse;border:2px solid #000;font-size:13.5px;line-height:1.45}.iepDocTable th,.iepDocTable td{border:1px solid #000;padding:5px 6px;vertical-align:middle;word-break:break-word;overflow-wrap:anywhere}.iepDocTable .shdGray{background:#d9d9d9;font-weight:900;text-align:center;padding:5px 3px}.iepDocTable .semBannerCell{font-size:16px;font-weight:900;text-align:center;background:#fafafa;letter-spacing:4px}.iepDocTable .goalTextCell{text-align:left;line-height:1.45}.iepDocTable .leftTextCell{text-align:left;white-space:pre-line;line-height:1.5}.iepDocTable .centerCell{text-align:center;padding:5px 3px}.iepDocTable .dateRowCell{text-align:center;font-size:12px;color:#1e293b;background:#fcfcfd;padding:4px 2px;white-space:nowrap}.iepDocTable .scoreRowCell{text-align:center;font-weight:900;font-size:14px;padding:4px 2px}.iepDocFootnote{font-size:12px;line-height:1.5;margin-top:8px;color:#1e293b;white-space:pre-line}.iepPreviewFooter{padding:11px 18px;background:#fff;border-top:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hwModalBackdrop{position:fixed;inset:0;z-index:125;background:rgba(15,23,42,.74);display:flex;align-items:center;justify-content:center;padding:12px;backdrop-filter:blur(3px)}.hwModalCard{background:#fff;border-radius:18px;width:min(1140px,100%);max-height:93vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(15,23,42,.42);overflow:hidden;border:2px solid #c4b5fd}.hwModalHeader{padding:13px 18px;background:linear-gradient(90deg,#46178f 0%,#0f766e 100%);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.hwModalBody{flex:1;overflow-y:auto;padding:16px 18px;background:#f8fafc;display:grid;gap:16px}@media(min-width:920px){.hwModalBody{grid-template-columns:340px minmax(0,1fr);align-items:start}}.hwQrLeftCol{background:#fff;border:1.5px solid #ddd6fe;border-radius:15px;padding:14px;display:grid;gap:10px;justify-items:center;text-align:center}.hwQrCanvasBox{background:#fff;padding:12px;border-radius:14px;border:2px solid #e2e8f0;display:inline-flex;align-items:center;justify-content:center;min-width:224px;min-height:224px;box-shadow:0 4px 14px rgba(15,23,42,.06)}.hwPinPill{font-size:22px;font-weight:1000;color:var(--purple-dark);background:#f5f3ff;border:1.5px solid #c4b5fd;padding:5px 18px;border-radius:999px;letter-spacing:2px;font-variant-numeric:tabular-nums}.hwStatsRightCol{background:#fff;border:1.5px solid #cbd5e1;border-radius:15px;padding:14px;display:grid;gap:12px;min-width:0}.hwKpiGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.hwKpiBox{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;text-align:center}.hwKpiVal{font-size:22px;font-weight:1000;color:var(--purple)}.hwKpiLbl{font-size:12px;font-weight:800;color:var(--muted);margin-top:2px}.hwStuTableWrap{overflow-x:auto;border:1px solid #cbd5e1;border-radius:11px}.hwStuTable{width:100%;min-width:580px;border-collapse:collapse;font-size:13px}.hwStuTable th,.hwStuTable td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:middle}.hwStuTable th{background:#f1f5f9;font-weight:900;color:#334155;white-space:nowrap}.hwStuTable tr:last-child td{border-bottom:0}.hwTagActive{background:#dcfce7;color:#166534;border:1px solid #86efac}.hwTagPaused{background:#fef3c7;color:#b45309;border:1px solid #fcd34d}.handoutHwQrGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.handoutHwQrItem{border:1.5px solid #99f6e4;background:#f0fdfa;border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center}.handoutHwQrItem img{width:88px;height:88px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;flex-shrink:0;padding:3px}
+
+/* === v111 Clean & Simple Progressive-Disclosure UI === */
+.topQuickNavBar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1.5px solid #ddd6fe;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px rgba(70,23,143,.05)}
+.quickNavGroup{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.quickNavPill{background:#f8fafc;color:#334155;border:1.5px solid #e2e8f0;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.15s}
+.quickNavPill:hover{background:#f5f3ff;color:var(--purple);border-color:#c4b5fd}
+.quickNavPill.isPrimaryNav{background:#f5f3ff;color:var(--purple);border-color:#c4b5fd}
+.driveQuickBtn{background:#f8fafc;color:#334155;border:1.5px solid #cbd5e1;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:900;white-space:nowrap}
+.driveQuickBtn.isReady{background:#f0fdf4;color:#166534;border-color:#86efac}
+.driveConfigBox.collapsed{display:none}
+.cleanDetails{border:1px solid #e2e8f0;border-radius:11px;background:rgba(255,255,255,.9);padding:7px 12px;margin-top:8px}
+.cleanDetails>summary{cursor:pointer;user-select:none;font-size:13px;font-weight:900;color:var(--purple);display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none}
+.cleanDetails>summary::-webkit-details-marker{display:none}
+.cleanDetails>summary::after{content:"▾ 展開";font-size:11.5px;font-weight:800;color:var(--muted);background:#f1f5f9;padding:2px 8px;border-radius:999px;flex-shrink:0}
+.cleanDetails[open]>summary::after{content:"▴ 收合";color:var(--purple);background:#ede9fe}
+.cleanDetailsBody{margin-top:9px;padding-top:9px;border-top:1px dashed #e2e8f0}
+.aiMiniToolsRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.aiMiniTogglePill{background:#fff;color:#334155;border:1.5px solid #cbd5e1;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:800;cursor:pointer}
+.aiMiniTogglePill.active{background:#f5f3ff;color:var(--purple);border-color:var(--purple)}
+.miniAdminMenu{position:relative}
+.miniAdminMenu>summary{cursor:pointer;user-select:none;list-style:none;font-size:12px;font-weight:800;color:#475569;background:#f8fafc;border:1px solid #cbd5e1;border-radius:999px;padding:4px 11px;display:inline-flex;align-items:center;gap:4px}
+.miniAdminMenu>summary::-webkit-details-marker{display:none}
+.miniAdminMenuPop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px;box-shadow:0 12px 28px rgba(15,23,42,.15);display:flex;gap:6px;white-space:nowrap}
+.cleanEditorToolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;margin-bottom:12px}
+.cleanModeCluster{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cleanModeSelect{width:auto!important;min-width:162px;padding:6px 11px!important;font-size:13.5px!important;font-weight:900;border-radius:999px!important;border:1.5px solid #a78bfa!important;background:#fff!important;color:var(--purple)!important;cursor:pointer}
+.cleanVenueToggle{display:inline-flex;background:#e2e8f0;border-radius:999px;padding:2px;gap:2px}
+.cleanVenueBtn{border:0;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:900;background:transparent;color:#475569;cursor:pointer}
+.cleanVenueBtn.active{background:#fff;color:var(--purple);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.contextualSubOpt{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:#faf5ff;border:1.5px solid #c4b5fd;font-size:12.5px;font-weight:900;color:var(--purple);cursor:pointer;user-select:none}
+.contextualSubOpt input{width:15px;height:15px;margin:0;accent-color:var(--purple)}
+.qPrimaryModeSelect{width:auto!important;max-width:170px;margin:0;padding:4px 10px!important;font-size:12.5px!important;font-weight:900;border-radius:999px!important;border:1.5px solid #c4b5fd!important;background:#faf5ff!important;color:var(--purple)!important;cursor:pointer}
+.editorSaveBar{display:grid;grid-template-columns:1fr;gap:9px;margin-top:16px}
+@media(min-width:680px){.editorSaveBar{grid-template-columns:1.1fr 1.35fr}}
+.editorSaveSecondaryRow{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.editorSaveSecondaryRow>*{flex:1;min-width:160px}
+
 </style>
 </head>
 <body>
@@ -55,351 +92,426 @@
 <div id="authStatus" class="status">請使用 Firebase Authentication 建立的教師帳號登入。</div>
 </section>
 <div id="appArea" class="workspace hidden">
-<section class="driveConfigBox" aria-label="Google 雲端硬碟連結設定">
-<div class="driveConfigHead">☁️ Google 雲端硬碟連結（教材圖片／影片與講義儲存區）</div>
+<nav id="topQuickNavBar" class="topQuickNavBar" aria-label="平台功能快速導覽列">
+<div class="quickNavGroup">
+<button id="quickNavAiBtn" type="button" class="quickNavPill isPrimaryNav">✨ AI 自動出題</button>
+<button id="quickNavEditorBtn" type="button" class="quickNavPill">📝 題庫編輯</button>
+<button id="quickNavIepBtn" type="button" class="quickNavPill">📊 IEP 報表與目標</button>
+<button id="quickNavHandoutBtn" type="button" class="quickNavPill">📖 單元講義庫</button>
+<button id="quickNavCloudBtn" type="button" class="quickNavPill">📚 我的題庫</button>
+</div>
+<button id="toggleDriveConfigBtn" type="button" class="driveQuickBtn" title="展開或收合 Google 雲端硬碟媒體儲存資料夾設定">☁️ 雲端硬碟：未連結</button>
+</nav>
+
+<section id="driveConfigSection" class="driveConfigBox collapsed" aria-label="Google 雲端硬碟連結設定">
+<div class="driveConfigHead" style="justify-content:space-between">
+<span>☁️ Google 雲端硬碟（教材圖片／影片與講義儲存區）</span>
+<button id="closeDriveConfigBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px">收合</button>
+</div>
 <div class="driveConfigRow">
-<input id="driveFolderInput" type="text" aria-label="指定雲端硬碟資料夾" placeholder="選填：輸入資料夾名稱／網址（留白預設「互動教學平台-題目圖片」；僅存教材圖片影片，請勿上傳個資）">
-<button id="driveConnectBtn" class="btnPrimary" type="button" style="white-space:nowrap">🔗 連結 Google 雲端硬碟</button>
+<input id="driveFolderInput" type="text" aria-label="指定雲端硬碟資料夾" placeholder="選填資料夾名稱或網址（留白預設「互動教學平台-題目圖片」；請勿上傳學生個資）">
+<button id="driveConnectBtn" class="btnPrimary" type="button" style="white-space:nowrap">🔗 連結雲端硬碟</button>
 </div>
 <div id="driveStatus" class="status hidden" role="status"></div>
 </section>
+
 <section class="aiGenBox collapsed" id="aiGenBox" aria-label="自動建立起點評量、學期目標與單元講義選單">
-<div class="aiGenHead" id="aiGenHeadBar" title="點擊展開或縮小自動建立選單">
+<div class="aiGenHead" id="aiGenHeadBar" title="點擊展開或收合 AI 自動出題面板">
 <div class="aiGenTitle">
-<span>✨ AI 教材分析｜自動建立「起點評量、學期目標與單元講義」</span>
-<span id="aiCollapsedSummaryBadge" class="aiCollapsedBadge">上傳教材由 AI 自動分析建立・點選放大</span>
+<span>✨ AI 教材分析出題</span>
+<span id="aiCollapsedSummaryBadge" class="aiCollapsedBadge">上傳教材自動建立起點評量、學期目標與講義</span>
 </div>
 <div class="aiHeadActions">
-<a id="aiGetKeyLink" class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:6px 11px;font-size:12px;white-space:nowrap">🔑 取得免費 Gemini API Key</a>
-<button id="toggleAiGenZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="false">🔽 點選放大</button>
+<a id="aiGetKeyLink" class="btnLink btnLight" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;font-size:12px;white-space:nowrap">🔑 取得免費金鑰</a>
+<button id="toggleAiGenZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="false">🔽 展開</button>
 </div>
 </div>
 <div id="aiGenBody">
-<div class="aiKeyRow">
-<input id="geminiApiKeyInput" type="password" autocomplete="off" placeholder="貼上你的 Gemini API Key（僅儲存於此瀏覽器本機，不公開上傳）">
+<details id="aiKeyDetailsBox" class="cleanDetails">
+<summary><span id="aiKeySummaryText">🔑 Gemini API 金鑰與模型設定</span></summary>
+<div class="cleanDetailsBody">
+<div class="aiKeyRow" style="margin:0 0 8px">
+<input id="geminiApiKeyInput" type="password" autocomplete="off" placeholder="貼上 Gemini API Key（僅存於本機瀏覽器）">
 <button id="toggleGeminiKeyBtn" class="btnLight" type="button" style="flex:none">👁️ 顯示</button>
 <select id="geminiModelSelect" aria-label="選擇 Gemini 模型">
-<option value="gemini-3.5-flash-lite" selected>Gemini 3.5 Flash-Lite（Google 官方推薦・高速穩定）</option>
-<option value="gemini-3.5-flash">Gemini 3.5 Flash（進階多模態推理）</option>
+<option value="gemini-3.5-flash-lite" selected>Gemini 3.5 Flash-Lite（推薦・高速穩定）</option>
+<option value="gemini-3.5-flash">Gemini 3.5 Flash（進階推理）</option>
 <option value="gemini-3.1-flash-lite-preview">Gemini 3.1 Flash-Lite（輕量備援）</option>
 <option value="gemini-3-flash-preview">Gemini 3 Flash（通用備援）</option>
 </select>
-<button id="syncGeminiModelsBtn" class="btnLight" type="button" style="flex:none" title="向 Google 查詢此金鑰目前可用的所有模型">🔄 同步模型</button>
+<button id="syncGeminiModelsBtn" class="btnLight" type="button" style="flex:none" title="查詢可用模型">🔄 同步模型</button>
 </div>
-<div id="builtinAiStatusBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0 8px;padding:6px 11px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;font-weight:800">
-<span id="builtinAiStatusBadge" style="color:#475569">🔍 正在偵測 Chrome 內建免費 AI（Gemini Nano）支援狀態…</span>
-<button id="enableBuiltinAiBtn" type="button" class="btnLight hidden" style="padding:4px 10px;font-size:12px;border-color:#86efac;background:#f0fdf4;color:#166534;font-weight:900">⬇️ 點此啟用 Chrome 本機免費 AI</button>
+<div id="builtinAiStatusBar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 11px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;font-weight:800">
+<span id="builtinAiStatusBadge" style="color:#475569">🔍 正在偵測 Chrome 內建免費 AI 支援狀態…</span>
+<button id="enableBuiltinAiBtn" type="button" class="btnLight hidden" style="padding:4px 10px;font-size:12px;border-color:#86efac;background:#f0fdf4;color:#166534;font-weight:900">⬇️ 啟用本機免費 AI</button>
 </div>
+</div>
+</details>
+
 <div id="aiMaterialDrop" class="aiDropZone" tabindex="0">
 <input id="aiMaterialInput" type="file" class="hidden" multiple accept=".pdf,application/pdf,image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.csv">
-<div style="font-weight:900;color:var(--purple);font-size:15px">📄🖼️ 點擊選擇教材檔案、拖曳檔案至此，或在此區塊按 Ctrl+V 貼上教材截圖</div>
-<div style="font-size:12px;color:var(--muted);margin-top:4px">支援多檔同時上傳：PDF 講義、課本照片（JPG/PNG/WEBP）、Word 教案（.docx）、本機教學影片（MP4/MOV 自動智慧抽幀配圖）、純文字檔，亦可搭配下方 YouTube 影片分析</div>
+<div style="font-weight:900;color:var(--purple);font-size:15px">📄 點擊選擇教材檔案、拖曳至此，或按 Ctrl+V 貼上截圖</div>
+<div style="font-size:12px;color:var(--muted);margin-top:3px">支援 PDF、照片、Word (.docx)、MP4 教學影片、文字檔</div>
 </div>
 <div id="aiFileChips" class="aiFileChips hidden"></div>
-<div id="aiYoutubeBar" class="aiYoutubeBar" role="group" aria-label="YouTube 教學影片教材分析設定">
-<span class="ytIconLabel">🎬 YouTube 影片教材：</span>
-<input id="aiYoutubeUrlInput" class="ytUrlInput" type="url" placeholder="貼上公開 YouTube 教學影片網址（支援 watch?v=、youtu.be、shorts，可加入多支）">
-<input id="aiYoutubeStartInput" class="ytTimeInput" type="text" placeholder="起點 00:00" title="選填：指定分析起始時間（例如 01:30 或 90，留白從頭分析）">
+
+<div class="aiMiniToolsRow">
+<button id="toggleAiYtRowBtn" type="button" class="aiMiniTogglePill">🎬 ＋ YouTube 影片教材</button>
+<button id="toggleAiPromptRowBtn" type="button" class="aiMiniTogglePill">💬 ＋ 客製提示詞／補充課文</button>
+</div>
+
+<div id="aiYoutubeBar" class="aiYoutubeBar hidden" role="group" aria-label="YouTube 教學影片教材分析設定">
+<span class="ytIconLabel">🎬 YouTube：</span>
+<input id="aiYoutubeUrlInput" class="ytUrlInput" type="url" placeholder="貼上公開 YouTube 教學影片網址">
+<input id="aiYoutubeStartInput" class="ytTimeInput" type="text" placeholder="起點 00:00" title="選填起始秒數">
 <span style="font-size:12px;color:var(--muted);font-weight:800">～</span>
-<input id="aiYoutubeEndInput" class="ytTimeInput" type="text" placeholder="終點 選填" title="選填：指定分析結束時間（例如 04:30 或 270，留白分析至影片結束）">
-<button id="addAiYoutubeBtn" class="btnLight" type="button" style="flex:none;padding:7px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2">＋ 加入影片</button>
-<button id="openAiYoutubeStudioBtn" class="btnLight" type="button" style="flex:none;padding:7px 12px;font-size:12.5px;border-color:#c4b5fd;color:var(--purple);background:#f5f3ff" title="開啟內建 YouTube 播放器預覽畫面、自動跳秒連拍或手動擷取教學截圖">📸 影片截圖工作台</button>
+<input id="aiYoutubeEndInput" class="ytTimeInput" type="text" placeholder="終點 選填" title="選填結束秒數">
+<button id="addAiYoutubeBtn" class="btnLight" type="button" style="flex:none;padding:7px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2">＋ 加入</button>
+<button id="openAiYoutubeStudioBtn" class="btnLight" type="button" style="flex:none;padding:7px 12px;font-size:12.5px;border-color:#c4b5fd;color:var(--purple);background:#f5f3ff">📸 截圖工作台</button>
 </div>
 <div id="aiYoutubeChips" class="aiYtChips hidden"></div>
-<div style="margin-top:9px">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-<label for="aiMaterialText" style="font-size:12.5px;font-weight:900;color:var(--purple);margin:0">👑 AI 提示詞修正指令 ／ 補充教材文字（選填・輸入之指令具最高優先權）</label>
-<span style="font-size:11.5px;font-weight:800;color:var(--muted)">可指定作答方式（如：手寫並開啟淺色底字提示）、題目字數、難度、考點或貼上課文</span>
+
+<div id="aiPromptCollapseWrap" class="hidden" style="margin-top:8px">
+<label for="aiMaterialText" style="display:block;font-size:12.5px;font-weight:900;color:var(--purple);margin:0 0 4px">💬 客製化出題指令 ／ 補充教材文字（選填・最高優先權）</label>
+<textarea id="aiMaterialText" rows="2" style="margin-top:0" placeholder="例如：「全部改出手寫題並開啟淺色底字」、「題幹 15 字內」，或直接貼上課文內容"></textarea>
 </div>
-<textarea id="aiMaterialText" rows="3" style="margin-top:0" placeholder="選填：輸入您的客製化出題／講義修正提示詞（例如：「全部改出手寫題並開啟淺色底字提示」、「題幹控制在15字內」、「只針對洗手五步驟出題」），或直接貼上教材課文與 YouTube 網址"></textarea>
-</div>
-<div id="aiIepProfileBar" class="aiRubricRow" role="group" aria-label="班級組別、科目名稱、單元名稱與學期連結設定" style="grid-template-columns:minmax(165px,0.9fr) minmax(200px,1.1fr) minmax(215px,1.2fr) minmax(150px,0.78fr)">
+
+<details id="aiAdvancedSettingsDetails" class="cleanDetails">
+<summary><span id="aiAdvSummaryLabel">⚙️ 班組／科目／學生階段與題數設定（留白由 AI 自動辨識）</span></summary>
+<div class="cleanDetailsBody" style="display:grid;gap:8px">
+<div id="aiIepProfileBar" class="aiRubricRow" role="group" aria-label="班級組別、科目名稱、單元名稱與學期連結設定" style="margin-top:0;grid-template-columns:minmax(150px,0.9fr) minmax(175px,1.1fr) minmax(190px,1.2fr) minmax(140px,0.8fr)">
 <div class="aiRubricField">
-<label for="aiClassGroupInput">🏫 班級／組別（區隔同座號累計報表）</label>
-<input id="aiClassGroupInput" type="text" list="classGroupHistoryList" placeholder="例如：資源A組、三年甲班">
-</div>
-<div class="aiRubricField">
-<label for="aiSubjectInput">📚 科目名稱（連結同班同科 IEP Word）</label>
-<input id="aiSubjectInput" type="text" list="subjectHistoryList" placeholder="例如：國語文、生活管理（留白由 AI 辨識）">
+<label for="aiClassGroupInput">🏫 班級／組別</label>
+<input id="aiClassGroupInput" type="text" list="classGroupHistoryList" placeholder="例：資源A組">
 </div>
 <div class="aiRubricField">
-<label for="aiUnitInput">🗂️ 單元名稱（同教材統一單元・1對1講義）</label>
-<input id="aiUnitInput" type="text" list="unitHistoryList" placeholder="例如：認識滅火器（留白由 AI 依教材統一命名）">
+<label for="aiSubjectInput">📚 科目名稱</label>
+<input id="aiSubjectInput" type="text" list="subjectHistoryList" placeholder="留白由 AI 辨識">
 </div>
 <div class="aiRubricField">
-<label for="aiSemesterSelect">📅 學期（上學期／下學期）</label>
-<select id="aiSemesterSelect" title="選擇 AI 建立的學習目標要連結至 Word 的上學期或下學期欄">
-<option value="auto" selected>自動依學生紀錄／當月</option>
+<label for="aiUnitInput">🗂️ 單元名稱</label>
+<input id="aiUnitInput" type="text" list="unitHistoryList" placeholder="留白由 AI 統一命名">
+</div>
+<div class="aiRubricField">
+<label for="aiSemesterSelect">📅 學期欄位</label>
+<select id="aiSemesterSelect">
+<option value="auto" selected>自動依月份</option>
 <option value="sem1">上學期</option>
 <option value="sem2">下學期</option>
 </select>
 </div>
-<div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px">
-<span id="aiLinkLedgerStatus" style="font-size:12px;font-weight:800;color:var(--purple)">🔗 輸入班級／組別、科目名稱與學期後，AI 產生的題庫將自動連結至該班科 IEP Word 評量表。</span>
-<button id="aiApplyLinkToEditorBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #c4b5fd">🔗 立即套用班組、科目與學期至下方編輯器</button>
+<div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+<span id="aiLinkLedgerStatus" style="font-size:12px;font-weight:800;color:var(--purple)">🔗 自動連結至同班同科 IEP Word 評量表。</span>
+<button id="aiApplyLinkToEditorBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #c4b5fd">🔗 套用至下方編輯器</button>
 </div>
 </div>
-<div id="aiPedagogyTuningRow" class="aiRubricRow" role="group" aria-label="特教學生能力階段與評量規準智慧設定" style="grid-template-columns:minmax(220px,1.4fr) minmax(195px,1.1fr) minmax(165px,.85fr)">
+<div id="aiPedagogyTuningRow" class="aiRubricRow" role="group" aria-label="特教學生能力階段與評量規準設定" style="margin-top:0;grid-template-columns:minmax(210px,1.4fr) minmax(180px,1.1fr) minmax(155px,.85fr)">
 <div class="aiRubricField">
-<label for="aiStudentStageSelect">🎓 學生階段／認知起點（決定題幹長度與誘答難度）</label>
+<label for="aiStudentStageSelect">🎓 學生階段／認知起點</label>
 <select id="aiStudentStageSelect">
-<option value="auto" selected>自動依教材詞彙深度推估適齡情境</option>
-<option value="國小低年級／學前特教（具象圖優・極簡短句12字內）">國小低年級／學前特教（具象圖優・極簡短句12字內）</option>
-<option value="國小中高年級資源班（生活化具體語境・單步推理）">國小中高年級資源班（生活化具體語境・單步推理）</option>
-<option value="國中特教／資源班（實用社會與學科應用情境）">國中特教／資源班（實用社會與學科應用情境）</option>
-<option value="高職特教／服務群科（職場實務步驟・職業安全與自立生活）">高職特教／服務群科（職場實務步驟・安全與自立）</option>
-<option value="中重度特教退階支持（高視覺提示・單一概念與描紅／底圖支持）">中重度特教退階支持（高視覺提示・描紅／底圖支持）</option>
+<option value="auto" selected>自動依教材推估適齡情境</option>
+<option value="國小低年級／學前特教（具象圖優・極簡短句12字內）">國小低年級／學前特教（極簡短句）</option>
+<option value="國小中高年級資源班（生活化具體語境・單步推理）">國小中高年級資源班（生活化語境）</option>
+<option value="國中特教／資源班（實用社會與學科應用情境）">國中特教／資源班（實用應用情境）</option>
+<option value="高職特教／服務群科（職場實務步驟・職業安全與自立生活）">高職特教／服務群科（職場實務步驟）</option>
+<option value="中重度特教退階支持（高視覺提示・單一概念與描紅／底圖支持）">中重度特教退階支持（高視覺提示）</option>
 </select>
 </div>
 <div class="aiRubricField">
-<label for="aiSupportLevelSelect">🤝 預設 IEP 支持程度（F5 規準）</label>
+<label for="aiSupportLevelSelect">🤝 預設支持程度</label>
 <select id="aiSupportLevelSelect">
-<option value="auto" selected>自動依題型與能力配置支持</option>
-<option value="independent">✓ 獨立完成（無提示）</option>
-<option value="partial">△ 部份協助（圖卡／口頭／底字描紅）</option>
-<option value="high">◎ 高度協助（教師示範與分步引導）</option>
+<option value="auto" selected>自動依題型配置</option>
+<option value="independent">✓ 獨立完成</option>
+<option value="partial">△ 部份協助</option>
+<option value="high">◎ 高度協助</option>
 </select>
 </div>
 <div class="aiRubricField">
-<label for="aiStdGradeSelect">🎯 預設通過標準（F3 規準）</label>
+<label for="aiStdGradeSelect">🎯 預設通過標準</label>
 <select id="aiStdGradeSelect">
-<option value="４" selected>標準 ４（正確率 80% 以上）</option>
-<option value="５">標準 ５（正確率 90% 以上）</option>
-<option value="３">標準 ３（正確率 70% 以上）</option>
+<option value="４" selected>80% 以上（標準４）</option>
+<option value="５">90% 以上（標準５）</option>
+<option value="３">70% 以上（標準３）</option>
 </select>
 </div>
 </div>
-<div class="aiOptionsRow" role="group" aria-label="AI 生成項目設定">
-<span style="font-size:13px;font-weight:900;color:var(--ink)">勾選生成項目：</span>
-<label class="modeCheckLabel"><input id="aiEnableBaseline" type="checkbox" checked> 起點評量</label>
-<label class="modeCheckLabel"><input id="aiEnableGoal" type="checkbox" checked> 學期目標</label>
-<label class="modeCheckLabel" title="共用單一主知識圖譜與影片分鏡表，一併製作圖文並茂單元講義並可匯出 Word (.docx)"><input id="aiEnableHandout" type="checkbox" checked> 📖 單元講義</label>
-<label class="modeCheckLabel" style="background:#f0f9ff;border-color:#7dd3fc;color:#0369a1" title="勾選後，本次 AI 建立的題庫將設為「🎮 純練習題庫（不記 IEP）」，不會新增 IEP 目標列，開房練習也不會寫入 IEP Word 評量表"><input id="aiPracticeOnlyCheck" type="checkbox"> 🎮 純練習題庫（不記 IEP）</label>
-<span style="color:#cbd5e1">｜</span>
-<label class="modeCheckLabel" title="Word 原圖免裁切原位對齊、PDF 防洩題去裝飾抓圖、本機影片智慧抽幀；無講義圖時經 Gemini 視覺競賽審圖把關"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️📷 智慧精準配圖＋AI 審圖把關</label>
-</div>
-<div class="aiCtrlBar">
+<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
 <div id="aiBaselineCountWrap" class="aiNumField">
 <label for="aiBaselineCount">起點評量題數</label>
 <input id="aiBaselineCount" type="number" min="2" max="10" value="4">
 </div>
-<div id="aiGoalSetModeWrap" class="aiSelectField" style="flex:1.15;min-width:255px">
+<div id="aiGoalSetModeWrap" class="aiSelectField" style="flex:1;min-width:230px">
 <label for="aiGoalSetCountSelect">學期目標向度與數量</label>
 <select id="aiGoalSetCountSelect">
-<option value="balanced3" selected>建議拆分為 3 個均衡向度學期目標（認知／技能／情意＋議題）</option>
-<option value="auto">自動依教材多寡決定（1～8 個學期目標）</option>
-<option value="1">固定生成 1 個學期目標</option>
-<option value="2">拆分為 2 個學期目標</option>
-<option value="3">拆分為 3 個學期目標（自訂向度）</option>
-<option value="4">拆分為 4 個學期目標（認知／技能／情意／生活延伸）</option>
-<option value="5">拆分為 5 個學期目標</option>
-<option value="6">拆分為 6 個學期目標（認知／技能／情意均衡雙循環）</option>
-<option value="7">拆分為 7 個學期目標</option>
-<option value="8">拆分為 8 個學期目標</option>
+<option value="balanced3" selected>3 個均衡向度目標（認知／技能／情意）</option>
+<option value="auto">自動依教材決定（1～8 個目標）</option>
+<option value="1">1 個學期目標</option>
+<option value="2">2 個學期目標</option>
+<option value="3">3 個學期目標（自訂向度）</option>
+<option value="4">4 個學期目標</option>
+<option value="5">5 個學期目標</option>
+<option value="6">6 個學期目標</option>
+<option value="7">7 個學期目標</option>
+<option value="8">8 個學期目標</option>
 </select>
 </div>
-<div id="aiGoalCountWrap" class="aiNumField" style="width:155px" title="設定每一項學期目標要生成的題目題數，並自動連動至學期目標評量標準">
-<label for="aiGoalCount">每一項學期目標題數</label>
+<div id="aiGoalCountWrap" class="aiNumField" style="width:145px">
+<label for="aiGoalCount">每項目標題數</label>
 <input id="aiGoalCount" type="number" min="2" max="15" value="5">
 </div>
-<button id="aiGenerateBtn" class="btnPrimary" type="button" style="flex:1;min-width:230px;padding:12px 18px;font-size:15px">🪄 AI 分析教材並建立勾選的雲端題庫</button>
+</div>
+</div>
+</details>
+
+<div class="aiCtrlBar" style="align-items:center;justify-content:space-between;background:rgba(255,255,255,.88);border:1.5px solid #ddd6fe;border-radius:12px;padding:10px 12px">
+<div class="aiOptionsRow" role="group" aria-label="AI 生成項目設定" style="margin:0;padding:0;background:transparent;border:0;gap:10px">
+<span style="font-size:13px;font-weight:900;color:var(--ink)">生成項目：</span>
+<label class="modeCheckLabel"><input id="aiEnableBaseline" type="checkbox" checked> 起點評量</label>
+<label class="modeCheckLabel"><input id="aiEnableGoal" type="checkbox" checked> 學期目標</label>
+<label class="modeCheckLabel"><input id="aiEnableHandout" type="checkbox" checked> 📖 單元講義</label>
+<label class="modeCheckLabel" style="color:#0369a1"><input id="aiPracticeOnlyCheck" type="checkbox"> 🎮 純練習</label>
+<label class="modeCheckLabel"><input id="aiAutoAttachImages" type="checkbox" checked> 🖼️ 智慧配圖</label>
+</div>
+<button id="aiGenerateBtn" class="btnPrimary" type="button" style="min-width:225px;padding:11px 18px;font-size:15px">🪄 AI 分析並建立題庫</button>
 </div>
 <div id="aiStatus" class="status hidden" role="status"></div>
 </div>
 </section>
-<section class="iepGoalLinkCard collapsed" id="iepGoalLinkCard" aria-label="起點評量、學期目標與單元講義資料庫">
-<div class="iepGoalLinkHead" id="iepGoalLinkHeadBar" title="點擊展開或縮小「起點評量、學期目標與單元講義」資料庫">
+
+<section class="iepGoalLinkCard collapsed" id="iepGoalLinkCard" aria-label="IEP 報表匯出、目標管理與單元講義庫">
+<div class="iepGoalLinkHead" id="iepGoalLinkHeadBar" title="點擊展開或收合 IEP 報表與講義資料庫">
 <div class="iepGoalLinkTitle">
-<span>🗂️ 「起點評量、學期目標與單元講義」資料庫（含 IEP 評量表匯出）</span>
-<span id="iepGoalLinkCollapsedBadge" class="aiCollapsedBadge">管理起點評量、學期目標、單元講義與匯出 Word・點選放大</span>
+<span>📊 IEP 報表匯出・目標與講義庫</span>
+<span id="iepGoalLinkCollapsedBadge" class="aiCollapsedBadge">預覽／匯出 IEP Word、管理目標與單元講義</span>
 </div>
 <div class="aiHeadActions">
-<button id="toggleIepGoalLinkZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="false">🔽 點選放大</button>
+<button id="toggleIepGoalLinkZoomBtn" type="button" class="aiToggleZoomBtn" aria-expanded="false">🔽 展開</button>
 </div>
 </div>
-<div id="iepGoalLinkBody">
+<div id="iepGoalLinkBody" style="display:grid;gap:10px">
 <div id="aiResultBox" class="aiGoalLinkSummaryBox hidden"></div>
-<div class="editorClassSubjGrid threeCols" role="group" aria-label="題庫班級組別、科目、單元名稱、學期目標與個別學生評量連結">
-<div>
-<label for="iepClassGroupInput" style="font-size:13px;font-weight:900;color:var(--purple)">🏫 輸入班級／組別（區隔不同班級同座號學生）</label>
-<input id="iepClassGroupInput" type="text" list="classGroupHistoryList" placeholder="例如：資源A組、三年甲班（可點選既有班組）">
-<datalist id="classGroupHistoryList"></datalist>
-</div>
-<div>
-<label for="iepSubjectInput" style="font-size:13px;font-weight:900;color:var(--purple)">📚 科目名稱（同班同科跨單元自動合併 IEP Word）</label>
-<input id="iepSubjectInput" type="text" list="subjectHistoryList" placeholder="例如：國語文、生活管理、社會技巧">
-<datalist id="subjectHistoryList"></datalist>
-</div>
-<div>
-<label for="iepUnitInput" style="font-size:13px;font-weight:900;color:var(--purple)">🗂️ 單元名稱（同科目可分多單元・每單元 1 份講義）</label>
-<input id="iepUnitInput" type="text" list="unitHistoryList" placeholder="例如：單元一 認識滅火器、地震避難三步驟">
-<datalist id="unitHistoryList"></datalist>
-</div>
-<div class="editorGoalTopBox">
-<div class="editorAnnualGoalRow" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-<label for="iepBaselineItemInput" style="font-size:13px;font-weight:900;color:#166534;margin:0">🧩 起點行為評量項目（直接顯示於匯出之 IEP Word 評量表，每 1 條對應 2 題起點題目）</label>
-<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-<button id="appendBaselineItemBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #86efac;background:#fff;color:#166534" title="將目前輸入的起點行為評量項目加入本科目清單（自動轉為行為能力肯定句）">➕ 加入起點項目</button>
-</div>
-</div>
-<input id="iepBaselineItemInput" type="text" style="margin:0" placeholder="例如：能辨識常見地震防災用品（自動轉寫為行為能力肯定句，嚴禁疑問句）">
-<div id="editorLinkedBaselineItemsPreview" class="linkedGoalsListBox hidden"></div>
-</div>
-<div class="editorAnnualGoalRow">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-<label for="iepAnnualGoalInput" style="font-size:13px;font-weight:900;color:var(--muted);margin:0">學年教育目標（同科目可新增多條並依序條列呈現）</label>
-<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-<button id="appendAnnualGoalBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #c4b5fd;color:var(--purple)" title="將目前輸入的學年教育目標加入同科目條列清單">➕ 加入條列學年目標</button>
-</div>
-</div>
-<input id="iepAnnualGoalInput" type="text" style="margin:0" placeholder="例如：能建立健康生活型態並執行慢性病與常見傳染病之預防保健知能與行動">
-<div id="editorLinkedAnnualGoalsPreview" class="linkedGoalsListBox hidden"></div>
-</div>
-<div class="editorGoalTopHead">
-<label for="iepSemesterGoalInput" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">🎯 學習目標／學期目標（直接顯示於匯出之 IEP Word 評量表）</label>
-<div class="editorGoalTopTools">
-<select id="iepSemesterSelect" title="選擇此學習目標顯示於 Word 評量表的上學期或下學期區塊">
-<option value="auto" selected>📅 學期：自動依學生紀錄／當月</option>
-<option value="sem1">📅 填入：上學期目標欄</option>
-<option value="sem2">📅 填入：下學期目標欄</option>
-</select>
-<select id="editorExistingGoalPickSelect" class="hidden" title="快速切換或編輯本班科已建立的學習目標"></select>
-<button id="aiPolishIepGoalBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12.5px;border:1.5px solid #a78bfa;background:#faf5ff;color:#5b21b6;font-weight:900" title="優先使用桌機 Chrome 內建免費 AI（免耗雲端金鑰額度）依 F1～F5 規準與本題庫考點潤飾學期目標；無內建 AI 時自動改用雲端金鑰或本機規則">✨ AI 智慧潤飾</button>
-<button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12.5px">🪄 依規準補齊</button>
-</div>
-<div class="editorGoalActionRow">
-<button id="syncEditorGoalToLedgerBtn" class="btnLight" type="button" style="padding:5px 12px;font-size:12.5px;border:1.5px solid #86efac;background:#f0fdf4;color:#166534" title="將輸入框的學習目標寫入／更新至本班科 Word 目標列">✅ 儲存此列目標</button>
-<button id="appendNewGoalRowBtn" class="btnLight" type="button" style="padding:5px 12px;font-size:12.5px;border:1.5px solid #c4b5fd;background:#f5f3ff;color:var(--purple)" title="將目前輸入文字新增為 Word 表格的下一列新學習目標">➕ 新增為下一列目標</button>
-</div>
-</div>
-<textarea id="iepSemesterGoalInput" rows="2" style="margin:0" placeholder="輸入學習目標／學期目標（輸入後儲存題庫或點「✅ 儲存此列目標／➕ 新增為下一列目標」，匯出 Word 即 100% 原文顯示於學期目標欄！）"></textarea>
-<div id="iepGoalRubricCheck" class="rubricCheckHint"></div>
-<div id="editorLinkedGoalsPreview" class="linkedGoalsListBox hidden"></div>
-</div>
+
 <div id="editorIepStudentLinkBox" class="editorLinkedExportBar">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-<span style="font-size:15.5px;font-weight:900;color:var(--purple)">📊 IEP 學生評量紀錄與 Word 報表匯出</span>
-<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-<button id="exportIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12px" title="下載累計評量進度備份檔，可攜至其他電腦接續施測">💾 備份</button>
-<button id="importIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12px" title="匯入先前備份的累計評量進度檔">📂 匯入</button>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<span style="font-size:15px;font-weight:900;color:var(--purple)">📄 IEP 評量預覽與 Word 報表匯出</span>
+<select id="editorQuickSwitchGroupSelect" class="hidden" style="width:auto;max-width:265px;padding:5px 10px;font-size:12.5px;font-weight:800" title="快速切換現有班組／科目"></select>
+</div>
+<details class="miniAdminMenu">
+<summary>⚙️ 台帳備份／管理</summary>
+<div class="miniAdminMenuPop">
+<button id="exportIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px">💾 備份進度</button>
+<button id="importIepLedgerJsonBtn" class="btnLight" type="button" style="padding:5px 10px;font-size:12px">📂 匯入備份</button>
 <input id="importIepLedgerFileInput" type="file" class="hidden" accept=".json,application/json">
-<button id="clearAllIepLedgerBtn" class="btnDanger" type="button" style="padding:5px 11px;font-size:12px" title="清空本機所有已累計的跨場次評量紀錄">清空全部</button>
+<button id="clearAllIepLedgerBtn" class="btnDanger" type="button" style="padding:5px 10px;font-size:12px">清空本機紀錄</button>
 </div>
+</details>
 </div>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-<span id="editorLinkedSummaryText" style="font-size:12.5px;font-weight:900;color:var(--purple)">🔗 連結個別學生評量與匯出 Word（目標列數與形成性欄皆依實際資料自動擴充增加）</span>
-<select id="editorQuickSwitchGroupSelect" class="hidden" style="max-width:255px;padding:4px 8px;font-size:12px;font-weight:800" title="快速切換並帶入已累計的班級／科目"></select>
-</div>
+<span id="editorLinkedSummaryText" style="font-size:12px;font-weight:800;color:var(--muted)">尚未選取科目或尚無施測紀錄</span>
 <div class="editorLinkedControls">
-<select id="editorTargetStudentSelect" aria-label="選擇要輸出 Word 的個別學生或全班" style="min-width:210px">
+<select id="editorTargetStudentSelect" aria-label="選擇要輸出 Word 的個別學生或全班" style="min-width:200px">
 <option value="__ALL__">📑 全班／全組學生合併輸出（或空白範本）</option>
 </select>
-<button id="editorPreviewLinkedIepBtn" class="btnPrimary" type="button" style="padding:8px 14px;font-size:13px;white-space:nowrap" title="線上即時檢視 IEP 評量表版面與成績填入結果">👁️ 線上即時預覽 IEP 評量</button>
-<button id="editorExportLinkedWordBtn" class="btnGreen" type="button" style="padding:8px 16px;font-size:13px;white-space:nowrap">📄 輸出所選 IEP Word (.docx)</button>
+<button id="editorPreviewLinkedIepBtn" class="btnPrimary" type="button" style="padding:8px 14px;font-size:13px;white-space:nowrap">👁️ 線上預覽 IEP 表</button>
+<button id="editorExportLinkedWordBtn" class="btnGreen" type="button" style="padding:8px 16px;font-size:13px;white-space:nowrap">📄 下載 IEP Word (.docx)</button>
 </div>
 <div id="editorQuickStudentChips" class="stuQuickExportRow hidden"></div>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
-<button id="toggleRecordedSessionsBtn" type="button" class="btnLight hidden" style="padding:4px 11px;font-size:12px;border:1px solid #cbd5e1;color:#334155">🕒 管理已記錄場次／撤銷誤記練習</button>
+<div>
+<button id="toggleRecordedSessionsBtn" type="button" class="btnLight hidden" style="padding:4px 11px;font-size:12px;border:1px solid #cbd5e1;color:#334155">🕒 管理已記錄場次</button>
 </div>
 <div id="editorRecordedSessionsBox" class="sessionHistoryBox hidden"></div>
 </div>
-<div id="dbHandoutLibraryBox" class="dbHandoutLibraryBox collapsed">
-<div id="dbHandoutHeadBar" class="dbHandoutHeadBar" title="點擊展開或縮小「單元講義資料庫」">
-<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
-<span style="font-size:15.5px;font-weight:900;color:#0f766e">📖 單元講義資料庫（依科目名稱分類）</span>
-<span id="dbHandoutCountHint" style="font-size:12px;font-weight:800;color:#0f766e;background:#ccfbf1;border:1px solid #5eead4;padding:2px 9px;border-radius:999px">自動彙整所有已建立之圖文單元講義</span>
+
+<div class="editorClassSubjGrid threeCols" role="group" aria-label="目前檢視的班級、科目與單元">
+<div>
+<label for="iepClassGroupInput" style="font-size:12.5px;font-weight:900;color:var(--purple)">🏫 班級／組別</label>
+<input id="iepClassGroupInput" type="text" list="classGroupHistoryList" placeholder="例：資源A組、汽美一">
+<datalist id="classGroupHistoryList"></datalist>
 </div>
-<button id="toggleDbHandoutZoomBtn" type="button" class="dbHandoutToggleBtn" aria-expanded="false">🔽 點選展開</button>
+<div>
+<label for="iepSubjectInput" style="font-size:12.5px;font-weight:900;color:var(--purple)">📚 科目名稱</label>
+<input id="iepSubjectInput" type="text" list="subjectHistoryList" placeholder="例：生活管理、社會技巧">
+<datalist id="subjectHistoryList"></datalist>
+</div>
+<div>
+<label for="iepUnitInput" style="font-size:12.5px;font-weight:900;color:var(--purple)">🗂️ 單元名稱</label>
+<input id="iepUnitInput" type="text" list="unitHistoryList" placeholder="例：單元一 認識滅火器">
+<datalist id="unitHistoryList"></datalist>
+</div>
+
+<div class="editorGoalTopBox">
+<div id="editorLinkedBaselineItemsPreview" class="linkedGoalsListBox hidden"></div>
+<div id="editorLinkedAnnualGoalsPreview" class="linkedGoalsListBox hidden"></div>
+<div id="editorLinkedGoalsPreview" class="linkedGoalsListBox hidden"></div>
+
+<details id="iepGoalEditDetails" class="cleanDetails" style="margin-top:2px">
+<summary><span>✏️ 新增或修改起點項目、學年目標與學期目標文字</span></summary>
+<div class="cleanDetailsBody" style="display:grid;gap:10px">
+<div class="editorAnnualGoalRow" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:9px 11px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+<label for="iepBaselineItemInput" style="font-size:12.5px;font-weight:900;color:#166534;margin:0">🧩 起點行為評量項目</label>
+<button id="appendBaselineItemBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #86efac;background:#fff;color:#166534">➕ 加入起點項目</button>
+</div>
+<input id="iepBaselineItemInput" type="text" style="margin:0" placeholder="例：能辨識常見地震防災用品（自動轉為肯定句）">
+</div>
+
+<div class="editorAnnualGoalRow">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+<label for="iepAnnualGoalInput" style="font-size:12.5px;font-weight:900;color:var(--ink);margin:0">📌 學年教育目標</label>
+<button id="appendAnnualGoalBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border:1px solid #c4b5fd;color:var(--purple)">➕ 加入條列學年目標</button>
+</div>
+<input id="iepAnnualGoalInput" type="text" style="margin:0" placeholder="輸入單條學年教育目標後按右側加入">
+</div>
+
+<div class="editorGoalTopHead">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+<label for="iepSemesterGoalInput" style="font-size:12.5px;font-weight:900;color:var(--purple);margin:0">🎯 學期目標文字</label>
+<div class="editorGoalTopTools">
+<select id="iepSemesterSelect" title="選擇學期欄位">
+<option value="auto" selected>📅 自動依月份</option>
+<option value="sem1">📅 上學期</option>
+<option value="sem2">📅 下學期</option>
+</select>
+<select id="editorExistingGoalPickSelect" class="hidden" title="切換既有學期目標"></select>
+<button id="aiPolishIepGoalBtn" class="btnLight" type="button" style="padding:4px 10px;font-size:12px;border:1.5px solid #a78bfa;background:#faf5ff;color:#5b21b6;font-weight:900">✨ AI 潤飾</button>
+<button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:4px 10px;font-size:12px">🪄 依規準補齊</button>
+</div>
+</div>
+<textarea id="iepSemesterGoalInput" rows="2" style="margin:0" placeholder="輸入或修改學期目標文字"></textarea>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+<div id="iepGoalRubricCheck" class="rubricCheckHint" style="margin-top:0"></div>
+<div class="editorGoalActionRow">
+<button id="syncEditorGoalToLedgerBtn" class="btnLight" type="button" style="padding:4px 11px;font-size:12px;border:1.5px solid #86efac;background:#f0fdf4;color:#166534">✅ 更新此列目標</button>
+<button id="appendNewGoalRowBtn" class="btnLight" type="button" style="padding:4px 11px;font-size:12px;border:1.5px solid #c4b5fd;background:#f5f3ff;color:var(--purple)">➕ 新增為下一列</button>
+</div>
+</div>
+</div>
+</div>
+</details>
+</div>
+
+<div id="dbHandoutLibraryBox" class="dbHandoutLibraryBox collapsed">
+<div id="dbHandoutHeadBar" class="dbHandoutHeadBar" title="點擊展開或收合單元講義資料庫">
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
+<span style="font-size:15px;font-weight:900;color:#0f766e">📖 單元講義資料庫</span>
+<span id="dbHandoutCountHint" style="font-size:12px;font-weight:800;color:#0f766e;background:#ccfbf1;border:1px solid #5eead4;padding:2px 9px;border-radius:999px">依科目分類</span>
+</div>
+<button id="toggleDbHandoutZoomBtn" type="button" class="dbHandoutToggleBtn" aria-expanded="false">🔽 展開</button>
 </div>
 <div id="dbHandoutSubjectList" style="display:grid;gap:8px">
-<div style="font-size:12.5px;color:var(--muted);font-weight:700">尚無單元講義。可由上方 AI 選單勾選「📖 單元講義」或展開科目點選製作講義。</div>
+<div style="font-size:12.5px;color:var(--muted);font-weight:700">尚無單元講義。</div>
 </div>
 </div>
 </div>
 </div>
 </section>
+
 <section id="quizSubjectExpandedDrawer" class="quizExpandedDrawer hidden" aria-label="科目雲端題庫展開檢視區"></section>
+
 <section id="editorMainCard" class="card">
-<div class="editorTitleRow">
-<div class="editorTitleLeft">
-<h2 id="editorHeading" class="sectionTitleUnified">📝 編輯評量題庫（手動建立／修改題目與作答模式）</h2>
-<div class="modeChecks" role="group" aria-label="作答顯示模式">
-<label class="modeCheckLabel"><input id="modeClassroom" type="checkbox" checked> 教室內使用</label>
-<label class="modeCheckLabel" title="遠端使用預設按正確度計分（每題答對固定 1000 分，不扣朗讀與輔具操作時間）"><input id="modeRemote" type="checkbox"> 遠端使用</label>
-<label class="modeCheckLabel"><input id="voiceAnswer" type="checkbox" aria-describedby="voiceAnswerHint"> 語音辨識</label>
-<label class="modeCheckLabel"><input id="fuzzyVoice" type="checkbox" aria-describedby="voiceAnswerHint"> 特教模糊語音容錯</label>
-<label class="modeCheckLabel"><input id="handwritingInput" type="checkbox" aria-describedby="handwritingHint"> 手寫輸入</label>
-<label class="modeCheckLabel" title="於學生端手寫板米字格內顯示淺色答案底字供描寫練習（特教書寫視覺描紅提示）"><input id="handwritingTrace" type="checkbox" aria-describedby="handwritingHint"> ✏️ 淺色底字提示</label>
-<label class="modeCheckLabel"><input id="photoCapture" type="checkbox" aria-describedby="photoCaptureHint"> 📸 拍照實作</label>
-<label class="modeCheckLabel" title="教師輸入操作動作示範影片作為題目，進入主持端後可依學生座號批次匯入學生動作影片一起評量並寫入 IEP"><input id="actionEval" type="checkbox" aria-describedby="actionEvalHint"> 🏃 動作評量</label>
-<label class="modeCheckLabel" title="教師放入基準圖片出題，學生在互動畫布畫出圖案（或描繪／圈選）送至大螢幕與基準圖比對通過"><input id="canvasDraw" type="checkbox" aria-describedby="canvasDrawHint"> 🎨 畫布評量</label>
-<label class="modeCheckLabel" title="將題目基準圖片以淺色半透明墊在學生畫布底層，供特教生描邊、連線、塗色或圈出正確部位"><input id="canvasTrace" type="checkbox" aria-describedby="canvasDrawHint"> 🖼️ 淺色基準底圖</label>
+<div class="editorTitleRow" style="margin-bottom:10px">
+<h2 id="editorHeading" class="sectionTitleUnified">📝 編輯評量題庫</h2>
+<div style="display:flex;gap:7px;flex-wrap:wrap">
+<button id="shuffleOptionsBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px" title="隨機重排每題四個選項位置">🔀 選項亂數重排</button>
+<button id="newQuizBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px">＋ 建立新題庫</button>
 </div>
 </div>
-<div style="display:flex;gap:8px;flex-wrap:wrap">
-<button id="shuffleOptionsBtn" class="btnLight" type="button" title="將所有題目的選項重新隨機排列，使正解平均亂數分布於各位置">🔀 正解選項亂數重排</button>
-<button id="newQuizBtn" class="btnLight" type="button">＋ 清空並建立新題庫</button>
+
+<div class="cleanEditorToolbar" role="group" aria-label="整卷使用場域與作答模式設定">
+<div class="cleanModeCluster">
+<div class="cleanVenueToggle" role="group" aria-label="使用場域">
+<button id="venueBtnClassroom" type="button" class="cleanVenueBtn active">🏫 教室互動</button>
+<button id="venueBtnRemote" type="button" class="cleanVenueBtn">🌐 遠端自學</button>
 </div>
+<select id="editorPrimaryModeSelect" class="cleanModeSelect" aria-label="整卷作答模式" title="一鍵切換整份題庫的預設作答方式">
+<option value="choice">👆 作答：四色點選</option>
+<option value="voice">🎤 作答：語音辨識</option>
+<option value="hw">✏️ 作答：手寫輸入</option>
+<option value="photo">📸 作答：拍照實作</option>
+<option value="action">🏃 作答：動作評量</option>
+<option value="canvas">🎨 作答：畫布繪圖</option>
+</select>
+<label id="topSubOptFuzzyLabel" class="contextualSubOpt hidden" title="針對構音或發音不清楚開啟特教模糊容錯"><input id="fuzzyVoice" type="checkbox" aria-describedby="voiceAnswerHint"> 模糊語音容錯</label>
+<label id="topSubOptHwTraceLabel" class="contextualSubOpt hidden" title="於學生手寫米字格顯示淺色答案底字供描紅"><input id="handwritingTrace" type="checkbox" aria-describedby="handwritingHint"> ✏️ 淺色底字提示</label>
+<label id="topSubOptCanvasTraceLabel" class="contextualSubOpt hidden" title="將基準圖以半透明墊在學生畫布底層供描繪或圈選"><input id="canvasTrace" type="checkbox" aria-describedby="canvasDrawHint"> 🖼️ 淺色基準底圖</label>
 </div>
-<p id="voiceAnswerHint" class="status hidden">啟用「語音辨識」後，學生端不顯示答案選項按鈕，須直接說出「答案文字內容」才算正確（已內建特教構音與模糊語音容錯辨識，僅說選項編號不予計分）。</p>
-<p id="handwritingHint" class="status hidden">啟用「手寫輸入」後，學生端不顯示答案選項按鈕，改以畫面手寫板寫字、點選上方挑選字並按「確認送出」回答。</p>
+<label class="modeCheckLabel" style="padding:4px 11px;border-radius:999px;font-size:12px;background:#f0f9ff;border:1px solid #7dd3fc;color:#0369a1" title="純練習題庫不會寫入 IEP 評量表"><input id="practiceOnlyQuizCheck" type="checkbox"> 🎮 純練習（不記 IEP）</label>
+</div>
+
+<div class="modeChecks hidden" aria-hidden="true">
+<input id="modeClassroom" type="checkbox" checked>
+<input id="modeRemote" type="checkbox">
+<input id="voiceAnswer" type="checkbox">
+<input id="handwritingInput" type="checkbox">
+<input id="photoCapture" type="checkbox">
+<input id="actionEval" type="checkbox">
+<input id="canvasDraw" type="checkbox">
+</div>
+
+<p id="voiceAnswerHint" class="status hidden"></p>
+<p id="handwritingHint" class="status hidden"></p>
 <div id="photoCaptureHint" class="status hidden" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-<span>啟用「📸 拍照實作」後，請在題目圖片區放入「<b>基準照片</b>」；學生拍下的照片將透過 <b>Firebase Firestore 官方原生加密通道</b>（<code>rooms/{pin}/photos</code>）即時同步至主持大螢幕顯示與 AI 比對，未符合可無限重拍直到通過，結束清除房間時自動從資料庫徹底刪除！（首次使用請先在 Firebase 後台貼上新版規則）</span>
-<button id="copyFirestoreRulesBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:12px;white-space:nowrap;border:1.5px solid #c4b5fd">📋 複製 Firestore 規則</button>
+<span>📸 請在題目放入「<b>基準照片</b>」；學生實拍照片會即時傳至主持大螢幕比對，關房時自動清除。</span>
+<button id="copyFirestoreRulesBtn" class="btnLight" type="button" style="padding:5px 11px;font-size:12px;white-space:nowrap">📋 複製 Firestore 規則</button>
 </div>
 <div id="actionEvalHint" class="status hidden" style="background:#f0fdfa;border:1.5px solid #5eead4;color:#0f766e">
-🏃 啟用「<b>動作評量</b>」後，請在題目媒體區放入「<b>教師操作動作示範影片</b>」（支援 MP4／MOV／WebM，系統會自動擷取 12 格高清時序基準並解析步驟檢核要領供 AI 動作完整度評量）；進入主持端（host）後<b>免學生手機連線</b>，老師可直接依不同學生座號（1～30 號）匯入拍攝好的學生操作動作影片，一鍵一起進行 AI 動作評量並寫入 IEP 紀錄！
+🏃 請在題目放入「<b>教師示範影片</b>」；主持時免學生手機連線，可依座號匯入學生動作影片進行 AI 評量並寫入 IEP。
 </div>
 <div id="canvasDrawHint" class="status hidden" style="background:#faf5ff;border:1.5px solid #c4b5fd;color:#5b21b6">
-🎨 啟用「<b>畫布評量</b>」後，可直接點題目區的「<b>✏️ 老師手繪出題畫布</b>」現場畫圖（亦可上傳基準圖，或在<b>主持大螢幕即時畫出圖形當題目送出</b>）；學生端將出現一屏自適應多色畫布（若加勾「<b>🖼️ 淺色基準底圖</b>」，基準圖會以半透明墊在畫布下供描邊、塗色、連線或圈出正確部位），畫完送出後即時透過 Firestore 原生通道傳至大螢幕與基準圖比對，未通過時保留既有筆跡供直接補畫修改，關房時自動清除！
+🎨 可點下方「<b>✏️ 老師手繪出題畫布</b>」或上傳基準圖出題；學生畫完送出後即時傳至大螢幕比對。
 </div>
+
 <div class="editorClassSubjGrid" style="margin-bottom:10px">
 <div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
 <label for="editorSubjectInput" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">📚 科目名稱</label>
 <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-<span id="editorSubjectLinkHint" style="font-size:11px;font-weight:900;color:var(--purple);background:#f5f3ff;border:1px solid #ddd6fe;padding:2px 8px;border-radius:999px">🔗 自動連結同科 IEP 評量表</span>
-<select id="editorExistingSubjectPickSelect" class="hidden" style="width:auto;max-width:210px;margin:0;padding:2px 7px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid #c4b5fd" title="快速選取已建立的科目名稱"></select>
+<span id="editorSubjectLinkHint" class="hidden" style="font-size:11px;font-weight:800;color:var(--purple)"></span>
+<select id="editorExistingSubjectPickSelect" class="hidden" style="width:auto;max-width:195px;margin:0;padding:2px 7px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid #c4b5fd" title="選取既有科目"></select>
 </div>
 </div>
-<input id="editorSubjectInput" type="text" list="subjectHistoryList" style="margin:0" placeholder="例如：國語文、生活管理、社會技巧">
+<input id="editorSubjectInput" type="text" list="subjectHistoryList" style="margin:0" placeholder="例：生活管理、社會技巧">
 </div>
 <div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
-<label for="editorUnitInput" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">🗂️ 單元名稱（同單元共享多學期目標與 1 份單元講義）</label>
+<label for="editorUnitInput" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">🗂️ 單元名稱</label>
 <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-<span id="editorUnitLinkHint" style="font-size:11px;font-weight:900;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;padding:2px 8px;border-radius:999px">📖 對應單一單元講義</span>
-<select id="editorExistingUnitPickSelect" class="hidden" style="width:auto;max-width:220px;margin:0;padding:2px 7px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid #99f6e4" title="快速選取本科目已建立的單元名稱"></select>
+<span id="editorUnitLinkHint" class="hidden" style="font-size:11px;font-weight:800;color:#0f766e"></span>
+<select id="editorExistingUnitPickSelect" class="hidden" style="width:auto;max-width:205px;margin:0;padding:2px 7px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid #99f6e4" title="選取既有單元"></select>
 </div>
 </div>
-<input id="editorUnitInput" type="text" list="unitHistoryList" style="margin:0" placeholder="例如：認識滅火器、地震避難三步驟（同科可分多單元）">
+<input id="editorUnitInput" type="text" list="unitHistoryList" style="margin:0" placeholder="例：單元一 認識滅火器">
 </div>
 </div>
+
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-<label for="quizTitle" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">題庫標題 / IEP 學期目標</label>
+<label for="quizTitle" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">🎯 題庫標題 ／ 對應學期目標</label>
 <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-<label class="modeCheckLabel" style="padding:2px 10px;font-size:11.5px;background:#f0f9ff;border-color:#7dd3fc;color:#0369a1" title="勾選後，此題庫標記為「純練習題庫」：儲存時不會寫入 IEP 目標列，開房主持時預設不記入 IEP Word 評量表"><input id="practiceOnlyQuizCheck" type="checkbox"> 🎮 純練習題庫（不記 IEP）</label>
-<span id="titleGoalLinkHint" style="font-size:11.5px;font-weight:900;color:var(--purple);background:#f5f3ff;border:1px solid #ddd6fe;padding:2px 9px;border-radius:999px">🔗 已連結：自動排入下一空列</span>
-<select id="titleExistingGoalPickSelect" class="hidden" style="width:auto;max-width:255px;margin:0;padding:3px 8px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid #c4b5fd" title="快速選取上方「起點評量、學期目標與單元講義」資料庫中的學期目標"></select>
-<button id="linkTitleToIepGoalBtn" type="button" class="btnLight" style="padding:3px 9px;font-size:11.5px;border:1px solid #c4b5fd" title="將此欄文字同步寫入上方 IEP 學期目標列並鎖定連結">🔗 同步寫入學期目標</button>
+<span id="titleGoalLinkHint" style="font-size:11.5px;font-weight:900;color:var(--purple);background:#f5f3ff;border:1px solid #ddd6fe;padding:2px 9px;border-radius:999px">🔗 自動排入目標列</span>
+<select id="titleExistingGoalPickSelect" class="hidden" style="width:auto;max-width:240px;margin:0;padding:3px 8px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid #c4b5fd" title="選取既有學期目標"></select>
+<button id="linkTitleToIepGoalBtn" type="button" class="btnLight" style="padding:3px 9px;font-size:11.5px;border:1px solid #c4b5fd">🔗 同步至目標庫</button>
 </div>
 </div>
-<input id="quizTitle" placeholder="例如：[學期目標1・認知] 指認地震防災用品與用途（自動連結 IEP 學期目標）">
+<input id="quizTitle" placeholder="例：[學期目標1・認知] 指認地震防災用品與用途">
+
 <div id="questionsContainer"></div>
-<button id="addQuestionBtn" class="btnBlue" type="button" style="width:100%;padding:12px;margin-top:6px">＋ 新增一題選擇題</button>
-<div class="row" style="margin-top:16px">
+<button id="addQuestionBtn" class="btnBlue" type="button" style="width:100%;padding:11px;margin-top:6px">＋ 新增一題</button>
+
+<div class="editorSaveBar">
 <button id="saveQuizBtn" class="btnBlue" type="button" style="padding:13px;font-size:15px">💾 儲存題庫到雲端</button>
-<button id="saveAndBuildHandoutBtn" class="btnPrimary" type="button" style="padding:13px;font-size:15px" title="將修改後的題目與新加入的圖片儲存至雲端，並立即同步更新此科目的單元講義 Word">📖 儲存並同步更新單元講義</button>
-<button id="saveAndPracticeHostBtn" class="btnLight" type="button" style="padding:13px;font-size:14.5px;border:2px solid #38bdf8;background:#f0f9ff;color:#0369a1" title="儲存題庫並以「🎮 純練習模式」開啟大螢幕搶答（照常看排行榜與檢討，但絕不寫入 IEP Word 評量表）">🎮 儲存並練習（不記 IEP）</button>
-<button id="saveAndHostBtn" class="btnGreen" type="button" style="padding:13px;font-size:15px">▶ 儲存並正式評量（記錄至 Word）</button>
+<button id="saveAndHostBtn" class="btnGreen" type="button" style="padding:13px;font-size:15px">▶ 儲存並正式評量（記錄至 IEP）</button>
+<div class="editorSaveSecondaryRow">
+<button id="saveAndPracticeHostBtn" class="btnLight" type="button" style="padding:10px;font-size:13.5px;border:1.5px solid #38bdf8;background:#f0f9ff;color:#0369a1">🎮 儲存並純練習（不記 IEP）</button>
+<button id="saveAndBuildHandoutBtn" class="btnLight" type="button" style="padding:10px;font-size:13.5px;border:1.5px solid #5eead4;background:#f0fdfa;color:#0f766e">📖 儲存並同步單元講義</button>
 </div>
-<div id="editorStatus" class="status">編輯內容會自動暫存於本機瀏覽器，防止誤關分頁遺失。</div>
+</div>
+<div id="editorStatus" class="status">編輯內容會自動暫存於本機瀏覽器。</div>
 </section>
+
 <aside id="cloudQuizzesAside" style="display:grid;gap:16px;align-content:start">
 <section id="myCloudQuizzesCard" class="card" style="margin-bottom:0">
-<h2 class="sectionTitleUnified" style="margin-bottom:8px">📚 我的雲端評量題庫（依科目分類・點選展開主持測驗）</h2>
-<div style="font-size:13px;color:var(--muted);margin-bottom:12px">點選任一科目即於左側<b>編輯評量題庫上緣</b>展開（依單元循環 <b>起點評量 → 認知 → 技能 → 情意</b> 排列，每份題庫佔一排）。</div>
+<h2 class="sectionTitleUnified" style="margin-bottom:6px">📚 我的雲端題庫</h2>
+<div style="font-size:12.5px;color:var(--muted);margin-bottom:10px">點選科目即可展開各單元評量與主持測驗。</div>
 <div id="quizList">
 <div class="status">正在載入雲端題庫…</div>
 </div>
@@ -1493,8 +1605,16 @@ showIframe(false);
 };
 tryNext();
 }
+function updateTopDriveQuickBadge() {
+const btn = $("toggleDriveConfigBtn");
+if (!btn) return;
+const ready = Boolean(driveToken && Date.now() < driveExpires - 30000);
+btn.classList.toggle("isReady", ready);
+btn.textContent = ready ? "☁️ 雲端硬碟：已連結 ✅" : "☁️ 雲端硬碟：未連結";
+}
 function resetDrive() {
 driveToken = ""; driveExpires = 0; driveFolder = ""; driveFolderCacheKey = "";
+updateTopDriveQuickBadge();
 $("driveConnectBtn").disabled = false;
 const ds = $("driveStatus");
 if (ds) { ds.textContent = ""; ds.classList.add("hidden"); }
@@ -1537,6 +1657,7 @@ const folderId = await getDriveFolder();
 const spec = parseDriveFolderSpec($("driveFolderInput").value);
 const desc = spec.mode === "name" ? `指定資料夾「${spec.value}」` : spec.mode === "id" ? `指定資料夾 (${folderId})` : "預設資料夾「互動教學平台-題目圖片」";
 setStatus("driveStatus", `已連結 Google Drive！圖片與影片將儲存至${desc}。`, "ok");
+updateTopDriveQuickBadge();
 finish(true);
 } catch (err) {
 setStatus("driveStatus", err.message, "err");
@@ -1639,6 +1760,8 @@ function applyPlayModeUI(mode) {
 playMode = normalizePlayMode(mode);
 $("modeClassroom").checked = playMode === "classroom";
 $("modeRemote").checked = playMode === "remote";
+$("venueBtnClassroom")?.classList.toggle("active", playMode === "classroom");
+$("venueBtnRemote")?.classList.toggle("active", playMode === "remote");
 }
 function updateVoiceHint() {
 const voiceOn = $("voiceAnswer").checked;
@@ -1672,6 +1795,18 @@ updateHandwritingHint();
 updatePhotoHint();
 updateActionHint();
 updateCanvasHint();
+const topMode = $("voiceAnswer")?.checked ? "voice"
+: $("handwritingInput")?.checked ? "hw"
+: $("photoCapture")?.checked ? "photo"
+: $("actionEval")?.checked ? "action"
+: $("canvasDraw")?.checked ? "canvas"
+: "choice";
+if ($("editorPrimaryModeSelect") && $("editorPrimaryModeSelect").value !== topMode) {
+$("editorPrimaryModeSelect").value = topMode;
+}
+$("topSubOptFuzzyLabel")?.classList.toggle("hidden", topMode !== "voice");
+$("topSubOptHwTraceLabel")?.classList.toggle("hidden", topMode !== "hw");
+$("topSubOptCanvasTraceLabel")?.classList.toggle("hidden", topMode !== "canvas");
 }
 function setExclusiveEditorTopMode(target, value) {
 const checked = value === true;
@@ -2725,16 +2860,22 @@ return `
         <div class="qHeadLeft">
           <span class="qNum">第 ${idx + 1} 題</span>
           <select class="qGoalSlotSelect" data-idx="${idx}" title="選擇此題學生作答後要記錄到 Word 評量表的哪一列學期目標">${slotOptsHtml}</select>
-          <div class="qModeBar" role="group" aria-label="第 ${idx + 1} 題作答模式">
-            <label class="qModeLabel"><input type="checkbox" class="qModeVoice" data-idx="${idx}" ${q.voiceAnswer ? "checked" : ""}> 語音辨識</label>
-            <label class="qModeLabel"><input type="checkbox" class="qModeFuzzy" data-idx="${idx}" ${q.fuzzyVoice ? "checked" : ""}> 模糊語音容錯</label>
-            <label class="qModeLabel"><input type="checkbox" class="qModeHw" data-idx="${idx}" ${(!q.voiceAnswer && q.handwritingInput) ? "checked" : ""}> 手寫輸入</label>
-            <label class="qModeLabel" title="於此題學生手寫板米字格內顯示淺色底字供描寫"><input type="checkbox" class="qModeHwTrace" data-idx="${idx}" ${(!q.voiceAnswer && q.handwritingInput && q.handwritingTrace) ? "checked" : ""}> ✏️ 淺色底字提示</label>
-            <label class="qModeLabel"><input type="checkbox" class="qModePhoto" data-idx="${idx}" ${(!q.voiceAnswer && !q.handwritingInput && q.photoCapture) ? "checked" : ""}> 📸 拍照實作</label>
-            <label class="qModeLabel" title="教師放入操作動作示範影片，主持時依學生座號匯入動作影片一起評量並寫入 IEP"><input type="checkbox" class="qModeAction" data-idx="${idx}" ${(!q.voiceAnswer && !q.handwritingInput && !q.photoCapture && q.actionEval) ? "checked" : ""}> 🏃 動作評量</label>
-            <label class="qModeLabel" title="學生在互動畫布畫出圖案（或描繪／圈選）送至大螢幕與基準圖比對"><input type="checkbox" class="qModeCanvas" data-idx="${idx}" ${(!q.voiceAnswer && !q.handwritingInput && !q.photoCapture && !q.actionEval && q.canvasDraw) ? "checked" : ""}> 🎨 畫布評量</label>
-            <label class="qModeLabel" title="將本題基準圖片以淺色半透明墊在學生畫布底層供描邊、塗色、連線或圈選"><input type="checkbox" class="qModeCanvasTrace" data-idx="${idx}" ${(!q.voiceAnswer && !q.handwritingInput && !q.photoCapture && !q.actionEval && q.canvasDraw && q.canvasTrace) ? "checked" : ""}> 🖼️ 淺色底圖</label>
-          </div>
+          ${(() => {
+            const qCurMode = q.voiceAnswer ? "voice" : q.handwritingInput ? "hw" : q.photoCapture ? "photo" : q.actionEval ? "action" : q.canvasDraw ? "canvas" : "choice";
+            return `
+            <select class="qPrimaryModeSelect" data-idx="${idx}" aria-label="第 ${idx + 1} 題作答模式" title="切換本題作答方式">
+              <option value="choice" ${qCurMode === "choice" ? "selected" : ""}>👆 四色點選</option>
+              <option value="voice" ${qCurMode === "voice" ? "selected" : ""}>🎤 語音辨識</option>
+              <option value="hw" ${qCurMode === "hw" ? "selected" : ""}>✏️ 手寫輸入</option>
+              <option value="photo" ${qCurMode === "photo" ? "selected" : ""}>📸 拍照實作</option>
+              <option value="action" ${qCurMode === "action" ? "selected" : ""}>🏃 動作評量</option>
+              <option value="canvas" ${qCurMode === "canvas" ? "selected" : ""}>🎨 畫布繪圖</option>
+            </select>
+            ${qCurMode === "voice" ? `<label class="contextualSubOpt"><input type="checkbox" class="qModeFuzzy" data-idx="${idx}" ${q.fuzzyVoice ? "checked" : ""}> 模糊語音容錯</label>` : ""}
+            ${qCurMode === "hw" ? `<label class="contextualSubOpt" title="於手寫格顯示淺色底字供描紅"><input type="checkbox" class="qModeHwTrace" data-idx="${idx}" ${q.handwritingTrace ? "checked" : ""}> ✏️ 淺色底字</label>` : ""}
+            ${qCurMode === "canvas" ? `<label class="contextualSubOpt" title="將本題圖片以淺色墊在畫布底層"><input type="checkbox" class="qModeCanvasTrace" data-idx="${idx}" ${q.canvasTrace ? "checked" : ""}> 🖼️ 淺色底圖</label>` : ""}
+            `;
+          })()}
         </div>
         <div class="qTools">
           <button type="button" class="btnLight" onclick="moveQuestion(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑ 上移</button>
@@ -3176,6 +3317,16 @@ if (t.classList.contains("qCorrectRadio")) { q.correctIndex = Number(t.dataset.o
 else if (t.classList.contains("qGoalSlotSelect")) { q.goalSlot = Number(t.value); scheduleDraftSave(); }
 else if (t.classList.contains("qOptFile")) { await applyOptionImageFile(q, Number(t.dataset.opt), t.files?.[0], t); }
 else if (t.classList.contains("qMediaInput")) { await applyUnifiedMediaFile(q, t.files?.[0], t); }
+else if (t.classList.contains("qPrimaryModeSelect")) {
+const mVal = t.value;
+if (mVal === "choice") {
+q.voiceAnswer = q.fuzzyVoice = q.handwritingInput = q.handwritingTrace = q.photoCapture = q.actionEval = q.canvasDraw = q.canvasTrace = false;
+renderQuestions();
+scheduleDraftSave();
+} else {
+setQuestionExclusiveMode(q, mVal, true);
+}
+}
 else if (t.classList.contains("qModeVoice")) setQuestionExclusiveMode(q, "voice", t.checked);
 else if (t.classList.contains("qModeFuzzy")) setQuestionExclusiveMode(q, "fuzzy", t.checked);
 else if (t.classList.contains("qModeHw")) setQuestionExclusiveMode(q, "hw", t.checked);
@@ -5324,7 +5475,7 @@ if (!box || !btn) return;
 const isOpen = Boolean(expanded);
 box.classList.toggle("collapsed", !isOpen);
 btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-btn.textContent = isOpen ? "🔼 縮小收合" : "🔽 點選放大";
+btn.textContent = isOpen ? "🔼 收合" : "🔽 展開";
 updateAiCollapsedBadge();
 }
 $("toggleAiGenZoomBtn").onclick = e => {
@@ -5361,7 +5512,7 @@ if (!card || !btn) return;
 const isOpen = Boolean(expanded);
 card.classList.toggle("collapsed", !isOpen);
 btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-btn.textContent = isOpen ? "🔼 縮小收合" : "🔽 點選放大";
+btn.textContent = isOpen ? "🔼 收合" : "🔽 展開";
 updateIepGoalLinkCollapsedBadge();
 }
 $("toggleIepGoalLinkZoomBtn").onclick = e => {
@@ -5381,7 +5532,7 @@ if (!box || !btn) return;
 const isOpen = Boolean(expanded);
 box.classList.toggle("collapsed", !isOpen);
 btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-btn.textContent = isOpen ? "🔼 縮小收合" : "🔽 點選展開";
+btn.textContent = isOpen ? "🔼 收合" : "🔽 展開";
 }
 $("toggleDbHandoutZoomBtn").onclick = e => {
 e.stopPropagation();
@@ -19561,6 +19712,170 @@ redrawTeacherDrawCanvas();
 };
 c.addEventListener("pointerup", finishStroke);
 c.addEventListener("pointercancel", finishStroke);
+})();
+
+
+// === v111 Clean UI Progressive-Disclosure Wiring ===
+(() => {
+const syncAiKeySummaryUI = () => {
+const hasKey = Boolean($("geminiApiKeyInput")?.value?.trim());
+const modelSel = $("geminiModelSelect");
+const modelShort = modelSel?.options?.[modelSel.selectedIndex]?.text?.split("（")?.[0]?.trim() || "Gemini 3.5 Flash-Lite";
+const sumEl = $("aiKeySummaryText");
+if (sumEl) {
+sumEl.textContent = hasKey
+? `🔑 Gemini 金鑰已就緒 ｜ 模型：${modelShort}`
+: "🔑 請先點此貼上免費 Gemini API Key（僅存於本機）";
+}
+};
+const keyDetails = $("aiKeyDetailsBox");
+if (keyDetails) {
+keyDetails.open = !Boolean($("geminiApiKeyInput")?.value?.trim());
+}
+syncAiKeySummaryUI();
+$("geminiApiKeyInput")?.addEventListener("input", syncAiKeySummaryUI);
+$("geminiModelSelect")?.addEventListener("change", syncAiKeySummaryUI);
+
+const syncAiAdvSummaryUI = () => {
+const lbl = $("aiAdvSummaryLabel");
+if (!lbl) return;
+const cg = $("aiClassGroupInput")?.value?.trim() || "";
+const sb = $("aiSubjectInput")?.value?.trim() || "";
+const gCnt = $("aiGoalCount")?.value || "5";
+const parts = [];
+if (cg) parts.push(`班組：${cg}`);
+parts.push(sb ? `科目：${sb}` : "自動辨識科目");
+parts.push(`每項目標 ${gCnt} 題`);
+lbl.textContent = `⚙️ 進階出題與班科設定（${parts.join("・")}）`;
+};
+syncAiAdvSummaryUI();
+for (const id of ["aiClassGroupInput", "aiSubjectInput", "aiUnitInput", "aiGoalCount", "aiGoalSetCountSelect", "aiStudentStageSelect"]) {
+$(id)?.addEventListener("input", syncAiAdvSummaryUI);
+$(id)?.addEventListener("change", syncAiAdvSummaryUI);
+}
+
+// YouTube & Custom Prompt toggle pills
+const ytBtn = $("toggleAiYtRowBtn");
+const ytBar = $("aiYoutubeBar");
+if (ytBtn && ytBar) {
+ytBtn.onclick = () => {
+const willShow = ytBar.classList.contains("hidden");
+ytBar.classList.toggle("hidden", !willShow);
+ytBtn.classList.toggle("active", willShow);
+if (willShow) $("aiYoutubeUrlInput")?.focus();
+};
+}
+const prBtn = $("toggleAiPromptRowBtn");
+const prWrap = $("aiPromptCollapseWrap");
+if (prBtn && prWrap) {
+if ($("aiMaterialText")?.value?.trim()) {
+prWrap.classList.remove("hidden");
+prBtn.classList.add("active");
+}
+prBtn.onclick = () => {
+const willShow = prWrap.classList.contains("hidden");
+prWrap.classList.toggle("hidden", !willShow);
+prBtn.classList.toggle("active", willShow);
+if (willShow) $("aiMaterialText")?.focus();
+};
+}
+
+// Top Quick Navigation Bar + Drive Drawer toggle
+const driveSec = $("driveConfigSection");
+$("toggleDriveConfigBtn")?.addEventListener("click", () => {
+if (!driveSec) return;
+const opening = driveSec.classList.contains("collapsed");
+driveSec.classList.toggle("collapsed", !opening);
+if (opening) driveSec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+$("closeDriveConfigBtn")?.addEventListener("click", () => {
+driveSec?.classList.add("collapsed");
+});
+
+$("quickNavAiBtn")?.addEventListener("click", () => {
+setAiGenExpanded(true);
+$("aiGenBox")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$("quickNavEditorBtn")?.addEventListener("click", () => {
+scrollToEditorMainCardSmooth();
+});
+$("quickNavIepBtn")?.addEventListener("click", () => {
+setIepGoalLinkExpanded(true);
+$("iepGoalLinkCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$("quickNavHandoutBtn")?.addEventListener("click", () => {
+setIepGoalLinkExpanded(true);
+setDbHandoutLibraryExpanded(true);
+$("dbHandoutLibraryBox")?.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+$("quickNavCloudBtn")?.addEventListener("click", () => {
+$("myCloudQuizzesCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+// Clean Editor Venue & Whole-Quiz Primary Mode wiring
+$("venueBtnClassroom")?.addEventListener("click", () => setPlayMode("classroom"));
+$("venueBtnRemote")?.addEventListener("click", () => setPlayMode("remote"));
+$("editorPrimaryModeSelect")?.addEventListener("change", e => {
+const m = e.target.value;
+const clearAllTop = () => {
+for (const id of ["voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace"]) {
+if ($(id)) $(id).checked = false;
+}
+};
+if (m === "choice") {
+clearAllTop();
+syncAllEditorModeHints();
+} else if (m === "voice") setVoiceAnswer(true);
+else if (m === "hw") setHandwritingInput(true);
+else if (m === "photo") setPhotoCapture(true);
+else if (m === "action") setActionEval(true);
+else if (m === "canvas") setCanvasDraw(true);
+applyTopModeToAllQuestions();
+scheduleDraftSave();
+});
+
+// Close miniAdminMenu when clicking outside or clicking an action inside
+document.addEventListener("click", e => {
+document.querySelectorAll("details.miniAdminMenu[open]").forEach(d => {
+if (!d.contains(e.target)) d.open = false;
+});
+});
+for (const id of ["exportIepLedgerJsonBtn", "importIepLedgerJsonBtn", "clearAllIepLedgerBtn"]) {
+$(id)?.addEventListener("click", () => {
+const d = $(id)?.closest("details.miniAdminMenu");
+if (d) d.open = false;
+});
+}
+
+// Auto-open parent <details> / collapsible wrapper whenever JS calls .focus() on a nested input!
+for (const id of ["geminiApiKeyInput", "iepBaselineItemInput", "iepAnnualGoalInput", "iepSemesterGoalInput", "aiYoutubeUrlInput", "aiYoutubeStartInput", "aiYoutubeEndInput", "aiMaterialText"]) {
+const el = $(id);
+if (!el) continue;
+const origFocus = el.focus.bind(el);
+el.focus = function(opts) {
+if (id === "geminiApiKeyInput") setAiGenExpanded(true);
+if (id === "iepBaselineItemInput" || id === "iepAnnualGoalInput" || id === "iepSemesterGoalInput") setIepGoalLinkExpanded(true);
+if (id === "aiYoutubeUrlInput" || id === "aiYoutubeStartInput" || id === "aiYoutubeEndInput") {
+setAiGenExpanded(true);
+$("aiYoutubeBar")?.classList.remove("hidden");
+$("toggleAiYtRowBtn")?.classList.add("active");
+}
+if (id === "aiMaterialText") {
+setAiGenExpanded(true);
+$("aiPromptCollapseWrap")?.classList.remove("hidden");
+$("toggleAiPromptRowBtn")?.classList.add("active");
+}
+let p = el.parentElement;
+while (p) {
+if (p.tagName === "DETAILS") p.open = true;
+p = p.parentElement;
+}
+return origFocus(opts);
+};
+}
+
+syncAllEditorModeHints();
+updateTopDriveQuickBadge();
 })();
 
 </script>
