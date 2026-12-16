@@ -2200,6 +2200,9 @@ return;
 }
 if (room.status === "question") {
 updateAnsweredCount();
+if ((room.playMode || "classroom") === "classroom" && room.narrationDoneIndex === room.currentIndex) {
+showOpenQuestion();
+}
 renderHostPhotoWall();
 renderHostActionEvalPanel();
 } else if (room.status === "reveal") {
@@ -2996,11 +2999,36 @@ counts.forEach((count, index) => {
 $("optCount_" + index).textContent = count + " 人";
 });
 }
+function describeActiveMixedStudentModesHint(qMode) {
+if (!qMode || qMode.actionEval || qMode.photoCapture || qMode.canvasDraw) return "";
+const onlineList = getOnlineParticipatingPlayers();
+if (!onlineList.length) return "";
+const baseKey = qMode.voiceAnswer ? "voice" : qMode.handwritingInput ? "hw" : "choice";
+const seenLabels = new Set();
+let hasCustomDiff = false;
+for (const p of onlineList) {
+const ov = resolveHostEffectiveStudentMode(p);
+const effKey = (ov === "voice" || ov === "voice_fuzzy") ? "voice"
+: (ov === "hw" || ov === "hw_trace") ? "hw"
+: ov === "choice" ? "choice"
+: baseKey;
+if (effKey !== baseKey || ov === "hw_trace" || ov === "voice_fuzzy") hasCustomDiff = true;
+if (ov === "hw_trace" || (!ov && qMode.handwritingTrace)) seenLabels.add("✏️描紅");
+else if (effKey === "hw") seenLabels.add("✏️手寫");
+else if (ov === "voice_fuzzy" || (!ov && qMode.fuzzyVoice)) seenLabels.add("🎤模糊語音");
+else if (effKey === "voice") seenLabels.add("🎤語音");
+else seenLabels.add("👆點選");
+}
+if (!hasCustomDiff && seenLabels.size <= 1) return "";
+return `（🎛️ 同題個別化作答啟用中：請依各自平板顯示之 ${[...seenLabels].join("／")} 方式回答）`;
+}
+
 function showOpenQuestion() {
 $("timerCircle").textContent = "∞";
 const curQ = room?.questions?.[room?.currentIndex];
 const qMode = parseQuestionModeFromObj(curQ, room);
-$("livePromptText").textContent = qMode.actionEval
+const mixedHint = describeActiveMixedStudentModesHint(qMode);
+const basePrompt = qMode.actionEval
 ? "🏃 動作評量模式：請老師依學生座號匯入拍攝好的操作動作影片，一起進行 AI 比對評量並寫入紀錄。"
 : qMode.canvasDraw
 ? (qMode.canvasTrace
@@ -3017,6 +3045,7 @@ $("livePromptText").textContent = qMode.actionEval
 ? "✏️ 不限時作答，請學生在手機手寫板照著「淺色底字」描寫答案並按確認送出。"
 : "不限時作答，請學生在手機上手寫輸入答案並按確認送出。")
 : "不限時作答，請在手機上點擊對應選項。";
+$("livePromptText").textContent = basePrompt + mixedHint;
 }
 let activePrepareTick = null;
 function syncClassroomPhaseControlsUI() {
@@ -3941,7 +3970,7 @@ const hasVerb = /指認|說出|寫出|選出|分類|配對|操作|拍攝|拍下|
 return `${supPhrase}，能於生活與學習情境中${hasVerb ? "" : verb}${cleanedCore}，正確率達 ${pct}% 以上。`;
 }
 function stripQuizStagePrefix(title) {
-return String(title ?? "")
+return stripRoomSeatModesTag(title)
 .replace(/\u200D\u2061\u200D/g, "")
 .replace(/\u200B/g, "")
 .trim()
@@ -4211,8 +4240,11 @@ const applyModesObj = obj => {
 if (!obj || typeof obj !== "object") return;
 for (const [k, v] of Object.entries(obj)) {
 const sn = Number(k);
+if (!Number.isInteger(sn) || sn < 1 || sn > 60) continue;
 const mv = String(v || "").trim().toLowerCase();
-if (Number.isInteger(sn) && sn >= 1 && sn <= 60 && ["choice", "voice", "voice_fuzzy", "hw", "hw_trace"].includes(mv)) {
+if (mv === "default" || mv === "") {
+delete merged[String(sn)];
+} else if (["choice", "voice", "voice_fuzzy", "hw", "hw_trace"].includes(mv)) {
 merged[String(sn)] = mv;
 }
 }

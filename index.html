@@ -1621,10 +1621,12 @@ compact.ys = payload.ytSpecsMeta.slice(0, 4);
 } else if (Array.isArray(prevEmbedded.ys) && !Array.isArray(payload?.ytSpecsMeta)) {
 compact.ys = prevEmbedded.ys;
 }
-if (payload?.seatModes && typeof payload.seatModes === "object" && Object.keys(payload.seatModes).length) {
+if (payload && Object.prototype.hasOwnProperty.call(payload, "seatModes")) {
+if (payload.seatModes && typeof payload.seatModes === "object" && Object.keys(payload.seatModes).length > 0) {
 compact.smMap = payload.seatModes;
-} else if (prevEmbedded.smMap && payload?.seatModes === undefined) {
-compact.smMap = prevEmbedded.smMap;
+} else {
+delete compact.smMap;
+}
 }
 if (extraLedgerGroup && typeof extraLedgerGroup === "object") {
 compact.lg = extraLedgerGroup;
@@ -2424,14 +2426,12 @@ const store = loadLocalSeatRosterStore(currentUser.uid);
 const prev = store[cgKey] || { rawText: "", map: {}, modes: {} };
 const modes = { ...(prev.modes || {}) };
 const cleanMode = ["choice", "voice", "voice_fuzzy", "hw", "hw_trace"].includes(modeCode) ? modeCode : "";
-if (cleanMode) modes[String(sNum)] = cleanMode;
-else delete modes[String(sNum)];
+modes[String(sNum)] = cleanMode || "default";
 store[cgKey] = { ...prev, modes, updatedAt: Date.now() };
 if (cgKey !== "__DEFAULT__") {
 const defPrev = store["__DEFAULT__"] || { rawText: "", map: {}, modes: {} };
 const defModes = { ...(defPrev.modes || {}) };
-if (cleanMode) defModes[String(sNum)] = cleanMode;
-else delete defModes[String(sNum)];
+defModes[String(sNum)] = cleanMode || "default";
 store["__DEFAULT__"] = { ...defPrev, modes: defModes, updatedAt: Date.now() };
 }
 try {
@@ -2455,9 +2455,11 @@ const edBtn = $("toggleEditorSeatModesBtn");
 if (edBtn) {
 edBtn.textContent = customCnt > 0 ? `🎛️ 個別座號作答（已設 ${customCnt} 人）` : "🎛️ 個別座號作答";
 }
+const rawLocalModes = entry.modes || {};
 const seatSet = new Set([
 ...Object.keys(nameMap).map(Number),
-...Object.keys(modeMap).map(Number)
+...Object.keys(modeMap).map(Number),
+...Object.keys(rawLocalModes).filter(k => rawLocalModes[k] && rawLocalModes[k] !== "default").map(Number)
 ].filter(n => Number.isInteger(n) && n >= 1 && n <= 60));
 try {
 const { grp } = getActiveEditorLedgerGroupAndKey(false);
@@ -2678,8 +2680,7 @@ const curRoles = getCurrentTypedIepRoles();
 if (fullPayload.iepTeacherName === undefined) fullPayload.iepTeacherName = curRoles.teacherName;
 if (fullPayload.iepEvaluatorName === undefined) fullPayload.iepEvaluatorName = curRoles.evaluatorName;
 if (fullPayload.seatModes === undefined && currentUser?.uid) {
-const effSm = collectEffectiveSeatModesMap(fullPayload.classGroup || $("iepClassGroupInput")?.value || "", fullPayload, currentUser.uid);
-if (Object.keys(effSm).length) fullPayload.seatModes = effSm;
+fullPayload.seatModes = collectEffectiveSeatModesMap(fullPayload.classGroup || $("iepClassGroupInput")?.value || "", fullPayload, currentUser.uid);
 }
 const cleanTitle = cleanQuizTitleText(fullPayload.title);
 const encodedTitle = (fullPayload.voiceAnswer && fullPayload.fuzzyVoice) ? (cleanTitle + "\u200B") : cleanTitle;
@@ -16622,7 +16623,7 @@ const hasVerb = /指認|說出|寫出|選出|分類|配對|操作|拍攝|拍下|
 return `${supPhrase}，能於生活與學習情境中${hasVerb ? "" : verb}${cleanedCore}，正確率達 ${pct}% 以上。`;
 }
 function stripQuizStagePrefix(title) {
-return String(title ?? "")
+return stripRoomSeatModesTag(title)
 .replace(/\u200D\u2061\u200D/g, "")
 .replace(/\u200B/g, "")
 .trim()
@@ -16892,8 +16893,11 @@ const applyModesObj = obj => {
 if (!obj || typeof obj !== "object") return;
 for (const [k, v] of Object.entries(obj)) {
 const sn = Number(k);
+if (!Number.isInteger(sn) || sn < 1 || sn > 60) continue;
 const mv = String(v || "").trim().toLowerCase();
-if (Number.isInteger(sn) && sn >= 1 && sn <= 60 && ["choice", "voice", "voice_fuzzy", "hw", "hw_trace"].includes(mv)) {
+if (mv === "default" || mv === "") {
+delete merged[String(sn)];
+} else if (["choice", "voice", "voice_fuzzy", "hw", "hw_trace"].includes(mv)) {
 merged[String(sn)] = mv;
 }
 }
@@ -21505,11 +21509,20 @@ if (!currentUser) return;
 if ($("iepLocalSeatRosterInput")) $("iepLocalSeatRosterInput").value = "";
 const cg = normalizeLedgerToken($("iepClassGroupInput")?.value || "") || "__DEFAULT__";
 const store = loadLocalSeatRosterStore(currentUser.uid);
-store[cg] = { rawText: "", map: {}, modes: {}, updatedAt: Date.now() };
+const prevModesInCg = Object.keys(store?.[cg]?.modes || {});
+const resetMarkers = {};
+for (const sk of prevModesInCg) resetMarkers[sk] = "default";
+store[cg] = { rawText: "", map: {}, modes: resetMarkers, updatedAt: Date.now() };
+if (cg !== "__DEFAULT__" && store["__DEFAULT__"]?.modes) {
+const defModes = { ...store["__DEFAULT__"].modes };
+for (const sk of prevModesInCg) defModes[sk] = "default";
+store["__DEFAULT__"] = { ...store["__DEFAULT__"], modes: defModes, updatedAt: Date.now() };
+}
 try { localStorage.setItem("kahootLocalSeatRosterV1:" + currentUser.uid, JSON.stringify(store)); } catch {}
 renderSeatDefaultModeChipsUI();
 updateIepLocalPrivacySummaryBadge();
 refreshEditorLinkedStudentPanel();
+scheduleSyncSeatModesToCloudQuizzesAndHwRooms();
 });
 syncAllEditorModeHints();
 updateTopDriveQuickBadge();

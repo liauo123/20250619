@@ -2665,7 +2665,7 @@ let fallbackKeepAwakeVideo = null;
 let fallbackKeepAwakeCanvasTimer = null;
 let prewarmedMicGranted = false;
 let prewarmedCamGranted = false;
-function inspectRoomMediaNeeds(roomObj) {
+function inspectRoomMediaNeeds(roomObj, targetSeat = selectedSeat) {
 if (!roomObj) return { needsMic: false, needsCamera: false };
 let needsMic = Boolean(roomObj.voiceAnswer || roomObj.voiceOnly || roomObj.fuzzyVoice);
 let needsCamera = Boolean(roomObj.photoCapture);
@@ -2674,6 +2674,16 @@ for (const q of qs) {
 const m = parseQuestionModeFromObj(q, roomObj);
 if (m.voiceAnswer) needsMic = true;
 if (m.photoCapture) needsCamera = true;
+}
+if (!needsMic) {
+const rmModes = decodeRoomSeatModesFromTitle(roomObj.title || "");
+const seatNum = Number(targetSeat || player?.seatNumber || 0);
+if (Number.isInteger(seatNum) && seatNum >= 1) {
+const sm = rmModes.seats[String(seatNum)];
+if (sm === "voice" || sm === "voice_fuzzy") needsMic = true;
+}
+const activeOv = getActiveStudentModeOverride();
+if (activeOv === "voice" || activeOv === "voice_fuzzy") needsMic = true;
 }
 return { needsMic, needsCamera };
 }
@@ -3319,9 +3329,13 @@ return joinStatus("此座號剛被選走，請重新選擇其他座號。", true
 }
 primeQuestionSpeech();
 acquireStudentScreenWakeLock();
-if (prefetchedJoinInfo.pin === pin && (prefetchedJoinInfo.needsMic || prefetchedJoinInfo.needsCamera)) {
+const prefetchedSeatModes = (prefetchedJoinInfo.pin === pin && prefetchedJoinInfo.title)
+? decodeRoomSeatModesFromTitle(prefetchedJoinInfo.title).seats
+: {};
+const seatWantsMic = Boolean(seat >= 1 && (prefetchedSeatModes[String(seat)] === "voice" || prefetchedSeatModes[String(seat)] === "voice_fuzzy"));
+if (prefetchedJoinInfo.pin === pin && (prefetchedJoinInfo.needsMic || seatWantsMic || prefetchedJoinInfo.needsCamera)) {
 prewarmStudentMediaPermissions({
-wantMic: prefetchedJoinInfo.needsMic,
+wantMic: Boolean(prefetchedJoinInfo.needsMic || seatWantsMic),
 wantCam: prefetchedJoinInfo.needsCamera
 });
 }
@@ -3374,7 +3388,7 @@ if (!roomSnap.exists || roomSnap.data().status === "closed") {
 throw new Error("找不到此房號，請確認大螢幕顯示的號碼。");
 }
 const rData = roomSnap.data() || {};
-const rMediaNeeds = inspectRoomMediaNeeds(rData);
+const rMediaNeeds = inspectRoomMediaNeeds(rData, seat);
 if (rMediaNeeds.needsMic || rMediaNeeds.needsCamera) {
 prewarmStudentMediaPermissions({ wantMic: rMediaNeeds.needsMic, wantCam: rMediaNeeds.needsCamera });
 }
