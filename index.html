@@ -576,7 +576,27 @@
 <label id="topSubOptHwTraceLabel" class="contextualSubOpt hidden" title="於學生手寫米字格顯示淺色答案底字供描紅"><input id="handwritingTrace" type="checkbox" aria-describedby="handwritingHint"> ✏️ 淺色底字提示</label>
 <label id="topSubOptCanvasTraceLabel" class="contextualSubOpt hidden" title="將基準圖以半透明墊在學生畫布底層供描繪或圈選"><input id="canvasTrace" type="checkbox" aria-describedby="canvasDrawHint"> 🖼️ 淺色基準底圖</label>
 </div>
+<div style="display:inline-flex;gap:7px;align-items:center;flex-wrap:wrap">
+<button id="toggleEditorSeatModesBtn" type="button" class="btnLight" style="padding:5px 12px;font-size:12.5px;border-radius:999px;border:1.5px solid #a78bfa;background:#faf5ff;color:#5b21b6;font-weight:900" title="為不同座號學生指定各自適合的作答方式（如 1號點選、2號語音、3號手寫描紅）">🎛️ 個別座號作答</button>
 <label class="modeCheckLabel" style="padding:4px 11px;border-radius:999px;font-size:12px;background:#f0f9ff;border:1px solid #7dd3fc;color:#0369a1" title="純練習題庫不會寫入 IEP 評量表"><input id="practiceOnlyQuizCheck" type="checkbox"> 🎮 純練習（不記 IEP）</label>
+</div>
+</div>
+<div id="editorInlineSeatModesDrawer" class="hidden" style="background:linear-gradient(180deg,#faf5ff,#ffffff);border:1.5px solid #c4b5fd;border-radius:12px;padding:10px 12px;margin:-4px 0 12px;display:grid;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+<span style="font-size:12.5px;font-weight:900;color:var(--purple)">🎛️ 同題個別化作答設定（學生選座號進房自動套用不同作答介面，主持畫面亦可隨時切換）</span>
+<div style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap">
+<select id="edQuickSeatModeNumSelect" aria-label="選擇座號" style="width:auto;padding:4px 8px;font-size:12.5px;font-weight:800;border-radius:8px;margin:0"></select>
+<select id="edQuickSeatModeTypeSelect" aria-label="選擇此座號作答方式" style="width:auto;padding:4px 8px;font-size:12.5px;font-weight:800;border-radius:8px;margin:0">
+<option value="choice">👆 四色點選</option>
+<option value="voice">🎤 語音回答</option>
+<option value="voice_fuzzy">🎤 模糊語音容錯</option>
+<option value="hw">✏️ 手寫輸入</option>
+<option value="hw_trace">✏️ 手寫(淺色底字)</option>
+</select>
+<button id="edQuickAddSeatModeBtn" type="button" class="btnPrimary" style="padding:4px 11px;font-size:12px;border-radius:8px">＋ 加入／更新</button>
+</div>
+</div>
+<div id="editorSeatModeChipsMirrorBox" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div>
 </div>
 
 <div class="modeChecks hidden" aria-hidden="true">
@@ -1026,6 +1046,7 @@ return String(rawText ?? "")
 .replace(QGOAL_TAG_RE, "")
 .replace(QTRACE_TAG_RE, "")
 .replace(QHWKEY_TAG_RE, "")
+.replace(ROOM_MODES_TAG_RE, "")
 .replace(/\u200D\u2061\u200D/g, "")
 .replace(/\u200B/g, "")
 .trim();
@@ -1600,6 +1621,11 @@ compact.ys = payload.ytSpecsMeta.slice(0, 4);
 } else if (Array.isArray(prevEmbedded.ys) && !Array.isArray(payload?.ytSpecsMeta)) {
 compact.ys = prevEmbedded.ys;
 }
+if (payload?.seatModes && typeof payload.seatModes === "object" && Object.keys(payload.seatModes).length) {
+compact.smMap = payload.seatModes;
+} else if (prevEmbedded.smMap && payload?.seatModes === undefined) {
+compact.smMap = prevEmbedded.smMap;
+}
 if (extraLedgerGroup && typeof extraLedgerGroup === "object") {
 compact.lg = extraLedgerGroup;
 }
@@ -1654,6 +1680,7 @@ if (!d.subjectName && parsed.sb) d.subjectName = parsed.sb;
 if (d.iepTeacherName === undefined && parsed.tn !== undefined) d.iepTeacherName = parsed.tn;
 if (d.iepEvaluatorName === undefined && parsed.en !== undefined) d.iepEvaluatorName = parsed.en;
 if (!d.unitName && parsed.un) d.unitName = parsed.un;
+if (!d.seatModes && parsed.smMap && typeof parsed.smMap === "object") d.seatModes = parsed.smMap;
 if (!rawDoc?.iepStage && parsed.st) d.iepStage = parsed.st;
 if (!d.iepSemesterKey && parsed.sm) d.iepSemesterKey = parsed.sm;
 if (!d.annualGoal && parsed.ag) d.annualGoal = parsed.ag;
@@ -2010,8 +2037,102 @@ function setPhotoCapture(v) { setExclusiveEditorTopMode("photoCapture", v); }
 function setActionEval(v) { setExclusiveEditorTopMode("actionEval", v); }
 function setCanvasDraw(v) { setExclusiveEditorTopMode("canvasDraw", v); }
 function setCanvasTrace(v) { setExclusiveEditorTopMode("canvasTrace", v); }
+
+const ROOM_MODES_TAG_RE = /\u200D\u2063\u2063([\u200C\u2060\u2062\u2064]*)\u200D/g;
+const ROOM_MODES_NIBBLES = ["\u200C", "\u2060", "\u2062", "\u2064"];
+const ROOM_MODE_TO_SHORT = {
+choice: "c",
+voice: "v",
+voice_fuzzy: "f",
+hw: "h",
+hw_trace: "t",
+default: "d"
+};
+const ROOM_SHORT_TO_MODE = {
+c: "choice",
+v: "voice",
+f: "voice_fuzzy",
+h: "hw",
+t: "hw_trace",
+d: "default"
+};
+
+function stripRoomSeatModesTag(rawTitle) {
+return String(rawTitle ?? "").replace(ROOM_MODES_TAG_RE, "");
+}
+
+function encodeRoomTitleWithSeatModes(rawTitle, modeState = {}) {
+const base = stripRoomSeatModesTag(rawTitle);
+const seats = (modeState && typeof modeState.seats === "object" && modeState.seats) ? modeState.seats : {};
+const uids = (modeState && typeof modeState.uids === "object" && modeState.uids) ? modeState.uids : {};
+const pairs = [];
+for (const [k, v] of Object.entries(seats)) {
+const sn = Number(k);
+const sc = ROOM_MODE_TO_SHORT[String(v || "").trim().toLowerCase()];
+if (Number.isInteger(sn) && sn >= 1 && sn <= 60 && sc) {
+pairs.push(`s${sn}=${sc}`);
+}
+}
+for (const [uid, v] of Object.entries(uids)) {
+const cleanUid = String(uid || "").trim();
+const sc = ROOM_MODE_TO_SHORT[String(v || "").trim().toLowerCase()];
+if (/^[A-Za-z0-9_-]{4,64}$/.test(cleanUid) && sc) {
+pairs.push(`u_${cleanUid}=${sc}`);
+}
+}
+if (!pairs.length) return base;
+const ascii = pairs.join("&");
+let zw = "";
+for (let i = 0; i < ascii.length; i++) {
+const byte = ascii.charCodeAt(i) & 0xFF;
+zw += ROOM_MODES_NIBBLES[(byte >> 6) & 3] +
+ROOM_MODES_NIBBLES[(byte >> 4) & 3] +
+ROOM_MODES_NIBBLES[(byte >> 2) & 3] +
+ROOM_MODES_NIBBLES[byte & 3];
+}
+return base + "\u200D\u2063\u2063" + zw + "\u200D";
+}
+
+function decodeRoomSeatModesFromTitle(rawTitle) {
+const seats = {};
+const uids = {};
+const str = String(rawTitle ?? "");
+let lastEncoded = "";
+let m;
+const re = /\u200D\u2063\u2063([\u200C\u2060\u2062\u2064]+)\u200D/g;
+while ((m = re.exec(str)) !== null) {
+lastEncoded = m[1] || "";
+}
+if (!lastEncoded || lastEncoded.length < 4) return { seats, uids };
+const nibMap = { "\u200C": 0, "\u2060": 1, "\u2062": 2, "\u2064": 3 };
+let ascii = "";
+for (let i = 0; i + 3 < lastEncoded.length; i += 4) {
+const b = ((nibMap[lastEncoded[i]] ?? 0) << 6) |
+((nibMap[lastEncoded[i + 1]] ?? 0) << 4) |
+((nibMap[lastEncoded[i + 2]] ?? 0) << 2) |
+(nibMap[lastEncoded[i + 3]] ?? 0);
+ascii += String.fromCharCode(b);
+}
+for (const part of ascii.split("&")) {
+if (!part) continue;
+const eq = part.indexOf("=");
+if (eq <= 0) continue;
+const lhs = part.slice(0, eq);
+const rhs = ROOM_SHORT_TO_MODE[part.slice(eq + 1)];
+if (!rhs) continue;
+if (lhs.startsWith("s")) {
+const sn = Number(lhs.slice(1));
+if (Number.isInteger(sn) && sn >= 1 && sn <= 60) seats[String(sn)] = rhs;
+} else if (lhs.startsWith("u_")) {
+const uid = lhs.slice(2);
+if (uid) uids[uid] = rhs;
+}
+}
+return { seats, uids };
+}
+
 function cleanQuizTitleText(raw) {
-return String(raw ?? "").replace(/\u200D\u2061\u200D/g, "").replace(/\u200B/g, "").trim();
+return stripRoomSeatModesTag(raw).replace(/\u200D\u2061\u200D/g, "").replace(/\u200B/g, "").trim();
 }
 const NON_OBSERVABLE_VERBS_RE = /認識|理解|了解|瞭解|體會|知道|明白|熟悉|培養|養成|建立|增進|提升|加強|啟發|領略/g;
 const OBSERVABLE_VERBS_RE = /指認|說出|寫出|選出|圈出|圈選|繪出|畫出|描繪|標示|連線|分類|配對|操作|拍攝|拍下|拿取|找出|完成|表達|列舉|朗讀|計算|分辨|回答|遵循|執行|演練|依序|點選|命名|說名|書寫|判斷/;
@@ -2253,6 +2374,46 @@ return `<option value="${y}">${roc} 學年度（上 ${y}09-${y + 1}01 ／ 下 ${
 }).join("");
 }
 
+let seatModesCloudSyncTimer = null;
+function scheduleSyncSeatModesToCloudQuizzesAndHwRooms() {
+clearTimeout(seatModesCloudSyncTimer);
+seatModesCloudSyncTimer = setTimeout(async () => {
+if (!currentUser) return;
+const cg = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+const effModes = collectEffectiveSeatModesMap(cg, null, currentUser.uid);
+const targetSubj = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "");
+const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+for (const doc of docs) {
+if (!doc?.id) continue;
+const md = unpackQuizDocWithEmbeddedIepMeta(doc.data() || {}, loadLocalQuizIepMeta(doc.id));
+const docCg = normalizeLedgerToken(md.classGroup || "");
+const docSb = normalizeLedgerToken(md.subjectName || "");
+if (cg && docCg && docCg !== cg) continue;
+if (!cg && targetSubj && targetSubj !== "未命名科目" && docSb && docSb !== targetSubj) continue;
+md.seatModes = effModes;
+saveLocalQuizIepMeta(doc.id, md);
+const nextSpec = packIepMetaIntoDriveFolderSpec(
+md.rawDriveFolderSpecWithEmbed || md.driveFolderSpec || "",
+md,
+md.embeddedLedgerGroup || null
+);
+db.collection("quizzes").doc(doc.id).update({ driveFolderSpec: nextSpec }).catch(() => {});
+const hwPin = String(md.homeworkPin || window._discoveredHwPinByQuizId?.get?.(doc.id) || "").trim();
+if (/^\d{6}$/.test(hwPin)) {
+db.collection("rooms").doc(hwPin).get().then(rSnap => {
+if (!rSnap.exists || rSnap.data()?.status === "closed") return;
+const curTitle = String(rSnap.data()?.title || "");
+const prevDecoded = decodeRoomSeatModesFromTitle(curTitle);
+const nextTitle = encodeRoomTitleWithSeatModes(curTitle, { seats: effModes, uids: prevDecoded.uids });
+if (nextTitle !== curTitle) {
+db.collection("rooms").doc(hwPin).update({ title: nextTitle }).catch(() => {});
+}
+}).catch(() => {});
+}
+}
+}, 550);
+}
+
 function setLocalSeatDefaultModeValue(seatNum, modeCode) {
 if (!currentUser) return;
 const sNum = Number(seatNum);
@@ -2266,22 +2427,34 @@ const cleanMode = ["choice", "voice", "voice_fuzzy", "hw", "hw_trace"].includes(
 if (cleanMode) modes[String(sNum)] = cleanMode;
 else delete modes[String(sNum)];
 store[cgKey] = { ...prev, modes, updatedAt: Date.now() };
+if (cgKey !== "__DEFAULT__") {
+const defPrev = store["__DEFAULT__"] || { rawText: "", map: {}, modes: {} };
+const defModes = { ...(defPrev.modes || {}) };
+if (cleanMode) defModes[String(sNum)] = cleanMode;
+else delete defModes[String(sNum)];
+store["__DEFAULT__"] = { ...defPrev, modes: defModes, updatedAt: Date.now() };
+}
 try {
 localStorage.setItem("kahootLocalSeatRosterV1:" + currentUser.uid, JSON.stringify(store));
 } catch {}
 renderSeatDefaultModeChipsUI();
 updateIepLocalPrivacySummaryBadge();
+scheduleSyncSeatModesToCloudQuizzesAndHwRooms();
 }
 
 function renderSeatDefaultModeChipsUI() {
-const box = $("seatDefaultModeChipsBox");
-if (!box || !currentUser) return;
+if (!currentUser) return;
 const cg = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
 const cgKey = cg || "__DEFAULT__";
 const store = loadLocalSeatRosterStore(currentUser.uid);
-const entry = store[cgKey] || (!cg ? store["__DEFAULT__"] : null) || {};
-const nameMap = entry.map || {};
-const modeMap = entry.modes || {};
+const entry = store[cgKey] || store["__DEFAULT__"] || {};
+const nameMap = { ...(store["__DEFAULT__"]?.map || {}), ...(entry.map || {}) };
+const modeMap = collectEffectiveSeatModesMap(cg, null, currentUser.uid);
+const customCnt = Object.keys(modeMap).filter(k => Boolean(modeMap[k])).length;
+const edBtn = $("toggleEditorSeatModesBtn");
+if (edBtn) {
+edBtn.textContent = customCnt > 0 ? `🎛️ 個別座號作答（已設 ${customCnt} 人）` : "🎛️ 個別座號作答";
+}
 const seatSet = new Set([
 ...Object.keys(nameMap).map(Number),
 ...Object.keys(modeMap).map(Number)
@@ -2294,10 +2467,6 @@ if (Number.isInteger(sn) && sn >= 1 && sn <= 60) seatSet.add(sn);
 }
 } catch {}
 const sortedSeats = [...seatSet].sort((a, b) => a - b);
-if (!sortedSeats.length) {
-box.innerHTML = `<span style="font-size:11.5px;color:var(--muted);font-weight:700">目前尚未設定個別座號預設模式（上方輸入座號姓名或由右側選擇座號，即可為每位學生綁定專屬作答方式）。</span>`;
-return;
-}
 const optsDef = [
 ["", "🎯 依題目預設"],
 ["choice", "👆 四色點選"],
@@ -2306,16 +2475,20 @@ const optsDef = [
 ["hw", "✏️ 手寫輸入"],
 ["hw_trace", "✏️ 手寫(底字)"]
 ];
-box.innerHTML = sortedSeats.map(sn => {
-const sName = nameMap[String(sn)] || "";
+const html = !sortedSeats.length
+? `<span style="font-size:12px;color:var(--muted);font-weight:700">尚未設定個別座號作答方式（請由右上方選擇座號與作答模式按「＋ 加入／更新」，學生選該座號進房即自動套用）。</span>`
+: sortedSeats.map(sn => {
+const sName = nameMap[String(sn)] || lookupLocalStudentAliasBySeat(sn, cg, currentUser.uid) || "";
 const curM = modeMap[String(sn)] || "";
 const isCustom = Boolean(curM);
 const optsHtml = optsDef.map(([v, lbl]) => `<option value="${v}" ${v === curM ? "selected" : ""}>${lbl}</option>`).join("");
-return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;font-size:12px;font-weight:900;border:1.5px solid ${isCustom ? "#8b5cf6" : "#cbd5e1"};background:${isCustom ? "#f5f3ff" : "#f8fafc"};color:#1e293b">
+return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:900;border:1.5px solid ${isCustom ? "#8b5cf6" : "#cbd5e1"};background:${isCustom ? "#f5f3ff" : "#f8fafc"};color:#1e293b">
   <span>#${sn}${sName ? ` ${esc(sName)}` : "號"}</span>
   <select data-seat-default-mode="${sn}" aria-label="${sn}號預設作答方式" style="width:auto;padding:2px 5px;font-size:11.5px;font-weight:900;border-radius:6px;border:1px solid #cbd5e1;margin:0;background:#fff;color:var(--purple)">${optsHtml}</select>
 </span>`;
 }).join("");
+if ($("seatDefaultModeChipsBox")) $("seatDefaultModeChipsBox").innerHTML = html;
+if ($("editorSeatModeChipsMirrorBox")) $("editorSeatModeChipsMirrorBox").innerHTML = html;
 }
 
 function updateIepLocalPrivacySummaryBadge() {
@@ -2377,12 +2550,17 @@ const prevModes = store?.[cgKey]?.modes || {};
 const parsedMap = parseSeatRosterRawTextToMap(rawText, prevModes);
 const mergedModes = parseSeatRosterRawTextToMap._lastParsedModes || prevModes;
 store[cgKey] = { rawText, map: parsedMap, modes: mergedModes, updatedAt: Date.now() };
+if (cgKey !== "__DEFAULT__" && Object.keys(mergedModes).length) {
+const defPrev = store["__DEFAULT__"] || { rawText: "", map: {}, modes: {} };
+store["__DEFAULT__"] = { ...defPrev, modes: { ...(defPrev.modes || {}), ...mergedModes }, updatedAt: Date.now() };
+}
 try {
 localStorage.setItem("kahootLocalSeatRosterV1:" + currentUser.uid, JSON.stringify(store));
 } catch {}
 renderSeatDefaultModeChipsUI();
 updateIepLocalPrivacySummaryBadge();
 refreshEditorLinkedStudentPanel();
+scheduleSyncSeatModesToCloudQuizzesAndHwRooms();
 }
 
 function persistLocalIepTableOptsInput() {
@@ -2499,6 +2677,10 @@ async function saveQuizDocSafe(existingId, fullPayload, isCreate = false) {
 const curRoles = getCurrentTypedIepRoles();
 if (fullPayload.iepTeacherName === undefined) fullPayload.iepTeacherName = curRoles.teacherName;
 if (fullPayload.iepEvaluatorName === undefined) fullPayload.iepEvaluatorName = curRoles.evaluatorName;
+if (fullPayload.seatModes === undefined && currentUser?.uid) {
+const effSm = collectEffectiveSeatModesMap(fullPayload.classGroup || $("iepClassGroupInput")?.value || "", fullPayload, currentUser.uid);
+if (Object.keys(effSm).length) fullPayload.seatModes = effSm;
+}
 const cleanTitle = cleanQuizTitleText(fullPayload.title);
 const encodedTitle = (fullPayload.voiceAnswer && fullPayload.fuzzyVoice) ? (cleanTitle + "\u200B") : cleanTitle;
 const primaryPayload = { ...fullPayload, title: encodedTitle, driveFolderSpec: packIepMetaIntoDriveFolderSpec(fullPayload.driveFolderSpec || "", fullPayload) };
@@ -16702,15 +16884,47 @@ parseSeatRosterRawTextToMap._lastParsedModes = modes;
 return map;
 }
 
-function lookupLocalSeatDefaultMode(seatNumber, classGroup = "", uid = "") {
+function collectEffectiveSeatModesMap(classGroup = "", quizMeta = null, uid = "") {
+const store = loadLocalSeatRosterStore(uid);
+const cgNorm = normalizeLedgerToken(classGroup);
+const merged = {};
+const applyModesObj = obj => {
+if (!obj || typeof obj !== "object") return;
+for (const [k, v] of Object.entries(obj)) {
+const sn = Number(k);
+const mv = String(v || "").trim().toLowerCase();
+if (Number.isInteger(sn) && sn >= 1 && sn <= 60 && ["choice", "voice", "voice_fuzzy", "hw", "hw_trace"].includes(mv)) {
+merged[String(sn)] = mv;
+}
+}
+};
+const allEntries = Object.entries(store || {})
+.filter(([, val]) => val && typeof val === "object" && val.modes && Object.keys(val.modes).length > 0)
+.sort((a, b) => Number(a[1]?.updatedAt || 0) - Number(b[1]?.updatedAt || 0));
+for (const [k, val] of allEntries) {
+if (k !== "__DEFAULT__" && k !== cgNorm) {
+if (!cgNorm || k.includes(cgNorm) || cgNorm.includes(k) || allEntries.length === 1) {
+applyModesObj(val.modes);
+}
+}
+}
+if (quizMeta?.seatModes && typeof quizMeta.seatModes === "object") {
+applyModesObj(quizMeta.seatModes);
+}
+if (store?.["__DEFAULT__"]?.modes) {
+applyModesObj(store["__DEFAULT__"].modes);
+}
+if (cgNorm && store?.[cgNorm]?.modes) {
+applyModesObj(store[cgNorm].modes);
+}
+return merged;
+}
+
+function lookupLocalSeatDefaultMode(seatNumber, classGroup = "", uid = "", quizMeta = null) {
 const seat = Number(seatNumber);
 if (!Number.isInteger(seat) || seat < 1) return "";
-const store = loadLocalSeatRosterStore(uid);
-const cgKey = normalizeLedgerToken(classGroup) || "__DEFAULT__";
-const fromCg = store?.[cgKey]?.modes?.[String(seat)];
-if (fromCg) return String(fromCg).trim();
-const fromDef = store?.["__DEFAULT__"]?.modes?.[String(seat)];
-return fromDef ? String(fromDef).trim() : "";
+const map = collectEffectiveSeatModesMap(classGroup, quizMeta, uid);
+return map[String(seat)] || "";
 }
 
 function serializeSeatRosterMapToText(seatMap) {
@@ -20101,7 +20315,11 @@ const hasFuzzy = Boolean(quizObj.fuzzyVoice || String(quizObj.title || "").inclu
 const voiceAnswer = Boolean(quizObj.voiceAnswer || quizObj.voiceOnly || hasFuzzy);
 const handwritingInput = Boolean(!voiceAnswer && (quizObj.handwritingInput || quizObj.handwritingTrace));
 const baseTitle = cleanQuizTitleText(quizObj.title) || "回家作業練習";
-const encodedTitle = baseTitle + HW_ROOM_MARKER + ((voiceAnswer && hasFuzzy) ? "\u200B" : "");
+const hwSeatModes = collectEffectiveSeatModesMap(quizObj.classGroup || $("iepClassGroupInput")?.value || "", quizObj, teacherUser?.uid || "");
+const encodedTitle = encodeRoomTitleWithSeatModes(
+baseTitle + HW_ROOM_MARKER + ((voiceAnswer && hasFuzzy) ? "\u200B" : ""),
+{ seats: hwSeatModes, uids: {} }
+);
 const roomPayload = {
 teacherId: teacherUser.uid,
 quizId,
@@ -21252,9 +21470,26 @@ $("iepEvaluatorNameInput")?.addEventListener("input", syncTypedIepRolesToLedgerA
 $("iepLocalSeatRosterInput")?.addEventListener("input", persistLocalSeatRosterInput);
 $("iepCustomEvalDateInput")?.addEventListener("input", persistLocalIepTableOptsInput);
 $("iepAcademicYearSelect")?.addEventListener("change", persistLocalIepTableOptsInput);
-if ($("quickAddSeatModeNumSelect")) {
-$("quickAddSeatModeNumSelect").innerHTML = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">座號 ${i + 1} 號</option>`).join("");
+for (const selId of ["quickAddSeatModeNumSelect", "edQuickSeatModeNumSelect"]) {
+if ($(selId)) $(selId).innerHTML = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">座號 ${i + 1} 號</option>`).join("");
 }
+$("toggleEditorSeatModesBtn")?.addEventListener("click", () => {
+const dr = $("editorInlineSeatModesDrawer");
+if (!dr) return;
+const willOpen = dr.classList.contains("hidden");
+dr.classList.toggle("hidden", !willOpen);
+if (willOpen) renderSeatDefaultModeChipsUI();
+});
+$("edQuickAddSeatModeBtn")?.addEventListener("click", () => {
+const sn = Number($("edQuickSeatModeNumSelect")?.value || 1);
+const md = $("edQuickSeatModeTypeSelect")?.value || "choice";
+setLocalSeatDefaultModeValue(sn, md);
+});
+$("editorSeatModeChipsMirrorBox")?.addEventListener("change", e => {
+const sel = e.target.closest("select[data-seat-default-mode]");
+if (!sel) return;
+setLocalSeatDefaultModeValue(Number(sel.dataset.seatDefaultMode), sel.value);
+});
 $("quickAddSeatModeBtn")?.addEventListener("click", () => {
 const sn = Number($("quickAddSeatModeNumSelect")?.value || 1);
 const md = $("quickAddSeatModeTypeSelect")?.value || "choice";

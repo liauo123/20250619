@@ -58,6 +58,7 @@
 <div class="bigIcon pulse">🎮</div>
 <h2 style="font-size:28px;margin:0 0 8px">成功加入房間！</h2>
 <div id="myPlayerBadge" style="font-size:22px;font-weight:900;background:rgba(255,255,255,.18);padding:8px 20px;border-radius:999px;margin:10px 0"></div>
+<div id="lobbyAssignedModePill" class="hidden" style="font-size:15px;font-weight:900;background:#fde047;color:#1e1b4b;padding:6px 16px;border-radius:999px;margin:2px 0 8px;box-shadow:0 4px 12px rgba(0,0,0,.18)"></div>
 <p style="opacity:.9;line-height:1.6">請看投影大螢幕，主持人按下「開始遊戲」後，作答畫面會自動出現。</p>
 </section>
 <section id="playView" class="hidden" style="flex:1;display:flex;flex-direction:column">
@@ -77,6 +78,7 @@
 </div>
 <div id="studentQuestion" class="card hidden" style="margin:0 0 12px">
 <div id="studentQuestionText" style="font-size:20px;font-weight:800;overflow-wrap:anywhere"></div>
+<div id="studentOptionWordBank" class="hidden" style="margin-top:8px;padding:8px 11px;border-radius:11px;background:#f5f3ff;border:1.5px solid #c4b5fd;font-size:15px;font-weight:900;color:#4c1d95;line-height:1.5"></div>
 <button id="readQuestionBtn" class="readQuestionBtn" type="button">🔊 朗讀題目</button>
 <img id="studentQuestionImg" class="hidden" referrerpolicy="no-referrer" style="max-width:100%;max-height:200px;object-fit:contain;margin-top:4px" alt="題目圖片">
 <a id="studentDriveLink" class="hidden" target="_blank" rel="noopener noreferrer">開啟雲端圖片（若未顯示）</a>
@@ -328,8 +330,9 @@ let actionSelfSubmitting = false;
 let padSubmitting = false;
 let localHwVoiceFallback = "";
 const VALID_STUDENT_MODES = ["choice", "voice", "voice_fuzzy", "hw", "hw_trace"];
-function normalizeStudentAnswerModeCode(rawCode) {
+function normalizeStudentAnswerModeCode(rawCode, allowDefaultToken = false) {
 const c = String(rawCode || "").trim().toLowerCase();
+if (allowDefaultToken && c === "default") return "default";
 if (VALID_STUDENT_MODES.includes(c)) return c;
 if (c === "handwriting") return "hw";
 if (c === "handwriting_trace" || c === "trace") return "hw_trace";
@@ -340,36 +343,60 @@ function parsePlayerOnlineStatus(raw) {
 const tokens = String(raw || "online").split("|").map(s => s.trim()).filter(Boolean);
 const first = tokens[0] || "online";
 const presence = ["left", "offline", "action_video"].includes(first) ? first : "online";
-let studentMode = "";
+let rawStudentMode = "";
 let micIssue = false;
 for (let i = 1; i < tokens.length; i++) {
 const tk = tokens[i];
 if (tk.startsWith("md:")) {
-const m = normalizeStudentAnswerModeCode(tk.slice(3));
-if (m) studentMode = m;
+const m = normalizeStudentAnswerModeCode(tk.slice(3), true);
+if (m) rawStudentMode = m;
 } else if (tk === "fb:choice") {
-if (!studentMode) studentMode = "choice";
+if (!rawStudentMode) rawStudentMode = "choice";
 } else if (tk === "fb:hw") {
-if (!studentMode) studentMode = "hw";
+if (!rawStudentMode) rawStudentMode = "hw";
 } else if (tk === "mic:err") {
 micIssue = true;
 }
 }
+const studentMode = rawStudentMode === "default" ? "" : rawStudentMode;
 const fallback = studentMode === "choice" ? "choice" : (studentMode === "hw" || studentMode === "hw_trace") ? "hw" : "";
-return { presence, studentMode, fallback, micIssue, isOfflineOrLeft: presence === "left" || presence === "offline" };
+return { presence, studentMode, rawStudentMode, fallback, micIssue, isOfflineOrLeft: presence === "left" || presence === "offline" };
 }
-function composePlayerOnlineStatus({ presence = "online", studentMode = "", fallback = "", micIssue = false } = {}) {
+function composePlayerOnlineStatus({ presence = "online", studentMode = "", rawStudentMode = "", fallback = "", micIssue = false } = {}) {
 const base = ["left", "offline", "action_video"].includes(presence) ? presence : "online";
 const parts = [base];
-const effMode = normalizeStudentAnswerModeCode(studentMode || fallback);
+const effMode = normalizeStudentAnswerModeCode(rawStudentMode || studentMode || fallback, true);
 if (effMode) parts.push("md:" + effMode);
 if (micIssue) parts.push("mic:err");
 return parts.join("|");
 }
 let localHwStudentMode = "";
+let localHwStudentModeTouched = false;
+let lastAppliedEffectiveModeSig = "";
 function getActiveStudentModeOverride() {
-const teacherMd = parsePlayerOnlineStatus(player?.onlineStatus).studentMode;
-return teacherMd || (isHomeworkSession ? normalizeStudentAnswerModeCode(localHwStudentMode) : "");
+const roomModes = decodeRoomSeatModesFromTitle(room?.title || "");
+const myUid = String(student?.uid || player?.uid || "").trim();
+const pSt = parsePlayerOnlineStatus(player?.onlineStatus);
+const seatNum = Number(player?.seatNumber);
+const roomSeatMode = (Number.isInteger(seatNum) && seatNum >= 1) ? (roomModes.seats[String(seatNum)] || "") : "";
+
+if (isHomeworkSession) {
+if (localHwStudentModeTouched) return normalizeStudentAnswerModeCode(localHwStudentMode);
+if (pSt.rawStudentMode === "default") return "";
+if (pSt.studentMode) return pSt.studentMode;
+if (roomSeatMode && roomSeatMode !== "default") return roomSeatMode;
+return "";
+}
+
+if (myUid && roomModes.uids[myUid]) {
+return roomModes.uids[myUid] === "default" ? "" : roomModes.uids[myUid];
+}
+if (pSt.rawStudentMode === "default") return "";
+if (pSt.studentMode) return pSt.studentMode;
+if (roomSeatMode) {
+return roomSeatMode === "default" ? "" : roomSeatMode;
+}
+return "";
 }
 function getActiveVoiceFallback() {
 return localHwVoiceFallback || "";
@@ -408,6 +435,7 @@ return String(rawText ?? "")
 .replace(QGOAL_TAG_RE, "")
 .replace(QTRACE_TAG_RE, "")
 .replace(QHWKEY_TAG_RE, "")
+.replace(ROOM_MODES_TAG_RE, "")
 .replace(/\u200D\u2061\u200D/g, "")
 .replace(/\u200B/g, "")
 .trim();
@@ -2777,8 +2805,102 @@ let hwBestPct = -1;
 let hwRoundFinished = false;
 let hwLastRoundWrongOrigIndices = [];
 let hwAdvanceNextFn = null;
+
+const ROOM_MODES_TAG_RE = /\u200D\u2063\u2063([\u200C\u2060\u2062\u2064]*)\u200D/g;
+const ROOM_MODES_NIBBLES = ["\u200C", "\u2060", "\u2062", "\u2064"];
+const ROOM_MODE_TO_SHORT = {
+choice: "c",
+voice: "v",
+voice_fuzzy: "f",
+hw: "h",
+hw_trace: "t",
+default: "d"
+};
+const ROOM_SHORT_TO_MODE = {
+c: "choice",
+v: "voice",
+f: "voice_fuzzy",
+h: "hw",
+t: "hw_trace",
+d: "default"
+};
+
+function stripRoomSeatModesTag(rawTitle) {
+return String(rawTitle ?? "").replace(ROOM_MODES_TAG_RE, "");
+}
+
+function encodeRoomTitleWithSeatModes(rawTitle, modeState = {}) {
+const base = stripRoomSeatModesTag(rawTitle);
+const seats = (modeState && typeof modeState.seats === "object" && modeState.seats) ? modeState.seats : {};
+const uids = (modeState && typeof modeState.uids === "object" && modeState.uids) ? modeState.uids : {};
+const pairs = [];
+for (const [k, v] of Object.entries(seats)) {
+const sn = Number(k);
+const sc = ROOM_MODE_TO_SHORT[String(v || "").trim().toLowerCase()];
+if (Number.isInteger(sn) && sn >= 1 && sn <= 60 && sc) {
+pairs.push(`s${sn}=${sc}`);
+}
+}
+for (const [uid, v] of Object.entries(uids)) {
+const cleanUid = String(uid || "").trim();
+const sc = ROOM_MODE_TO_SHORT[String(v || "").trim().toLowerCase()];
+if (/^[A-Za-z0-9_-]{4,64}$/.test(cleanUid) && sc) {
+pairs.push(`u_${cleanUid}=${sc}`);
+}
+}
+if (!pairs.length) return base;
+const ascii = pairs.join("&");
+let zw = "";
+for (let i = 0; i < ascii.length; i++) {
+const byte = ascii.charCodeAt(i) & 0xFF;
+zw += ROOM_MODES_NIBBLES[(byte >> 6) & 3] +
+ROOM_MODES_NIBBLES[(byte >> 4) & 3] +
+ROOM_MODES_NIBBLES[(byte >> 2) & 3] +
+ROOM_MODES_NIBBLES[byte & 3];
+}
+return base + "\u200D\u2063\u2063" + zw + "\u200D";
+}
+
+function decodeRoomSeatModesFromTitle(rawTitle) {
+const seats = {};
+const uids = {};
+const str = String(rawTitle ?? "");
+let lastEncoded = "";
+let m;
+const re = /\u200D\u2063\u2063([\u200C\u2060\u2062\u2064]+)\u200D/g;
+while ((m = re.exec(str)) !== null) {
+lastEncoded = m[1] || "";
+}
+if (!lastEncoded || lastEncoded.length < 4) return { seats, uids };
+const nibMap = { "\u200C": 0, "\u2060": 1, "\u2062": 2, "\u2064": 3 };
+let ascii = "";
+for (let i = 0; i + 3 < lastEncoded.length; i += 4) {
+const b = ((nibMap[lastEncoded[i]] ?? 0) << 6) |
+((nibMap[lastEncoded[i + 1]] ?? 0) << 4) |
+((nibMap[lastEncoded[i + 2]] ?? 0) << 2) |
+(nibMap[lastEncoded[i + 3]] ?? 0);
+ascii += String.fromCharCode(b);
+}
+for (const part of ascii.split("&")) {
+if (!part) continue;
+const eq = part.indexOf("=");
+if (eq <= 0) continue;
+const lhs = part.slice(0, eq);
+const rhs = ROOM_SHORT_TO_MODE[part.slice(eq + 1)];
+if (!rhs) continue;
+if (lhs.startsWith("s")) {
+const sn = Number(lhs.slice(1));
+if (Number.isInteger(sn) && sn >= 1 && sn <= 60) seats[String(sn)] = rhs;
+} else if (lhs.startsWith("u_")) {
+const uid = lhs.slice(2);
+if (uid) uids[uid] = rhs;
+}
+}
+return { seats, uids };
+}
+
 function cleanDisplayRoomTitle(rawTitle) {
-return String(rawTitle || "").replace(/\u200D\u2061\u200D/g, "").replace(/\u200B/g, "").trim();
+return stripRoomSeatModesTag(rawTitle).replace(/\u200D\u2061\u200D/g, "").replace(/\u200B/g, "").trim();
 }
 function loadHwRoundCounter(pin, uid) {
 try {
@@ -3057,6 +3179,8 @@ remoteIndex = null;
 isHomeworkSession = false;
 localHwVoiceFallback = "";
 localHwStudentMode = "";
+localHwStudentModeTouched = false;
+lastAppliedEffectiveModeSig = "";
 if ($("hwStudentModeSelect")) $("hwStudentModeSelect").value = "";
 drawActiveQuestionKey = "";
 drawEvalStrokes = [];
@@ -3660,6 +3784,20 @@ $("lobbyView").querySelector("h2").textContent = "⏸ 老師目前已暫停此�
 $("lobbyView").querySelector("p").textContent = "當老師重新開放作業時，畫面會自動進入練習題目！";
 return;
 }
+const lobOverride = getActiveStudentModeOverride();
+const lobModePill = $("lobbyAssignedModePill");
+if (lobModePill) {
+const lobLabels = {
+choice: "🎛️ 你的專屬作答方式：👆 四色點選作答",
+voice: "🎛️ 你的專屬作答方式：🎤 語音辨識作答",
+voice_fuzzy: "🎛️ 你的專屬作答方式：🎤 語音辨識（特教模糊容錯）",
+hw: "🎛️ 你的專屬作答方式：✏️ 手寫輸入作答",
+hw_trace: "🎛️ 你的專屬作答方式：✏️ 手寫輸入（淺色底字提示）"
+};
+const showLob = Boolean(lobOverride && lobLabels[lobOverride]);
+lobModePill.classList.toggle("hidden", !showLob);
+if (showLob) lobModePill.textContent = lobLabels[lobOverride];
+}
 preloadRoomQuestionsImages(room.questions, 0, 2, 800, 480);
 showView("lobbyView");
 return;
@@ -3833,12 +3971,40 @@ if (window._lastPreloadBatchKey !== preloadBatchKey) {
 window._lastPreloadBatchKey = preloadBatchKey;
 setTimeout(() => preloadRoomQuestionsImages(room?.questions, index, 2, 800, 480), 60);
 }
-const showStudentQCard = isRemote || (choicesOpen && (hasQuestionImg || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
+const baseAuthoredQMode = parseQuestionModeFromObj(question, room);
+const isOverriddenToVoiceOrHw = Boolean(
+choicesOpen &&
+(qMode.voiceAnswer || qMode.handwritingInput) &&
+!baseAuthoredQMode.voiceAnswer &&
+!baseAuthoredQMode.handwritingInput
+);
+const validWordBankOpts = (Array.isArray(question?.options) ? question.options : [])
+.map(o => String(o || "").trim())
+.filter(o => o && !/^(?:其他項目|不同項目|無此項目|正確答案)$/.test(o));
+const showWordBankRef = Boolean(
+choicesOpen &&
+(qMode.voiceAnswer || (qMode.handwritingInput && !qMode.handwritingTrace)) &&
+(isOverriddenToVoiceOrHw || isRemote) &&
+validWordBankOpts.length >= 2
+);
+const curEffModeSig = `${index}:${qMode.mode}`;
+if (lastAppliedEffectiveModeSig !== curEffModeSig) {
+lastAppliedEffectiveModeSig = curEffModeSig;
+if (qMode.voiceAnswer) voiceAutoIndex = -1;
+}
+const showStudentQCard = isRemote || (choicesOpen && (hasQuestionImg || showWordBankRef || isOverriddenToVoiceOrHw || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
 $("studentQuestion").classList.toggle("hidden", !showStudentQCard);
 $("playView").classList.toggle("hasQuestionCard", showStudentQCard);
+const wbEl = $("studentOptionWordBank");
+if (wbEl) {
+wbEl.classList.toggle("hidden", !showWordBankRef);
+if (showWordBankRef) {
+wbEl.textContent = (qMode.voiceAnswer ? "💡 請開口說出正確選項：" : "💡 可參考選項手寫作答：") + validWordBankOpts.join("　／　");
+}
+}
 if (showStudentQCard) {
 $("studentQuestionText").textContent = qCleanText;
-$("studentQuestionText").classList.toggle("hidden", !(isRemote || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
+$("studentQuestionText").classList.toggle("hidden", !(isRemote || isOverriddenToVoiceOrHw || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
 const picture = $("studentQuestionImg");
 const link = $("studentDriveLink");
 link.classList.add("hidden");
@@ -3936,6 +4102,7 @@ $("undoStrokeBtn").disabled = !canWrite;
 $("clearHandwritingBtn").disabled = !canWrite;
 $("backCharBtn").disabled = !canWrite;
 syncHandwritingSelectionUI(question);
+redrawHandwritingCanvas();
 requestAnimationFrame(fitHandwritingCanvas);
 }
 $("padGrid").classList.toggle("hidden", !padsEnabled);
@@ -3960,7 +4127,10 @@ button.disabled = !hasContent || !answerReady || countingDown || waitingForNarra
 } else {
 for (const button of buttons) button.disabled = true;
 }
-if (!voiceEnabled && voiceRecognition) stopVoiceRecognition(false);
+if (!voiceEnabled) {
+voiceAutoIndex = -1;
+if (voiceRecognition) stopVoiceRecognition(false);
+}
 $("voiceAnswerPanel").classList.toggle("hidden", !voiceEnabled);
 $("voiceAnswerPanel").classList.toggle("compactVoiceBar", Boolean(voiceEnabled && vFallback));
 if (voiceEnabled) {
@@ -6043,11 +6213,12 @@ localHwVoiceFallback = localHwVoiceFallback === "hw" ? "" : "hw";
 render();
 };
 $("hwStudentModeSelect")?.addEventListener("change", e => {
+localHwStudentModeTouched = true;
 localHwStudentMode = normalizeStudentAnswerModeCode(e.target.value);
 localHwVoiceFallback = "";
 if (playerRef && player) {
 const parsed = parsePlayerOnlineStatus(player.onlineStatus);
-const nextSt = composePlayerOnlineStatus({ ...parsed, studentMode: localHwStudentMode });
+const nextSt = composePlayerOnlineStatus({ ...parsed, rawStudentMode: localHwStudentMode || "default" });
 player.onlineStatus = nextSt;
 playerRef.update({ onlineStatus: nextSt }).catch(() => {});
 }

@@ -645,8 +645,9 @@ let pendingCreatePracticeFlag = null;
 let activeSessionPracticeOnly = false;
 let userExplicitScoringPref = null;
 const VALID_STUDENT_MODES = ["choice", "voice", "voice_fuzzy", "hw", "hw_trace"];
-function normalizeStudentAnswerModeCode(rawCode) {
+function normalizeStudentAnswerModeCode(rawCode, allowDefaultToken = false) {
 const c = String(rawCode || "").trim().toLowerCase();
+if (allowDefaultToken && c === "default") return "default";
 if (VALID_STUDENT_MODES.includes(c)) return c;
 if (c === "handwriting") return "hw";
 if (c === "handwriting_trace" || c === "trace") return "hw_trace";
@@ -657,28 +658,29 @@ function parsePlayerOnlineStatus(raw) {
 const tokens = String(raw || "online").split("|").map(s => s.trim()).filter(Boolean);
 const first = tokens[0] || "online";
 const presence = ["left", "offline", "action_video"].includes(first) ? first : "online";
-let studentMode = "";
+let rawStudentMode = "";
 let micIssue = false;
 for (let i = 1; i < tokens.length; i++) {
 const tk = tokens[i];
 if (tk.startsWith("md:")) {
-const m = normalizeStudentAnswerModeCode(tk.slice(3));
-if (m) studentMode = m;
+const m = normalizeStudentAnswerModeCode(tk.slice(3), true);
+if (m) rawStudentMode = m;
 } else if (tk === "fb:choice") {
-if (!studentMode) studentMode = "choice";
+if (!rawStudentMode) rawStudentMode = "choice";
 } else if (tk === "fb:hw") {
-if (!studentMode) studentMode = "hw";
+if (!rawStudentMode) rawStudentMode = "hw";
 } else if (tk === "mic:err") {
 micIssue = true;
 }
 }
+const studentMode = rawStudentMode === "default" ? "" : rawStudentMode;
 const fallback = studentMode === "choice" ? "choice" : (studentMode === "hw" || studentMode === "hw_trace") ? "hw" : "";
-return { presence, studentMode, fallback, micIssue, isOfflineOrLeft: presence === "left" || presence === "offline" };
+return { presence, studentMode, rawStudentMode, fallback, micIssue, isOfflineOrLeft: presence === "left" || presence === "offline" };
 }
-function composePlayerOnlineStatus({ presence = "online", studentMode = "", fallback = "", micIssue = false } = {}) {
+function composePlayerOnlineStatus({ presence = "online", studentMode = "", rawStudentMode = "", fallback = "", micIssue = false } = {}) {
 const base = ["left", "offline", "action_video"].includes(presence) ? presence : "online";
 const parts = [base];
-const effMode = normalizeStudentAnswerModeCode(studentMode || fallback);
+const effMode = normalizeStudentAnswerModeCode(rawStudentMode || studentMode || fallback, true);
 if (effMode) parts.push("md:" + effMode);
 if (micIssue) parts.push("mic:err");
 return parts.join("|");
@@ -707,19 +709,59 @@ return isAccuracyScoringActive(liveRoom)
 : standardPoints(answer, correct, startedAt);
 }
 const autoAppliedSeatModePlayerKeys = new Set();
+
+function resolveHostEffectiveStudentMode(pObj) {
+if (!pObj) return "";
+const roomModes = decodeRoomSeatModesFromTitle(room?.title || "");
+const pid = String(pObj.id || pObj.uid || "").trim();
+if (pid && roomModes.uids[pid]) {
+return roomModes.uids[pid] === "default" ? "" : roomModes.uids[pid];
+}
+const parsed = parsePlayerOnlineStatus(pObj.onlineStatus);
+if (parsed.rawStudentMode === "default") return "";
+if (parsed.studentMode) return parsed.studentMode;
+const seat = Number(pObj.seatNumber);
+if (Number.isInteger(seat) && seat >= 1) {
+const fromRoomSeat = roomModes.seats[String(seat)];
+if (fromRoomSeat) return fromRoomSeat === "default" ? "" : fromRoomSeat;
+const cg = activeSessionClassGroup || cachedRoomQuizMeta?.classGroup || "";
+return normalizeStudentAnswerModeCode(lookupLocalSeatDefaultMode(seat, cg, teacher?.uid || "", cachedRoomQuizMeta));
+}
+return "";
+}
+
+async function broadcastRoomTitleModeState(nextModeState) {
+if (!roomRef || !room) return;
+const nextTitle = encodeRoomTitleWithSeatModes(room.title || "", nextModeState);
+if (nextTitle === room.title) return;
+room = { ...room, title: nextTitle };
+await roomRef.update({ title: nextTitle });
+}
+
 async function setStudentIndividualMode(playerId, nextModeCode) {
 if (!roomRef || !activePlayersMap.has(playerId)) return;
 const p = activePlayersMap.get(playerId);
 const parsed = parsePlayerOnlineStatus(p.onlineStatus);
 const cleanMode = normalizeStudentAnswerModeCode(nextModeCode);
-const nextStatus = composePlayerOnlineStatus({ ...parsed, studentMode: cleanMode });
-if (p.onlineStatus === nextStatus) return;
+const explicitToken = cleanMode || "default";
+const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: explicitToken });
 p.onlineStatus = nextStatus;
+
+const curRoomModes = decodeRoomSeatModesFromTitle(room?.title || "");
+curRoomModes.uids[playerId] = explicitToken;
+const seat = Number(p?.seatNumber);
+if (Number.isInteger(seat) && seat >= 1) {
+curRoomModes.seats[String(seat)] = explicitToken;
+}
+
 rebuildMergedHostPlayers();
 scheduleLobbyRender();
 scheduleLiveQuestionUi();
 try {
-await roomRef.collection("players").doc(playerId).update({ onlineStatus: nextStatus });
+await Promise.all([
+broadcastRoomTitleModeState(curRoomModes),
+roomRef.collection("players").doc(playerId).update({ onlineStatus: nextStatus }).catch(() => {})
+]);
 } catch (err) {
 notice("更新學生個別作答方式失敗：" + firestoreMessage(err));
 }
@@ -730,24 +772,44 @@ async function batchApplySeatDefaultModesToOnlinePlayers(forceOverwrite = false)
 if (!roomRef || !teacher?.uid) return;
 await ensureRoomIepContextLoaded();
 const cg = activeSessionClassGroup || cachedRoomQuizMeta?.classGroup || "";
+const presetSeats = collectEffectiveSeatModesMap(cg, cachedRoomQuizMeta, teacher.uid);
+const curRoomModes = decodeRoomSeatModesFromTitle(room?.title || "");
+let roomModesChanged = false;
+for (const [sn, md] of Object.entries(presetSeats)) {
+if (forceOverwrite || !curRoomModes.seats[sn]) {
+if (curRoomModes.seats[sn] !== md) {
+curRoomModes.seats[sn] = md;
+roomModesChanged = true;
+}
+}
+}
+if (forceOverwrite) {
+for (const uidKey of Object.keys(curRoomModes.uids)) {
+delete curRoomModes.uids[uidKey];
+roomModesChanged = true;
+}
+}
 const updates = [];
 for (const [pid, p] of activePlayersMap.entries()) {
 const seat = Number(p?.seatNumber);
 if (!Number.isInteger(seat) || seat < 1) continue;
-const defMode = normalizeStudentAnswerModeCode(lookupLocalSeatDefaultMode(seat, cg, teacher.uid));
+const defMode = normalizeStudentAnswerModeCode(presetSeats[String(seat)] || "");
 if (!defMode) continue;
 const parsed = parsePlayerOnlineStatus(p.onlineStatus);
-if (!forceOverwrite && parsed.studentMode) continue;
-const nextStatus = composePlayerOnlineStatus({ ...parsed, studentMode: defMode });
+if (!forceOverwrite && parsed.rawStudentMode) continue;
+const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: defMode });
 if (p.onlineStatus !== nextStatus) {
 p.onlineStatus = nextStatus;
 updates.push([pid, nextStatus]);
 }
 }
-if (!updates.length) return;
+if (!updates.length && !roomModesChanged) return;
 rebuildMergedHostPlayers();
 scheduleLobbyRender();
 scheduleLiveQuestionUi();
+if (roomModesChanged) {
+await broadcastRoomTitleModeState(curRoomModes).catch(() => {});
+}
 for (const [pid, stVal] of updates) {
 roomRef.collection("players").doc(pid).update({ onlineStatus: stVal }).catch(() => {});
 }
@@ -755,18 +817,26 @@ roomRef.collection("players").doc(pid).update({ onlineStatus: stVal }).catch(() 
 
 async function batchResetAllStudentModesToDefault() {
 if (!roomRef) return;
+const resetSeats = {};
+const curRoomModes = decodeRoomSeatModesFromTitle(room?.title || "");
+for (const sn of Object.keys(curRoomModes.seats)) resetSeats[sn] = "default";
+const resetUids = {};
 const updates = [];
 for (const [pid, p] of activePlayersMap.entries()) {
+resetUids[pid] = "default";
+const seat = Number(p?.seatNumber);
+if (Number.isInteger(seat) && seat >= 1) resetSeats[String(seat)] = "default";
 const parsed = parsePlayerOnlineStatus(p.onlineStatus);
-if (!parsed.studentMode) continue;
-const nextStatus = composePlayerOnlineStatus({ ...parsed, studentMode: "" });
+const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: "default" });
+if (p.onlineStatus !== nextStatus) {
 p.onlineStatus = nextStatus;
 updates.push([pid, nextStatus]);
 }
-if (!updates.length) return;
+}
 rebuildMergedHostPlayers();
 scheduleLobbyRender();
 scheduleLiveQuestionUi();
+await broadcastRoomTitleModeState({ seats: resetSeats, uids: resetUids }).catch(() => {});
 for (const [pid, stVal] of updates) {
 roomRef.collection("players").doc(pid).update({ onlineStatus: stVal }).catch(() => {});
 }
@@ -910,6 +980,7 @@ return String(rawText ?? "")
 .replace(QGOAL_TAG_RE, "")
 .replace(QTRACE_TAG_RE, "")
 .replace(QHWKEY_TAG_RE, "")
+.replace(ROOM_MODES_TAG_RE, "")
 .replace(/\u200D\u2061\u200D/g, "")
 .replace(/\u200B/g, "")
 .trim();
@@ -1438,8 +1509,102 @@ if (modes.has("canvas_trace")) names.push("畫布(底圖)");
 if (modes.has("canvas")) names.push("畫布");
 return `・單題混合(${names.join("/")})`;
 }
+
+const ROOM_MODES_TAG_RE = /\u200D\u2063\u2063([\u200C\u2060\u2062\u2064]*)\u200D/g;
+const ROOM_MODES_NIBBLES = ["\u200C", "\u2060", "\u2062", "\u2064"];
+const ROOM_MODE_TO_SHORT = {
+choice: "c",
+voice: "v",
+voice_fuzzy: "f",
+hw: "h",
+hw_trace: "t",
+default: "d"
+};
+const ROOM_SHORT_TO_MODE = {
+c: "choice",
+v: "voice",
+f: "voice_fuzzy",
+h: "hw",
+t: "hw_trace",
+d: "default"
+};
+
+function stripRoomSeatModesTag(rawTitle) {
+return String(rawTitle ?? "").replace(ROOM_MODES_TAG_RE, "");
+}
+
+function encodeRoomTitleWithSeatModes(rawTitle, modeState = {}) {
+const base = stripRoomSeatModesTag(rawTitle);
+const seats = (modeState && typeof modeState.seats === "object" && modeState.seats) ? modeState.seats : {};
+const uids = (modeState && typeof modeState.uids === "object" && modeState.uids) ? modeState.uids : {};
+const pairs = [];
+for (const [k, v] of Object.entries(seats)) {
+const sn = Number(k);
+const sc = ROOM_MODE_TO_SHORT[String(v || "").trim().toLowerCase()];
+if (Number.isInteger(sn) && sn >= 1 && sn <= 60 && sc) {
+pairs.push(`s${sn}=${sc}`);
+}
+}
+for (const [uid, v] of Object.entries(uids)) {
+const cleanUid = String(uid || "").trim();
+const sc = ROOM_MODE_TO_SHORT[String(v || "").trim().toLowerCase()];
+if (/^[A-Za-z0-9_-]{4,64}$/.test(cleanUid) && sc) {
+pairs.push(`u_${cleanUid}=${sc}`);
+}
+}
+if (!pairs.length) return base;
+const ascii = pairs.join("&");
+let zw = "";
+for (let i = 0; i < ascii.length; i++) {
+const byte = ascii.charCodeAt(i) & 0xFF;
+zw += ROOM_MODES_NIBBLES[(byte >> 6) & 3] +
+ROOM_MODES_NIBBLES[(byte >> 4) & 3] +
+ROOM_MODES_NIBBLES[(byte >> 2) & 3] +
+ROOM_MODES_NIBBLES[byte & 3];
+}
+return base + "\u200D\u2063\u2063" + zw + "\u200D";
+}
+
+function decodeRoomSeatModesFromTitle(rawTitle) {
+const seats = {};
+const uids = {};
+const str = String(rawTitle ?? "");
+let lastEncoded = "";
+let m;
+const re = /\u200D\u2063\u2063([\u200C\u2060\u2062\u2064]+)\u200D/g;
+while ((m = re.exec(str)) !== null) {
+lastEncoded = m[1] || "";
+}
+if (!lastEncoded || lastEncoded.length < 4) return { seats, uids };
+const nibMap = { "\u200C": 0, "\u2060": 1, "\u2062": 2, "\u2064": 3 };
+let ascii = "";
+for (let i = 0; i + 3 < lastEncoded.length; i += 4) {
+const b = ((nibMap[lastEncoded[i]] ?? 0) << 6) |
+((nibMap[lastEncoded[i + 1]] ?? 0) << 4) |
+((nibMap[lastEncoded[i + 2]] ?? 0) << 2) |
+(nibMap[lastEncoded[i + 3]] ?? 0);
+ascii += String.fromCharCode(b);
+}
+for (const part of ascii.split("&")) {
+if (!part) continue;
+const eq = part.indexOf("=");
+if (eq <= 0) continue;
+const lhs = part.slice(0, eq);
+const rhs = ROOM_SHORT_TO_MODE[part.slice(eq + 1)];
+if (!rhs) continue;
+if (lhs.startsWith("s")) {
+const sn = Number(lhs.slice(1));
+if (Number.isInteger(sn) && sn >= 1 && sn <= 60) seats[String(sn)] = rhs;
+} else if (lhs.startsWith("u_")) {
+const uid = lhs.slice(2);
+if (uid) uids[uid] = rhs;
+}
+}
+return { seats, uids };
+}
+
 function cleanRoomTitle(rawTitle) {
-return String(rawTitle || "").replace(/\u200D\u2061\u200D/g, "").replace(/\u200B/g, "").trim();
+return stripRoomSeatModesTag(rawTitle).replace(/\u200D\u2061\u200D/g, "").replace(/\u200B/g, "").trim();
 }
 const IEP_SPEC_DELIM = "\u200D\u2063";
 function extractCleanDriveFolderSpec(rawFolderSpec) {
@@ -1556,6 +1721,7 @@ if (!rawDoc?.iepStandardGrade && parsed.sd) d.iepStandardGrade = parsed.sd;
 if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iepGoalSlotIndex = parsed.sl;
 if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
 if ((!Array.isArray(d.batchGoalPlans) || !d.batchGoalPlans.length) && Array.isArray(parsed.bg)) d.batchGoalPlans = parsed.bg;
+if (!d.seatModes && parsed.smMap && typeof parsed.smMap === "object") d.seatModes = parsed.smMap;
 if (parsed.hd && typeof parsed.hd === "object" && !d.handoutData) d.handoutData = parsed.hd;
 if (parsed.lg && typeof parsed.lg === "object") d.embeddedLedgerGroup = parsed.lg;
 }
@@ -1903,7 +2069,12 @@ const voiceAnswer = quiz.voiceAnswer === true || quiz.voiceOnly === true || fuzz
 const handwritingInput = !voiceAnswer && quiz.handwritingInput === true;
 const playMode = quiz.playMode === "remote" ? "remote" : "classroom";
 const baseTitle = cleanRoomTitle(quiz.title) || "即時搶答";
-const encodedTitle = (voiceAnswer && fuzzyVoice) ? (baseTitle + "\u200B") : baseTitle;
+const quizUnpackedForModes = unpackQuizDocWithEmbeddedIepMeta(quiz, loadLocalQuizIepMeta(quizId));
+const initSeatModes = collectEffectiveSeatModesMap(quizUnpackedForModes.classGroup || "", quizUnpackedForModes, teacher.uid);
+const encodedTitle = encodeRoomTitleWithSeatModes(
+(voiceAnswer && fuzzyVoice) ? (baseTitle + "\u200B") : baseTitle,
+{ seats: initSeatModes, uids: {} }
+);
 const data = {
 teacherId: teacher.uid,
 quizId,
@@ -2207,13 +2378,14 @@ const pObj = { ...change.doc.data({ serverTimestamps: "estimate" }), id: change.
 activePlayersMap.set(change.doc.id, pObj);
 const autoKey = `${ref.id}:${change.doc.id}`;
 if (!autoAppliedSeatModePlayerKeys.has(autoKey) && Number.isInteger(Number(pObj.seatNumber)) && Number(pObj.seatNumber) >= 1) {
-autoAppliedSeatModePlayerKeys.add(autoKey);
 const parsedSt = parsePlayerOnlineStatus(pObj.onlineStatus);
-if (!parsedSt.studentMode && teacher?.uid) {
-const cg = activeSessionClassGroup || cachedRoomQuizMeta?.classGroup || "";
-const defMode = normalizeStudentAnswerModeCode(lookupLocalSeatDefaultMode(Number(pObj.seatNumber), cg, teacher.uid));
-if (defMode) {
-const autoStatus = composePlayerOnlineStatus({ ...parsedSt, studentMode: defMode });
+if (parsedSt.rawStudentMode) {
+autoAppliedSeatModePlayerKeys.add(autoKey);
+} else if (teacher?.uid) {
+const effMd = resolveHostEffectiveStudentMode(pObj);
+if (effMd) {
+autoAppliedSeatModePlayerKeys.add(autoKey);
+const autoStatus = composePlayerOnlineStatus({ ...parsedSt, rawStudentMode: effMd });
 pObj.onlineStatus = autoStatus;
 ref.collection("players").doc(change.doc.id).update({ onlineStatus: autoStatus }).catch(() => {});
 }
@@ -2361,7 +2533,8 @@ const desiredNodes = order.map(player => {
 let chipObj = lobbyChipByUid.get(player.id);
 const lblText = playerLabel(player);
 const st = parsePlayerOnlineStatus(player.onlineStatus);
-const sig = `${lblText}|${st.presence}|${st.studentMode}|${st.micIssue ? 1 : 0}`;
+const effStuMode = resolveHostEffectiveStudentMode(player);
+const sig = `${lblText}|${st.presence}|${effStuMode}|${st.micIssue ? 1 : 0}`;
 if (!chipObj) {
 const row = document.createElement("div");
 row.className = "playerChip";
@@ -2381,7 +2554,7 @@ micBadge.textContent = "🔇 語音受限";
 parts.push(micBadge);
 }
 if (st.presence !== "action_video") {
-parts.push(createVoiceFallbackSelectEl(player.id, st.studentMode));
+parts.push(createVoiceFallbackSelectEl(player.id, effStuMode));
 }
 if (st.presence !== "action_video") {
 const presBtn = document.createElement("button");
@@ -2475,7 +2648,7 @@ nameTd.append(micTag);
 }
 const fbTd = document.createElement("td");
 if (st.presence !== "action_video") {
-fbTd.append(createVoiceFallbackSelectEl(player.id, st.studentMode));
+fbTd.append(createVoiceFallbackSelectEl(player.id, resolveHostEffectiveStudentMode(player)));
 } else {
 fbTd.textContent = "—";
 fbTd.style.color = "var(--muted)";
@@ -2556,7 +2729,8 @@ const el = liveBadgeElByUid.get(p.id);
 if (!el) continue;
 const isDone = answered.has(p.id);
 const st = parsePlayerOnlineStatus(p.onlineStatus);
-const sig = `${isDone ? 1 : 0}|${playerLabel(p)}|${st.presence}|${st.studentMode}|${st.micIssue ? 1 : 0}|${showVoiceFbCtrl ? 1 : 0}`;
+const effStuMode = resolveHostEffectiveStudentMode(p);
+const sig = `${isDone ? 1 : 0}|${playerLabel(p)}|${st.presence}|${effStuMode}|${st.micIssue ? 1 : 0}|${showVoiceFbCtrl ? 1 : 0}`;
 if (el.dataset.sig !== sig) {
 el.dataset.sig = sig;
 el.classList.toggle("done", isDone);
@@ -2572,7 +2746,7 @@ m.textContent = "🔇語音受限";
 children.push(m);
 }
 if (showVoiceFbCtrl && st.presence !== "action_video") {
-children.push(createVoiceFallbackSelectEl(p.id, st.studentMode));
+children.push(createVoiceFallbackSelectEl(p.id, effStuMode));
 }
 if (st.presence !== "action_video") {
 const offBtn = document.createElement("button");
@@ -4029,15 +4203,47 @@ parseSeatRosterRawTextToMap._lastParsedModes = modes;
 return map;
 }
 
-function lookupLocalSeatDefaultMode(seatNumber, classGroup = "", uid = "") {
+function collectEffectiveSeatModesMap(classGroup = "", quizMeta = null, uid = "") {
+const store = loadLocalSeatRosterStore(uid);
+const cgNorm = normalizeLedgerToken(classGroup);
+const merged = {};
+const applyModesObj = obj => {
+if (!obj || typeof obj !== "object") return;
+for (const [k, v] of Object.entries(obj)) {
+const sn = Number(k);
+const mv = String(v || "").trim().toLowerCase();
+if (Number.isInteger(sn) && sn >= 1 && sn <= 60 && ["choice", "voice", "voice_fuzzy", "hw", "hw_trace"].includes(mv)) {
+merged[String(sn)] = mv;
+}
+}
+};
+const allEntries = Object.entries(store || {})
+.filter(([, val]) => val && typeof val === "object" && val.modes && Object.keys(val.modes).length > 0)
+.sort((a, b) => Number(a[1]?.updatedAt || 0) - Number(b[1]?.updatedAt || 0));
+for (const [k, val] of allEntries) {
+if (k !== "__DEFAULT__" && k !== cgNorm) {
+if (!cgNorm || k.includes(cgNorm) || cgNorm.includes(k) || allEntries.length === 1) {
+applyModesObj(val.modes);
+}
+}
+}
+if (quizMeta?.seatModes && typeof quizMeta.seatModes === "object") {
+applyModesObj(quizMeta.seatModes);
+}
+if (store?.["__DEFAULT__"]?.modes) {
+applyModesObj(store["__DEFAULT__"].modes);
+}
+if (cgNorm && store?.[cgNorm]?.modes) {
+applyModesObj(store[cgNorm].modes);
+}
+return merged;
+}
+
+function lookupLocalSeatDefaultMode(seatNumber, classGroup = "", uid = "", quizMeta = null) {
 const seat = Number(seatNumber);
 if (!Number.isInteger(seat) || seat < 1) return "";
-const store = loadLocalSeatRosterStore(uid);
-const cgKey = normalizeLedgerToken(classGroup) || "__DEFAULT__";
-const fromCg = store?.[cgKey]?.modes?.[String(seat)];
-if (fromCg) return String(fromCg).trim();
-const fromDef = store?.["__DEFAULT__"]?.modes?.[String(seat)];
-return fromDef ? String(fromDef).trim() : "";
+const map = collectEffectiveSeatModesMap(classGroup, quizMeta, uid);
+return map[String(seat)] || "";
 }
 
 function serializeSeatRosterMapToText(seatMap) {
@@ -5501,6 +5707,7 @@ syncHostIepInputsUI();
 }
 } catch {}
 }
+batchApplySeatDefaultModesToOnlinePlayers(false).catch(() => {});
 }
 
 async function syncAllSubjectUnitsGoalsFromCloudIntoHostLedger(uid, classGroup, subjectName) {
@@ -5752,7 +5959,7 @@ fuzzySupport: hasAnyFuzzy,
 batchGoalPlans,
 qCount,
 questions: room.questions || [],
-students: ranks
+students: (ranks || []).map(r => ({ ...r, studentMode: resolveHostEffectiveStudentMode(r) }))
 });
 lastRecordedGroupKeyForPin = res.groupKey;
 const mergedAllUnitsGrp = await syncAllSubjectUnitsGoalsFromCloudIntoHostLedger(teacher.uid, classGroup, subjectName);
@@ -5801,6 +6008,7 @@ return res;
 }
 function handleHostIepGroupEdit(fromFinishBox = false) {
 activeSessionClassGroup = (fromFinishBox ? $("finishClassGroupInput").value : $("hostClassGroupInput").value).trim();
+if (!fromFinishBox) batchApplySeatDefaultModesToOnlinePlayers(false).catch(() => {});
 activeSessionSubjectName = (fromFinishBox ? $("finishSubjectInput").value : $("hostSubjectInput").value).trim();
 syncHostIepInputsUI();
 saveRoomIepOverride();
