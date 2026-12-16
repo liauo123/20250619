@@ -350,6 +350,30 @@
 <input id="iepEvaluatorNameInput" type="text" maxlength="40" placeholder="起點評量者（留白自動同教學者）">
 </div>
 </div>
+<details id="iepLocalPrivacyToolsDetails" class="cleanDetails" style="margin:2px 0;background:#fcfbff;border-color:#ddd6fe">
+<summary><span id="iepLocalPrivacySummaryText">👤 本機座號姓名對照・評量日期與學年度微調（僅存本機・不上傳雲端）</span></summary>
+<div class="cleanDetailsBody" style="display:grid;gap:8px">
+<div class="iepRolesInputRow">
+<div class="iepRoleField" style="background:#fff">
+<label for="iepCustomEvalDateInput">📅 起點評量日期</label>
+<input id="iepCustomEvalDateInput" type="text" maxlength="24" placeholder="留白自動抓施測日（例：2026/09/10）">
+</div>
+<div class="iepRoleField" style="background:#fff">
+<label for="iepAcademicYearSelect">📆 學期期間</label>
+<select id="iepAcademicYearSelect" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:800;margin:0;flex:1;min-width:0">
+<option value="auto" selected>自動依當月推算學年度</option>
+</select>
+</div>
+</div>
+<div style="display:grid;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+<label for="iepLocalSeatRosterInput" style="font-size:12px;font-weight:900;color:var(--purple);margin:0">👤 座號 ➔ 學生姓名／代號對照（🔒 僅存於此電腦本機瀏覽器，絕不上傳雲端，匯出 Word 自動套印）</label>
+<button id="clearLocalSeatRosterBtn" type="button" class="btnLight" style="padding:2px 8px;font-size:11.5px">清除本班名單</button>
+</div>
+<textarea id="iepLocalSeatRosterInput" rows="2" style="margin:0;font-size:13px;padding:7px 10px" placeholder="輸入「座號 姓名」，以逗號或換行分隔（例：1 王小明, 2 陳小華, 3 林小安）"></textarea>
+</div>
+</div>
+</details>
 <div class="editorLinkedControls">
 <select id="editorTargetStudentSelect" aria-label="選擇要輸出 Word 的個別學生或全班" style="min-width:200px">
 <option value="__ALL__">📑 全班／全組學生合併輸出（或空白範本）</option>
@@ -809,6 +833,7 @@
 <button id="hwSyncQuizContentBtn" type="button" class="btnLight" style="flex:1.2;padding:7px 9px;font-size:12px" title="修改題庫題目或圖片後，點此將最新內容同步更新至同一個作業 QR 代碼（免重印 QR）">🔄 同步最新題目</button>
 <button id="hwToggleOpenStatusBtn" type="button" class="btnLight" style="flex:1;padding:7px 9px;font-size:12px">⏸ 暫停作業</button>
 </div>
+<button id="hwDeleteRoomBtn" type="button" class="btnDanger" style="width:100%;padding:7px 9px;font-size:12px" title="撤銷並徹底刪除此作業 QR 房間與雲端作答暫存（已匯入 IEP 台帳之成績不受影響）">🗑️ 撤銷並刪除此作業房間</button>
 </div>
 </div>
 <div class="hwStatsRightCol">
@@ -2106,6 +2131,97 @@ return raw ? JSON.parse(raw) : null;
 } catch {
 return null;
 }
+}
+
+
+function initIepAcademicYearSelectOptions() {
+const sel = $("iepAcademicYearSelect");
+if (!sel) return;
+const now = new Date();
+const curStartY = (now.getMonth() + 1) >= 8 ? now.getFullYear() : (now.getFullYear() - 1);
+const years = [curStartY - 1, curStartY, curStartY + 1, curStartY + 2];
+sel.innerHTML = `<option value="auto">自動依當月推算（目前為 ${curStartY - 1911} 學年度）</option>` +
+years.map(y => {
+const roc = y - 1911;
+return `<option value="${y}">${roc} 學年度（上 ${y}09-${y + 1}01 ／ 下 ${y + 1}02-${y + 1}06）</option>`;
+}).join("");
+}
+
+function updateIepLocalPrivacySummaryBadge() {
+const sumEl = $("iepLocalPrivacySummaryText");
+if (!sumEl) return;
+const cg = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+const sb = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "") || "未命名科目";
+const store = loadLocalSeatRosterStore();
+const cgKey = cg || "__DEFAULT__";
+const mapObj = store?.[cgKey]?.map || store?.["__DEFAULT__"]?.map || {};
+const nameCnt = Object.keys(mapObj).length;
+const opts = loadLocalIepTableCustomOpts(cg, sb);
+const badges = [];
+if (nameCnt > 0) badges.push(`已設 ${nameCnt} 位姓名`);
+if (opts.evalDate) badges.push(`評量日 ${opts.evalDate}`);
+if (opts.schoolYear && opts.schoolYear !== "auto") badges.push(`${Number(opts.schoolYear) - 1911}學年度`);
+sumEl.textContent = badges.length
+? `👤 本機座號姓名・評量日期與學年度（${badges.join("・")}｜🔒 僅存本機）`
+: "👤 本機座號姓名對照・評量日期與學年度微調（🔒 僅存本機・不上傳雲端）";
+}
+
+function syncLocalPrivacyInputsFromCurrentGroup() {
+if (!currentUser) return;
+const cg = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+const sb = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "") || "未命名科目";
+const rosterInp = $("iepLocalSeatRosterInput");
+if (rosterInp && !rosterInp.matches(":focus")) {
+const store = loadLocalSeatRosterStore(currentUser.uid);
+const cgKey = cg || "__DEFAULT__";
+const entry = store[cgKey] || (!cg ? store["__DEFAULT__"] : null);
+rosterInp.value = entry ? (entry.rawText ?? serializeSeatRosterMapToText(entry.map)) : "";
+}
+const opts = loadLocalIepTableCustomOpts(cg, sb, currentUser.uid);
+const dateInp = $("iepCustomEvalDateInput");
+if (dateInp && !dateInp.matches(":focus")) {
+dateInp.value = opts.evalDate || "";
+}
+const yrSel = $("iepAcademicYearSelect");
+if (yrSel && !yrSel.matches(":focus")) {
+if ([...yrSel.options].some(o => o.value === (opts.schoolYear || "auto"))) {
+yrSel.value = opts.schoolYear || "auto";
+} else {
+yrSel.value = "auto";
+}
+}
+updateIepLocalPrivacySummaryBadge();
+}
+
+function persistLocalSeatRosterInput() {
+if (!currentUser) return;
+const cg = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+const cgKey = cg || "__DEFAULT__";
+const rawText = $("iepLocalSeatRosterInput")?.value || "";
+const parsedMap = parseSeatRosterRawTextToMap(rawText);
+const store = loadLocalSeatRosterStore(currentUser.uid);
+store[cgKey] = { rawText, map: parsedMap, updatedAt: Date.now() };
+try {
+localStorage.setItem("kahootLocalSeatRosterV1:" + currentUser.uid, JSON.stringify(store));
+} catch {}
+updateIepLocalPrivacySummaryBadge();
+refreshEditorLinkedStudentPanel();
+}
+
+function persistLocalIepTableOptsInput() {
+if (!currentUser) return;
+const cg = normalizeLedgerToken($("iepClassGroupInput")?.value || "");
+const sb = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "") || "未命名科目";
+const gKey = makeLedgerGroupKey(cg, sb);
+const evalDate = $("iepCustomEvalDateInput")?.value?.trim() || "";
+const schoolYear = $("iepAcademicYearSelect")?.value || "auto";
+try {
+const store = JSON.parse(localStorage.getItem("kahootLocalIepTableOptsV1:" + currentUser.uid) || "{}") || {};
+store[gKey] = { evalDate, schoolYear, updatedAt: Date.now() };
+store["__GLOBAL__"] = { ...(store["__GLOBAL__"] || {}), schoolYear, updatedAt: Date.now() };
+localStorage.setItem("kahootLocalIepTableOptsV1:" + currentUser.uid, JSON.stringify(store));
+} catch {}
+updateIepLocalPrivacySummaryBadge();
 }
 
 function getAccountFallbackTeacherName() {
@@ -5443,12 +5559,72 @@ setStatus("editorStatus", "已複製題庫（含科目、班組與 IEP 設定）
 setStatus("editorStatus", "複製失敗：" + e.message, "err");
 }
 }
+
+async function purgeHomeworkRoomDocCompletely(pin) {
+if (!/^\d{6}$/.test(String(pin || "").trim()) || !currentUser) return false;
+const cleanPin = String(pin).trim();
+const ref = db.collection("rooms").doc(cleanPin);
+try {
+const snap = await ref.get();
+if (!snap.exists) return true;
+if (snap.data()?.teacherId && snap.data().teacherId !== currentUser.uid) return false;
+} catch {}
+await ref.update({ status: "closed" }).catch(() => {});
+for (const colName of ["photos", "answers", "seats", "players"]) {
+let guard = 0;
+while (guard++ < 30) {
+let s = null;
+try { s = await ref.collection(colName).limit(25).get({ source: "server" }); }
+catch { try { s = await ref.collection(colName).limit(25).get(); } catch {} }
+if (!s || s.empty) break;
+const b = db.batch();
+s.docs.forEach(d => b.delete(d.ref));
+await b.commit().catch(() => {});
+}
+}
+await ref.collection("private").doc("key").delete().catch(() => {});
+await ref.collection("private").doc("actionRoster").delete().catch(() => {});
+await ref.delete().catch(async () => {
+await ref.update({ status: "closed" }).catch(() => {});
+});
+return true;
+}
+
+async function purgeAllHomeworkRoomsForQuizId(quizId, extraKnownPin = "") {
+if (!currentUser) return 0;
+const pinsToDelete = new Set();
+if (/^\d{6}$/.test(String(extraKnownPin || "").trim())) pinsToDelete.add(String(extraKnownPin).trim());
+const mappedPin = window._discoveredHwPinByQuizId?.get?.(quizId);
+if (/^\d{6}$/.test(String(mappedPin || "").trim())) pinsToDelete.add(String(mappedPin).trim());
+if (quizId) {
+try {
+const snap = await db.collection("rooms").where("teacherId", "==", currentUser.uid).get();
+for (const d of snap.docs) {
+const r = d.data() || {};
+if (isHomeworkRoomObj(r) && String(r.quizId || "").trim() === quizId) {
+pinsToDelete.add(d.id);
+}
+}
+} catch {}
+}
+let purgedCnt = 0;
+for (const p of pinsToDelete) {
+if (await purgeHomeworkRoomDocCompletely(p)) purgedCnt++;
+}
+if (quizId && window._discoveredHwPinByQuizId) {
+window._discoveredHwPinByQuizId.delete(quizId);
+}
+return purgedCnt;
+}
+
 async function deleteQuiz(id) {
-if (!confirm("確定刪除此題庫？刪除後無法復原。")) return;
+if (!confirm("確定刪除此題庫？（若已派發 24H 回家作業房間亦將一併自動關閉清除）")) return;
 try {
 const docSnap = (window._latestCloudQuizDocs || []).find(d => d.id === id);
 const delMd = docSnap ? unpackQuizDocWithEmbeddedIepMeta(docSnap.data() || {}, loadLocalQuizIepMeta(id)) : loadLocalQuizIepMeta(id);
 const delSubjNorm = normalizeLedgerToken(delMd?.subjectName || "");
+const knownHwPin = String(delMd?.homeworkPin || window._discoveredHwPinByQuizId?.get?.(id) || "").trim();
+await purgeAllHomeworkRoomsForQuizId(id, knownHwPin).catch(() => {});
 await db.collection("quizzes").doc(id).delete();
 try { localStorage.removeItem("kahootQuizIepMetaV1:" + id); } catch {}
 if (editingQuizId === id) {
@@ -15457,11 +15633,14 @@ await patchHandoutVisualsFromSubjectQuizzes(window._latestUnitHandoutData, windo
 }
 await uploadUnitHandoutDocxToGoogleDrive(window._latestUnitHandoutData);
 };
-function computeIepSemesterPeriodText(semKey, refDate = null) {
+function computeIepSemesterPeriodText(semKey, refDate = null, overrideStartYear = "") {
 const d = (refDate instanceof Date && !Number.isNaN(refDate.getTime())) ? refDate : new Date();
 const y = d.getFullYear();
 const m = d.getMonth() + 1;
-const startYear = m >= 8 ? y : (y - 1);
+const parsedOverride = Number(overrideStartYear);
+const startYear = (Number.isInteger(parsedOverride) && parsedOverride >= 2020 && parsedOverride <= 2040)
+? parsedOverride
+: (m >= 8 ? y : (y - 1));
 const nextYear = startYear + 1;
 return semKey === "sem2"
 ? `${nextYear}02-${nextYear}06`
@@ -15482,10 +15661,28 @@ const layout = computeIepGridLayout(Math.max(minFormativeCols, Math.min(8, maxSt
 const F = layout.F;
 const classGroup = normalizeLedgerToken(grp?.classGroup);
 const subjectText = normalizeLedgerToken(grp?.subjectName) || "未命名科目";
+const activeUidForVm = getActiveLocalAuthUidForIep();
+let prefTName = null, prefEName = null;
+if (activeUidForVm) {
+try {
+prefTName = localStorage.getItem("kahootIepTeacherNamePrefV1:" + activeUidForVm);
+prefEName = localStorage.getItem("kahootIepEvaluatorNamePrefV1:" + activeUidForVm);
+} catch {}
+}
 const hasCustomTName = Boolean(grp && Object.prototype.hasOwnProperty.call(grp, "customTeacherName"));
-const teacherName = normalizeLedgerToken(hasCustomTName ? grp.customTeacherName : (grp?.teacherName || fallbackTeacherName));
-const rawEvaluator = (grp && Object.prototype.hasOwnProperty.call(grp, "evaluatorName")) ? grp.evaluatorName : "";
+const teacherName = normalizeLedgerToken(
+hasCustomTName
+? grp.customTeacherName
+: (prefTName !== null ? prefTName : (grp?.teacherName || fallbackTeacherName))
+);
+const hasCustomEName = Boolean(grp && Object.prototype.hasOwnProperty.call(grp, "evaluatorName"));
+const rawEvaluator = hasCustomEName
+? grp.evaluatorName
+: (prefEName !== null ? prefEName : "");
 const evaluatorName = normalizeLedgerToken(rawEvaluator) || teacherName;
+const localTableOpts = loadLocalIepTableCustomOpts(classGroup, subjectText, activeUidForVm);
+const effSchoolYear = formatOpts.schoolYear || grp?.customSchoolYear || localTableOpts.schoolYear || "auto";
+const effCustomEvalDate = normalizeLedgerToken(formatOpts.customEvalDate ?? grp?.customEvalDate ?? localTableOpts.evalDate ?? "");
 const annualGoalText = formatAnnualGoalsForWord(grp?.annualGoals, grp?.annualGoal);
 const excludedBaseCmpSet = new Set(
 (Array.isArray(grp?.removedBaselineItems) ? grp.removedBaselineItems : [])
@@ -15534,7 +15731,7 @@ if (latest.fullDateStr && latest.fullDateStr > latestDateStr) latestDateStr = la
 }
 arr.push({
 goalText: fullGoalText,
-periodText: String(fullGoalText || "").trim() ? computeIepSemesterPeriodText(semKey) : "",
+periodText: String(fullGoalText || "").trim() ? computeIepSemesterPeriodText(semKey, null, effSchoolYear) : "",
 methodCode: gDef.methodCode || "C",
 stdCode: stdInfo.stdStr,
 supportText: supInfo.supportText,
@@ -15591,12 +15788,12 @@ baselineLines.push(`${i + 1}. ${toDeclarativeBaselineItem(ir.itemText)}（${ir.p
 }
 const classPrefix = classGroup ? `班級／組別：${classGroup}　　` : "";
 const headerTitle = stu
-? `${classPrefix}學生姓名：${formatLedgerStudentLabel(stu)}　　科目：${subjectText}（已累計 ${completedGoalCount} 項學期目標${stu.baseline ? "・含起點評量" : ""}）`
+? `${classPrefix}學生姓名：${formatLedgerStudentLabel(stu, classGroup, true)}　　科目：${subjectText}（已累計 ${completedGoalCount} 項學期目標${stu.baseline ? "・含起點評量" : ""}）`
 : `${classPrefix}科目：${subjectText}　　個別化教育計畫（IEP）評量紀錄表`;
 return {
 layout, F, totalCols: layout.totalCols, subjectText, teacherName, evaluatorName, annualGoalText,
 sem1SlotArray, sem2SlotArray, headerTitle,
-displayEvalDate: stu?.baseline?.fullDateStr || latestDateStr || fallbackFullDateStr,
+displayEvalDate: effCustomEvalDate || stu?.baseline?.fullDateStr || latestDateStr || fallbackFullDateStr,
 baselineSummary: baselineLines.join("\n")
 };
 }
@@ -15636,7 +15833,7 @@ const initialStuKey = previewOpts.studentKey || "__ALL__";
 stuSel.innerHTML = (studentsOrdered.length
 ? `<option value="__ALL__">📑 全班／全組學生逐頁預覽（共 ${studentsOrdered.length} 人）</option>`
 : `<option value="__ALL__">📄 空白 IEP 評量表範本預覽（含目前設定目標）</option>`) +
-studentsOrdered.map(s => `<option value="${esc(s.studentKey)}">👤 單獨預覽：${esc(formatLedgerStudentLabel(s))}</option>`).join("");
+studentsOrdered.map(s => `<option value="${esc(s.studentKey)}">👤 單獨預覽：${esc(formatLedgerStudentLabel(s, grp?.classGroup))}</option>`).join("");
 if ([...stuSel.options].some(o => o.value === initialStuKey)) {
 stuSel.value = initialStuKey;
 } else {
@@ -16243,15 +16440,95 @@ if (!isGeneric(inc)) return inc;
 if (!isGeneric(prv)) return prv;
 return inc || prv || (seatNumber ? `座號 ${seatNumber} 號` : "學生");
 }
-function formatLedgerStudentLabel(stu) {
+
+function getActiveLocalAuthUidForIep() {
+if (typeof currentUser !== "undefined" && currentUser?.uid) return currentUser.uid;
+if (typeof teacher !== "undefined" && teacher?.uid) return teacher.uid;
+return "";
+}
+
+function parseSeatRosterRawTextToMap(rawText) {
+const map = {};
+const text = String(rawText || "").trim();
+if (!text) return map;
+const tokens = text.split(/[\n\r,，、;；]+/).map(s => s.trim()).filter(Boolean);
+for (const tok of tokens) {
+const m = /^(?:#|座號)?\s*0*(\d{1,2})\s*(?:號)?\s*[\s:：=\-—.．、]+\s*(.+)$/.exec(tok)
+|| /^(?:#|座號)?\s*0*(\d{1,2})\s*號\s*(.+)$/.exec(tok)
+|| /^0*(\d{1,2})([^\d\s:：=\-—.．、].*)$/.exec(tok);
+if (!m) continue;
+const seatNum = Number(m[1]);
+const cleanName = String(m[2] || "").trim().slice(0, 24);
+if (Number.isInteger(seatNum) && seatNum >= 1 && seatNum <= 60 && cleanName) {
+map[String(seatNum)] = cleanName;
+}
+}
+return map;
+}
+
+function serializeSeatRosterMapToText(seatMap) {
+if (!seatMap || typeof seatMap !== "object") return "";
+return Object.entries(seatMap)
+.map(([k, v]) => [Number(k), String(v || "").trim()])
+.filter(([n, v]) => Number.isInteger(n) && n >= 1 && v)
+.sort((a, b) => a[0] - b[0])
+.map(([n, v]) => `${n} ${v}`)
+.join(", ");
+}
+
+function loadLocalSeatRosterStore(uid = "") {
+const u = uid || getActiveLocalAuthUidForIep();
+if (!u) return {};
+try {
+const parsed = JSON.parse(localStorage.getItem("kahootLocalSeatRosterV1:" + u) || "{}");
+return (parsed && typeof parsed === "object") ? parsed : {};
+} catch {
+return {};
+}
+}
+
+function lookupLocalStudentAliasBySeat(seatNumber, classGroup = "", uid = "") {
+const seat = Number(seatNumber);
+if (!Number.isInteger(seat) || seat < 1) return "";
+const store = loadLocalSeatRosterStore(uid);
+const cgKey = normalizeLedgerToken(classGroup) || "__DEFAULT__";
+const fromCg = store?.[cgKey]?.map?.[String(seat)];
+if (fromCg) return String(fromCg).trim();
+const fromDef = store?.["__DEFAULT__"]?.map?.[String(seat)];
+return fromDef ? String(fromDef).trim() : "";
+}
+
+function loadLocalIepTableCustomOpts(classGroup = "", subjectName = "", uid = "") {
+const u = uid || getActiveLocalAuthUidForIep();
+if (!u) return { evalDate: "", schoolYear: "auto" };
+try {
+const store = JSON.parse(localStorage.getItem("kahootLocalIepTableOptsV1:" + u) || "{}") || {};
+const gKey = makeLedgerGroupKey(classGroup, subjectName || "未命名科目");
+const grpOpts = store[gKey] || {};
+const globalOpts = store["__GLOBAL__"] || {};
+return {
+evalDate: String(grpOpts.evalDate ?? "").trim(),
+schoolYear: String(grpOpts.schoolYear || globalOpts.schoolYear || "auto").trim()
+};
+} catch {
+return { evalDate: "", schoolYear: "auto" };
+}
+}
+
+function formatLedgerStudentLabel(stu, classGroup = "", formalPaperHeader = false) {
 if (!stu) return "學生";
 const seat = Number(stu.seatNumber);
-const name = String(stu.displayName || "").trim();
+const localAlias = Number.isInteger(seat) && seat >= 1 ? lookupLocalStudentAliasBySeat(seat, classGroup) : "";
+const rawName = String(stu.displayName || "").trim();
+const isGenericSeatName = !rawName || /^(?:座號\s*)?\d+\s*號?$/.test(rawName);
 if (Number.isInteger(seat) && seat >= 1) {
-if (!name || /^座號\s*\d+\s*號?$/.test(name)) return `#${seat} 座號 ${seat} 號`;
-return `#${seat} ${name}`;
+if (localAlias) {
+return formalPaperHeader ? `${localAlias}（${seat}號）` : `#${seat} ${localAlias}`;
 }
-return name || "學生";
+if (isGenericSeatName) return `#${seat} 座號 ${seat} 號`;
+return formalPaperHeader ? `${rawName}（${seat}號）` : `#${seat} ${rawName}`;
+}
+return localAlias || rawName || "學生";
 }
 function normalizeGoalCompareKey(str) {
 return dedupeSemesterGoalCriterionText(stripQuizStagePrefix(str))
@@ -17342,7 +17619,7 @@ if (exportOpts.studentKey && exportOpts.studentKey !== "__ALL__") {
 const matchedStu = grp?.students?.[exportOpts.studentKey] ||
 studentsOrdered.find(s => s.studentKey === exportOpts.studentKey);
 targetList = matchedStu ? [matchedStu] : [null];
-if (matchedStu) singleStuLabel = formatLedgerStudentLabel(matchedStu).replace(/\s+/g, "");
+if (matchedStu) singleStuLabel = formatLedgerStudentLabel(matchedStu, grp?.classGroup).replace(/\s+/g, "");
 } else {
 targetList = studentsOrdered.length ? studentsOrdered : [null];
 }
@@ -18808,6 +19085,7 @@ $("aiSemesterSelect").value = $("iepSemesterSelect").value || "auto";
 if (typeof refreshAiLinkLedgerHint === "function") refreshAiLinkLedgerHint();
 if (typeof updateAiCollapsedBadge === "function") updateAiCollapsedBadge();
 if (typeof updateIepGoalLinkCollapsedBadge === "function") updateIepGoalLinkCollapsedBadge();
+if (typeof syncLocalPrivacyInputsFromCurrentGroup === "function") syncLocalPrivacyInputsFromCurrentGroup();
 const ledger = currentUser ? loadIepLedger(currentUser.uid) : { groups: {} };
 const activeDir = collectActiveCloudGroupDirectory();
 const displayGroupMap = new Map();
@@ -18931,7 +19209,7 @@ const atts = s.goalResults?.[`${semK}:${gi}`]?.attempts || [];
 if (atts.length) gBadges.push(`${pfx}目${gi + 1}:${atts[atts.length - 1].gradeStr}`);
 });
 }
-return `<option value="${esc(s.studentKey)}">👤 單獨輸出：${esc(formatLedgerStudentLabel(s))}（${esc(gBadges.join("・") || "尚無紀錄")}）</option>`;
+return `<option value="${esc(s.studentKey)}">👤 單獨輸出：${esc(formatLedgerStudentLabel(s, grp?.classGroup))}（${esc(gBadges.join("・") || "尚無紀錄")}）</option>`;
 }).join("");
 if ([...stuSel.options].some(o => o.value === prevStuVal)) {
 stuSel.value = prevStuVal;
@@ -18943,7 +19221,7 @@ const month = new Date().getMonth() + 1;
 const curSemK = (month >= 8 || month === 1) ? "sem1" : "sem2";
 const curGoalAtts = activeGoalSlot >= 0 ? (s.goalResults?.[`${curSemK}:${activeGoalSlot}`]?.attempts || []) : [];
 const curTag = curGoalAtts.length ? `｜本目標:${curGoalAtts[curGoalAtts.length - 1].gradeStr}` : "";
-return `<button type="button" class="stuQuickChipBtn" data-quick-stu-key="${esc(s.studentKey)}">📄 ${esc(formatLedgerStudentLabel(s))}${esc(curTag)}</button>`;
+return `<button type="button" class="stuQuickChipBtn" data-quick-stu-key="${esc(s.studentKey)}">📄 ${esc(formatLedgerStudentLabel(s, grp?.classGroup))}${esc(curTag)}</button>`;
 }).join("");
 } else {
 const cgDisp = grp.classGroup ? `🏫 ${grp.classGroup} ｜ ` : "";
@@ -20167,6 +20445,45 @@ setHwModalStatus("切換作業狀態失敗：" + (err?.message || err), "err");
 $("hwToggleOpenStatusBtn").disabled = false;
 }
 };
+$("hwDeleteRoomBtn").onclick = async () => {
+if (!activeHwModalPin || !currentUser) return;
+const pinToDel = activeHwModalPin;
+const qidToUnbind = activeHwModalQuizId;
+if (!confirm(`確定撤銷並徹底刪除回家作業房間（作業碼 ${pinToDel}）與雲端練習暫存嗎？
+（已匯入本機 IEP 台帳的成績將完整保留）`)) return;
+const btn = $("hwDeleteRoomBtn");
+btn.disabled = true;
+try {
+setHwModalStatus(`🗑️ 正在關閉並徹底清除作業房間 ${pinToDel}…`);
+await purgeHomeworkRoomDocCompletely(pinToDel);
+if (qidToUnbind) {
+window._discoveredHwPinByQuizId?.delete?.(qidToUnbind);
+if (editingQuizId === qidToUnbind) editingHomeworkPin = "";
+const qObj = getUnpackedQuizDocById(qidToUnbind) || loadLocalQuizIepMeta(qidToUnbind);
+if (qObj) {
+qObj.homeworkPin = "";
+if (qObj.rawDriveFolderSpecWithEmbed) {
+qObj.rawDriveFolderSpecWithEmbed = packIepMetaIntoDriveFolderSpec(extractCleanDriveFolderSpec(qObj.rawDriveFolderSpecWithEmbed), { ...qObj, homeworkPin: "" });
+}
+saveLocalQuizIepMeta(qidToUnbind, qObj);
+const nextSpec = packIepMetaIntoDriveFolderSpec(extractCleanDriveFolderSpec(qObj.driveFolderSpec || ""), { ...qObj, homeworkPin: "" });
+// 注意：packIepMetaIntoDriveFolderSpec 若 prevEmbedded 有 hp 會沿用，因此傳入純淨 spec 重新打包即可徹底移除 hp
+await db.collection("quizzes").doc(qidToUnbind).update({ homeworkPin: "", driveFolderSpec: nextSpec }).catch(() => {
+db.collection("quizzes").doc(qidToUnbind).update({ driveFolderSpec: nextSpec }).catch(() => {});
+});
+}
+}
+activeHwModalPin = "";
+activeHwRoomDocData = null;
+$("homeworkQrModal").classList.add("hidden");
+renderCategorizedCloudQuizList();
+setStatus("editorStatus", `🗑️ 已撤銷並刪除回家作業房間（${pinToDel}）！`, "ok");
+} catch (err) {
+setHwModalStatus("刪除作業房間失敗：" + (err?.message || err), "err");
+} finally {
+btn.disabled = false;
+}
+};
 $("attachHomeworkQrToHandoutBtn").onclick = async () => {
 const hd = window._latestUnitHandoutData;
 if (!hd) return;
@@ -20603,8 +20920,16 @@ return origFocus(opts);
 };
 }
 
+initIepAcademicYearSelectOptions();
 $("iepTeacherNameInput")?.addEventListener("input", syncTypedIepRolesToLedgerAndCloud);
 $("iepEvaluatorNameInput")?.addEventListener("input", syncTypedIepRolesToLedgerAndCloud);
+$("iepLocalSeatRosterInput")?.addEventListener("input", persistLocalSeatRosterInput);
+$("iepCustomEvalDateInput")?.addEventListener("input", persistLocalIepTableOptsInput);
+$("iepAcademicYearSelect")?.addEventListener("change", persistLocalIepTableOptsInput);
+$("clearLocalSeatRosterBtn")?.addEventListener("click", () => {
+if ($("iepLocalSeatRosterInput")) $("iepLocalSeatRosterInput").value = "";
+persistLocalSeatRosterInput();
+});
 syncAllEditorModeHints();
 updateTopDriveQuickBadge();
 })();

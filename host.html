@@ -123,8 +123,8 @@
 <div class="stageTop">
 <span id="qProgressBadge" class="qBadge">第 1 / 1 題</span>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-<button id="replayQuestionSpeechBtn" class="btnLight hidden" type="button" style="border:1.5px solid #c4b5fd" title="重新以語音朗讀本題題目">🔊 重念題目</button>
-<button id="openStudentAnswerBtn" class="btnGreen hidden" type="button" style="font-size:17px;padding:11px 22px;box-shadow:0 6px 18px rgba(38,137,12,.32)">🙋 學生作答</button>
+<button id="replayQuestionSpeechBtn" class="btnLight hidden" type="button" style="border:1.5px solid #c4b5fd" title="重新以語音朗讀本題題目（快捷鍵：R 或簡報筆上一頁 PageUp）">🔊 重念題目</button>
+<button id="openStudentAnswerBtn" class="btnGreen hidden" type="button" style="font-size:17px;padding:11px 22px;box-shadow:0 6px 18px rgba(38,137,12,.32)" title="開放全班學生作答（支援空白鍵 Space ／ 簡報筆下一頁 PageDown ／ → 遠距觸發）">🙋 學生作答</button>
 <button id="revealNowBtn" class="btnBlue" type="button">提前揭曉答案</button>
 <button id="stageNextQuestionBtn" class="btnPrimary hidden" type="button">下一題</button>
 <button id="nextStepBtn" class="btnGreen hidden" type="button">查看即時排行榜</button>
@@ -3822,15 +3822,95 @@ if (!isGeneric(inc)) return inc;
 if (!isGeneric(prv)) return prv;
 return inc || prv || (seatNumber ? `座號 ${seatNumber} 號` : "學生");
 }
-function formatLedgerStudentLabel(stu) {
+
+function getActiveLocalAuthUidForIep() {
+if (typeof currentUser !== "undefined" && currentUser?.uid) return currentUser.uid;
+if (typeof teacher !== "undefined" && teacher?.uid) return teacher.uid;
+return "";
+}
+
+function parseSeatRosterRawTextToMap(rawText) {
+const map = {};
+const text = String(rawText || "").trim();
+if (!text) return map;
+const tokens = text.split(/[\n\r,，、;；]+/).map(s => s.trim()).filter(Boolean);
+for (const tok of tokens) {
+const m = /^(?:#|座號)?\s*0*(\d{1,2})\s*(?:號)?\s*[\s:：=\-—.．、]+\s*(.+)$/.exec(tok)
+|| /^(?:#|座號)?\s*0*(\d{1,2})\s*號\s*(.+)$/.exec(tok)
+|| /^0*(\d{1,2})([^\d\s:：=\-—.．、].*)$/.exec(tok);
+if (!m) continue;
+const seatNum = Number(m[1]);
+const cleanName = String(m[2] || "").trim().slice(0, 24);
+if (Number.isInteger(seatNum) && seatNum >= 1 && seatNum <= 60 && cleanName) {
+map[String(seatNum)] = cleanName;
+}
+}
+return map;
+}
+
+function serializeSeatRosterMapToText(seatMap) {
+if (!seatMap || typeof seatMap !== "object") return "";
+return Object.entries(seatMap)
+.map(([k, v]) => [Number(k), String(v || "").trim()])
+.filter(([n, v]) => Number.isInteger(n) && n >= 1 && v)
+.sort((a, b) => a[0] - b[0])
+.map(([n, v]) => `${n} ${v}`)
+.join(", ");
+}
+
+function loadLocalSeatRosterStore(uid = "") {
+const u = uid || getActiveLocalAuthUidForIep();
+if (!u) return {};
+try {
+const parsed = JSON.parse(localStorage.getItem("kahootLocalSeatRosterV1:" + u) || "{}");
+return (parsed && typeof parsed === "object") ? parsed : {};
+} catch {
+return {};
+}
+}
+
+function lookupLocalStudentAliasBySeat(seatNumber, classGroup = "", uid = "") {
+const seat = Number(seatNumber);
+if (!Number.isInteger(seat) || seat < 1) return "";
+const store = loadLocalSeatRosterStore(uid);
+const cgKey = normalizeLedgerToken(classGroup) || "__DEFAULT__";
+const fromCg = store?.[cgKey]?.map?.[String(seat)];
+if (fromCg) return String(fromCg).trim();
+const fromDef = store?.["__DEFAULT__"]?.map?.[String(seat)];
+return fromDef ? String(fromDef).trim() : "";
+}
+
+function loadLocalIepTableCustomOpts(classGroup = "", subjectName = "", uid = "") {
+const u = uid || getActiveLocalAuthUidForIep();
+if (!u) return { evalDate: "", schoolYear: "auto" };
+try {
+const store = JSON.parse(localStorage.getItem("kahootLocalIepTableOptsV1:" + u) || "{}") || {};
+const gKey = makeLedgerGroupKey(classGroup, subjectName || "未命名科目");
+const grpOpts = store[gKey] || {};
+const globalOpts = store["__GLOBAL__"] || {};
+return {
+evalDate: String(grpOpts.evalDate ?? "").trim(),
+schoolYear: String(grpOpts.schoolYear || globalOpts.schoolYear || "auto").trim()
+};
+} catch {
+return { evalDate: "", schoolYear: "auto" };
+}
+}
+
+function formatLedgerStudentLabel(stu, classGroup = "", formalPaperHeader = false) {
 if (!stu) return "學生";
 const seat = Number(stu.seatNumber);
-const name = String(stu.displayName || "").trim();
+const localAlias = Number.isInteger(seat) && seat >= 1 ? lookupLocalStudentAliasBySeat(seat, classGroup) : "";
+const rawName = String(stu.displayName || "").trim();
+const isGenericSeatName = !rawName || /^(?:座號\s*)?\d+\s*號?$/.test(rawName);
 if (Number.isInteger(seat) && seat >= 1) {
-if (!name || /^座號\s*\d+\s*號?$/.test(name)) return `#${seat} 座號 ${seat} 號`;
-return `#${seat} ${name}`;
+if (localAlias) {
+return formalPaperHeader ? `${localAlias}（${seat}號）` : `#${seat} ${localAlias}`;
 }
-return name || "學生";
+if (isGenericSeatName) return `#${seat} 座號 ${seat} 號`;
+return formalPaperHeader ? `${rawName}（${seat}號）` : `#${seat} ${rawName}`;
+}
+return localAlias || rawName || "學生";
 }
 function normalizeGoalCompareKey(str) {
 return dedupeSemesterGoalCriterionText(stripQuizStagePrefix(str))
@@ -4921,7 +5001,7 @@ if (exportOpts.studentKey && exportOpts.studentKey !== "__ALL__") {
 const matchedStu = grp?.students?.[exportOpts.studentKey] ||
 studentsOrdered.find(s => s.studentKey === exportOpts.studentKey);
 targetList = matchedStu ? [matchedStu] : [null];
-if (matchedStu) singleStuLabel = formatLedgerStudentLabel(matchedStu).replace(/\s+/g, "");
+if (matchedStu) singleStuLabel = formatLedgerStudentLabel(matchedStu, grp?.classGroup).replace(/\s+/g, "");
 } else {
 targetList = studentsOrdered.length ? studentsOrdered : [null];
 }
@@ -5441,7 +5521,7 @@ const stuOrdered = Object.values(res.group.students || {}).sort((a, b) =>
 String(a.studentKey || "").localeCompare(String(b.studentKey || ""), "zh-Hant", { numeric: true })
 );
 finishStuSel.innerHTML = `<option value="__ALL__">📑 匯出對象：全班參與學生合併 Word（共 ${stuOrdered.length} 人）</option>` +
-stuOrdered.map(s => `<option value="${s.studentKey.replace(/"/g, "&quot;")}">👤 單獨匯出：${formatLedgerStudentLabel(s)}</option>`).join("");
+stuOrdered.map(s => `<option value="${s.studentKey.replace(/"/g, "&quot;")}">👤 單獨匯出：${formatLedgerStudentLabel(s, grp?.classGroup)}</option>`).join("");
 if ([...finishStuSel.options].some(o => o.value === prevVal)) finishStuSel.value = prevVal;
 }
 const sumEl = $("finishLedgerSummary");
@@ -8957,7 +9037,9 @@ notice("目前無法自動複製，請選取下方網址手動複製。");
 }
 };
 $("startGameBtn").onclick = () => { unlockAudio(); primeClassroomSpeech(); startQuestion(0); };
+let lastPresenterOpenStudentMs = 0;
 $("openStudentAnswerBtn").onclick = () => run(async () => {
+lastPresenterOpenStudentMs = Date.now();
 if (!roomRef || room?.status !== "question") return;
 unlockAudio();
 stopClassroomSpeech();
@@ -9014,11 +9096,14 @@ if ((room?.playMode || "classroom") === "classroom") closeQuestion(false, "leade
 else advanceFromReveal();
 };
 $("nextQuestionBtn").onclick = () => startQuestion(room.currentIndex + 1);
-function computeIepSemesterPeriodText(semKey, refDate = null) {
+function computeIepSemesterPeriodText(semKey, refDate = null, overrideStartYear = "") {
 const d = (refDate instanceof Date && !Number.isNaN(refDate.getTime())) ? refDate : new Date();
 const y = d.getFullYear();
 const m = d.getMonth() + 1;
-const startYear = m >= 8 ? y : (y - 1);
+const parsedOverride = Number(overrideStartYear);
+const startYear = (Number.isInteger(parsedOverride) && parsedOverride >= 2020 && parsedOverride <= 2040)
+? parsedOverride
+: (m >= 8 ? y : (y - 1));
 const nextYear = startYear + 1;
 return semKey === "sem2"
 ? `${nextYear}02-${nextYear}06`
@@ -9039,10 +9124,28 @@ const layout = computeIepGridLayout(Math.max(minFormativeCols, Math.min(8, maxSt
 const F = layout.F;
 const classGroup = normalizeLedgerToken(grp?.classGroup);
 const subjectText = normalizeLedgerToken(grp?.subjectName) || "未命名科目";
+const activeUidForVm = getActiveLocalAuthUidForIep();
+let prefTName = null, prefEName = null;
+if (activeUidForVm) {
+try {
+prefTName = localStorage.getItem("kahootIepTeacherNamePrefV1:" + activeUidForVm);
+prefEName = localStorage.getItem("kahootIepEvaluatorNamePrefV1:" + activeUidForVm);
+} catch {}
+}
 const hasCustomTName = Boolean(grp && Object.prototype.hasOwnProperty.call(grp, "customTeacherName"));
-const teacherName = normalizeLedgerToken(hasCustomTName ? grp.customTeacherName : (grp?.teacherName || fallbackTeacherName));
-const rawEvaluator = (grp && Object.prototype.hasOwnProperty.call(grp, "evaluatorName")) ? grp.evaluatorName : "";
+const teacherName = normalizeLedgerToken(
+hasCustomTName
+? grp.customTeacherName
+: (prefTName !== null ? prefTName : (grp?.teacherName || fallbackTeacherName))
+);
+const hasCustomEName = Boolean(grp && Object.prototype.hasOwnProperty.call(grp, "evaluatorName"));
+const rawEvaluator = hasCustomEName
+? grp.evaluatorName
+: (prefEName !== null ? prefEName : "");
 const evaluatorName = normalizeLedgerToken(rawEvaluator) || teacherName;
+const localTableOpts = loadLocalIepTableCustomOpts(classGroup, subjectText, activeUidForVm);
+const effSchoolYear = formatOpts.schoolYear || grp?.customSchoolYear || localTableOpts.schoolYear || "auto";
+const effCustomEvalDate = normalizeLedgerToken(formatOpts.customEvalDate ?? grp?.customEvalDate ?? localTableOpts.evalDate ?? "");
 const annualGoalText = formatAnnualGoalsForWord(grp?.annualGoals, grp?.annualGoal);
 const excludedBaseCmpSet = new Set(
 (Array.isArray(grp?.removedBaselineItems) ? grp.removedBaselineItems : [])
@@ -9091,7 +9194,7 @@ if (latest.fullDateStr && latest.fullDateStr > latestDateStr) latestDateStr = la
 }
 arr.push({
 goalText: fullGoalText,
-periodText: String(fullGoalText || "").trim() ? computeIepSemesterPeriodText(semKey) : "",
+periodText: String(fullGoalText || "").trim() ? computeIepSemesterPeriodText(semKey, null, effSchoolYear) : "",
 methodCode: gDef.methodCode || "C",
 stdCode: stdInfo.stdStr,
 supportText: supInfo.supportText,
@@ -9148,12 +9251,12 @@ baselineLines.push(`${i + 1}. ${toDeclarativeBaselineItem(ir.itemText)}（${ir.p
 }
 const classPrefix = classGroup ? `班級／組別：${classGroup}　　` : "";
 const headerTitle = stu
-? `${classPrefix}學生姓名：${formatLedgerStudentLabel(stu)}　　科目：${subjectText}（已累計 ${completedGoalCount} 項學期目標${stu.baseline ? "・含起點評量" : ""}）`
+? `${classPrefix}學生姓名：${formatLedgerStudentLabel(stu, classGroup, true)}　　科目：${subjectText}（已累計 ${completedGoalCount} 項學期目標${stu.baseline ? "・含起點評量" : ""}）`
 : `${classPrefix}科目：${subjectText}　　個別化教育計畫（IEP）評量紀錄表`;
 return {
 layout, F, totalCols: layout.totalCols, subjectText, teacherName, evaluatorName, annualGoalText,
 sem1SlotArray, sem2SlotArray, headerTitle,
-displayEvalDate: stu?.baseline?.fullDateStr || latestDateStr || fallbackFullDateStr,
+displayEvalDate: effCustomEvalDate || stu?.baseline?.fullDateStr || latestDateStr || fallbackFullDateStr,
 baselineSummary: baselineLines.join("\n")
 };
 }
@@ -9193,7 +9296,7 @@ const initialStuKey = previewOpts.studentKey || "__ALL__";
 stuSel.innerHTML = (studentsOrdered.length
 ? `<option value="__ALL__">📑 全班／全組學生逐頁預覽（共 ${studentsOrdered.length} 人）</option>`
 : `<option value="__ALL__">📄 空白 IEP 評量表範本預覽（含目前設定目標）</option>`) +
-studentsOrdered.map(s => `<option value="${esc(s.studentKey)}">👤 單獨預覽：${esc(formatLedgerStudentLabel(s))}</option>`).join("");
+studentsOrdered.map(s => `<option value="${esc(s.studentKey)}">👤 單獨預覽：${esc(formatLedgerStudentLabel(s, grp?.classGroup))}</option>`).join("");
 if ([...stuSel.options].some(o => o.value === initialStuKey)) {
 stuSel.value = initialStuKey;
 } else {
@@ -9296,8 +9399,76 @@ stepHostPhotoZoomStudent(1);
 return;
 }
 }
-if (e.key === "Escape" && !$("iepLivePreviewModal").classList.contains("hidden")) {
-closeIepLedgerLivePreviewModal();
+if (!$("iepLivePreviewModal").classList.contains("hidden")) {
+if (e.key === "Escape") closeIepLedgerLivePreviewModal();
+return;
+}
+if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || busy || !room) return;
+if (typeof hostLiveDrawOpen !== "undefined" && hostLiveDrawOpen) return;
+const actEl = document.activeElement;
+if (actEl) {
+const tag = (actEl.tagName || "").toUpperCase();
+if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || actEl.isContentEditable) return;
+if ((tag === "BUTTON" || tag === "A") && (e.key === " " || e.key === "Enter")) return;
+}
+const isNextClickerKey = (e.key === " " || e.key === "PageDown" || e.key === "ArrowRight");
+const isReplayKey = (e.key === "r" || e.key === "R" || e.key === "PageUp");
+if (isReplayKey && room.status === "question") {
+const repBtn = $("replayQuestionSpeechBtn");
+if (repBtn && !repBtn.classList.contains("hidden") && !repBtn.disabled) {
+e.preventDefault();
+repBtn.click();
+}
+return;
+}
+if (!isNextClickerKey) return;
+if (room.status === "lobby" && !$("lobbyView").classList.contains("hidden")) {
+const stBtn = $("startGameBtn");
+if (stBtn && !stBtn.disabled) {
+e.preventDefault();
+stBtn.click();
+}
+return;
+}
+const isClassroomMode = (room.playMode || "classroom") === "classroom";
+if (room.status === "question" && isClassroomMode && !$("questionView").classList.contains("hidden")) {
+const openBtn = $("openStudentAnswerBtn");
+if (openBtn && !openBtn.classList.contains("hidden") && !openBtn.disabled) {
+e.preventDefault();
+openBtn.click();
+return;
+}
+// 已開放學生作答後：為防止簡報筆連點兩下誤收題，需距離開放作答超過 1.6 秒，且僅限空白鍵或 PageDown 觸發手動收題揭曉
+if ((e.key === " " || e.key === "PageDown") && (Date.now() - lastPresenterOpenStudentMs > 1600)) {
+const curQ = room.questions?.[room.currentIndex];
+const qMode = parseQuestionModeFromObj(curQ, room);
+const revBtn = $("revealNowBtn");
+if (!qMode.actionEval && revBtn && !revBtn.classList.contains("hidden") && !revBtn.disabled) {
+e.preventDefault();
+revBtn.click();
+}
+}
+return;
+}
+if (room.status === "reveal" && !$("questionView").classList.contains("hidden")) {
+const isLastQ = (room.currentIndex + 1) >= (room.questions?.length || 0);
+const nextQStageBtn = $("stageNextQuestionBtn");
+const nextStepStageBtn = $("nextStepBtn");
+if (!isLastQ && nextQStageBtn && !nextQStageBtn.classList.contains("hidden") && !nextQStageBtn.disabled) {
+e.preventDefault();
+nextQStageBtn.click();
+} else if (nextStepStageBtn && !nextStepStageBtn.classList.contains("hidden") && !nextStepStageBtn.disabled) {
+e.preventDefault();
+nextStepStageBtn.click();
+}
+return;
+}
+if (room.status === "leaderboard" && !$("leaderboardView").classList.contains("hidden")) {
+const lbNextBtn = $("nextQuestionBtn");
+if (lbNextBtn && !lbNextBtn.classList.contains("hidden") && !lbNextBtn.disabled) {
+e.preventDefault();
+lbNextBtn.click();
+}
 }
 });
 $("stageSwitchVideoBtn").onclick = () => {
