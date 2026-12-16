@@ -85,6 +85,12 @@
 .inlineUnitQuizStack .quizActions{display:flex;gap:5px;flex-wrap:wrap}
 .inlineUnitQuizStack .quizActions button,.inlineUnitQuizStack .quizActions a{padding:6px 10px;font-size:12px;border-radius:8px;flex:none}
 
+
+.iepRolesInputRow{display:grid;grid-template-columns:1fr;gap:8px;margin:2px 0}@media(min-width:600px){.iepRolesInputRow{grid-template-columns:1fr 1fr}}
+.iepRoleField{display:flex;align-items:center;gap:7px;background:#faf8ff;border:1px solid #ddd6fe;border-radius:10px;padding:5px 10px}
+.iepRoleField label{font-size:12.5px;font-weight:900;color:var(--purple);white-space:nowrap;flex-shrink:0}
+.iepRoleField input{border:1px solid #cbd5e1;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:800;margin:0;flex:1;min-width:0;background:#fff}
+
 </style>
 </head>
 <body>
@@ -334,6 +340,16 @@
 </details>
 </div>
 <span id="editorLinkedSummaryText" style="font-size:12px;font-weight:800;color:var(--muted)">尚未選取科目或尚無施測紀錄</span>
+<div class="iepRolesInputRow" role="group" aria-label="IEP 表格教學者與評量者設定">
+<div class="iepRoleField">
+<label for="iepTeacherNameInput">👨‍🏫 教學者</label>
+<input id="iepTeacherNameInput" type="text" maxlength="40" placeholder="輸入教學者姓名（顯示於 IEP 教學者欄）">
+</div>
+<div class="iepRoleField">
+<label for="iepEvaluatorNameInput">📋 評量者</label>
+<input id="iepEvaluatorNameInput" type="text" maxlength="40" placeholder="起點評量者（留白自動同教學者）">
+</div>
+</div>
 <div class="editorLinkedControls">
 <select id="editorTargetStudentSelect" aria-label="選擇要輸出 Word 的個別學生或全班" style="min-width:200px">
 <option value="__ALL__">📑 全班／全組學生合併輸出（或空白範本）</option>
@@ -1391,6 +1407,8 @@ const compact = {
 ...(payload ? {
 cg: String(payload.classGroup ?? prevEmbedded.cg ?? "").trim(),
 sb: String(payload.subjectName ?? prevEmbedded.sb ?? "").trim(),
+tn: String(payload.iepTeacherName ?? prevEmbedded.tn ?? "").trim(),
+en: String(payload.iepEvaluatorName ?? prevEmbedded.en ?? "").trim(),
 un: cleanUnitNameText(payload.unitName ?? payload.handoutData?.unitName ?? prevEmbedded.un ?? "", payload.subjectName ?? prevEmbedded.sb ?? ""),
 st: payload.iepStage === "baseline" ? "baseline" : payload.iepStage === "handout" ? "handout" : payload.iepStage === "practice" ? "practice" : "goal",
 sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : (prevEmbedded.sm || "auto"),
@@ -1502,6 +1520,8 @@ const parsed = readEmbeddedPayloadFromSpec(rawSpec);
 if (parsed) {
 if (!d.classGroup && parsed.cg) d.classGroup = parsed.cg;
 if (!d.subjectName && parsed.sb) d.subjectName = parsed.sb;
+if (d.iepTeacherName === undefined && parsed.tn !== undefined) d.iepTeacherName = parsed.tn;
+if (d.iepEvaluatorName === undefined && parsed.en !== undefined) d.iepEvaluatorName = parsed.en;
 if (!d.unitName && parsed.un) d.unitName = parsed.un;
 if (!rawDoc?.iepStage && parsed.st) d.iepStage = parsed.st;
 if (!d.iepSemesterKey && parsed.sm) d.iepSemesterKey = parsed.sm;
@@ -2087,7 +2107,105 @@ return raw ? JSON.parse(raw) : null;
 return null;
 }
 }
+
+function getAccountFallbackTeacherName() {
+return String(currentUser?.displayName || (currentUser?.email ? currentUser.email.split("@")[0] : "")).trim();
+}
+function loadIepRolePrefsForUser(uid) {
+if (!uid) return { hasTeacher: false, teacherName: "", hasEvaluator: false, evaluatorName: "" };
+try {
+const rawT = localStorage.getItem("kahootIepTeacherNamePrefV1:" + uid);
+const rawE = localStorage.getItem("kahootIepEvaluatorNamePrefV1:" + uid);
+return {
+hasTeacher: rawT !== null,
+teacherName: rawT !== null ? String(rawT) : "",
+hasEvaluator: rawE !== null,
+evaluatorName: rawE !== null ? String(rawE) : ""
+};
+} catch {
+return { hasTeacher: false, teacherName: "", hasEvaluator: false, evaluatorName: "" };
+}
+}
+function saveIepRolePrefsForUser(uid, teacherVal, evaluatorVal) {
+if (!uid) return;
+try {
+localStorage.setItem("kahootIepTeacherNamePrefV1:" + uid, String(teacherVal ?? "").trim());
+localStorage.setItem("kahootIepEvaluatorNamePrefV1:" + uid, String(evaluatorVal ?? "").trim());
+} catch {}
+}
+function getCurrentTypedIepRoles() {
+const prefs = loadIepRolePrefsForUser(currentUser?.uid || "");
+const tEl = $("iepTeacherNameInput");
+const eEl = $("iepEvaluatorNameInput");
+const tVal = tEl ? tEl.value.trim() : (prefs.hasTeacher ? prefs.teacherName : getAccountFallbackTeacherName());
+const eVal = eEl ? eEl.value.trim() : (prefs.hasEvaluator ? prefs.evaluatorName : "");
+return { teacherName: tVal, evaluatorName: eVal };
+}
+function populateIepRoleInputsFromContext(grp = null, quizDoc = null, forceOverwrite = false) {
+const tEl = $("iepTeacherNameInput");
+const eEl = $("iepEvaluatorNameInput");
+if (!tEl || !eEl) return;
+const prefs = loadIepRolePrefsForUser(currentUser?.uid || "");
+if (forceOverwrite || !tEl.matches(":focus")) {
+let nextT = "";
+if (grp && Object.prototype.hasOwnProperty.call(grp, "customTeacherName")) nextT = grp.customTeacherName;
+else if (quizDoc && quizDoc.iepTeacherName !== undefined && quizDoc.iepTeacherName !== "") nextT = quizDoc.iepTeacherName;
+else if (prefs.hasTeacher) nextT = prefs.teacherName;
+else if (grp?.teacherName) nextT = grp.teacherName;
+else nextT = getAccountFallbackTeacherName();
+tEl.value = String(nextT ?? "").trim();
+}
+if (forceOverwrite || !eEl.matches(":focus")) {
+let nextE = "";
+if (grp && Object.prototype.hasOwnProperty.call(grp, "evaluatorName")) nextE = grp.evaluatorName;
+else if (quizDoc && quizDoc.iepEvaluatorName !== undefined && quizDoc.iepEvaluatorName !== "") nextE = quizDoc.iepEvaluatorName;
+else if (prefs.hasEvaluator) nextE = prefs.evaluatorName;
+eEl.value = String(nextE ?? "").trim();
+}
+}
+let roleCloudSyncTimer = null;
+function syncTypedIepRolesToLedgerAndCloud() {
+if (!currentUser) return;
+const tVal = $("iepTeacherNameInput")?.value?.trim() ?? "";
+const eVal = $("iepEvaluatorNameInput")?.value?.trim() ?? "";
+saveIepRolePrefsForUser(currentUser.uid, tVal, eVal);
+const { ledger, grp } = getActiveEditorLedgerGroupAndKey(false);
+if (grp && ledger) {
+grp.customTeacherName = tVal;
+grp.teacherName = tVal;
+grp.evaluatorName = eVal;
+grp.updatedAt = Date.now();
+saveIepLedger(currentUser.uid, ledger);
+}
+scheduleDraftSave();
+clearTimeout(roleCloudSyncTimer);
+roleCloudSyncTimer = setTimeout(() => {
+if (!currentUser) return;
+const targetSubj = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "");
+if (!targetSubj || targetSubj === "未命名科目") return;
+const latestGrp = getActiveEditorLedgerGroupAndKey(false).grp || null;
+const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+for (const doc of docs) {
+if (!doc?.id) continue;
+const md = unpackQuizDocWithEmbeddedIepMeta(doc.data() || {}, loadLocalQuizIepMeta(doc.id));
+if (normalizeLedgerToken(md.subjectName || "") !== targetSubj) continue;
+md.iepTeacherName = tVal;
+md.iepEvaluatorName = eVal;
+saveLocalQuizIepMeta(doc.id, md);
+const nextSpec = packIepMetaIntoDriveFolderSpec(
+md.rawDriveFolderSpecWithEmbed || md.driveFolderSpec || "",
+md,
+latestGrp || md.embeddedLedgerGroup || null
+);
+db.collection("quizzes").doc(doc.id).update({ driveFolderSpec: nextSpec }).catch(() => {});
+}
+}, 700);
+}
+
 async function saveQuizDocSafe(existingId, fullPayload, isCreate = false) {
+const curRoles = getCurrentTypedIepRoles();
+if (fullPayload.iepTeacherName === undefined) fullPayload.iepTeacherName = curRoles.teacherName;
+if (fullPayload.iepEvaluatorName === undefined) fullPayload.iepEvaluatorName = curRoles.evaluatorName;
 const cleanTitle = cleanQuizTitleText(fullPayload.title);
 const encodedTitle = (fullPayload.voiceAnswer && fullPayload.fuzzyVoice) ? (cleanTitle + "\u200B") : cleanTitle;
 const primaryPayload = { ...fullPayload, title: encodedTitle, driveFolderSpec: packIepMetaIntoDriveFolderSpec(fullPayload.driveFolderSpec || "", fullPayload) };
@@ -2659,6 +2777,8 @@ title: $("quizTitle").value,
 iepStage: editingIepStage || "baseline",
 iepSemesterKey: $("iepSemesterSelect").value,
 classGroup: $("iepClassGroupInput").value,
+iepTeacherName: $("iepTeacherNameInput") ? $("iepTeacherNameInput").value : "",
+iepEvaluatorName: $("iepEvaluatorNameInput") ? $("iepEvaluatorNameInput").value : "",
 subjectName: ($("editorSubjectInput")?.value ?? $("iepSubjectInput").value),
 unitName: ($("editorUnitInput")?.value ?? $("iepUnitInput")?.value ?? ""),
 iepDomain: "",
@@ -2793,6 +2913,8 @@ editingIepStage = data.iepStage === "practice" ? "practice" : data.iepStage === 
 if ($("practiceOnlyQuizCheck")) $("practiceOnlyQuizCheck").checked = (editingIepStage === "practice");
 $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(data.iepSemesterKey) ? data.iepSemesterKey : "auto";
 $("iepClassGroupInput").value = data.classGroup || "";
+if (data.iepTeacherName !== undefined && $("iepTeacherNameInput")) $("iepTeacherNameInput").value = data.iepTeacherName;
+if (data.iepEvaluatorName !== undefined && $("iepEvaluatorNameInput")) $("iepEvaluatorNameInput").value = data.iepEvaluatorName;
 $("iepSubjectInput").value = data.subjectName || "";
 if ($("editorSubjectInput")) $("editorSubjectInput").value = data.subjectName || "";
 activeEditorBoundSubjectNorm = normalizeLedgerToken(data.subjectName || "");
@@ -3849,10 +3971,10 @@ const origBtnLabel = btn.textContent;
 btn.disabled = true;
 btn.textContent = "⏳ AI 潤飾中…";
 try {
-if (!AiEPHybridTextAI.isReadyNow() && AiEPHybridTextAI.canActivateOnGesture()) {
+const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+if (!apiKey && !AiEPHybridTextAI.isReadyNow() && AiEPHybridTextAI.canActivateOnGesture()) {
 try { await AiEPHybridTextAI.activateOnUserGesture(); await refreshBuiltinAiStatusUI(); } catch {}
 }
-const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
 let aiDraftGoal = "";
 let engineTag = "本機規則引擎";
 
@@ -3885,7 +4007,7 @@ preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
 parts: [{ text: polishPrompt }],
 responseSchema: polishSchema,
 temperature: 0.2,
-preferBuiltinFirst: true
+preferBuiltinFirst: !Boolean(apiKey)
 });
 if (res?.polishedGoal) {
 aiDraftGoal = String(res.polishedGoal).trim();
@@ -5252,6 +5374,11 @@ if ($("practiceOnlyQuizCheck")) $("practiceOnlyQuizCheck").checked = isLoadedPra
 $("iepSemesterSelect").value = ["auto", "sem1", "sem2"].includes(d.iepSemesterKey) ? d.iepSemesterKey : "auto";
 $("iepClassGroupInput").value = d.classGroup || "";
 $("iepSubjectInput").value = d.subjectName || "";
+{
+const ldCheck = currentUser ? loadIepLedger(currentUser.uid) : null;
+const gMatch = ldCheck?.groups?.[makeLedgerGroupKey(d.classGroup || "", d.subjectName || "未命名科目")] || null;
+populateIepRoleInputsFromContext(gMatch, d, true);
+}
 if ($("editorSubjectInput")) $("editorSubjectInput").value = d.subjectName || "";
 activeEditorBoundSubjectNorm = normalizeLedgerToken(d.subjectName || "");
 const loadedUnitVal = cleanUnitNameText(d.unitName || window._inferredUnitNameByQuizId?.get?.(snap.id) || "", d.subjectName || "");
@@ -5385,6 +5512,7 @@ $("iepClassGroupInput").value = "";
 $("iepSubjectInput").value = "";
 if ($("editorSubjectInput")) $("editorSubjectInput").value = "";
 if ($("iepUnitInput")) $("iepUnitInput").value = "";
+populateIepRoleInputsFromContext(null, null, true);
 if ($("editorUnitInput")) $("editorUnitInput").value = "";
 $("iepAnnualGoalInput").value = "";
 $("iepSemesterGoalInput").value = "";
@@ -9404,22 +9532,28 @@ if (cachedLmState === "unavailable") {
 throw new Error("Chrome 本機 AI 未啟用");
 }
 onProgress?.("🟢 正在使用 Chrome 本機免費 AI（Gemini Nano・0 耗雲端額度）進行推論…");
-const session = await createLmSession(systemPrompt, pct => {
+const session = await withTimeout(createLmSession(systemPrompt, pct => {
 onProgress?.(`⬇️ 正在準備 Chrome 本機免費 AI 模型（${pct}%）…`);
+}), 12000, null);
+if (!session) throw new Error("Chrome 本機 AI 啟動逾時");
+const promptWithDeadline = (txt, opts) => new Promise((resolve, reject) => {
+const t = setTimeout(() => reject(new Error("Chrome 本機 AI 推論逾時")), 18000);
+Promise.resolve(opts ? session.prompt(txt, opts) : session.prompt(txt))
+.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
 });
 try {
 const stdSchema = geminiSchema ? geminiSchemaToStandardJsonSchema(geminiSchema) : null;
 let rawOut = "";
 if (stdSchema) {
 try {
-rawOut = await session.prompt(promptText, { responseConstraint: stdSchema });
+rawOut = await promptWithDeadline(promptText, { responseConstraint: stdSchema });
 } catch {
 const schemaKeys = stdSchema.properties ? Object.keys(stdSchema.properties).join(", ") : "";
 const strictJsonPrompt = `${promptText}\n\n【重要格式限制】請直接輸出合法的純 JSON 物件（不可加 \`\`\`json 標記或任何額外解說），頂層必要欄位：${schemaKeys}。`;
-rawOut = await session.prompt(strictJsonPrompt);
+rawOut = await promptWithDeadline(strictJsonPrompt, null);
 }
 } else {
-rawOut = await session.prompt(`${promptText}\n\n請直接輸出合法的純 JSON 物件，不要加上任何說明文字。`);
+rawOut = await promptWithDeadline(`${promptText}\n\n請直接輸出合法的純 JSON 物件，不要加上任何說明文字。`, null);
 }
 const parsed = extractFirstJsonObject(rawOut);
 parsed._usedModel = "chrome-builtin-gemini-nano";
@@ -9437,15 +9571,16 @@ const rwEntry = getRewriterApi();
 if (rwEntry && cachedRwState === "available") {
 let rw = null;
 try {
-rw = await rwEntry.api.create({
+rw = await withTimeout(rwEntry.api.create({
 tone: "more-casual",
 format: "plain-text",
 length: targetLength,
 sharedContext: sharedContext || "改寫為適合台灣特教生閱讀的極簡繁體中文短句，只保留正確答案的正面說明，不可提及錯誤選項。"
-});
-const out = await rw.rewrite(clean, {
+}), 6000, null);
+if (!rw) return "";
+const out = await withTimeout(rw.rewrite(clean, {
 context: "請用繁體中文短句改寫，只針對正確答案正面說明，語意清楚好懂。"
-});
+}), 7500, "");
 const resStr = String(out || "").trim();
 if (resStr && /[\u4e00-\u9fff]/.test(resStr)) return resStr;
 } catch {} finally {
@@ -9477,7 +9612,7 @@ if (st.lm === "available") {
 bar.style.background = "#f0fdf4";
 bar.style.borderColor = "#86efac";
 badge.style.color = "#166534";
-badge.textContent = `🟢 Chrome 本機免費 AI 已就緒${st.rw === "available" ? "（含 Rewriter 改寫引擎）" : ""}｜目標潤飾、講義改寫與無金鑰講義生成將自動優先免費執行，省下雲端金鑰額度！`;
+badge.textContent = `🟢 Chrome 本機免費 AI 已就緒${st.rw === "available" ? "（含 Rewriter 備援）" : ""}｜已填 API 金鑰時優先走雲端高速推論，未填金鑰或額度滿時自動免費接手！`;
 btn?.classList.add("hidden");
 } else if (st.lm === "downloadable") {
 bar.style.background = "#fffbeb";
@@ -9535,15 +9670,16 @@ onProgress
 }
 
 async function executeGeminiJsonRequestWithFallback({ apiKey, preferredModel, requestBody, onProgress, preferBuiltinFirst = false }) {
+const cleanApiKey = String(apiKey || "").trim();
 const pureText = isRequestBodyPureTextForBuiltin(requestBody);
-if (pureText && (preferBuiltinFirst || !String(apiKey || "").trim())) {
-try {
-const localRes = await tryExecuteRequestViaBuiltinNano(requestBody, onProgress);
-if (localRes) return localRes;
-} catch (localErr) {
-if (!String(apiKey || "").trim()) throw localErr;
+// 只要有填寫 Gemini API Key，一律優先走雲端 Gemini API 高速推論，避免本機小模型推論過慢卡住！僅在未填金鑰時才優先呼叫本機 AI。
+if (!cleanApiKey) {
+if (pureText) {
+return await tryExecuteRequestViaBuiltinNano(requestBody, onProgress);
 }
+throw new Error("請先在上方貼上 Gemini API Key，以啟用雲端 AI 高速分析與改寫。");
 }
+apiKey = cleanApiKey;
 
 const modelsToTry = buildActiveGeminiFallbackChain(preferredModel);
 const triedSet = new Set();
@@ -15052,14 +15188,7 @@ return;
 
 if (btn) btn.disabled = true;
 try {
-if (!AiEPHybridTextAI.isReadyNow() && AiEPHybridTextAI.canActivateOnGesture()) {
-try {
-setHdMsg("⏳ 正在喚醒 Chrome 本機免費 AI 模型…");
-await AiEPHybridTextAI.activateOnUserGesture(pct => setHdMsg(`⬇️ 正在準備 Chrome 本機免費 AI 模型（${pct}%）…`));
-await refreshBuiltinAiStatusUI();
-} catch {}
-}
-
+const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
 const baseSnap = JSON.parse(hd._origStandardSnapshot);
 const allCardRefs = [];
 const collectSec = (secKey, secObj, origArr) => {
@@ -15074,42 +15203,6 @@ collectSec("aff", hd.affectiveSection, baseSnap.affCards);
 
 let usedEngineLabel = "本機短句精簡引擎";
 let rewrittenDone = false;
-
-// 第 1 軌優先：嘗試 Chrome 原生 Rewriter API 逐卡輕量改寫（0 耗雲端額度）
-const avail = AiEPHybridTextAI.getStatusSnapshot();
-if (avail.rw === "available" && allCardRefs.length > 0) {
-setHdMsg("🟢 正在使用 Chrome 內建 Rewriter API（0 耗雲端額度）改寫為極簡特教白話版…");
-let rwSuccessCnt = 0;
-if (baseSnap.unitPreface?.storyIntro && hd.unitPreface) {
-const rwStory = await AiEPHybridTextAI.rewriteShortTextViaBuiltin(baseSnap.unitPreface.storyIntro, "將單元前言改寫為 2 句溫暖好懂的國小特教短句。", "shorter");
-if (rwStory) hd.unitPreface.storyIntro = rwStory;
-}
-for (let i = 0; i < allCardRefs.length; i++) {
-const item = allCardRefs[i];
-setHdMsg(`🟢 Chrome 內建 Rewriter 正在白話改寫重點圖卡（${i + 1} / ${allCardRefs.length}）…`);
-const rwSum = await AiEPHybridTextAI.rewriteShortTextViaBuiltin(item.src.summary, `主題：${item.src.heading}。改寫為 25～48 字極簡特教短句，只正面說明正確答案。`, "shorter");
-if (rwSum) {
-item.card.summary = rwSum;
-rwSuccessCnt++;
-}
-if (item.src.examCue) {
-const rwCue = await AiEPHybridTextAI.rewriteShortTextViaBuiltin(item.src.examCue, "濃縮為一句 25 字內的正面答題重點。", "shorter");
-if (rwCue) item.card.examCue = rwCue;
-}
-}
-if (rwSuccessCnt >= Math.ceil(allCardRefs.length * 0.5)) {
-rewrittenDone = true;
-usedEngineLabel = "🟢 Chrome 內建 Rewriter API（免費本機改寫）";
-}
-}
-
-// 第 1B / 第 2 軌：使用 Chrome 內建 LanguageModel（優先）或雲端 Gemini API Key 批次結構化白話改寫
-const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
-if (!rewrittenDone && (AiEPHybridTextAI.isReadyNow() || apiKey)) {
-const isLocalLm = AiEPHybridTextAI.isReadyNow();
-setHdMsg(isLocalLm
-? "🟢 正在使用 Chrome 本機免費 AI（Gemini Nano・0 耗雲端額度）改寫為極簡特教白話版…"
-: "☁️ 正在透過雲端 Gemini AI 改寫為極簡特教白話版…");
 
 const rewriteSchema = {
 type: "OBJECT",
@@ -15147,16 +15240,8 @@ ${baseSnap.unitPreface?.storyIntro || ""}
 【原版圖卡清單】
 ${cardsDigest}`;
 
-try {
-const res = await callGeminiWithFallback({
-apiKey,
-preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
-parts: [{ text: rwPrompt }],
-responseSchema: rewriteSchema,
-temperature: 0.2,
-preferBuiltinFirst: true
-});
-if (Array.isArray(res?.cards) && res.cards.length) {
+const applyBatchRewriteResult = res => {
+if (!Array.isArray(res?.cards) || !res.cards.length) return false;
 if (res.easyStoryIntro && hd.unitPreface) {
 hd.unitPreface.storyIntro = String(res.easyStoryIntro).trim();
 }
@@ -15167,12 +15252,76 @@ if (rc.easySummary) target.card.summary = String(rc.easySummary).trim();
 if (rc.easyExamCue) target.card.examCue = String(rc.easyExamCue).trim();
 }
 }
+return true;
+};
+
+// 第 1 軌最優先：只要已填寫雲端 Gemini API Key，一律直接呼叫雲端高速批次改寫（1～3 秒一次完成，絕不喚醒本機小模型避免卡住！）
+if (apiKey && allCardRefs.length > 0) {
+setHdMsg("☁️ 正在透過雲端 Gemini API 高速改寫為極簡特教白話版…");
+try {
+const cloudRes = await callGeminiWithFallback({
+apiKey,
+preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
+parts: [{ text: rwPrompt }],
+responseSchema: rewriteSchema,
+temperature: 0.2,
+onProgress: msg => setHdMsg(msg),
+preferBuiltinFirst: false
+});
+if (applyBatchRewriteResult(cloudRes)) {
 rewrittenDone = true;
-usedEngineLabel = res._usedModel === "chrome-builtin-gemini-nano"
-? "🟢 Chrome 本機免費 AI（0 耗雲端額度）"
-: "☁️ 雲端 Gemini AI";
+usedEngineLabel = cloudRes._usedModel === "chrome-builtin-gemini-nano"
+? "🟢 Chrome 本機免費 AI"
+: `☁️ 雲端 Gemini AI (${cloudRes._usedModel || "高速模型"})`;
 }
 } catch {}
+}
+
+// 第 2 軌備援（僅當『未填 API Key』或雲端 API 失敗時才啟用）：嘗試 Chrome 本機 AI（含嚴格逾時防卡死保護）
+if (!rewrittenDone && !apiKey) {
+if (!AiEPHybridTextAI.isReadyNow() && AiEPHybridTextAI.canActivateOnGesture()) {
+try {
+setHdMsg("⏳ 未偵測到雲端 API Key，正在嘗試喚醒 Chrome 本機免費 AI…");
+await AiEPHybridTextAI.activateOnUserGesture(pct => setHdMsg(`⬇️ 正在準備 Chrome 本機免費 AI 模型（${pct}%）…`));
+await refreshBuiltinAiStatusUI();
+} catch {}
+}
+const avail = AiEPHybridTextAI.getStatusSnapshot();
+if (AiEPHybridTextAI.isReadyNow() && allCardRefs.length > 0) {
+setHdMsg("🟢 正在使用 Chrome 本機免費 AI 改寫為極簡特教白話版（若逾時將自動秒切規則精簡）…");
+try {
+const localRes = await callGeminiWithFallback({
+apiKey: "",
+preferredModel: "gemini-3.5-flash-lite",
+parts: [{ text: rwPrompt }],
+responseSchema: rewriteSchema,
+temperature: 0.2,
+preferBuiltinFirst: true
+});
+if (applyBatchRewriteResult(localRes)) {
+rewrittenDone = true;
+usedEngineLabel = "🟢 Chrome 本機免費 AI";
+}
+} catch {}
+} else if (avail.rw === "available" && allCardRefs.length > 0 && allCardRefs.length <= 8) {
+setHdMsg("🟢 正在使用 Chrome 內建 Rewriter 改寫為極簡特教白話版…");
+let rwSuccessCnt = 0;
+for (let i = 0; i < allCardRefs.length; i++) {
+const item = allCardRefs[i];
+const rwSum = await AiEPHybridTextAI.rewriteShortTextViaBuiltin(item.src.summary, `主題：${item.src.heading}。改寫為 25～48 字極簡特教短句，只正面說明正確答案。`, "shorter");
+if (!rwSum) break;
+item.card.summary = rwSum;
+rwSuccessCnt++;
+if (item.src.examCue) {
+const rwCue = await AiEPHybridTextAI.rewriteShortTextViaBuiltin(item.src.examCue, "濃縮為一句 25 字內的正面答題重點。", "shorter");
+if (rwCue) item.card.examCue = rwCue;
+}
+}
+if (rwSuccessCnt >= Math.ceil(allCardRefs.length * 0.5)) {
+rewrittenDone = true;
+usedEngineLabel = "🟢 Chrome 內建 Rewriter";
+}
+}
 }
 
 // 第 3 軌保底：離線本機短句精簡
@@ -15186,6 +15335,16 @@ if (item.src.examCue) item.card.examCue = simplifySentenceForEasyReadingLocal(it
 }
 }
 
+for (const [sKey, secObj] of [["cog", hd.cognitiveSection], ["skill", hd.skillSection], ["aff", hd.affectiveSection]]) {
+(secObj?.cards || []).forEach((c, idx) => {
+if (c?.visual?.isAutoDiagram) {
+const refreshedDiag = renderEducationalInfographicCardJpeg({
+heading: c.heading, summary: c.summary, examCue: c.examCue, tip: c.tip, secKey: sKey, cardIndex: idx
+});
+if (refreshedDiag) c.visual.dataUrl = refreshedDiag;
+}
+});
+}
 hd._readingLevel = "easy";
 openUnitHandoutModal(hd);
 setHdMsg(`✨ 已透過【${usedEngineLabel}】轉換為「🌱 極簡特教白話版」（只針對正確答案短句說明）！可直接下載 Word (.docx)。`, "ok");
@@ -15259,7 +15418,10 @@ const layout = computeIepGridLayout(Math.max(minFormativeCols, Math.min(8, maxSt
 const F = layout.F;
 const classGroup = normalizeLedgerToken(grp?.classGroup);
 const subjectText = normalizeLedgerToken(grp?.subjectName) || "未命名科目";
-const teacherName = normalizeLedgerToken(grp?.teacherName || fallbackTeacherName);
+const hasCustomTName = Boolean(grp && Object.prototype.hasOwnProperty.call(grp, "customTeacherName"));
+const teacherName = normalizeLedgerToken(hasCustomTName ? grp.customTeacherName : (grp?.teacherName || fallbackTeacherName));
+const rawEvaluator = (grp && Object.prototype.hasOwnProperty.call(grp, "evaluatorName")) ? grp.evaluatorName : "";
+const evaluatorName = normalizeLedgerToken(rawEvaluator) || teacherName;
 const annualGoalText = formatAnnualGoalsForWord(grp?.annualGoals, grp?.annualGoal);
 const excludedBaseCmpSet = new Set(
 (Array.isArray(grp?.removedBaselineItems) ? grp.removedBaselineItems : [])
@@ -15368,7 +15530,7 @@ const headerTitle = stu
 ? `${classPrefix}學生姓名：${formatLedgerStudentLabel(stu)}　　科目：${subjectText}（已累計 ${completedGoalCount} 項學期目標${stu.baseline ? "・含起點評量" : ""}）`
 : `${classPrefix}科目：${subjectText}　　個別化教育計畫（IEP）評量紀錄表`;
 return {
-layout, F, totalCols: layout.totalCols, subjectText, teacherName, annualGoalText,
+layout, F, totalCols: layout.totalCols, subjectText, teacherName, evaluatorName, annualGoalText,
 sem1SlotArray, sem2SlotArray, headerTitle,
 displayEvalDate: stu?.baseline?.fullDateStr || latestDateStr || fallbackFullDateStr,
 baselineSummary: baselineLines.join("\n")
@@ -15376,7 +15538,7 @@ baselineSummary: baselineLines.join("\n")
 }
 function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "", formatOpts = {}) {
 const vm = prepareStudentIepViewModel(stu, grp, fallbackTeacherName, fallbackFullDateStr, formatOpts);
-const { layout, F, totalCols, subjectText, teacherName, annualGoalText, sem1SlotArray, sem2SlotArray, headerTitle, displayEvalDate, baselineSummary } = vm;
+const { layout, F, totalCols, subjectText, teacherName, evaluatorName, annualGoalText, sem1SlotArray, sem2SlotArray, headerTitle, displayEvalDate, baselineSummary } = vm;
 const totalGridDxa = layout.grid.reduce((sum, w) => sum + w, 0) || 10206;
 const colgroupHtml = `<colgroup>${layout.grid.map(w => `<col style="width:${((w / totalGridDxa) * 100).toFixed(4)}%">`).join("")}</colgroup>`;
 const tableMinWidthPx = Math.max(860, 740 + F * 58);
@@ -15386,7 +15548,7 @@ const formCells = slot ? slot.formCells : Array.from({ length: F }, () => ({ dat
 const supTxt = slot ? (slot.supportWingdingsCheck ? "✓" : esc(slot.supportText)) : "&nbsp;";
 return `<tr><td rowspan="2" colspan="2" class="goalTextCell">${slot ? esc(slot.goalText) : "&nbsp;"}</td><td rowspan="2" colspan="3" class="centerCell" style="font-size:11px;line-height:1.25;word-break:keep-all">${slot && slot.periodText ? esc(slot.periodText) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.methodCode) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.stdCode) : "&nbsp;"}</td><td rowspan="2" colspan="2" class="centerCell">${supTxt}</td>${formCells.map(fc => `<td class="dateRowCell">${esc(fc.date || "/")}</td>`).join("")}<td class="dateRowCell">${slot ? esc(slot.sumDate || "/") : "/"}</td><td rowspan="2" class="scoreRowCell">${slot ? esc(slot.decisionCode || "") : "&nbsp;"}</td></tr><tr>${formCells.map(fc => `<td class="scoreRowCell">${fc.score ? esc(fc.score) : "&nbsp;"}</td>`).join("")}<td class="scoreRowCell">${(slot && slot.sumScore) ? esc(slot.sumScore) : "&nbsp;"}</td></tr>`;
 };
-return `<div class="iepPaperSheet"><div class="iepPaperBanner">${esc(headerTitle)}</div><table class="iepDocTable" style="min-width:${tableMinWidthPx}px">${colgroupHtml}<tbody><tr><td class="centerCell" style="font-weight:800">科目名稱</td><td colspan="3" class="leftTextCell">${esc(subjectText)}</td><td colspan="4" class="centerCell" style="font-weight:800">教學者</td><td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td></tr><tr><td colspan="${totalCols}" class="shdGray">起點行為評量</td></tr><tr><td class="centerCell" style="font-weight:800">評量者</td><td colspan="3" class="leftTextCell">${esc(teacherName)}</td><td colspan="4" class="centerCell" style="font-weight:800">評量日期</td><td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:48px;padding:7px 9px">${baselineSummary ? esc(baselineSummary) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="shdGray">學年教育目標</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:36px;padding:7px 9px">${annualGoalText ? esc(annualGoalText) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="semBannerCell">上學期</td></tr>${semHeaderHtml}${sem1SlotArray.map(renderGoalRowsHtml).join("")}<tr><td colspan="${totalCols}" class="semBannerCell">下學期</td></tr>${semHeaderHtml}${sem2SlotArray.map(renderGoalRowsHtml).join("")}</tbody></table><div class="iepDocFootnote">※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他
+return `<div class="iepPaperSheet"><div class="iepPaperBanner">${esc(headerTitle)}</div><table class="iepDocTable" style="min-width:${tableMinWidthPx}px">${colgroupHtml}<tbody><tr><td class="centerCell" style="font-weight:800">科目名稱</td><td colspan="3" class="leftTextCell">${esc(subjectText)}</td><td colspan="4" class="centerCell" style="font-weight:800">教學者</td><td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td></tr><tr><td colspan="${totalCols}" class="shdGray">起點行為評量</td></tr><tr><td class="centerCell" style="font-weight:800">評量者</td><td colspan="3" class="leftTextCell">${esc(evaluatorName)}</td><td colspan="4" class="centerCell" style="font-weight:800">評量日期</td><td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:48px;padding:7px 9px">${baselineSummary ? esc(baselineSummary) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="shdGray">學年教育目標</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:36px;padding:7px 9px">${annualGoalText ? esc(annualGoalText) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="semBannerCell">上學期</td></tr>${semHeaderHtml}${sem1SlotArray.map(renderGoalRowsHtml).join("")}<tr><td colspan="${totalCols}" class="semBannerCell">下學期</td></tr>${semHeaderHtml}${sem2SlotArray.map(renderGoalRowsHtml).join("")}</tbody></table><div class="iepDocFootnote">※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他
 ※評量標準/結果：５達成100~90% ４達成90~80% ３達成80~70% ２達成70~60% １達成60%以下
 ※評量支持：✓獨立完成 △部份協助 ◎高度協助　　　※教學決定：P.通過 C.依原目標繼續教學 A.調整目標繼續教學</div></div>`;
 }
@@ -16529,8 +16691,16 @@ localGrp.annualGoal = formatAnnualGoalsForWord(mergedAnnualList, localGrp.annual
 changed = true;
 }
 }
-if (!localGrp.teacherName && incomingGrp.teacherName) {
+if (incomingGrp.customTeacherName !== undefined && incomingGrp.customTeacherName !== localGrp.customTeacherName) {
+localGrp.customTeacherName = incomingGrp.customTeacherName;
+if (incomingGrp.customTeacherName) localGrp.teacherName = incomingGrp.customTeacherName;
+changed = true;
+} else if (!localGrp.teacherName && incomingGrp.teacherName) {
 localGrp.teacherName = incomingGrp.teacherName;
+changed = true;
+}
+if (incomingGrp.evaluatorName !== undefined && incomingGrp.evaluatorName !== localGrp.evaluatorName) {
+localGrp.evaluatorName = incomingGrp.evaluatorName;
 changed = true;
 }
 if (Array.isArray(incomingGrp.baselineItems)) {
@@ -16723,6 +16893,8 @@ groupKey,
 classGroup,
 subjectName,
 teacherName: payload.teacherName || "",
+...(payload.customTeacherName !== undefined ? { customTeacherName: payload.customTeacherName } : {}),
+...(payload.evaluatorName !== undefined ? { evaluatorName: payload.evaluatorName } : {}),
 annualGoal: payload.annualGoal || "",
 annualGoals: splitAnnualGoalsToList(payload.annualGoals || payload.annualGoal),
 baselineItems: [],
@@ -16738,7 +16910,15 @@ students: {}
 const grp = ledger.groups[groupKey];
 grp.classGroup = classGroup;
 grp.subjectName = subjectName;
-if (payload.teacherName) grp.teacherName = payload.teacherName;
+if (payload.customTeacherName !== undefined) {
+grp.customTeacherName = payload.customTeacherName;
+if (payload.customTeacherName) grp.teacherName = payload.customTeacherName;
+} else if (payload.teacherName && !grp.customTeacherName) {
+grp.teacherName = payload.teacherName;
+}
+if (payload.evaluatorName !== undefined && (payload.evaluatorName || grp.evaluatorName === undefined)) {
+grp.evaluatorName = payload.evaluatorName;
+}
 const incomingAnnuals = splitAnnualGoalsToList(payload.annualGoals || payload.annualGoal);
 if (incomingAnnuals.length) {
 grp.annualGoals = splitAnnualGoalsToList([
@@ -17057,7 +17237,7 @@ sessionCount: Array.isArray(grp?.recordedPins) ? grp.recordedPins.length : 0
 }
 function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "", formatOpts = {}) {
 const vm = prepareStudentIepViewModel(stu, grp, fallbackTeacherName, fallbackFullDateStr, formatOpts);
-const { layout, F, totalCols, subjectText, teacherName, annualGoalText, sem1SlotArray, sem2SlotArray, headerTitle, displayEvalDate, baselineSummary } = vm;
+const { layout, F, totalCols, subjectText, teacherName, evaluatorName, annualGoalText, sem1SlotArray, sem2SlotArray, headerTitle, displayEvalDate, baselineSummary } = vm;
 const gridColsXml = layout.grid.map(w => `<w:gridCol w:w="${w}"/>`).join("");
 const studentBannerXml = `<w:p><w:pPr><w:ind w:left="-970"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="80"/></w:pPr>${iepRunXml(headerTitle, { sz: 24, bold: true })}</w:p>`;
 const tr = (h, rule, cells) => `<w:tr><w:trPr>${rule !== "none" ? "<w:cantSplit/>" : ""}<w:trHeight w:val="${h}"${rule && rule !== "none" ? ` w:hRule="${rule}"` : rule === "none" ? ' w:hRule="atLeast"' : ""}/></w:trPr>${cells}</w:tr>`;
@@ -17070,7 +17250,7 @@ iepCellXml(layout.row0_c3, teacherName, { gridSpan: F + 3, jc: "left", bTop: 12,
 tr(383, "atLeast", iepCellXml(10206, "起點行為評量", { gridSpan: totalCols, shd: "D9D9D9", jc: "center", bTop: 12, bLeft: 12, bRight: 12 })) +
 tr(383, "atLeast",
 iepCellXml(layout.row2_c0, "評量者", { gridSpan: 1, jc: "distribute", bLeft: 12 }) +
-iepCellXml(layout.row2_c1, teacherName, { gridSpan: 2, jc: "left" }) +
+iepCellXml(layout.row2_c1, evaluatorName, { gridSpan: 2, jc: "left" }) +
 iepCellXml(layout.row2_c2, "評量日期", { gridSpan: 5, jc: "distribute" }) +
 iepCellXml(layout.row2_c3, displayEvalDate, { gridSpan: F + 3, jc: "left", bRight: 12 })) +
 tr(460, "none", iepCellXml(10206, baselineSummary, { gridSpan: totalCols, jc: "left", sz: 20, bLeft: 12, bRight: 12 })) +
@@ -17254,12 +17434,15 @@ grp = sameSubjList.find(g => !normalizeLedgerToken(g.classGroup)) || null;
 }
 
 if (!grp && createIfMissing) {
+const typedRoles = getCurrentTypedIepRoles();
 grp = {
 groupKey: exactKey,
 classGroup,
 subjectName,
 _isFreshDraftGroup: true,
-teacherName: String(currentUser.displayName || (currentUser.email ? currentUser.email.split("@")[0] : "")).trim(),
+teacherName: typedRoles.teacherName,
+customTeacherName: typedRoles.teacherName,
+evaluatorName: typedRoles.evaluatorName,
 annualGoal: "",
 annualGoals: [],
 baselineItems: [],
@@ -17643,7 +17826,9 @@ return (month >= 8 || month === 1) ? "sem1" : "sem2";
 function mergeTwoLedgerGroupSnapshotsInMemory(baseGrp, extraGrp) {
 if (!baseGrp || !extraGrp || baseGrp === extraGrp) return baseGrp;
 if (!baseGrp.classGroup && extraGrp.classGroup) baseGrp.classGroup = extraGrp.classGroup;
+if (baseGrp.customTeacherName === undefined && extraGrp.customTeacherName !== undefined) baseGrp.customTeacherName = extraGrp.customTeacherName;
 if (!baseGrp.teacherName && extraGrp.teacherName) baseGrp.teacherName = extraGrp.teacherName;
+if (!baseGrp.evaluatorName && extraGrp.evaluatorName) baseGrp.evaluatorName = extraGrp.evaluatorName;
 if (Array.isArray(extraGrp.removedBaselineItems)) {
 baseGrp.removedBaselineItems = Array.isArray(baseGrp.removedBaselineItems) ? baseGrp.removedBaselineItems : [];
 const exRem = new Set(baseGrp.removedBaselineItems.map(x => toDeclarativeBaselineItem(x)));
@@ -18141,13 +18326,16 @@ if (!grp && onlyIfGroupExists) return null;
 const curGoalText = $("iepSemesterGoalInput")?.value?.trim() || "";
 const annualGoal = $("iepAnnualGoalInput")?.value?.trim() || "";
 const baseItems = Array.isArray(editingBaselineItems) ? editingBaselineItems : [];
+const typedRolesForSync = getCurrentTypedIepRoles();
 if (!grp) {
 grp = {
 groupKey: exactKey,
 classGroup,
 subjectName,
 _isFreshDraftGroup: true,
-teacherName: String(currentUser.displayName || (currentUser.email ? currentUser.email.split("@")[0] : "")).trim(),
+teacherName: typedRolesForSync.teacherName,
+customTeacherName: typedRolesForSync.teacherName,
+evaluatorName: typedRolesForSync.evaluatorName,
 annualGoal,
 baselineItems: [],
 updatedAt: Date.now(),
@@ -18157,6 +18345,9 @@ students: {}
 };
 ledger.groups[exactKey] = grp;
 }
+grp.customTeacherName = typedRolesForSync.teacherName;
+grp.teacherName = typedRolesForSync.teacherName;
+grp.evaluatorName = typedRolesForSync.evaluatorName;
 if (annualGoal) {
 const mergedAnn = splitAnnualGoalsToList([
 ...(Array.isArray(grp.annualGoals) ? grp.annualGoals : splitAnnualGoalsToList(grp.annualGoal)),
@@ -18305,8 +18496,16 @@ const curSup = "auto";
 const curMethod = ($("photoCapture")?.checked || $("actionEval")?.checked || $("canvasDraw")?.checked) ? "D" : $("handwritingInput")?.checked ? "A" : $("voiceAnswer")?.checked ? "B" : "C";
 const baseItems = Array.isArray(editingBaselineItems) ? editingBaselineItems : [];
 const annualGoalTyped = $("iepAnnualGoalInput")?.value?.trim() || "";
+const liveRoles = getCurrentTypedIepRoles();
 if (matchedGrp) {
 const baseEnriched = enrichLedgerGroupWithCatalogGoals(matchedGrp);
+if ($("iepTeacherNameInput")) {
+baseEnriched.customTeacherName = liveRoles.teacherName;
+baseEnriched.teacherName = liveRoles.teacherName;
+}
+if ($("iepEvaluatorNameInput")) {
+baseEnriched.evaluatorName = liveRoles.evaluatorName;
+}
 if (!overlayCurrentEditorGoal) {
 return { group: baseEnriched, matched: true, exactKey: matchedGrp.groupKey, activeGoalSlot: -1, activeSemKey: resolveTargetSemesterKeyForGroup(baseEnriched) };
 }
@@ -18365,7 +18564,9 @@ const tempBase = enrichLedgerGroupWithCatalogGoals({
 groupKey: exactKey,
 classGroup,
 subjectName,
-teacherName: String(currentUser?.displayName || (currentUser?.email ? currentUser.email.split("@")[0] : "")).trim(),
+teacherName: liveRoles.teacherName,
+customTeacherName: liveRoles.teacherName,
+evaluatorName: liveRoles.evaluatorName,
 annualGoal: annualGoalTyped,
 baselineItems: baseItems,
 semesters: { sem1: { goals: [] }, sem2: { goals: [] } },
@@ -19022,6 +19223,7 @@ $("iepClassGroupInput").value = pickedCg;
 $("iepSubjectInput").value = pickedSb;
 if ($("editorSubjectInput")) $("editorSubjectInput").value = pickedSb;
 isolateEditorStateOnSubjectSwitch(pickedSb);
+populateIepRoleInputsFromContext(grp, null, true);
 editingBaselineItems = Array.isArray(grp?.baselineItems) ? [...grp.baselineItems] : [];
 editingPickedBaselineOldText = "";
 editingPickedAnnualOldText = "";
@@ -20337,6 +20539,8 @@ return origFocus(opts);
 };
 }
 
+$("iepTeacherNameInput")?.addEventListener("input", syncTypedIepRolesToLedgerAndCloud);
+$("iepEvaluatorNameInput")?.addEventListener("input", syncTypedIepRolesToLedgerAndCloud);
 syncAllEditorModeHints();
 updateTopDriveQuickBadge();
 })();

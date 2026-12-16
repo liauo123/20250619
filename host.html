@@ -1335,6 +1335,8 @@ const compact = {
 ...(payload ? {
 cg: String(payload.classGroup ?? prevEmbedded.cg ?? "").trim(),
 sb: String(payload.subjectName ?? prevEmbedded.sb ?? "").trim(),
+tn: String(payload.iepTeacherName ?? prevEmbedded.tn ?? "").trim(),
+en: String(payload.iepEvaluatorName ?? prevEmbedded.en ?? "").trim(),
 st: payload.iepStage === "baseline" ? "baseline" : payload.iepStage === "handout" ? "handout" : payload.iepStage === "practice" ? "practice" : "goal",
 sm: ["auto", "sem1", "sem2"].includes(payload.iepSemesterKey) ? payload.iepSemesterKey : (prevEmbedded.sm || "auto"),
 ag: String(payload.annualGoal ?? prevEmbedded.ag ?? "").trim(),
@@ -1409,6 +1411,8 @@ const parsed = readEmbeddedPayloadFromSpec(rawSpec);
 if (parsed) {
 if (!d.classGroup && parsed.cg) d.classGroup = parsed.cg;
 if (!d.subjectName && parsed.sb) d.subjectName = parsed.sb;
+if (d.iepTeacherName === undefined && parsed.tn !== undefined) d.iepTeacherName = parsed.tn;
+if (d.iepEvaluatorName === undefined && parsed.en !== undefined) d.iepEvaluatorName = parsed.en;
 if (!d.unitName && parsed.un) d.unitName = parsed.un;
 if (!rawDoc?.iepStage && parsed.st) d.iepStage = parsed.st;
 if (!d.iepSemesterKey && parsed.sm) d.iepSemesterKey = parsed.sm;
@@ -4330,8 +4334,16 @@ localGrp.annualGoal = formatAnnualGoalsForWord(mergedAnnualList, localGrp.annual
 changed = true;
 }
 }
-if (!localGrp.teacherName && incomingGrp.teacherName) {
+if (incomingGrp.customTeacherName !== undefined && incomingGrp.customTeacherName !== localGrp.customTeacherName) {
+localGrp.customTeacherName = incomingGrp.customTeacherName;
+if (incomingGrp.customTeacherName) localGrp.teacherName = incomingGrp.customTeacherName;
+changed = true;
+} else if (!localGrp.teacherName && incomingGrp.teacherName) {
 localGrp.teacherName = incomingGrp.teacherName;
+changed = true;
+}
+if (incomingGrp.evaluatorName !== undefined && incomingGrp.evaluatorName !== localGrp.evaluatorName) {
+localGrp.evaluatorName = incomingGrp.evaluatorName;
 changed = true;
 }
 if (Array.isArray(incomingGrp.baselineItems)) {
@@ -4524,6 +4536,8 @@ groupKey,
 classGroup,
 subjectName,
 teacherName: payload.teacherName || "",
+...(payload.customTeacherName !== undefined ? { customTeacherName: payload.customTeacherName } : {}),
+...(payload.evaluatorName !== undefined ? { evaluatorName: payload.evaluatorName } : {}),
 annualGoal: payload.annualGoal || "",
 annualGoals: splitAnnualGoalsToList(payload.annualGoals || payload.annualGoal),
 baselineItems: [],
@@ -4539,7 +4553,15 @@ students: {}
 const grp = ledger.groups[groupKey];
 grp.classGroup = classGroup;
 grp.subjectName = subjectName;
-if (payload.teacherName) grp.teacherName = payload.teacherName;
+if (payload.customTeacherName !== undefined) {
+grp.customTeacherName = payload.customTeacherName;
+if (payload.customTeacherName) grp.teacherName = payload.customTeacherName;
+} else if (payload.teacherName && !grp.customTeacherName) {
+grp.teacherName = payload.teacherName;
+}
+if (payload.evaluatorName !== undefined && (payload.evaluatorName || grp.evaluatorName === undefined)) {
+grp.evaluatorName = payload.evaluatorName;
+}
 const incomingAnnuals = splitAnnualGoalsToList(payload.annualGoals || payload.annualGoal);
 if (incomingAnnuals.length) {
 grp.annualGoals = splitAnnualGoalsToList([
@@ -4858,7 +4880,7 @@ sessionCount: Array.isArray(grp?.recordedPins) ? grp.recordedPins.length : 0
 }
 function buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "", formatOpts = {}) {
 const vm = prepareStudentIepViewModel(stu, grp, fallbackTeacherName, fallbackFullDateStr, formatOpts);
-const { layout, F, totalCols, subjectText, teacherName, annualGoalText, sem1SlotArray, sem2SlotArray, headerTitle, displayEvalDate, baselineSummary } = vm;
+const { layout, F, totalCols, subjectText, teacherName, evaluatorName, annualGoalText, sem1SlotArray, sem2SlotArray, headerTitle, displayEvalDate, baselineSummary } = vm;
 const gridColsXml = layout.grid.map(w => `<w:gridCol w:w="${w}"/>`).join("");
 const studentBannerXml = `<w:p><w:pPr><w:ind w:left="-970"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="80"/></w:pPr>${iepRunXml(headerTitle, { sz: 24, bold: true })}</w:p>`;
 const tr = (h, rule, cells) => `<w:tr><w:trPr>${rule !== "none" ? "<w:cantSplit/>" : ""}<w:trHeight w:val="${h}"${rule && rule !== "none" ? ` w:hRule="${rule}"` : rule === "none" ? ' w:hRule="atLeast"' : ""}/></w:trPr>${cells}</w:tr>`;
@@ -4871,7 +4893,7 @@ iepCellXml(layout.row0_c3, teacherName, { gridSpan: F + 3, jc: "left", bTop: 12,
 tr(383, "atLeast", iepCellXml(10206, "起點行為評量", { gridSpan: totalCols, shd: "D9D9D9", jc: "center", bTop: 12, bLeft: 12, bRight: 12 })) +
 tr(383, "atLeast",
 iepCellXml(layout.row2_c0, "評量者", { gridSpan: 1, jc: "distribute", bLeft: 12 }) +
-iepCellXml(layout.row2_c1, teacherName, { gridSpan: 2, jc: "left" }) +
+iepCellXml(layout.row2_c1, evaluatorName, { gridSpan: 2, jc: "left" }) +
 iepCellXml(layout.row2_c2, "評量日期", { gridSpan: 5, jc: "distribute" }) +
 iepCellXml(layout.row2_c3, displayEvalDate, { gridSpan: F + 3, jc: "left", bRight: 12 })) +
 tr(460, "none", iepCellXml(10206, baselineSummary, { gridSpan: totalCols, jc: "left", sz: 20, bLeft: 12, bRight: 12 })) +
@@ -5350,7 +5372,10 @@ return copy;
 const baselineItems = Array.isArray(quizMeta.baselineItems)
 ? quizMeta.baselineItems.map(s => String(s || "").trim()).filter(Boolean)
 : [];
-const teacherName = String(teacher?.displayName || (teacher?.email ? teacher.email.split("@")[0] : "")).trim();
+const accountTName = String(teacher?.displayName || (teacher?.email ? teacher.email.split("@")[0] : "")).trim();
+const metaCustomTName = quizMeta.iepTeacherName !== undefined ? String(quizMeta.iepTeacherName).trim() : undefined;
+const metaEvalName = quizMeta.iepEvaluatorName !== undefined ? String(quizMeta.iepEvaluatorName).trim() : undefined;
+const teacherName = (metaCustomTName !== undefined ? metaCustomTName : "") || quizMeta.embeddedLedgerGroup?.customTeacherName || quizMeta.embeddedLedgerGroup?.teacherName || accountTName;
 const res = recordSessionIntoIepLedger(teacher.uid, {
 roomPin: roomRef.id,
 previousGroupKey: lastRecordedGroupKeyForPin,
@@ -5358,6 +5383,8 @@ quizId: room.quizId || "",
 classGroup,
 subjectName,
 teacherName,
+...(metaCustomTName !== undefined ? { customTeacherName: metaCustomTName } : {}),
+...(metaEvalName !== undefined ? { evaluatorName: metaEvalName } : {}),
 annualGoal: annualGoalText,
 baselineItems,
 iepStage,
@@ -9012,7 +9039,10 @@ const layout = computeIepGridLayout(Math.max(minFormativeCols, Math.min(8, maxSt
 const F = layout.F;
 const classGroup = normalizeLedgerToken(grp?.classGroup);
 const subjectText = normalizeLedgerToken(grp?.subjectName) || "未命名科目";
-const teacherName = normalizeLedgerToken(grp?.teacherName || fallbackTeacherName);
+const hasCustomTName = Boolean(grp && Object.prototype.hasOwnProperty.call(grp, "customTeacherName"));
+const teacherName = normalizeLedgerToken(hasCustomTName ? grp.customTeacherName : (grp?.teacherName || fallbackTeacherName));
+const rawEvaluator = (grp && Object.prototype.hasOwnProperty.call(grp, "evaluatorName")) ? grp.evaluatorName : "";
+const evaluatorName = normalizeLedgerToken(rawEvaluator) || teacherName;
 const annualGoalText = formatAnnualGoalsForWord(grp?.annualGoals, grp?.annualGoal);
 const excludedBaseCmpSet = new Set(
 (Array.isArray(grp?.removedBaselineItems) ? grp.removedBaselineItems : [])
@@ -9121,7 +9151,7 @@ const headerTitle = stu
 ? `${classPrefix}學生姓名：${formatLedgerStudentLabel(stu)}　　科目：${subjectText}（已累計 ${completedGoalCount} 項學期目標${stu.baseline ? "・含起點評量" : ""}）`
 : `${classPrefix}科目：${subjectText}　　個別化教育計畫（IEP）評量紀錄表`;
 return {
-layout, F, totalCols: layout.totalCols, subjectText, teacherName, annualGoalText,
+layout, F, totalCols: layout.totalCols, subjectText, teacherName, evaluatorName, annualGoalText,
 sem1SlotArray, sem2SlotArray, headerTitle,
 displayEvalDate: stu?.baseline?.fullDateStr || latestDateStr || fallbackFullDateStr,
 baselineSummary: baselineLines.join("\n")
@@ -9129,7 +9159,7 @@ baselineSummary: baselineLines.join("\n")
 }
 function buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName = "", fallbackFullDateStr = "", formatOpts = {}) {
 const vm = prepareStudentIepViewModel(stu, grp, fallbackTeacherName, fallbackFullDateStr, formatOpts);
-const { layout, F, totalCols, subjectText, teacherName, annualGoalText, sem1SlotArray, sem2SlotArray, headerTitle, displayEvalDate, baselineSummary } = vm;
+const { layout, F, totalCols, subjectText, teacherName, evaluatorName, annualGoalText, sem1SlotArray, sem2SlotArray, headerTitle, displayEvalDate, baselineSummary } = vm;
 const totalGridDxa = layout.grid.reduce((sum, w) => sum + w, 0) || 10206;
 const colgroupHtml = `<colgroup>${layout.grid.map(w => `<col style="width:${((w / totalGridDxa) * 100).toFixed(4)}%">`).join("")}</colgroup>`;
 const tableMinWidthPx = Math.max(860, 740 + F * 58);
@@ -9139,7 +9169,7 @@ const formCells = slot ? slot.formCells : Array.from({ length: F }, () => ({ dat
 const supTxt = slot ? (slot.supportWingdingsCheck ? "✓" : esc(slot.supportText)) : "&nbsp;";
 return `<tr><td rowspan="2" colspan="2" class="goalTextCell">${slot ? esc(slot.goalText) : "&nbsp;"}</td><td rowspan="2" colspan="3" class="centerCell" style="font-size:11px;line-height:1.25;word-break:keep-all">${slot && slot.periodText ? esc(slot.periodText) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.methodCode) : "&nbsp;"}</td><td rowspan="2" class="centerCell">${slot ? esc(slot.stdCode) : "&nbsp;"}</td><td rowspan="2" colspan="2" class="centerCell">${supTxt}</td>${formCells.map(fc => `<td class="dateRowCell">${esc(fc.date || "/")}</td>`).join("")}<td class="dateRowCell">${slot ? esc(slot.sumDate || "/") : "/"}</td><td rowspan="2" class="scoreRowCell">${slot ? esc(slot.decisionCode || "") : "&nbsp;"}</td></tr><tr>${formCells.map(fc => `<td class="scoreRowCell">${fc.score ? esc(fc.score) : "&nbsp;"}</td>`).join("")}<td class="scoreRowCell">${(slot && slot.sumScore) ? esc(slot.sumScore) : "&nbsp;"}</td></tr>`;
 };
-return `<div class="iepPaperSheet"><div class="iepPaperBanner">${esc(headerTitle)}</div><table class="iepDocTable" style="min-width:${tableMinWidthPx}px">${colgroupHtml}<tbody><tr><td class="centerCell" style="font-weight:800">科目名稱</td><td colspan="3" class="leftTextCell">${esc(subjectText)}</td><td colspan="4" class="centerCell" style="font-weight:800">教學者</td><td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td></tr><tr><td colspan="${totalCols}" class="shdGray">起點行為評量</td></tr><tr><td class="centerCell" style="font-weight:800">評量者</td><td colspan="3" class="leftTextCell">${esc(teacherName)}</td><td colspan="4" class="centerCell" style="font-weight:800">評量日期</td><td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:48px;padding:7px 9px">${baselineSummary ? esc(baselineSummary) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="shdGray">學年教育目標</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:36px;padding:7px 9px">${annualGoalText ? esc(annualGoalText) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="semBannerCell">上學期</td></tr>${semHeaderHtml}${sem1SlotArray.map(renderGoalRowsHtml).join("")}<tr><td colspan="${totalCols}" class="semBannerCell">下學期</td></tr>${semHeaderHtml}${sem2SlotArray.map(renderGoalRowsHtml).join("")}</tbody></table><div class="iepDocFootnote">※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他
+return `<div class="iepPaperSheet"><div class="iepPaperBanner">${esc(headerTitle)}</div><table class="iepDocTable" style="min-width:${tableMinWidthPx}px">${colgroupHtml}<tbody><tr><td class="centerCell" style="font-weight:800">科目名稱</td><td colspan="3" class="leftTextCell">${esc(subjectText)}</td><td colspan="4" class="centerCell" style="font-weight:800">教學者</td><td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td></tr><tr><td colspan="${totalCols}" class="shdGray">起點行為評量</td></tr><tr><td class="centerCell" style="font-weight:800">評量者</td><td colspan="3" class="leftTextCell">${esc(evaluatorName)}</td><td colspan="4" class="centerCell" style="font-weight:800">評量日期</td><td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:48px;padding:7px 9px">${baselineSummary ? esc(baselineSummary) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="shdGray">學年教育目標</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:36px;padding:7px 9px">${annualGoalText ? esc(annualGoalText) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="semBannerCell">上學期</td></tr>${semHeaderHtml}${sem1SlotArray.map(renderGoalRowsHtml).join("")}<tr><td colspan="${totalCols}" class="semBannerCell">下學期</td></tr>${semHeaderHtml}${sem2SlotArray.map(renderGoalRowsHtml).join("")}</tbody></table><div class="iepDocFootnote">※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他
 ※評量標準/結果：５達成100~90% ４達成90~80% ３達成80~70% ２達成70~60% １達成60%以下
 ※評量支持：✓獨立完成 △部份協助 ◎高度協助　　　※教學決定：P.通過 C.依原目標繼續教學 A.調整目標繼續教學</div></div>`;
 }
