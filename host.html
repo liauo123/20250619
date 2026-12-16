@@ -45,6 +45,22 @@
 @keyframes hostAnsReadyPulse{0%,100%{box-shadow:0 0 0 0 rgba(38,137,12,.45),0 6px 18px rgba(38,137,12,.32);transform:scale(1)}50%{box-shadow:0 0 0 8px rgba(38,137,12,0),0 8px 22px rgba(38,137,12,.42);transform:scale(1.03)}}
 #openStudentAnswerBtn.readyPulse{animation:hostAnsReadyPulse 1.5s infinite}
 
+
+/* === v119 Host Interleaved Teaching Slide Card === */
+.hostTeachBackdrop{position:fixed;inset:0;z-index:240;background:rgba(11,17,32,.9);display:flex;flex-direction:column;padding:clamp(8px,1.8vmin,18px);color:#0f172a}
+.hostTeachFrame{position:relative;margin:auto;width:min(100%,1420px);height:min(100%,840px);background:#fff;border-radius:22px;box-shadow:0 24px 68px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;border:3px solid #a78bfa}
+.hostTeachTopBar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;background:linear-gradient(90deg,#3b0764 0%,#46178f 55%,#1d4ed8 100%);color:#fff;z-index:5}
+.hostTeachToolBtn{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.32);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:900;cursor:pointer}
+.hostTeachToolBtn.active{background:#fde047;color:#1e1b4b;border-color:#fde047}
+.hostTeachStage{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:1fr;gap:20px;padding:clamp(14px,2.2vmin,26px);overflow-y:auto;align-items:stretch}
+@media(min-width:820px){.hostTeachStage{grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr)}}
+.hostTeachVisualBox{background:#f8fafc;border:2px solid #e2e8f0;border-radius:18px;padding:12px;display:flex;align-items:center;justify-content:center;min-height:220px;overflow:hidden}
+.hostTeachVisualBox img{width:100%;height:100%;max-height:min(54dvh,460px);object-fit:contain;border-radius:12px;background:#fff}
+.hostTeachTextBox{display:flex;flex-direction:column;justify-content:center;gap:14px;min-width:0}
+.hostTeachInkCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;touch-action:none}
+.hostTeachInkCanvas.penActive{pointer-events:auto;cursor:crosshair}
+.hostTeachFooter{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 18px;background:#f8fafc;border-top:1.5px solid #e2e8f0;z-index:5}
+
 </style>
 </head>
 <body>
@@ -123,6 +139,7 @@
 <div class="stageTop">
 <span id="qProgressBadge" class="qBadge">第 1 / 1 題</span>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+<button id="toggleHostTeachCardBtn" class="btnLight hidden" type="button" style="background:#faf5ff;color:#5b21b6;border:1.5px solid #a78bfa" title="在大螢幕彈出本題對應的 16:9 圖文教學重點投影片（快捷鍵：T）">📖 本題教學重點</button>
 <button id="replayQuestionSpeechBtn" class="btnLight hidden" type="button" style="border:1.5px solid #c4b5fd" title="重新以語音朗讀本題題目（快捷鍵：R 或簡報筆上一頁 PageUp）">🔊 重念題目</button>
 <button id="openStudentAnswerBtn" class="btnGreen hidden" type="button" style="font-size:17px;padding:11px 22px;box-shadow:0 6px 18px rgba(38,137,12,.32)" title="開放全班學生作答（支援空白鍵 Space ／ 簡報筆下一頁 PageDown ／ → 遠距觸發）">🙋 學生作答</button>
 <button id="revealNowBtn" class="btnBlue" type="button">提前揭曉答案</button>
@@ -533,6 +550,44 @@
 <button id="startLivePoseCaptureBtn" type="button" class="hostPoseBtn" style="padding:10px 20px;font-size:14.5px;border-radius:12px;cursor:pointer">▶ 倒數 3 秒並開始現場動作評量</button>
 <button id="stopLivePoseCaptureEarlyBtn" type="button" class="btnDanger hidden" style="padding:10px 16px;font-size:14px">⏹ 提前結束並立即計分</button>
 <button id="closeHostLivePoseBottomBtn" type="button" class="btnLight" style="padding:10px 16px;font-size:13.5px">完成返回工作台</button>
+</div>
+</div>
+</div>
+</div>
+
+<div id="hostTeachingSlideModal" class="hostTeachBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hostTeachSlideHeading">
+<div id="hostTeachFrame" class="hostTeachFrame">
+<div class="hostTeachTopBar">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<span id="hostTeachBadge" style="background:#fde047;color:#1e1b4b;font-size:13px;font-weight:1000;padding:4px 11px;border-radius:999px">📖 課堂穿插教學重點卡</span>
+<span id="hostTeachSubLabel" style="font-size:14.5px;font-weight:900;opacity:.94"></span>
+</div>
+<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+<button id="hostTeachSpeakBtn" type="button" class="hostTeachToolBtn" title="語音朗讀教學重點">🔊 朗讀重點</button>
+<button id="hostTeachPenBtn" type="button" class="hostTeachToolBtn" title="開啟畫筆在重點圖卡上圈選標註">🖍️ 畫筆標註</button>
+<button id="hostTeachPenClearBtn" type="button" class="hostTeachToolBtn hidden" title="清除筆跡">🧹 清除筆跡</button>
+<button id="hostTeachCloseTopBtn" type="button" class="hostTeachToolBtn" style="background:#dc2626;border-color:#f87171">✕ 返回題目</button>
+</div>
+</div>
+<div style="position:relative;flex:1;min-height:0;display:flex">
+<div class="hostTeachStage" style="flex:1">
+<div class="hostTeachVisualBox">
+<img id="hostTeachVisualImg" referrerpolicy="no-referrer" alt="教學重點配圖">
+</div>
+<div class="hostTeachTextBox">
+<h2 id="hostTeachSlideHeading" style="margin:0;font-size:clamp(24px,3.2vmin,38px);font-weight:1000;color:#1e1b4b;line-height:1.28"></h2>
+<div id="hostTeachSummaryList" style="display:grid;gap:10px"></div>
+<div id="hostTeachExamCueBox" class="hidden" style="background:#eff6ff;border:2px solid #93c5fd;border-radius:14px;padding:12px 15px;font-size:clamp(16.5px,2vmin,23px);font-weight:900;color:#1e3a8a;line-height:1.48"></div>
+<div id="hostTeachTipBox" class="hidden" style="background:#ecfdf5;border:2px solid #34d399;border-radius:14px;padding:12px 16px;font-size:clamp(17px,2.1vmin,24px);font-weight:1000;color:#065f46"></div>
+</div>
+</div>
+<canvas id="hostTeachInkCanvas" class="hostTeachInkCanvas"></canvas>
+</div>
+<div class="hostTeachFooter">
+<span id="hostTeachStatusHint" style="font-size:13.5px;font-weight:900;color:#475569">💡 學生平板目前維持等待聽講鎖定狀態，講解完可一鍵開放作答。</span>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button id="hostTeachOpenAnswerBtn" type="button" class="btnGreen" style="font-size:16.5px;padding:11px 22px">🙋 講解完畢・立即開放學生作答</button>
+<button id="hostTeachCloseBottomBtn" type="button" class="btnLight" style="font-size:15px;padding:10px 18px">↩ 返回題目畫面</button>
 </div>
 </div>
 </div>
@@ -1425,6 +1480,7 @@ if (!rawDoc?.iepStandardGrade && parsed.sd) d.iepStandardGrade = parsed.sd;
 if (rawDoc?.iepGoalSlotIndex === undefined && Number.isInteger(parsed.sl)) d.iepGoalSlotIndex = parsed.sl;
 if ((!Array.isArray(d.baselineItems) || !d.baselineItems.length) && Array.isArray(parsed.bi)) d.baselineItems = parsed.bi;
 if ((!Array.isArray(d.batchGoalPlans) || !d.batchGoalPlans.length) && Array.isArray(parsed.bg)) d.batchGoalPlans = parsed.bg;
+if (parsed.hd && typeof parsed.hd === "object" && !d.handoutData) d.handoutData = parsed.hd;
 if (parsed.lg && typeof parsed.lg === "object") d.embeddedLedgerGroup = parsed.lg;
 }
 }
@@ -2485,6 +2541,7 @@ $("openStudentAnswerBtn").textContent = room.narrationDoneIndex === -2
 ? "🙋 學生作答（語音已念完・點此開放）"
 : "🙋 學生作答（提前開放回答）";
 }
+$("toggleHostTeachCardBtn")?.classList.toggle("hidden", !(isClassroom && ["question", "reveal"].includes(room.status)));
 $("replayQuestionSpeechBtn")?.classList.toggle("hidden", !(isClassroom && room.status === "question" && Boolean(window.speechSynthesis)));
 $("revealNowBtn").classList.toggle("hidden", isClassroom ? (room.status === "question" && !isClassroomAnswerOpen) : !["question", "grading"].includes(room.status));
 $("revealNowBtn").textContent = room.status === "grading"
@@ -3240,6 +3297,7 @@ if (room.status !== "question" || (room.narrationDoneIndex ?? -1) !== -1) stopCl
 const state = room.status + ":" + room.currentIndex;
 if (state !== renderedState) {
 renderedState = state;
+if (typeof closeHostTeachingSlideModal === "function") closeHostTeachingSlideModal();
 clearInterval(countdown);
 if (room.status === "lobby") {
 renderLobby();
@@ -9399,6 +9457,11 @@ stepHostPhotoZoomStudent(1);
 return;
 }
 }
+if (!$("hostTeachingSlideModal").classList.contains("hidden")) {
+if (e.key === "Escape" || e.key === "t" || e.key === "T") { e.preventDefault(); closeHostTeachingSlideModal(); }
+else if ((e.key === " " || e.key === "PageDown") && !$("hostTeachOpenAnswerBtn").classList.contains("hidden")) { e.preventDefault(); $("hostTeachOpenAnswerBtn").click(); }
+return;
+}
 if (!$("iepLivePreviewModal").classList.contains("hidden")) {
 if (e.key === "Escape") closeIepLedgerLivePreviewModal();
 return;
@@ -9412,6 +9475,11 @@ if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || actEl.isContent
 if ((tag === "BUTTON" || tag === "A") && (e.key === " " || e.key === "Enter")) return;
 }
 const isNextClickerKey = (e.key === " " || e.key === "PageDown" || e.key === "ArrowRight");
+if ((e.key === "t" || e.key === "T") && room.status && ["question", "reveal"].includes(room.status) && !$("toggleHostTeachCardBtn")?.classList.contains("hidden")) {
+e.preventDefault();
+openHostTeachingSlideForCurrentQuestion();
+return;
+}
 const isReplayKey = (e.key === "r" || e.key === "R" || e.key === "PageUp");
 if (isReplayKey && room.status === "question") {
 const repBtn = $("replayQuestionSpeechBtn");
@@ -9766,6 +9834,352 @@ redrawHostLiveDrawCanvas(false);
 };
 c.addEventListener("pointerup", finishStroke);
 c.addEventListener("pointercancel", finishStroke);
+})();
+
+
+// === v119 Host Interleaved Teaching Slide Card Engine ===
+let cachedHostHandoutsForTeacher = null;
+let cachedHostHandoutsUid = "";
+let hostTeachPenActive = false;
+let hostTeachStrokes = [];
+let hostTeachCurStroke = null;
+let hostTeachSpeaking = false;
+
+function hostBigramsSet(txt) {
+const s = String(txt || "").replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, "").toLowerCase();
+const out = new Set();
+for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2));
+return out;
+}
+
+function renderHostFallbackConceptCardJpeg(heading, summary, tip) {
+try {
+const canvas = document.createElement("canvas");
+canvas.width = 800;
+canvas.height = 520;
+const ctx = canvas.getContext("2d");
+if (!ctx) return "";
+const g = ctx.createLinearGradient(0, 0, 800, 520);
+g.addColorStop(0, "#eff6ff");
+g.addColorStop(1, "#ede9fe");
+ctx.fillStyle = g;
+ctx.fillRect(0, 0, 800, 520);
+ctx.fillStyle = "#ffffff";
+ctx.strokeStyle = "#6366f1";
+ctx.lineWidth = 5;
+ctx.beginPath();
+ctx.roundRect ? ctx.roundRect(24, 22, 752, 476, 22) : ctx.rect(24, 22, 752, 476);
+ctx.fill();
+ctx.stroke();
+ctx.fillStyle = "#46178f";
+ctx.fillRect(26, 24, 748, 66);
+const font = '"Noto Sans TC","Microsoft JhengHei",sans-serif';
+ctx.fillStyle = "#ffffff";
+ctx.font = `900 25px ${font}`;
+ctx.fillText("📖 本題核心觀念導學圖卡", 48, 66);
+const wrap = (str, maxW, maxL) => {
+const t = String(str || "").trim();
+const lines = [];
+let cur = "";
+for (const ch of t) {
+if (ctx.measureText(cur + ch).width > maxW && cur) {
+lines.push(cur);
+cur = ch;
+if (lines.length >= maxL) { lines[maxL - 1] = lines[maxL - 1].slice(0, -1) + "…"; return lines; }
+} else cur += ch;
+}
+if (cur && lines.length < maxL) lines.push(cur);
+return lines;
+};
+ctx.fillStyle = "#1e1b4b";
+ctx.font = `900 34px ${font}`;
+let y = 152;
+for (const ln of wrap(heading, 680, 2)) { ctx.fillText(ln, 56, y); y += 46; }
+ctx.fillStyle = "#1e293b";
+ctx.font = `700 25px ${font}`;
+y += 14;
+for (const ln of wrap(summary, 680, 3)) { ctx.fillText(ln, 56, y); y += 38; }
+if (tip) {
+ctx.fillStyle = "#dcfce7";
+ctx.fillRect(48, 396, 704, 72);
+ctx.fillStyle = "#166534";
+ctx.font = `900 24px ${font}`;
+for (const ln of wrap(`💡 ${tip}`, 664, 1)) ctx.fillText(ln, 66, 441);
+}
+return canvas.toDataURL("image/jpeg", 0.88);
+} catch {
+return "";
+}
+}
+
+async function ensureHostTeachingHandoutsLoaded() {
+if (!teacher?.uid) return [];
+if (cachedHostHandoutsForTeacher && cachedHostHandoutsUid === teacher.uid) return cachedHostHandoutsForTeacher;
+try {
+const snap = await db.collection("quizzes").where("teacherId", "==", teacher.uid).get();
+const list = [];
+for (const doc of snap.docs) {
+const md = unpackQuizDocWithEmbeddedIepMeta(doc.data() || {}, loadLocalQuizIepMeta(doc.id));
+const disp = cleanRoomTitle(md.title || "");
+if ((md.iepStage === "handout" || /^\[單元講義\]/.test(disp) || md.handoutData) && md.handoutData) {
+list.push({ id: doc.id, md, hd: md.handoutData });
+}
+}
+cachedHostHandoutsUid = teacher.uid;
+cachedHostHandoutsForTeacher = list;
+return list;
+} catch {
+return [];
+}
+}
+
+async function resolveTeachingCardForCurrentHostQuestion() {
+if (!room || !Array.isArray(room.questions)) return null;
+await ensureRoomIepContextLoaded();
+const qIdx = Number(room.currentIndex || 0);
+const q = room.questions[qIdx];
+if (!q) return null;
+const qMode = parseQuestionModeFromObj(q, room);
+const stem = String(qMode.cleanText || "").trim();
+const cIdx = Number(correctIndexes?.[qIdx] ?? 0);
+const correctAns = String(q.options?.[cIdx] || "").trim();
+const qDriveId = mediaId(q.imageDriveId) || mediaId(q.optionImageDriveIds?.[cIdx]) || "";
+const qB64 = q.imageBase64 || "";
+
+const handouts = await ensureHostTeachingHandoutsLoaded();
+const targetSubj = normalizeLedgerToken(activeSessionSubjectName || cachedRoomQuizMeta?.subjectName || "");
+const targetUnit = normalizeLedgerToken(cachedRoomQuizMeta?.unitName || "");
+
+let bestCard = null;
+let bestScore = 0;
+let bestSecTitle = "";
+const queryBi = hostBigramsSet(`${correctAns} ${correctAns} ${stem}`);
+
+for (const item of handouts) {
+const hdSubj = normalizeLedgerToken(item.md.subjectName || item.hd.subjectName || "");
+if (targetSubj && hdSubj && targetSubj !== hdSubj) continue;
+const hdUnit = normalizeLedgerToken(item.md.unitName || item.hd.unitName || item.hd.unitTitle || "");
+const unitBonus = (targetUnit && hdUnit && (hdUnit.includes(targetUnit) || targetUnit.includes(hdUnit))) ? 25 : 0;
+const clusterBonus = (room.quizId && Array.isArray(item.hd.clusterQuizIds) && item.hd.clusterQuizIds.includes(room.quizId)) ? 35 : 0;
+
+for (const sec of [item.hd.cognitiveSection, item.hd.skillSection, item.hd.affectiveSection]) {
+for (const c of (sec?.cards || [])) {
+if (!c) continue;
+let sc = unitBonus + clusterBonus;
+const cTxt = `${c.heading || ""} ${c.summary || ""} ${c.examCue || ""} ${c.tip || ""}`;
+if (qDriveId && c.visual?.driveId && c.visual.driveId === qDriveId) sc += 140;
+if (correctAns && correctAns.length >= 2 && cTxt.includes(correctAns)) sc += 95;
+if (stem && stem.length >= 5 && cTxt.includes(stem.slice(0, 6))) sc += 45;
+const cardBi = hostBigramsSet(cTxt);
+for (const b of queryBi) { if (cardBi.has(b)) sc += 5; }
+if (sc > bestScore) {
+bestScore = sc;
+bestCard = c;
+bestSecTitle = sec?.title || "單元重點教學卡";
+}
+}
+}
+}
+
+if (bestCard && bestScore >= 45) {
+return {
+sourceTag: bestSecTitle,
+heading: bestCard.heading || correctAns || `第 ${qIdx + 1} 題核心觀念`,
+summary: bestCard.summary || "",
+examCue: bestCard.examCue || "",
+tip: bestCard.tip || "",
+driveId: mediaId(bestCard.visual?.driveId || "") || qDriveId,
+dataUrl: bestCard.visual?.dataUrl || qB64
+};
+}
+
+// 若尚未建立雲端講義或本題為手動新增題目，即時以「無錯誤學習正向導學」合成教學投影片卡！
+const cleanStem = stem.replace(/[？?]+$/g, "").trim();
+const synthHeading = correctAns || `第 ${qIdx + 1} 題重點觀念`;
+const synthSummary = cleanStem && correctAns
+? `當遇到「${cleanStem}」的情境或問題時，正確的觀念與做法是「${correctAns}」。請同學仔細觀察圖片特徵並記住這個正確重點！`
+: `本題的核心重點為「${correctAns || cleanStem}」，請專心看圖片與老師的示範說明。`;
+const synthTip = correctAns ? `重點關鍵：「${correctAns}」` : "";
+return {
+sourceTag: "本題重點導學投影片",
+heading: synthHeading,
+summary: synthSummary,
+examCue: cleanStem && correctAns ? `等一下作答看到「${cleanStem}」，請選出或回答「${correctAns}」！` : "",
+tip: synthTip,
+driveId: qDriveId,
+dataUrl: qB64
+};
+}
+
+function stopHostTeachSpeech() {
+hostTeachSpeaking = false;
+try { window.speechSynthesis?.cancel(); } catch {}
+const btn = $("hostTeachSpeakBtn");
+if (btn) {
+btn.classList.remove("active");
+btn.textContent = "🔊 朗讀重點";
+}
+}
+
+function redrawHostTeachInk() {
+const canvas = $("hostTeachInkCanvas");
+if (!canvas || !canvas.parentElement) return;
+const r = canvas.parentElement.getBoundingClientRect();
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+const w = Math.max(1, Math.round(r.width * dpr));
+const h = Math.max(1, Math.round(r.height * dpr));
+if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+const ctx = canvas.getContext("2d");
+if (!ctx) return;
+ctx.clearRect(0, 0, w, h);
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+for (const st of hostTeachStrokes) {
+if (!st.pts || st.pts.length < 2) continue;
+ctx.beginPath();
+ctx.strokeStyle = "#ef4444";
+ctx.lineWidth = 5 * dpr;
+ctx.moveTo(st.pts[0][0] * w, st.pts[0][1] * h);
+for (let i = 1; i < st.pts.length; i++) ctx.lineTo(st.pts[i][0] * w, st.pts[i][1] * h);
+ctx.stroke();
+}
+}
+
+function setHostTeachPenMode(on) {
+hostTeachPenActive = Boolean(on);
+$("hostTeachPenBtn")?.classList.toggle("active", hostTeachPenActive);
+$("hostTeachPenClearBtn")?.classList.toggle("hidden", !hostTeachPenActive);
+$("hostTeachInkCanvas")?.classList.toggle("penActive", hostTeachPenActive);
+redrawHostTeachInk();
+}
+
+function closeHostTeachingSlideModal() {
+stopHostTeachSpeech();
+hostTeachStrokes = [];
+hostTeachCurStroke = null;
+setHostTeachPenMode(false);
+$("hostTeachingSlideModal")?.classList.add("hidden");
+}
+
+async function openHostTeachingSlideForCurrentQuestion() {
+if (!room) return;
+stopClassroomSpeech();
+const cardInfo = await resolveTeachingCardForCurrentHostQuestion();
+if (!cardInfo) return;
+const qIdx = Number(room.currentIndex || 0);
+$("hostTeachSubLabel").textContent = `第 ${qIdx + 1} / ${room.questions.length} 題｜${cardInfo.sourceTag}`;
+$("hostTeachSlideHeading").textContent = cardInfo.heading;
+
+const sumBox = $("hostTeachSummaryList");
+sumBox.replaceChildren();
+const bullets = String(cardInfo.summary || "").split(/(?<=[。！？!?；;])\s*/).map(s => s.trim()).filter(Boolean).slice(0, 4);
+for (const b of (bullets.length ? bullets : [cardInfo.summary])) {
+if (!b) continue;
+const div = document.createElement("div");
+div.style.cssText = "background:#f8fafc;border-left:6px solid #6366f1;border-radius:0 12px 12px 0;padding:11px 15px;font-size:clamp(18px,2.25vmin,27px);font-weight:800;line-height:1.52;color:#1e293b";
+div.textContent = b;
+sumBox.append(div);
+}
+
+const cueEl = $("hostTeachExamCueBox");
+cueEl.classList.toggle("hidden", !cardInfo.examCue);
+cueEl.textContent = cardInfo.examCue ? `🎯 題目這樣考：${cardInfo.examCue}` : "";
+
+const tipEl = $("hostTeachTipBox");
+tipEl.classList.toggle("hidden", !cardInfo.tip);
+tipEl.textContent = cardInfo.tip ? `💡 ${cardInfo.tip}` : "";
+
+const imgEl = $("hostTeachVisualImg");
+const fallbackDiag = (!cardInfo.driveId && !cardInfo.dataUrl)
+? renderHostFallbackConceptCardJpeg(cardInfo.heading, cardInfo.summary, cardInfo.tip)
+: "";
+setSmartDriveImg(imgEl, cardInfo.driveId, cardInfo.dataUrl || fallbackDiag, 960, () => {
+const diag = renderHostFallbackConceptCardJpeg(cardInfo.heading, cardInfo.summary, cardInfo.tip);
+if (diag) { imgEl.classList.remove("hidden"); imgEl.src = diag; }
+});
+
+const curQ = room.questions?.[qIdx];
+const isActionQ = Boolean(parseQuestionModeFromObj(curQ, room).actionEval);
+const waitingToOpen = room.status === "question" && !isActionQ && room.narrationDoneIndex !== qIdx;
+$("hostTeachOpenAnswerBtn")?.classList.toggle("hidden", !waitingToOpen);
+$("hostTeachStatusHint").textContent = waitingToOpen
+? "💡 學生平板目前維持等待聽講鎖定狀態，講解完可按右側綠色按鈕直接開放作答。"
+: "💡 目前檢視本題教學重點卡，點擊返回即可回到題目／檢討畫面。";
+
+$("hostTeachingSlideModal").dataset.spokenText = `${cardInfo.heading}。${cardInfo.summary}。${cardInfo.tip ? "重點提醒：" + cardInfo.tip : ""}`;
+$("hostTeachingSlideModal")?.classList.remove("hidden");
+hostTeachStrokes = [];
+setHostTeachPenMode(false);
+requestAnimationFrame(redrawHostTeachInk);
+}
+
+(() => {
+$("toggleHostTeachCardBtn")?.addEventListener("click", openHostTeachingSlideForCurrentQuestion);
+$("hostTeachCloseTopBtn")?.addEventListener("click", closeHostTeachingSlideModal);
+$("hostTeachCloseBottomBtn")?.addEventListener("click", closeHostTeachingSlideModal);
+$("hostTeachingSlideModal")?.addEventListener("click", e => {
+if (e.target === $("hostTeachingSlideModal")) closeHostTeachingSlideModal();
+});
+$("hostTeachOpenAnswerBtn")?.addEventListener("click", () => {
+closeHostTeachingSlideModal();
+const openBtn = $("openStudentAnswerBtn");
+if (openBtn && !openBtn.classList.contains("hidden") && !openBtn.disabled) {
+openBtn.click();
+}
+});
+$("hostTeachSpeakBtn")?.addEventListener("click", () => {
+const synth = window.speechSynthesis;
+if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
+if (hostTeachSpeaking) { stopHostTeachSpeech(); return; }
+const txt = $("hostTeachingSlideModal")?.dataset?.spokenText || "";
+if (!txt) return;
+unlockAudio();
+primeClassroomSpeech();
+try { synth.cancel(); } catch {}
+hostTeachSpeaking = true;
+$("hostTeachSpeakBtn").classList.add("active");
+$("hostTeachSpeakBtn").textContent = "⏹ 停止朗讀";
+const u = new SpeechSynthesisUtterance(txt);
+u.lang = "zh-TW";
+u.rate = 0.96;
+u.onend = stopHostTeachSpeech;
+u.onerror = stopHostTeachSpeech;
+synth.resume?.();
+synth.speak(u);
+});
+$("hostTeachPenBtn")?.addEventListener("click", () => setHostTeachPenMode(!hostTeachPenActive));
+$("hostTeachPenClearBtn")?.addEventListener("click", () => {
+hostTeachStrokes = [];
+redrawHostTeachInk();
+});
+const c = $("hostTeachInkCanvas");
+if (c) {
+const pt = ev => {
+const r = c.getBoundingClientRect();
+return [
+Math.max(0, Math.min(1, (ev.clientX - r.left) / Math.max(1, r.width))),
+Math.max(0, Math.min(1, (ev.clientY - r.top) / Math.max(1, r.height)))
+];
+};
+c.addEventListener("pointerdown", ev => {
+if (!hostTeachPenActive) return;
+ev.preventDefault();
+try { c.setPointerCapture(ev.pointerId); } catch {}
+hostTeachCurStroke = { pts: [pt(ev)] };
+hostTeachStrokes.push(hostTeachCurStroke);
+});
+c.addEventListener("pointermove", ev => {
+if (!hostTeachPenActive || !hostTeachCurStroke) return;
+ev.preventDefault();
+hostTeachCurStroke.pts.push(pt(ev));
+redrawHostTeachInk();
+});
+c.addEventListener("pointerup", () => { hostTeachCurStroke = null; });
+c.addEventListener("pointercancel", () => { hostTeachCurStroke = null; });
+}
+window.addEventListener("resize", () => {
+if (!$("hostTeachingSlideModal")?.classList.contains("hidden")) redrawHostTeachInk();
+});
 })();
 
 </script>

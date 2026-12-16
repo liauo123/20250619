@@ -91,6 +91,54 @@
 .iepRoleField label{font-size:12.5px;font-weight:900;color:var(--purple);white-space:nowrap;flex-shrink:0}
 .iepRoleField input{border:1px solid #cbd5e1;border-radius:8px;padding:6px 9px;font-size:13px;font-weight:800;margin:0;flex:1;min-width:0;background:#fff}
 
+
+/* === v119 Full-Screen Interactive Teaching Slide Deck & Podium Tools === */
+.slideDeckBackdrop{position:fixed;inset:0;z-index:260;background:#0b1120;color:#f8fafc;display:flex;flex-direction:column;user-select:none;--slide-font-scale:1}
+.slidePodiumTopBar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;background:linear-gradient(90deg,#1e1b4b 0%,#311068 55%,#1e293b 100%);border-bottom:1px solid rgba(255,255,255,.15);z-index:5}
+.slidePodiumLeft{display:flex;align-items:center;gap:8px;min-width:0;flex:1;flex-wrap:wrap}
+.slidePagePill{background:#fde047;color:#1e1b4b;font-size:13px;font-weight:1000;padding:4px 11px;border-radius:999px;white-space:nowrap}
+.slideJumpSelect{width:auto!important;max-width:270px;padding:5px 10px!important;font-size:13px!important;font-weight:800;border-radius:9px!important;border:1px solid rgba(255,255,255,.28)!important;background:rgba(255,255,255,.12)!important;color:#fff!important}
+.slideJumpSelect option{background:#1e293b;color:#fff}
+.slidePodiumTools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.slideToolBtn{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 11px;font-size:12.5px;font-weight:900;cursor:pointer;white-space:nowrap}
+.slideToolBtn:hover:not(:disabled){background:rgba(255,255,255,.24);transform:none}
+.slideToolBtn.active{background:#fde047;color:#1e1b4b;border-color:#fde047;box-shadow:0 0 12px rgba(253,224,71,.45)}
+.slideColorDot{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.65);padding:0;cursor:pointer;flex-shrink:0}
+.slideColorDot.active{transform:scale(1.18);border-color:#fff;box-shadow:0 0 0 3px rgba(253,224,71,.65)}
+.slideStageOuter{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:clamp(8px,1.6vmin,20px);position:relative;overflow:hidden;background:radial-gradient(circle at 50% 35%,#1e293b 0%,#090d16 100%)}
+.slideStageCanvasFrame{position:relative;width:min(100%,calc((100dvh - 124px) * 1.7778));max-width:1480px;height:100%;max-height:832px;background:#ffffff;color:#0f172a;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.65);overflow:hidden;display:flex;flex-direction:column}
+.slideContentLayer{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;padding:clamp(16px,2.4vmin,32px);user-select:text}
+.slideInkOverlay{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;touch-action:none}
+.slideInkOverlay.penActive{pointer-events:auto;cursor:crosshair}
+.slideDomainHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 18px;border-radius:14px;font-weight:1000;margin-bottom:clamp(12px,1.8vmin,20px);flex-shrink:0}
+.slideDomainHeader.themeCover{background:linear-gradient(90deg,#46178f,#6d28d9);color:#fff}
+.slideDomainHeader.themeCog{background:linear-gradient(90deg,#1d4ed8,#2563eb);color:#fff}
+.slideDomainHeader.themeSkill{background:linear-gradient(90deg,#b45309,#d97706);color:#fff}
+.slideDomainHeader.themeAff{background:linear-gradient(90deg,#be185d,#db2777);color:#fff}
+.slideDomainHeader.themeQuiz{background:linear-gradient(90deg,#15803d,#16a34a);color:#fff}
+.slideDomainHeader.themeLaunch{background:linear-gradient(90deg,#0f766e,#0d9488);color:#fff}
+.slideTwoColBody{flex:1;min-height:0;display:grid;grid-template-columns:1fr;gap:clamp(14px,2.2vmin,26px);align-items:stretch}
+@media(min-width:820px){.slideTwoColBody{grid-template-columns:minmax(0,0.94fr) minmax(0,1.06fr)}}
+.slideVisualBox{background:#f8fafc;border:2px solid #e2e8f0;border-radius:18px;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:220px;overflow:hidden;position:relative}
+.slideVisualBox img{width:100%;height:100%;max-height:min(54dvh,470px);object-fit:contain;border-radius:12px;background:#fff}
+.slideVisualBox iframe{width:100%;aspect-ratio:16/9;max-height:min(52dvh,450px);border:0;border-radius:12px;background:#000}
+.slideTextCol{display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,1.6vmin,18px);min-width:0}
+.slideMainHeading{margin:0;font-size:calc(clamp(24px,3.1vmin,38px) * var(--slide-font-scale));font-weight:1000;line-height:1.28;color:#1e1b4b}
+.slideBulletList{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.slideBulletItem{background:#f8fafc;border-left:6px solid #6366f1;border-radius:0 12px 12px 0;padding:10px 14px;font-size:calc(clamp(18px,2.25vmin,27px) * var(--slide-font-scale));font-weight:800;line-height:1.52;color:#1e293b}
+.slideExamCueBox{background:#eff6ff;border:2px solid #93c5fd;border-radius:14px;padding:11px 15px;font-size:calc(clamp(16.5px,2vmin,23px) * var(--slide-font-scale));font-weight:900;line-height:1.48;color:#1e3a8a}
+.slideTipPill{background:linear-gradient(90deg,#ecfdf5,#d1fae5);border:2px solid #34d399;border-radius:14px;padding:11px 16px;font-size:calc(clamp(17px,2.1vmin,24px) * var(--slide-font-scale));font-weight:1000;color:#065f46;display:flex;align-items:center;gap:8px}
+.slideQuizRevealBtn{width:100%;min-height:140px;border:3px dashed #86efac;border-radius:18px;background:#f0fdf4;color:#166534;font-size:calc(clamp(19px,2.4vmin,28px) * var(--slide-font-scale));font-weight:1000;cursor:pointer;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.slideQuizRevealBtn:hover{background:#dcfce7;border-color:#22c55e;transform:none}
+.slideQuizAnswerBox{border:3px solid #22c55e;border-radius:18px;background:linear-gradient(180deg,#f0fdf4,#dcfce7);padding:18px 22px;display:grid;gap:10px}
+.slideBottomNavBar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px;background:#0f172a;border-top:1px solid rgba(255,255,255,.14);z-index:5}
+.slideNavBigBtn{background:#4f46e5;color:#fff;border:0;border-radius:12px;padding:8px 18px;font-size:14.5px;font-weight:1000;cursor:pointer;white-space:nowrap}
+.slideNavBigBtn.nextPrimary{background:#16a34a}
+.slideNavBigBtn:disabled{opacity:.4;cursor:not-allowed}
+.slideDotsStrip{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:62vw;overflow:hidden}
+.slideDotBtn{width:11px;height:11px;border-radius:999px;background:rgba(255,255,255,.28);border:0;padding:0;cursor:pointer;transition:all .15s}
+.slideDotBtn.active{width:28px;background:#fde047}
+
 </style>
 </head>
 <body>
@@ -686,8 +734,10 @@
 <button id="attachHomeworkQrToHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px;border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="自動為本科目題庫派發回家作業 QR Code，並直接嵌入講義下方與匯出的 Word 檔中供學生掃碼重複練習">🏠 附入回家作業 QR</button>
 <button id="openHandoutYtStudioBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2" title="開啟 YouTube 影片截圖工作台，一鍵自動跳秒連拍或手動擷取畫面配入本講義各張圖卡">🎬 YouTube 截圖配圖</button>
 <button id="rebuildUnitHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px" title="依據目前最新修改的題目文字與新加入的題目圖片，重新同步編製本科目單元講義">🔄 同步最新題庫與圖片</button>
-<button id="uploadUnitHandoutDriveBtn" class="btnBlue" type="button" style="padding:7px 13px;font-size:13px" title="將此單元講義 Word (.docx) 直接上傳儲存至您指定的 Google 雲端硬碟資料夾">☁️ 存至 Google 雲端硬碟</button>
-<button id="exportUnitHandoutDocxBtn" class="btnGreen" type="button" style="padding:7px 14px;font-size:13px">📄 下載單元講義 Word (.docx)</button>
+<button id="openUnitSlidesDeckBtn" class="btnPrimary" type="button" style="padding:7px 14px;font-size:13px;background:#fde047;color:#1e1b4b;box-shadow:0 3px 10px rgba(0,0,0,.22)" title="以 16:9 全螢幕互動教學投影片模式進行課堂授課（含畫筆、語音朗讀、隨堂問答揭曉與一鍵開房評量）">🖥️ 播放教學投影片</button>
+<button id="exportUnitHandoutPptxBtn" class="btnLight" type="button" style="padding:7px 13px;font-size:13px;background:#fff7ed;color:#c2410c;border-color:#fdba74" title="匯出標準 16:9 PowerPoint 教學簡報檔 (.pptx)">📊 下載簡報 (.pptx)</button>
+<button id="uploadUnitHandoutDriveBtn" class="btnBlue" type="button" style="padding:7px 13px;font-size:13px" title="將此單元講義 Word (.docx) 直接上傳儲存至您指定的 Google 雲端硬碟資料夾">☁️ 存至雲端硬碟</button>
+<button id="exportUnitHandoutDocxBtn" class="btnGreen" type="button" style="padding:7px 14px;font-size:13px">📄 下載講義 Word</button>
 <button id="unitHandoutCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
 </div>
 </div>
@@ -698,8 +748,10 @@
 <div class="webSearchFooter">
 <div style="font-size:12.5px;font-weight:800;color:var(--muted)">💡 匯出之 Word (.docx) 已內嵌全部高解析教學圖片與圖文表格，可直接列印或微調字級。</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
-<button id="uploadUnitHandoutDriveBottomBtn" class="btnBlue" type="button" style="padding:8px 14px;font-size:13px">☁️ 存至 Google 雲端硬碟</button>
-<button id="exportUnitHandoutDocxBottomBtn" class="btnGreen" type="button" style="padding:8px 15px;font-size:13px">📄 下載單元講義 Word (.docx)</button>
+<button id="openUnitSlidesDeckBottomBtn" class="btnPrimary" type="button" style="padding:8px 15px;font-size:13px">🖥️ 播放教學投影片</button>
+<button id="exportUnitHandoutPptxBottomBtn" class="btnLight" type="button" style="padding:8px 14px;font-size:13px;background:#fff7ed;color:#c2410c;border-color:#fdba74">📊 下載簡報 (.pptx)</button>
+<button id="uploadUnitHandoutDriveBottomBtn" class="btnBlue" type="button" style="padding:8px 14px;font-size:13px">☁️ 存至雲端硬碟</button>
+<button id="exportUnitHandoutDocxBottomBtn" class="btnGreen" type="button" style="padding:8px 15px;font-size:13px">📄 下載講義 Word</button>
 <button id="unitHandoutCloseBottomBtn" class="btnLight" type="button">關閉視窗</button>
 </div>
 </div>
@@ -877,6 +929,43 @@
 <span style="font-size:12px;font-weight:800;color:var(--muted)">💡 提示：點選「📖 預覽單元講義 → 🏠 附入回家作業 QR」還可將作業 QR Code 直接印在紙本單元講義 Word 上發給學生！</span>
 <button id="hwModalCloseBottomBtn" class="btnLight" type="button">完成並關閉</button>
 </div>
+</div>
+</div>
+<div id="teachingSlidesModal" class="slideDeckBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="slideDeckUnitTitleLabel">
+<div class="slidePodiumTopBar">
+<div class="slidePodiumLeft">
+<span id="slideDeckPageBadge" class="slidePagePill">1 / 1</span>
+<select id="slideDeckJumpSelect" class="slideJumpSelect" aria-label="快速跳轉投影片頁面"></select>
+<span id="slideDeckUnitTitleLabel" style="font-size:14px;font-weight:900;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px"></span>
+</div>
+<div class="slidePodiumTools">
+<button id="slideSpeakToggleBtn" type="button" class="slideToolBtn" title="語音朗讀本頁重點（快捷鍵：R）">🔊 朗讀本頁</button>
+<button id="slideToggleEasyBtn" type="button" class="slideToolBtn" title="一鍵切換「標準完整版」與「極簡特教白話短句版」">🌱 極簡白話</button>
+<button id="slideFontSmallerBtn" type="button" class="slideToolBtn" title="縮小投影片字級">A-</button>
+<button id="slideFontLargerBtn" type="button" class="slideToolBtn" title="放大投影片字級">A+</button>
+<button id="slidePenToggleBtn" type="button" class="slideToolBtn" title="開啟或關閉螢幕畫筆圈選重點（快捷鍵：P）">🖍️ 畫筆</button>
+<div id="slidePenPaletteGroup" class="hidden" style="display:inline-flex;align-items:center;gap:5px;padding:0 4px">
+<button type="button" class="slideColorDot active" data-pen-color="#ef4444" data-pen-width="5" style="background:#ef4444" title="紅筆"></button>
+<button type="button" class="slideColorDot" data-pen-color="rgba(250,204,21,0.52)" data-pen-width="22" style="background:#facc15" title="螢光黃標記筆"></button>
+<button type="button" class="slideColorDot" data-pen-color="#2563eb" data-pen-width="5" style="background:#2563eb" title="藍筆"></button>
+<button type="button" class="slideColorDot" data-pen-color="#16a34a" data-pen-width="5" style="background:#16a34a" title="綠筆"></button>
+<button id="slidePenClearBtn" type="button" class="slideToolBtn" style="padding:4px 9px;font-size:12px" title="清除本頁畫筆筆跡">🧹 清除</button>
+</div>
+<button id="slideExportPptxBtn" type="button" class="slideToolBtn" style="background:rgba(251,146,60,.22);border-color:#fdba74;color:#ffedd5" title="下載 16:9 PowerPoint 簡報檔 (.pptx)">📊 下載 PPTX</button>
+<button id="slideBrowserFullscreenBtn" type="button" class="slideToolBtn" title="切換瀏覽器全螢幕投影">⛶ 全螢幕</button>
+<button id="slideCloseBtn" type="button" class="slideToolBtn" style="background:#dc2626;border-color:#f87171" title="結束投影片放映（Esc）">✕ 結束放映</button>
+</div>
+</div>
+<div class="slideStageOuter">
+<div id="slideStageCanvasFrame" class="slideStageCanvasFrame">
+<div id="slideContentLayer" class="slideContentLayer"></div>
+<canvas id="slideAnnotationCanvas" class="slideInkOverlay"></canvas>
+</div>
+</div>
+<div class="slideBottomNavBar">
+<button id="slidePrevBtn" type="button" class="slideNavBigBtn" title="上一頁（← 或簡報筆 PageUp）">⬅ 上一頁</button>
+<div id="slideDotsStrip" class="slideDotsStrip"></div>
+<button id="slideNextBtn" type="button" class="slideNavBigBtn nextPrimary" title="下一頁／揭曉答案（空白鍵、→ 或簡報筆 PageDown）">下一頁 ➡</button>
 </div>
 </div>
 <video id="ytTabCaptureMirrorVideo" class="ytLiveStreamSink" muted playsinline autoplay></video>
@@ -4649,9 +4738,11 @@ return `
           <div class="quizMeta">整合認知・技能・情意共 ${cardCount || count} 張重點圖卡${pracCount ? ` ＋ ${pracCount} 題隨堂小練筆` : ""}${driveDocxId ? "・☁️ 已同步至 Google 雲端硬碟" : "・☁️ 已存於平台雲端庫"}</div>
         </div>
         <div class="quizActions">
-          <button type="button" class="btnPrimary" data-handout-action="preview" data-quiz-id="${esc(id)}">👁️ 預覽講義</button>
-          <button type="button" class="btnLight" data-handout-action="rebuild" data-quiz-id="${esc(id)}" title="將下方題庫最新修改的題目與新加入的圖片同步更新至此講義">🔄 同步題庫更新</button>
+          <button type="button" class="btnPrimary" data-handout-action="slides" data-quiz-id="${esc(id)}" title="開啟 16:9 全螢幕互動教學投影片進行授課">🖥️ 教學投影片</button>
+          <button type="button" class="btnLight" data-handout-action="preview" data-quiz-id="${esc(id)}" style="border-color:#c4b5fd;color:var(--purple)">👁️ 預覽講義</button>
+          <button type="button" class="btnLight" data-handout-action="pptx" data-quiz-id="${esc(id)}" style="background:#fff7ed;color:#c2410c;border-color:#fdba74" title="下載 PowerPoint 教學簡報檔 (.pptx)">📊 下載 PPTX</button>
           <button type="button" class="btnGreen" data-handout-action="download" data-quiz-id="${esc(id)}">📄 下載 Word</button>
+          <button type="button" class="btnLight" data-handout-action="rebuild" data-quiz-id="${esc(id)}" title="將題庫最新修改的題目與圖片同步更新至此講義與投影片">🔄 同步更新</button>
           ${driveLinkBtn}
           <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(id)}">刪除</button>
         </div>
@@ -5233,9 +5324,11 @@ if (hdDocId) uBadges.push(`<span class="stageTag handoutTag" style="margin:0">�
 if (hasEditingInside) uBadges.push(`<span class="stageTag" style="margin:0;background:#46178f;color:#fff">✏️ 編輯中</span>`);
 
 const handoutBtnsHtml = hdDocId
-? `<button type="button" class="btnPrimary" data-handout-action="preview" data-quiz-id="${esc(hdDocId)}" title="預覽或下載此單元的教材講義">👁️ 本單元講義</button>
-   <button type="button" class="btnLight" data-build-unit-handout="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="${esc(hdDocId)}" data-seed-qid="${esc(seedQuizId)}" title="依最新題目同步更新本單元講義">🔄 同步講義</button>`
-: `<button type="button" class="btnGreen" data-build-unit-handout="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="" data-seed-qid="${esc(seedQuizId)}" title="整合本單元題目製作單元講義">📖 製作講義</button>`;
+? `<button type="button" class="btnPrimary" data-handout-action="slides" data-quiz-id="${esc(hdDocId)}" title="直接開啟本單元 16:9 全螢幕互動教學投影片">🖥️ 教學投影片</button>
+   <button type="button" class="btnLight" data-handout-action="preview" data-quiz-id="${esc(hdDocId)}" style="border-color:#c4b5fd;color:var(--purple)" title="預覽或下載此單元的教材講義與 PPTX">👁️ 本單元講義</button>
+   <button type="button" class="btnLight" data-build-unit-handout="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="${esc(hdDocId)}" data-seed-qid="${esc(seedQuizId)}" title="依最新題目同步更新本單元講義與投影片">🔄 同步講義</button>`
+: `<button type="button" class="btnPrimary" data-launch-unit-slides="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-seed-qid="${esc(seedQuizId)}" title="自動整合本單元題庫與圖片，立即開啟 16:9 教學投影片授課">🖥️ 教學投影片</button>
+   <button type="button" class="btnGreen" data-build-unit-handout="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="" data-seed-qid="${esc(seedQuizId)}" title="整合本單元題目製作單元講義與簡報">📖 製作講義</button>`;
 
 const inlineQuizzesHtml = isUnitExpanded ? `
             <div class="inlineUnitExpandBody">
@@ -5305,6 +5398,14 @@ if (handoutActBtn) {
 const qid = handoutActBtn.dataset.quizId || "";
 const act = handoutActBtn.dataset.handoutAction || "";
 await handleCloudHandoutCardAction(qid, act);
+return;
+}
+const launchUnitSlidesBtn = event.target.closest("button[data-launch-unit-slides]");
+if (launchUnitSlidesBtn) {
+const subj = launchUnitSlidesBtn.dataset.launchUnitSlides || "";
+const unitName = launchUnitSlidesBtn.dataset.unitName || "";
+const seedQid = launchUnitSlidesBtn.dataset.seedQid || "";
+await launchInstantSlidesForUnitFromQuizzes(subj, unitName, seedQid);
 return;
 }
 const buildUnitHdBtn = event.target.closest("button[data-build-unit-handout]");
@@ -15341,7 +15442,11 @@ autoUploadToDrive: false
 }).catch(() => {});
 }
 window._latestUnitHandoutData = handout;
-if (action === "preview") {
+if (action === "slides") {
+openTeachingSlidesModal(handout);
+} else if (action === "pptx") {
+await exportUnitHandoutToPptx(handout);
+} else if (action === "preview") {
 openUnitHandoutModal(handout);
 } else if (action === "download") {
 await exportUnitHandoutToWordDocx(handout, false);
@@ -20932,6 +21037,1060 @@ persistLocalSeatRosterInput();
 });
 syncAllEditorModeHints();
 updateTopDriveQuickBadge();
+})();
+
+
+// ================= v119 Interactive Teaching Slide Deck & Pure-JS PPTX Exporter =================
+let activeSlideDeckList = [];
+let activeSlideIndex = 0;
+let activeSlideHandoutRef = null;
+let slideFontScale = 1;
+let slidePenEnabled = false;
+let slidePenColor = "#ef4444";
+let slidePenWidth = 5;
+let slidePenStrokes = [];
+let slidePenDrawing = null;
+let slideSpeechActive = false;
+let slideVideoOpenKey = "";
+
+function splitSlideSummaryToBullets(summaryText) {
+const raw = String(summaryText || "").trim();
+if (!raw) return [];
+const byStep = raw.split(/(?=(?:步驟[一二三四五六1-6]|[1-6][.、．]|①|②|③|④))/).map(s => s.trim()).filter(Boolean);
+if (byStep.length >= 2) return byStep.slice(0, 5);
+const sents = raw.split(/(?<=[。！？!?；;])\s*/).map(s => s.trim()).filter(Boolean);
+if (sents.length <= 3) return sents;
+const merged = [];
+for (const s of sents) {
+if (merged.length && (merged[merged.length - 1].length + s.length) < 46) {
+merged[merged.length - 1] += s;
+} else {
+merged.push(s);
+}
+}
+return merged.slice(0, 4);
+}
+
+function collectUnitAssessmentQuizzesForSlideLaunch(handout) {
+const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+const targetSubj = String(handout?.subjectName || "").trim() || "未分類科目";
+const targetUnitKey = normalizeUnitCompareKey(handout?.unitName || handout?.unitTitle || "");
+const clusterIds = extractHandoutClusterQuizIds(handout, handout);
+const allSubj = [];
+for (const doc of docs) {
+if (autoCleanedDupHandoutIds.has(doc.id)) continue;
+const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+const dispTitle = cleanQuizTitleText(d.title || "") || "未命名題庫";
+const info = classifyQuizStageAndDomain(d, dispTitle);
+if (info.isHandout) continue;
+const sKey = String(d.subjectName || "").trim() || "未分類科目";
+if (sKey !== targetSubj) continue;
+allSubj.push({ id: doc.id, d, dispTitle, info, count: Array.isArray(d.questions) ? d.questions.length : 0 });
+}
+const unitMatched = allSubj.filter(it => {
+if (clusterIds.size > 0 && clusterIds.has(it.id)) return true;
+if (!targetUnitKey) return false;
+const qUnit = it.d.unitName || window._inferredUnitNameByQuizId?.get?.(it.id) || "";
+return normalizeUnitCompareKey(qUnit) === targetUnitKey;
+});
+const chosen = unitMatched.length ? unitMatched : allSubj;
+chosen.sort((a, b) => (a.info.rank - b.info.rank));
+return chosen;
+}
+
+function buildTeachingSlidesFromHandout(handout) {
+if (!handout) return [];
+const slides = [];
+const unitLabel = cleanUnitNameText(handout.unitName || handout.unitTitle || "", handout.subjectName);
+const pref = handout.unitPreface || buildHandoutPrefaceData({
+subjectName: handout.subjectName,
+unitName: unitLabel,
+baselineItems: handout.baselineItems,
+goalPayloads: [],
+baselinePayload: null
+});
+slides.push({
+kind: "cover",
+navLabel: "封面：單元學習導讀",
+themeClass: "themeCover",
+ribbonTitle: `📖 單元教學投影片｜${handout.subjectName || "特教課程"}${unitLabel ? `・${unitLabel}` : ""}`,
+unitTitle: handout.unitTitle || `${unitLabel || handout.subjectName}｜教學投影片`,
+classGroup: handout.classGroup || "",
+subjectName: handout.subjectName || "",
+storyIntro: pref?.storyIntro || "歡迎進入本單元課程，讓我們一起透過清楚的圖解與重點步驟輕鬆學會本節內容！",
+learningGoals: Array.isArray(pref?.learningGoals) ? pref.learningGoals : []
+});
+
+const defaultYtVid = (Array.isArray(handout.ytSpecsMeta) && handout.ytSpecsMeta[0]?.v) || "";
+const secConfigs = [
+{ sec: handout.cognitiveSection, secKey: "cognitiveSection", shortTag: "認知概念", themeClass: "themeCog", accentBorder: "#2563eb" },
+{ sec: handout.skillSection, secKey: "skillSection", shortTag: "技能步驟", themeClass: "themeSkill", accentBorder: "#d97706" },
+{ sec: handout.affectiveSection, secKey: "affectiveSection", shortTag: "情意態度", themeClass: "themeAff", accentBorder: "#db2777" }
+];
+for (const cfg of secConfigs) {
+const cards = Array.isArray(cfg.sec?.cards) ? cfg.sec.cards : [];
+cards.forEach((c, idx) => {
+if (!c.visual || (!c.visual.dataUrl && !validDriveId(c.visual.driveId))) {
+const diag = renderEducationalInfographicCardJpeg({
+heading: c.heading, summary: c.summary, examCue: c.examCue, tip: c.tip, secKey: cfg.secKey, cardIndex: idx
+});
+if (diag) c.visual = { dataUrl: diag, driveId: "", caption: c.heading, isAutoDiagram: true };
+}
+slides.push({
+kind: "card",
+navLabel: `[${cfg.shortTag} ${idx + 1}] ${c.heading}`,
+themeClass: cfg.themeClass,
+accentBorder: cfg.accentBorder,
+ribbonTitle: cfg.sec?.title || cfg.shortTag,
+secKey: cfg.secKey,
+cardIdx: idx,
+card: c,
+ytVideoId: c.ytVideoId || defaultYtVid,
+ytTimestampSec: Number.isFinite(Number(c.ytTimestampSec)) ? Number(c.ytTimestampSec) : -1
+});
+});
+}
+
+const pracList = Array.isArray(handout.practiceItems) ? handout.practiceItems : [];
+pracList.forEach((p, idx) => {
+slides.push({
+kind: "practice",
+navLabel: `[隨堂問答 ${idx + 1}] ${String(p.question || "").slice(0, 18)}`,
+themeClass: "themeQuiz",
+ribbonTitle: `❓ 隨堂互動問答（第 ${idx + 1} / ${pracList.length} 題）`,
+qNum: idx + 1,
+question: p.question || "",
+answer: p.answer || "",
+explanation: p.explanation || "",
+revealed: false
+});
+});
+
+const unitQuizzes = collectUnitAssessmentQuizzesForSlideLaunch(handout);
+const hwItems = (Array.isArray(handout.homeworkQrItems) && handout.homeworkQrItems.length)
+? handout.homeworkQrItems
+: collectExistingSubjectHomeworkQrItems(handout.subjectName, unitLabel);
+if (unitQuizzes.length || hwItems.length) {
+slides.push({
+kind: "launch",
+navLabel: "🚀 總結與啟動互動評量",
+themeClass: "themeLaunch",
+ribbonTitle: "🚀 單元學習總結・立即開啟大螢幕互動評量／回家作業",
+unitQuizzes,
+hwItems
+});
+}
+return slides;
+}
+
+function stopSlideDeckSpeech() {
+slideSpeechActive = false;
+try { window.speechSynthesis?.cancel(); } catch {}
+const btn = $("slideSpeakToggleBtn");
+if (btn) {
+btn.classList.remove("active");
+btn.textContent = "🔊 朗讀本頁";
+}
+}
+
+function speakCurrentTeachingSlide() {
+const synth = window.speechSynthesis;
+if (!synth || typeof SpeechSynthesisUtterance === "undefined") return;
+if (slideSpeechActive) {
+stopSlideDeckSpeech();
+return;
+}
+const sl = activeSlideDeckList[activeSlideIndex];
+if (!sl) return;
+let textToRead = "";
+if (sl.kind === "cover") {
+textToRead = `${sl.unitTitle}。${sl.storyIntro}。${sl.learningGoals.length ? "本節學習目標：" + sl.learningGoals.join("。") : ""}`;
+} else if (sl.kind === "card") {
+const c = sl.card || {};
+textToRead = `${c.heading}。${c.summary}。${c.examCue ? "題目這樣考：" + c.examCue + "。" : ""}${c.tip ? "重點提醒：" + c.tip : ""}`;
+} else if (sl.kind === "practice") {
+textToRead = sl.revealed
+? `第 ${sl.qNum} 題：${sl.question}。正確答案是：${sl.answer}。${sl.explanation || ""}`
+: `隨堂問答第 ${sl.qNum} 題：${sl.question}。想一想，正確答案是什麼呢？`;
+} else if (sl.kind === "launch") {
+textToRead = "恭喜完成本單元投影片學習！現在準備進行互動評量測驗。";
+}
+if (!textToRead.trim()) return;
+try { synth.cancel(); } catch {}
+slideSpeechActive = true;
+const btn = $("slideSpeakToggleBtn");
+if (btn) {
+btn.classList.add("active");
+btn.textContent = "⏹ 停止朗讀";
+}
+const u = new SpeechSynthesisUtterance(textToRead);
+u.lang = "zh-TW";
+u.rate = 0.96;
+u.onend = () => stopSlideDeckSpeech();
+u.onerror = () => stopSlideDeckSpeech();
+synth.resume?.();
+synth.speak(u);
+}
+
+function resizeAndRedrawSlideInkCanvas() {
+const canvas = $("slideAnnotationCanvas");
+const frame = $("slideStageCanvasFrame");
+if (!canvas || !frame) return;
+const rect = frame.getBoundingClientRect();
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+const w = Math.max(1, Math.round(rect.width * dpr));
+const h = Math.max(1, Math.round(rect.height * dpr));
+if (canvas.width !== w || canvas.height !== h) {
+canvas.width = w;
+canvas.height = h;
+}
+const ctx = canvas.getContext("2d");
+if (!ctx) return;
+ctx.clearRect(0, 0, w, h);
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+for (const st of slidePenStrokes) {
+if (!st.pts || st.pts.length < 2) continue;
+ctx.beginPath();
+ctx.strokeStyle = st.color;
+ctx.lineWidth = st.width * dpr;
+ctx.moveTo(st.pts[0][0] * w, st.pts[0][1] * h);
+for (let i = 1; i < st.pts.length; i++) {
+ctx.lineTo(st.pts[i][0] * w, st.pts[i][1] * h);
+}
+ctx.stroke();
+}
+}
+
+function clearSlideInkAnnotations() {
+slidePenStrokes = [];
+slidePenDrawing = null;
+resizeAndRedrawSlideInkCanvas();
+}
+
+function setSlidePenMode(enabled) {
+slidePenEnabled = Boolean(enabled);
+$("slidePenToggleBtn")?.classList.toggle("active", slidePenEnabled);
+$("slidePenPaletteGroup")?.classList.toggle("hidden", !slidePenEnabled);
+$("slideAnnotationCanvas")?.classList.toggle("penActive", slidePenEnabled);
+resizeAndRedrawSlideInkCanvas();
+}
+
+function renderActiveTeachingSlide() {
+stopSlideDeckSpeech();
+const layer = $("slideContentLayer");
+const modal = $("teachingSlidesModal");
+if (!layer || !modal || !activeSlideDeckList.length) return;
+activeSlideIndex = Math.max(0, Math.min(activeSlideDeckList.length - 1, activeSlideIndex));
+const sl = activeSlideDeckList[activeSlideIndex];
+modal.style.setProperty("--slide-font-scale", String(slideFontScale));
+
+$("slideDeckPageBadge").textContent = `第 ${activeSlideIndex + 1} / ${activeSlideDeckList.length} 頁`;
+const jumpSel = $("slideDeckJumpSelect");
+if (jumpSel) jumpSel.value = String(activeSlideIndex);
+const easyBtn = $("slideToggleEasyBtn");
+if (easyBtn && activeSlideHandoutRef) {
+const isEasy = activeSlideHandoutRef._readingLevel === "easy";
+easyBtn.classList.toggle("active", isEasy);
+easyBtn.textContent = isEasy ? "📘 切回標準版" : "🌱 極簡白話";
+}
+$("slidePrevBtn").disabled = activeSlideIndex <= 0;
+const nextBtn = $("slideNextBtn");
+if (nextBtn) {
+if (sl.kind === "practice" && !sl.revealed) {
+nextBtn.disabled = false;
+nextBtn.textContent = "👀 揭曉答案";
+} else {
+nextBtn.disabled = activeSlideIndex >= activeSlideDeckList.length - 1;
+nextBtn.textContent = "下一頁 ➡";
+}
+}
+const dotsEl = $("slideDotsStrip");
+if (dotsEl) {
+dotsEl.innerHTML = activeSlideDeckList.map((item, idx) =>
+`<button type="button" class="slideDotBtn ${idx === activeSlideIndex ? "active" : ""}" data-slide-dot="${idx}" title="${esc(item.navLabel)}"></button>`
+).join("");
+}
+
+if (sl.kind === "cover") {
+layer.innerHTML = `
+      <div class="slideDomainHeader ${sl.themeClass}">
+        <span style="font-size:17px">${esc(sl.ribbonTitle)}</span>
+        ${sl.classGroup ? `<span style="background:rgba(255,255,255,.2);padding:3px 11px;border-radius:999px;font-size:13px">🏫 ${esc(sl.classGroup)}</span>` : ""}
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,2.4vmin,26px);padding:4px 8px">
+        <h2 style="margin:0;font-size:calc(clamp(30px,4.4vmin,52px) * var(--slide-font-scale));font-weight:1000;color:#2e1065;line-height:1.22">${esc(sl.unitTitle)}</h2>
+        <div style="background:linear-gradient(135deg,#faf5ff,#eff6ff);border:2px solid #c4b5fd;border-radius:18px;padding:18px 22px;font-size:calc(clamp(19px,2.4vmin,28px) * var(--slide-font-scale));font-weight:800;line-height:1.62;color:#1e293b">
+          ${esc(sl.storyIntro)}
+        </div>
+        ${sl.learningGoals.length ? `
+          <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:18px;padding:16px 22px;display:grid;gap:10px">
+            <div style="font-size:calc(clamp(18px,2.2vmin,25px) * var(--slide-font-scale));font-weight:1000;color:#166534">✨ 這堂課我們要學會：</div>
+            <div style="display:grid;gap:8px">
+              ${sl.learningGoals.map((g, gi) => `<div style="font-size:calc(clamp(17.5px,2.15vmin,25px) * var(--slide-font-scale));font-weight:900;color:#0f172a;display:flex;gap:10px;align-items:flex-start"><span style="background:#16a34a;color:#fff;border-radius:999px;min-width:28px;height:28px;display:inline-grid;place-items:center;font-size:15px;flex-shrink:0">${gi + 1}</span><span>${esc(g)}</span></div>`).join("")}
+            </div>
+          </div>
+        ` : ""}
+      </div>
+    `;
+} else if (sl.kind === "card") {
+const c = sl.card || {};
+const driveIdVal = validDriveId(c.visual?.driveId || "");
+const cachedUrl = (!c.visual?.dataUrl && driveIdVal && typeof readLocalDriveImgCache === "function") ? readLocalDriveImgCache(driveIdVal) : "";
+const inlineB64 = c.visual?.dataUrl || cachedUrl || "";
+const bullets = splitSlideSummaryToBullets(c.summary);
+const cardKey = `${sl.secKey}_${sl.cardIdx}`;
+const showVideo = Boolean(sl.ytVideoId && slideVideoOpenKey === cardKey);
+const startSec = sl.ytTimestampSec >= 0 ? sl.ytTimestampSec : 0;
+const ytToggleBtnHtml = sl.ytVideoId
+? `<button type="button" class="btnLight" data-toggle-slide-yt="${esc(cardKey)}" style="padding:6px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2">${showVideo ? "🖼️ 切回重點圖卡" : `🎬 播放示範影片${sl.ytTimestampSec >= 0 ? ` (${formatSecondsToMmSs(sl.ytTimestampSec)})` : ""}`}</button>`
+: "";
+layer.innerHTML = `
+      <div class="slideDomainHeader ${sl.themeClass}">
+        <span style="font-size:17px">${esc(sl.ribbonTitle)}</span>
+        <span style="background:rgba(255,255,255,.22);padding:3px 11px;border-radius:999px;font-size:13px">重點卡 ${sl.cardIdx + 1}</span>
+      </div>
+      <div class="slideTwoColBody">
+        <div class="slideVisualBox">
+          ${showVideo
+? `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(sl.ytVideoId)}?start=${startSec}&autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="教學示範影片"></iframe>`
+: `<img id="activeSlideMainImg" data-drive-id="${esc(driveIdVal)}" data-b64="${esc(inlineB64)}" src="${esc(inlineB64 || (driveIdVal ? driveImageThumbnailUrl(driveIdVal, 960) : ""))}" referrerpolicy="no-referrer" alt="${esc(c.heading)}">`
+}
+          ${ytToggleBtnHtml ? `<div style="display:flex;gap:8px;justify-content:center">${ytToggleBtnHtml}</div>` : ""}
+        </div>
+        <div class="slideTextCol">
+          <h2 class="slideMainHeading">${sl.cardIdx + 1}. ${esc(c.heading)}</h2>
+          <ul class="slideBulletList">
+            ${bullets.map(b => `<li class="slideBulletItem" style="border-left-color:${esc(sl.accentBorder)}">${esc(b)}</li>`).join("")}
+          </ul>
+          ${c.examCue ? `<div class="slideExamCueBox">🎯 <b>題目這樣考：</b>${esc(c.examCue)}</div>` : ""}
+          ${c.tip ? `<div class="slideTipPill"><span>💡</span><span>${esc(c.tip)}</span></div>` : ""}
+        </div>
+      </div>
+    `;
+const imgEl = $("activeSlideMainImg");
+if (imgEl && driveIdVal) {
+setSmartDriveImg(imgEl, driveIdVal, inlineB64, 960);
+}
+} else if (sl.kind === "practice") {
+layer.innerHTML = `
+      <div class="slideDomainHeader ${sl.themeClass}">
+        <span style="font-size:17px">${esc(sl.ribbonTitle)}</span>
+        <span style="background:rgba(255,255,255,.22);padding:3px 11px;border-radius:999px;font-size:13px">${sl.revealed ? "✅ 已揭曉解答" : "🤔 先想一想再揭曉"}</span>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:1080px;width:100%;margin:0 auto">
+        <div style="background:#f8fafc;border:2.5px solid #cbd5e1;border-radius:20px;padding:24px 28px;box-shadow:0 6px 20px rgba(15,23,42,.05)">
+          <div style="font-size:15px;font-weight:1000;color:#15803d;margin-bottom:8px">❓ 隨堂檢核問題 ${sl.qNum}</div>
+          <div style="font-size:calc(clamp(24px,3.3vmin,40px) * var(--slide-font-scale));font-weight:1000;line-height:1.4;color:#0f172a">${esc(sl.question)}</div>
+        </div>
+        ${sl.revealed ? `
+          <div class="slideQuizAnswerBox">
+            <div style="font-size:calc(clamp(24px,3.1vmin,38px) * var(--slide-font-scale));font-weight:1000;color:#166534">✓ 正確答案：${esc(sl.answer)}</div>
+            ${sl.explanation ? `<div style="font-size:calc(clamp(18px,2.2vmin,26px) * var(--slide-font-scale));font-weight:800;color:#1e293b;line-height:1.5">📝 <b>重點說明：</b>${esc(sl.explanation)}</div>` : ""}
+          </div>
+        ` : `
+          <button type="button" id="slideRevealPracticeAnsBtn" class="slideQuizRevealBtn">
+            <span style="font-size:34px">👀</span>
+            <span>點擊此處（或按簡報筆下一頁／空白鍵）揭曉正確答案</span>
+          </button>
+        `}
+      </div>
+    `;
+const revBtn = $("slideRevealPracticeAnsBtn");
+if (revBtn) {
+revBtn.onclick = () => {
+sl.revealed = true;
+renderActiveTeachingSlide();
+};
+}
+} else if (sl.kind === "launch") {
+layer.innerHTML = `
+      <div class="slideDomainHeader ${sl.themeClass}">
+        <span style="font-size:17px">${esc(sl.ribbonTitle)}</span>
+        <span style="background:rgba(255,255,255,.22);padding:3px 11px;border-radius:999px;font-size:13px">教學 ➔ 評量無縫銜接</span>
+      </div>
+      <div style="flex:1;display:grid;gap:18px;align-content:start;overflow-y:auto;padding:4px">
+        ${sl.unitQuizzes.length ? `
+          <div style="display:grid;gap:10px">
+            <div style="font-size:18px;font-weight:1000;color:#0f766e">🎯 點擊下方題庫，立即開啟大螢幕帶領全班互動搶答／正式評量：</div>
+            <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+              ${sl.unitQuizzes.map(qz => `
+                <div style="border:2px solid #cbd5e1;border-radius:14px;padding:13px 15px;background:#f8fafc;display:grid;gap:10px">
+                  <div style="font-size:16px;font-weight:900;color:#0f172a;line-height:1.35">${esc(qz.dispTitle)} <span style="font-size:12.5px;color:#64748b">（共 ${qz.count} 題）</span></div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    ${qz.info.isPractice
+? `<a class="btnLink btnBlue" href="host.html?quiz=${esc(encodeURIComponent(qz.id))}&practice=1" target="_blank" style="flex:1;padding:8px 12px;font-size:13.5px">🎮 開啟練習主持</a>`
+: `<a class="btnLink btnGreen" href="host.html?quiz=${esc(encodeURIComponent(qz.id))}" target="_blank" style="flex:1.2;padding:8px 12px;font-size:13.5px">▶ 正式評量主持</a>
+                         <a class="btnLink btnLight" href="host.html?quiz=${esc(encodeURIComponent(qz.id))}&practice=1" target="_blank" style="flex:1;padding:8px 10px;font-size:13px;border-color:#7dd3fc;background:#f0f9ff;color:#0369a1">🎮 純練習</a>`
+}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+        ${sl.hwItems.length ? `
+          <div style="display:grid;gap:10px;border-top:2px dashed #cbd5e1;padding-top:12px">
+            <div style="font-size:17px;font-weight:1000;color:#1e1b4b">📱 24H 回家作業自主練習 QR Code（學生可直接掃描大螢幕練習）：</div>
+            <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+              ${sl.hwItems.map(hw => `
+                <div style="border:2px solid #99f6e4;background:#f0fdfa;border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center">
+                  <img data-slide-hw-qr="${esc(hw.url)}" alt="作業 QR" style="width:104px;height:104px;background:#fff;padding:4px;border-radius:10px;border:1px solid #cbd5e1;flex-shrink:0">
+                  <div style="min-width:0;display:grid;gap:4px">
+                    <div style="font-size:14.5px;font-weight:900;color:#0f172a;line-height:1.3">${esc(hw.title)}</div>
+                    <div style="font-size:15px;font-weight:1000;color:#0f766e">代碼：${esc(hw.pin)}</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+      </div>
+    `;
+layer.querySelectorAll("img[data-slide-hw-qr]").forEach(async imgEl => {
+const u = imgEl.dataset.slideHwQr || "";
+if (!u) return;
+const qrUrl = await generateQrCodeDataUrl(u, 240, "image/png");
+if (qrUrl) imgEl.src = qrUrl;
+});
+}
+requestAnimationFrame(resizeAndRedrawSlideInkCanvas);
+}
+
+function openTeachingSlidesModal(handout, startIdx = 0) {
+if (!handout) return;
+window._latestUnitHandoutData = handout;
+activeSlideHandoutRef = handout;
+slideVideoOpenKey = "";
+activeSlideDeckList = buildTeachingSlidesFromHandout(handout);
+if (!activeSlideDeckList.length) return;
+activeSlideIndex = Math.max(0, Math.min(activeSlideDeckList.length - 1, startIdx));
+const jumpSel = $("slideDeckJumpSelect");
+if (jumpSel) {
+jumpSel.innerHTML = activeSlideDeckList.map((s, idx) =>
+`<option value="${idx}">第 ${idx + 1} 頁｜${esc(s.navLabel)}</option>`
+).join("");
+}
+const unitLbl = cleanUnitNameText(handout.unitName || handout.unitTitle || "", handout.subjectName);
+if ($("slideDeckUnitTitleLabel")) {
+$("slideDeckUnitTitleLabel").textContent = `${handout.subjectName || ""}${unitLbl ? `・${unitLbl}` : ""}`;
+}
+$("teachingSlidesModal")?.classList.remove("hidden");
+clearSlideInkAnnotations();
+setSlidePenMode(false);
+renderActiveTeachingSlide();
+}
+
+function closeTeachingSlidesModal() {
+stopSlideDeckSpeech();
+slideVideoOpenKey = "";
+if (document.fullscreenElement) {
+try { document.exitFullscreen?.(); } catch {}
+}
+$("teachingSlidesModal")?.classList.add("hidden");
+}
+
+function stepTeachingSlide(delta) {
+if (!activeSlideDeckList.length) return;
+const cur = activeSlideDeckList[activeSlideIndex];
+if (delta > 0 && cur?.kind === "practice" && !cur.revealed) {
+cur.revealed = true;
+renderActiveTeachingSlide();
+return;
+}
+const nextIdx = activeSlideIndex + delta;
+if (nextIdx < 0 || nextIdx >= activeSlideDeckList.length) return;
+activeSlideIndex = nextIdx;
+slideVideoOpenKey = "";
+clearSlideInkAnnotations();
+renderActiveTeachingSlide();
+}
+
+async function launchInstantSlidesForUnitFromQuizzes(subjName, targetUnitName = "", focusQuizId = "") {
+const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+const targetSubj = String(subjName || "").trim() || "未分類科目";
+const uKey = normalizeUnitCompareKey(targetUnitName);
+const matchedQuizzes = [];
+for (const doc of docs) {
+if (autoCleanedDupHandoutIds.has(doc.id)) continue;
+const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+d._docId = doc.id;
+const sKey = String(d.subjectName || "").trim() || "未分類科目";
+if (sKey !== targetSubj) continue;
+const info = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
+if (info.isHandout) {
+const hUnit = cleanUnitNameText(d.unitName || d.handoutData?.unitName || d.handoutData?.unitTitle || d.title || "", targetSubj);
+if (d.handoutData && (!uKey || normalizeUnitCompareKey(hUnit) === uKey)) {
+d.handoutData.cloudDocId = doc.id;
+await patchHandoutVisualsFromSubjectQuizzes(d.handoutData, targetSubj);
+openTeachingSlidesModal(d.handoutData, 0);
+return;
+}
+continue;
+}
+if (!uKey || normalizeUnitCompareKey(d.unitName || window._inferredUnitNameByQuizId?.get?.(doc.id) || "") === uKey || doc.id === focusQuizId) {
+matchedQuizzes.push(d);
+}
+}
+if (!matchedQuizzes.length) {
+setStatus("editorStatus", "找不到此單元的題庫資料，請先建立並儲存題庫。", "err");
+return;
+}
+const pool = collectHandoutVisualPoolFromQuizzes(matchedQuizzes, []);
+await hydrateHandoutVisualPoolAsync(pool);
+let baselinePayload = null;
+const goalPayloads = [];
+let classGroup = "";
+let baselineItems = [];
+for (const qz of matchedQuizzes) {
+if (!classGroup && qz.classGroup) classGroup = qz.classGroup;
+if (Array.isArray(qz.baselineItems) && qz.baselineItems.length) baselineItems = [...new Set([...baselineItems, ...qz.baselineItems])];
+const inf = classifyQuizStageAndDomain(qz, cleanQuizTitleText(qz.title || ""));
+if (inf.isBase && !baselinePayload) baselinePayload = qz;
+else goalPayloads.push(qz);
+}
+const instantHd = buildFallbackHandoutFromQuizzes({
+subjectName: targetSubj,
+unitName: cleanUnitNameText(targetUnitName, targetSubj),
+classGroup,
+annualGoal: "",
+baselineItems,
+goalPayloads,
+baselinePayload,
+visualPool: pool
+});
+await ensureEveryHandoutCardHasVisualAsync(instantHd, pool, recoverYoutubeSpecsFromDocsAndState(matchedQuizzes, null));
+openTeachingSlidesModal(instantHd, 0);
+}
+
+// Pure-JS 16:9 OpenXML PowerPoint (.pptx) Exporter (Zero External Dependencies)
+function pptxRunXml(text, { szPt = 20, bold = false, colorHex = "1E293B" } = {}) {
+const sz = Math.round(szPt * 100);
+return `<a:r><a:rPr lang="zh-TW" sz="${sz}"${bold ? ' b="1"' : ""} dirty="0"><a:solidFill><a:srgbClr val="${colorHex}"/></a:solidFill><a:latin typeface="Microsoft JhengHei"/><a:ea typeface="Microsoft JhengHei"/><a:cs typeface="Microsoft JhengHei"/></a:rPr><a:t>${xmlEsc(text)}</a:t></a:r>`;
+}
+
+function pptxShapeBoxXml(id, name, { x, y, cx, cy, fillHex = "FFFFFF", borderHex = "", borderW = 19050, round = true, vAnchor = "t", padEmu = 137160, paragraphsXml = "" }) {
+const geom = round
+? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 6500"/></a:avLst></a:prstGeom>`
+: `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`;
+const fillXml = fillHex ? `<a:solidFill><a:srgbClr val="${fillHex}"/></a:solidFill>` : `<a:noFill/>`;
+const lnXml = borderHex ? `<a:ln w="${borderW}"><a:solidFill><a:srgbClr val="${borderHex}"/></a:solidFill></a:ln>` : `<a:ln><a:noFill/></a:ln>`;
+return `<p:sp>
+  <p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>
+  <p:spPr>
+    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>
+    ${geom}${fillXml}${lnXml}
+  </p:spPr>
+  <p:txBody>
+    <a:bodyPr wrap="square" lIns="${padEmu}" tIns="${Math.round(padEmu * 0.75)}" rIns="${padEmu}" bIns="${Math.round(padEmu * 0.75)}" anchor="${vAnchor}"/>
+    <a:lstStyle/>
+    ${paragraphsXml || `<a:p><a:endParaRPr lang="zh-TW"/></a:p>`}
+  </p:txBody>
+</p:sp>`;
+}
+
+function pptxPicXml(id, rId, { x, y, cx, cy }) {
+return `<p:pic>
+  <p:nvPicPr>
+    <p:cNvPr id="${id}" name="SlidePic_${id}"/>
+    <p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr>
+    <p:nvPr/>
+  </p:nvPicPr>
+  <p:blipFill>
+    <a:blip r:embed="${rId}"/>
+    <a:stretch><a:fillRect/></a:stretch>
+  </p:blipFill>
+  <p:spPr>
+    <a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>
+    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+  </p:spPr>
+</p:pic>`;
+}
+
+function fitContainedPptxBox(jpegBytes, boxX, boxY, boxW, boxH, padEmu = 110000) {
+const innerW = Math.max(400000, boxW - padEmu * 2);
+const innerH = Math.max(400000, boxH - padEmu * 2);
+const dims = readJpegDimensionsFromBytes(jpegBytes);
+const natW = (dims && dims.width > 0) ? dims.width : 800;
+const natH = (dims && dims.height > 0) ? dims.height : 520;
+const ratio = natW / natH;
+let cx = innerW;
+let cy = Math.round(cx / ratio);
+if (cy > innerH) {
+cy = innerH;
+cx = Math.round(cy * ratio);
+}
+const x = boxX + Math.round((boxW - cx) / 2);
+const y = boxY + Math.round((boxH - cy) / 2);
+return { x, y, cx, cy };
+}
+
+async function exportUnitHandoutToPptx(handout) {
+if (!handout) {
+setStatus("editorStatus", "尚無可匯出的單元講義資料。", "err");
+return null;
+}
+const st = $("unitHandoutStatus");
+if (st) {
+st.classList.remove("hidden", "err", "ok");
+st.textContent = "⏳ 正在打包 16:9 PowerPoint 教學簡報檔 (.pptx)…";
+}
+try {
+await ensureEveryHandoutCardHasVisualAsync(handout);
+const deck = buildTeachingSlidesFromHandout(handout).filter(s => s.kind !== "launch");
+const entries = [];
+const slideXmlList = [];
+let mediaSeq = 0;
+
+for (let sIdx = 0; sIdx < deck.length; sIdx++) {
+const sl = deck[sIdx];
+const slideNum = sIdx + 1;
+const slideRels = [
+`<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>`
+];
+const shapes = [];
+let spId = 2;
+
+// Slide background panel
+shapes.push(pptxShapeBoxXml(spId++, "BgRect", {
+x: 0, y: 0, cx: 12192000, cy: 6858000, fillHex: "F8FAFC", round: false
+}));
+
+const bannerHex = sl.themeClass === "themeCog" ? "1D4ED8"
+: sl.themeClass === "themeSkill" ? "B45309"
+: sl.themeClass === "themeAff" ? "BE185D"
+: sl.themeClass === "themeQuiz" ? "15803D"
+: "46178F";
+
+// Top Header Bar
+shapes.push(pptxShapeBoxXml(spId++, "TopHeader", {
+x: 365760, y: 274320, cx: 11460480, cy: 685800,
+fillHex: bannerHex, round: true, vAnchor: "ctr",
+paragraphsXml: `<a:p><a:pPr algn="l"/>${pptxRunXml(`${sl.ribbonTitle}　（${slideNum} / ${deck.length}）`, { szPt: 20, bold: true, colorHex: "FFFFFF" })}</a:p>`
+}));
+
+if (sl.kind === "cover") {
+shapes.push(pptxShapeBoxXml(spId++, "CoverTitleCard", {
+x: 365760, y: 1160000, cx: 11460480, cy: 1320000,
+fillHex: "FFFFFF", borderHex: "C4B5FD", borderW: 25400, round: true, vAnchor: "ctr",
+paragraphsXml: `<a:p><a:pPr algn="l"/>${pptxRunXml(sl.unitTitle, { szPt: 34, bold: true, colorHex: "2E1065" })}</a:p>`
+}));
+shapes.push(pptxShapeBoxXml(spId++, "CoverStoryCard", {
+x: 365760, y: 2660000, cx: 11460480, cy: 1620000,
+fillHex: "FAF5FF", borderHex: "DDD6FE", borderW: 19050, round: true, vAnchor: "ctr",
+paragraphsXml: `<a:p><a:pPr algn="l" spcAft="8000"/>${pptxRunXml("📖 單元情境導讀：", { szPt: 20, bold: true, colorHex: "5B21B6" })}</a:p>` +
+`<a:p><a:pPr algn="l"/>${pptxRunXml(sl.storyIntro, { szPt: 20, bold: false, colorHex: "1E293B" })}</a:p>`
+}));
+if (sl.learningGoals.length) {
+const goalParas = `<a:p><a:pPr algn="l"/>${pptxRunXml("✨ 這堂課我們要學會：", { szPt: 20, bold: true, colorHex: "166534" })}</a:p>` +
+sl.learningGoals.slice(0, 4).map((g, gi) =>
+`<a:p><a:pPr algn="l"/>${pptxRunXml(`${gi + 1}. ${g}`, { szPt: 19, bold: true, colorHex: "0F172A" })}</a:p>`
+).join("");
+shapes.push(pptxShapeBoxXml(spId++, "CoverGoalsCard", {
+x: 365760, y: 4460000, cx: 11460480, cy: 2050000,
+fillHex: "F0FDF4", borderHex: "86EFAC", borderW: 19050, round: true, vAnchor: "ctr",
+paragraphsXml: goalParas
+}));
+}
+} else if (sl.kind === "card") {
+const c = sl.card || {};
+const imgBox = { x: 365760, y: 1140000, w: 5150000, h: 5360000 };
+shapes.push(pptxShapeBoxXml(spId++, "ImgFrame", {
+x: imgBox.x, y: imgBox.y, cx: imgBox.w, cy: imgBox.h,
+fillHex: "FFFFFF", borderHex: "CBD5E1", borderW: 19050, round: true
+}));
+const imgBytes = await resolveVisualToJpegBytes(c.visual);
+if (imgBytes) {
+mediaSeq++;
+const rIdImg = "rId2";
+const mediaFile = `image${mediaSeq}.jpg`;
+entries.push([`ppt/media/${mediaFile}`, imgBytes]);
+slideRels.push(`<Relationship Id="${rIdImg}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mediaFile}"/>`);
+const fitted = fitContainedPptxBox(imgBytes, imgBox.x, imgBox.y, imgBox.w, imgBox.h, 140000);
+shapes.push(pptxPicXml(spId++, rIdImg, fitted));
+}
+
+const rightX = 5720000;
+const rightW = 6106240;
+const bullets = splitSlideSummaryToBullets(c.summary);
+const mainParas = [
+`<a:p><a:pPr algn="l"/>${pptxRunXml(`${sl.cardIdx + 1}. ${c.heading}`, { szPt: 26, bold: true, colorHex: bannerHex })}</a:p>`,
+...bullets.map(b => `<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="800"/></a:spcBef></a:pPr>${pptxRunXml(`• ${b}`, { szPt: 19.5, bold: false, colorHex: "1E293B" })}</a:p>`)
+].join("");
+
+const hasCueOrTip = Boolean(c.examCue || c.tip);
+const mainH = hasCueOrTip ? 3560000 : 5360000;
+shapes.push(pptxShapeBoxXml(spId++, "CardMainText", {
+x: rightX, y: 1140000, cx: rightW, cy: mainH,
+fillHex: "FFFFFF", borderHex: "CBD5E1", borderW: 19050, round: true, vAnchor: "t",
+paragraphsXml: mainParas
+}));
+
+if (hasCueOrTip) {
+const cueParas = [
+c.examCue ? `<a:p><a:pPr algn="l"/>${pptxRunXml(`🎯 題目這樣考：${c.examCue}`, { szPt: 17.5, bold: true, colorHex: "1E3A8A" })}</a:p>` : "",
+c.tip ? `<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="600"/></a:spcBef></a:pPr>${pptxRunXml(`💡 記憶口訣：${c.tip}`, { szPt: 18.5, bold: true, colorHex: "065F46" })}</a:p>` : ""
+].filter(Boolean).join("");
+shapes.push(pptxShapeBoxXml(spId++, "CardCueBox", {
+x: rightX, y: 4860000, cx: rightW, cy: 1640000,
+fillHex: "ECFDF5", borderHex: "6EE7B7", borderW: 22000, round: true, vAnchor: "ctr",
+paragraphsXml: cueParas
+}));
+}
+} else if (sl.kind === "practice") {
+shapes.push(pptxShapeBoxXml(spId++, "QuizQuestionBox", {
+x: 548640, y: 1250000, cx: 11094720, cy: 2350000,
+fillHex: "FFFFFF", borderHex: "94A3B8", borderW: 25400, round: true, vAnchor: "ctr",
+paragraphsXml: `<a:p><a:pPr algn="l"/>${pptxRunXml(`❓ 問題 ${sl.qNum}：`, { szPt: 20, bold: true, colorHex: "15803D" })}</a:p>` +
+`<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="800"/></a:spcBef></a:pPr>${pptxRunXml(sl.question, { szPt: 27, bold: true, colorHex: "0F172A" })}</a:p>`
+}));
+const ansParas = [
+`<a:p><a:pPr algn="l"/>${pptxRunXml(`✓ 正確答案：${sl.answer}`, { szPt: 25, bold: true, colorHex: "166534" })}</a:p>`,
+sl.explanation ? `<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="800"/></a:spcBef></a:pPr>${pptxRunXml(`📝 重點說明：${sl.explanation}`, { szPt: 19.5, bold: false, colorHex: "1E293B" })}</a:p>` : ""
+].filter(Boolean).join("");
+shapes.push(pptxShapeBoxXml(spId++, "QuizAnswerBox", {
+x: 548640, y: 3860000, cx: 11094720, cy: 2450000,
+fillHex: "F0FDF4", borderHex: "4ADE80", borderW: 25400, round: true, vAnchor: "ctr",
+paragraphsXml: ansParas
+}));
+}
+
+const slideXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <p:cSld>
+    <p:spTree>
+      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+      <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+      ${shapes.join("\n")}
+    </p:spTree>
+  </p:cSld>
+  <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+</p:sld>`;
+const slideRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  ${slideRels.join("\n  ")}
+</Relationships>`;
+slideXmlList.push({ slideNum, slideXml, slideRelsXml });
+}
+
+const slideOverridesXml = slideXmlList.map(s =>
+`<Override PartName="/ppt/slides/slide${s.slideNum}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`
+).join("\n  ");
+
+entries.push(["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="jpg" ContentType="image/jpeg"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+  <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
+  <Override PartName="/ppt/presProps.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presProps+xml"/>
+  <Override PartName="/ppt/viewProps.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.viewProps+xml"/>
+  <Override PartName="/ppt/tableStyles.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.tableStyles+xml"/>
+  <Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>
+  <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>
+  <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>
+  ${slideOverridesXml}
+</Types>`]);
+
+entries.push(["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>`]);
+
+entries.push(["docProps/core.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <dc:title>${xmlEsc(handout.unitTitle || "AiEP 教學投影片")}</dc:title>
+  <dc:creator>AiEP 平台</dc:creator>
+</cp:coreProperties>`]);
+
+entries.push(["docProps/app.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
+  <Application>AiEP Platform</Application>
+  <Slides>${slideXmlList.length}</Slides>
+</Properties>`]);
+
+entries.push(["ppt/presProps.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:presentationPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>`]);
+
+entries.push(["ppt/viewProps.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:viewPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>`]);
+
+entries.push(["ppt/tableStyles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<a:tblStyleLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"/>`]);
+
+entries.push(["ppt/theme/theme1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="AiEP Theme">
+  <a:themeElements>
+    <a:clrScheme name="Office">
+      <a:dk1><a:srgbClr val="1E293B"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>
+      <a:dk2><a:srgbClr val="334155"/></a:dk2><a:lt2><a:srgbClr val="F8FAFC"/></a:lt2>
+      <a:accent1><a:srgbClr val="46178F"/></a:accent1><a:accent2><a:srgbClr val="1368CE"/></a:accent2>
+      <a:accent3><a:srgbClr val="26890C"/></a:accent3><a:accent4><a:srgbClr val="D89E00"/></a:accent4>
+      <a:accent5><a:srgbClr val="E21B3C"/></a:accent5><a:accent6><a:srgbClr val="0F766E"/></a:accent6>
+      <a:hlink><a:srgbClr val="1368CE"/></a:hlink><a:folHlink><a:srgbClr val="46178F"/></a:folHlink>
+    </a:clrScheme>
+    <a:fontScheme name="AiEP Fonts">
+      <a:majorFont><a:latin typeface="Microsoft JhengHei"/><a:ea typeface="Microsoft JhengHei"/><a:cs typeface="Microsoft JhengHei"/></a:majorFont>
+      <a:minorFont><a:latin typeface="Microsoft JhengHei"/><a:ea typeface="Microsoft JhengHei"/><a:cs typeface="Microsoft JhengHei"/></a:minorFont>
+    </a:fontScheme>
+    <a:fmtScheme name="Office">
+      <a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>
+      <a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="28575"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>
+      <a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>
+      <a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst>
+    </a:fmtScheme>
+  </a:themeElements>
+  <a:objectDefaults/><a:extraClrSchemeLst/>
+</a:theme>`]);
+
+entries.push(["ppt/slideMasters/slideMaster1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+  <p:cSld>
+    <p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>
+    <p:spTree>
+      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+      <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+    </p:spTree>
+  </p:cSld>
+  <p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+  <p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst>
+  <p:txStyles>
+    <p:titleStyle><a:lvl1pPr algn="l"><a:defRPr sz="3600" b="1"/></a:lvl1pPr></p:titleStyle>
+    <p:bodyStyle><a:lvl1pPr algn="l"><a:defRPr sz="2400"/></a:lvl1pPr></p:bodyStyle>
+    <p:otherStyle><a:lvl1pPr algn="l"><a:defRPr sz="2000"/></a:lvl1pPr></p:otherStyle>
+  </p:txStyles>
+</p:sldMaster>`]);
+
+entries.push(["ppt/slideMasters/_rels/slideMaster1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>
+</Relationships>`]);
+
+entries.push(["ppt/slideLayouts/slideLayout1.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1">
+  <p:cSld name="Blank">
+    <p:spTree>
+      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+      <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+    </p:spTree>
+  </p:cSld>
+  <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+</p:sldLayout>`]);
+
+entries.push(["ppt/slideLayouts/_rels/slideLayout1.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>
+</Relationships>`]);
+
+const sldIdsXml = slideXmlList.map((s, i) => `<p:sldId id="${256 + i}" r:id="rId${6 + i}"/>`).join("");
+const presRelsSlidesXml = slideXmlList.map((s, i) =>
+`<Relationship Id="rId${6 + i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${s.slideNum}.xml"/>`
+).join("\n  ");
+
+entries.push(["ppt/presentation.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" saveSubsetFonts="1" autoCompressPictures="0">
+  <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>
+  <p:sldIdLst>${sldIdsXml}</p:sldIdLst>
+  <p:sldSz cx="12192000" cy="6858000"/>
+  <p:notesSz cx="6858000" cy="9144000"/>
+</p:presentation>`]);
+
+entries.push(["ppt/_rels/presentation.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/presProps" Target="presProps.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/viewProps" Target="viewProps.xml"/>
+  <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>
+  <Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/tableStyles" Target="tableStyles.xml"/>
+  ${presRelsSlidesXml}
+</Relationships>`]);
+
+for (const s of slideXmlList) {
+entries.push([`ppt/slides/slide${s.slideNum}.xml`, s.slideXml]);
+entries.push([`ppt/slides/_rels/slide${s.slideNum}.xml.rels`, s.slideRelsXml]);
+}
+
+const pptxBlob = new Blob([await buildZipStoreBlob(entries).arrayBuffer()], {
+type: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+});
+const safeSubj = String(handout.subjectName || "教學簡報").replace(/[\\/:*?"<>|\s]+/g, "_");
+const safeUnit = cleanUnitNameText(handout.unitName || handout.unitTitle || "", handout.subjectName).replace(/[\\/:*?"<>|\s]+/g, "_");
+const fileName = `${safeSubj}${safeUnit ? `_${safeUnit}` : ""}_教學投影片.pptx`;
+const url = URL.createObjectURL(pptxBlob);
+const a = document.createElement("a");
+a.href = url;
+a.download = fileName;
+document.body.append(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(url), 1800);
+if (st) {
+st.classList.remove("hidden", "err");
+st.classList.add("ok");
+st.textContent = `✅ 已成功匯出 16:9 PowerPoint 教學簡報「${fileName}」（共 ${slideXmlList.length} 頁）！`;
+}
+return { blob: pptxBlob, fileName };
+} catch (err) {
+if (st) {
+st.classList.remove("hidden", "ok");
+st.classList.add("err");
+st.textContent = "匯出 PPTX 簡報失敗：" + (err?.message || err);
+}
+return null;
+}
+}
+
+// Wire Slide Player & PPTX UI events
+(() => {
+const launchFromHandoutModal = async () => {
+if (!window._latestUnitHandoutData) return;
+await patchHandoutVisualsFromSubjectQuizzes(window._latestUnitHandoutData, window._latestUnitHandoutData.subjectName);
+openTeachingSlidesModal(window._latestUnitHandoutData, 0);
+};
+$("openUnitSlidesDeckBtn")?.addEventListener("click", launchFromHandoutModal);
+$("openUnitSlidesDeckBottomBtn")?.addEventListener("click", launchFromHandoutModal);
+
+const exportPptxFromModal = async () => {
+if (!window._latestUnitHandoutData) return;
+await patchHandoutVisualsFromSubjectQuizzes(window._latestUnitHandoutData, window._latestUnitHandoutData.subjectName);
+await exportUnitHandoutToPptx(window._latestUnitHandoutData);
+};
+$("exportUnitHandoutPptxBtn")?.addEventListener("click", exportPptxFromModal);
+$("exportUnitHandoutPptxBottomBtn")?.addEventListener("click", exportPptxFromModal);
+$("slideExportPptxBtn")?.addEventListener("click", async () => {
+if (activeSlideHandoutRef) await exportUnitHandoutToPptx(activeSlideHandoutRef);
+});
+
+$("slideCloseBtn")?.addEventListener("click", closeTeachingSlidesModal);
+$("slidePrevBtn")?.addEventListener("click", () => stepTeachingSlide(-1));
+$("slideNextBtn")?.addEventListener("click", () => stepTeachingSlide(1));
+$("slideDeckJumpSelect")?.addEventListener("change", e => {
+activeSlideIndex = Number(e.target.value) || 0;
+slideVideoOpenKey = "";
+clearSlideInkAnnotations();
+renderActiveTeachingSlide();
+});
+$("slideDotsStrip")?.addEventListener("click", e => {
+const dot = e.target.closest("button[data-slide-dot]");
+if (!dot) return;
+activeSlideIndex = Number(dot.dataset.slideDot) || 0;
+slideVideoOpenKey = "";
+clearSlideInkAnnotations();
+renderActiveTeachingSlide();
+});
+$("slideContentLayer")?.addEventListener("click", e => {
+const ytBtn = e.target.closest("button[data-toggle-slide-yt]");
+if (!ytBtn) return;
+const k = ytBtn.dataset.toggleSlideYt || "";
+slideVideoOpenKey = (slideVideoOpenKey === k) ? "" : k;
+renderActiveTeachingSlide();
+});
+$("slideSpeakToggleBtn")?.addEventListener("click", speakCurrentTeachingSlide);
+$("slideFontSmallerBtn")?.addEventListener("click", () => {
+slideFontScale = Math.max(0.82, Math.round((slideFontScale - 0.1) * 100) / 100);
+renderActiveTeachingSlide();
+});
+$("slideFontLargerBtn")?.addEventListener("click", () => {
+slideFontScale = Math.min(1.42, Math.round((slideFontScale + 0.1) * 100) / 100);
+renderActiveTeachingSlide();
+});
+$("slideToggleEasyBtn")?.addEventListener("click", async () => {
+if (!activeSlideHandoutRef) return;
+const nextLvl = activeSlideHandoutRef._readingLevel === "easy" ? "standard" : "easy";
+if ($("handoutRewriteLevelSelect")) $("handoutRewriteLevelSelect").value = nextLvl;
+window._latestUnitHandoutData = activeSlideHandoutRef;
+const keepIdx = activeSlideIndex;
+const btn = $("slideToggleEasyBtn");
+if (btn) { btn.disabled = true; btn.textContent = "⏳ 轉換中…"; }
+try {
+await rewriteCurrentUnitHandoutDifficulty();
+activeSlideDeckList = buildTeachingSlidesFromHandout(activeSlideHandoutRef);
+activeSlideIndex = Math.min(keepIdx, Math.max(0, activeSlideDeckList.length - 1));
+renderActiveTeachingSlide();
+} finally {
+if (btn) btn.disabled = false;
+renderActiveTeachingSlide();
+}
+});
+$("slideBrowserFullscreenBtn")?.addEventListener("click", () => {
+const modal = $("teachingSlidesModal");
+if (!modal) return;
+if (!document.fullscreenElement) {
+modal.requestFullscreen?.().catch(() => {});
+} else {
+document.exitFullscreen?.().catch(() => {});
+}
+});
+$("slidePenToggleBtn")?.addEventListener("click", () => setSlidePenMode(!slidePenEnabled));
+$("slidePenClearBtn")?.addEventListener("click", clearSlideInkAnnotations);
+$("slidePenPaletteGroup")?.addEventListener("click", e => {
+const dot = e.target.closest("button[data-pen-color]");
+if (!dot) return;
+slidePenColor = dot.dataset.penColor || "#ef4444";
+slidePenWidth = Number(dot.dataset.penWidth) || 5;
+$("slidePenPaletteGroup").querySelectorAll(".slideColorDot").forEach(d => d.classList.toggle("active", d === dot));
+});
+
+const inkCanvas = $("slideAnnotationCanvas");
+if (inkCanvas) {
+const getNormPt = ev => {
+const r = inkCanvas.getBoundingClientRect();
+return [
+Math.max(0, Math.min(1, (ev.clientX - r.left) / Math.max(1, r.width))),
+Math.max(0, Math.min(1, (ev.clientY - r.top) / Math.max(1, r.height)))
+];
+};
+inkCanvas.addEventListener("pointerdown", ev => {
+if (!slidePenEnabled) return;
+ev.preventDefault();
+try { inkCanvas.setPointerCapture(ev.pointerId); } catch {}
+slidePenDrawing = { color: slidePenColor, width: slidePenWidth, pts: [getNormPt(ev)] };
+slidePenStrokes.push(slidePenDrawing);
+});
+inkCanvas.addEventListener("pointermove", ev => {
+if (!slidePenEnabled || !slidePenDrawing) return;
+ev.preventDefault();
+slidePenDrawing.pts.push(getNormPt(ev));
+resizeAndRedrawSlideInkCanvas();
+});
+const endStroke = () => { slidePenDrawing = null; };
+inkCanvas.addEventListener("pointerup", endStroke);
+inkCanvas.addEventListener("pointercancel", endStroke);
+}
+window.addEventListener("resize", () => {
+if (!$("teachingSlidesModal")?.classList.contains("hidden")) resizeAndRedrawSlideInkCanvas();
+});
+
+document.addEventListener("keydown", e => {
+const modal = $("teachingSlidesModal");
+if (!modal || modal.classList.contains("hidden")) return;
+const actTag = (document.activeElement?.tagName || "").toUpperCase();
+if (actTag === "INPUT" || actTag === "TEXTAREA" || actTag === "SELECT") return;
+if (e.key === "Escape") {
+e.preventDefault();
+e.stopImmediatePropagation();
+closeTeachingSlidesModal();
+return;
+}
+if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+e.preventDefault();
+stepTeachingSlide(1);
+} else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+e.preventDefault();
+stepTeachingSlide(-1);
+} else if (e.key === "r" || e.key === "R") {
+e.preventDefault();
+speakCurrentTeachingSlide();
+} else if (e.key === "p" || e.key === "P") {
+e.preventDefault();
+setSlidePenMode(!slidePenEnabled);
+}
+}, true);
 })();
 
 </script>
