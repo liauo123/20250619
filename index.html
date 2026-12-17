@@ -11632,10 +11632,14 @@ const opts = Array.isArray(q?.options) ? q.options : [];
 const cIdx = Number(q?.correctIndex || 0);
 const ans = String(opts[cIdx] || "").trim();
 if (stem) {
+const qDrive = validDriveId(q?.imageDriveId) || validDriveId(q?.optionImageDriveIds?.[cIdx]);
+const qB64 = (!qDrive && typeof q?.imageBase64 === "string" && /^data:image\//i.test(q.imageBase64)) ? q.imageBase64 : "";
+const pracVis = (qDrive || qB64) ? { dataUrl: qB64, driveId: qDrive, caption: ans || stem } : null;
 practiceItems.push({
 question: `${stageTag}${stem}`,
 answer: ans,
-explanation: ans ? `正確答案是「${ans}」，因為「${ans}」最符合題目情境的正確做法與概念。` : ""
+explanation: ans ? `正確答案是「${ans}」，因為「${ans}」最符合題目情境的正確做法與概念。` : "",
+...(pracVis ? { visual: pracVis } : {})
 });
 }
 }
@@ -12058,11 +12062,15 @@ explanation: String(p?.explanation || "").trim()
 for (const ap of aiPracList) mergedPractice.push(ap);
 for (const fp of fallbackHandout.practiceItems) {
 const cleanFpQ = fp.question.replace(/^【先備暖身】/, "").trim();
-const alreadyIn = mergedPractice.some(mp =>
+const matchedExisting = mergedPractice.find(mp =>
 (fp.answer && mp.answer && mp.answer.includes(fp.answer)) ||
 (cleanFpQ.length >= 6 && mp.question.includes(cleanFpQ.slice(0, 8)))
 );
-if (!alreadyIn) mergedPractice.push(fp);
+if (matchedExisting) {
+if (!matchedExisting.visual && fp.visual) matchedExisting.visual = fp.visual;
+} else {
+mergedPractice.push(fp);
+}
 }
 
 const aiGoals = Array.isArray(aiOut.prefaceGoals)
@@ -14685,8 +14693,39 @@ const matched = unitScoped.length ? unitScoped : allSubj;
 if (!matched.length) return false;
 const pool = collectHandoutVisualPoolFromQuizzes(matched, []);
 const recoveredYt = recoverYoutubeSpecsFromDocsAndState(matched, handout);
+let pracPatched = false;
+if (Array.isArray(handout.practiceItems) && handout.practiceItems.length) {
+const qVisCandidates = [];
+for (const qz of matched) {
+for (const q of (qz?.questions || [])) {
+const qStem = stripQuestionModeTag(q?.text || "");
+const cIdx = Number(q?.correctIndex || 0);
+const qAns = String(q?.options?.[cIdx] || "").trim();
+const qDrive = validDriveId(q?.imageDriveId) || validDriveId(q?.optionImageDriveIds?.[cIdx]);
+const qB64 = (!qDrive && typeof q?.imageBase64 === "string" && /^data:image\//i.test(q.imageBase64)) ? q.imageBase64 : "";
+if ((qDrive || qB64) && (qStem || qAns)) {
+qVisCandidates.push({ qStem, qAns, visual: { dataUrl: qB64, driveId: qDrive, caption: qAns || qStem } });
+}
+}
+}
+if (qVisCandidates.length) {
+for (const p of handout.practiceItems) {
+if (!p || p._noAutoImg || (p.visual && (p.visual.dataUrl || validDriveId(p.visual.driveId)))) continue;
+const cleanPQ = String(p.question || "").replace(/^【先備暖身】/, "").trim();
+const pAns = String(p.answer || "").trim();
+const hit = qVisCandidates.find(cand =>
+(cleanPQ && cand.qStem && (cleanPQ.includes(cand.qStem.slice(0, 10)) || cand.qStem.includes(cleanPQ.slice(0, 10)))) ||
+(pAns && cand.qAns && pAns === cand.qAns)
+);
+if (hit) {
+p.visual = { ...hit.visual };
+pracPatched = true;
+}
+}
+}
+}
 const changed = await ensureEveryHandoutCardHasVisualAsync(handout, pool, recoveredYt);
-return changed;
+return Boolean(changed || pracPatched);
 }
 function recoverYoutubeSpecsFromDocsAndState(quizDocsList = [], existingHandoutObj = null) {
 const map = new Map();
@@ -15396,7 +15435,8 @@ return null;
 }
 async function compactHandoutForCloudStorage(handout, user, versionSnapshot) {
 const cloned = JSON.parse(JSON.stringify(handout || {}));
-const secs = [cloned.cognitiveSection, cloned.skillSection, cloned.affectiveSection];
+const pracFakeSec = Array.isArray(cloned.practiceItems) ? { cards: cloned.practiceItems } : null;
+const secs = [cloned.cognitiveSection, cloned.skillSection, cloned.affectiveSection, pracFakeSec].filter(Boolean);
 for (const sec of secs) {
 if (!sec || !Array.isArray(sec.cards)) continue;
 for (const c of sec.cards) {
@@ -21647,6 +21687,8 @@ kind: "practice",
 navLabel: `[隨堂問答 ${idx + 1}] ${String(p.question || "").slice(0, 18)}`,
 themeClass: "themeQuiz",
 ribbonTitle: `❓ 隨堂互動問答（第 ${idx + 1} / ${pracList.length} 題）`,
+pracIdx: idx,
+pracRef: p,
 qNum: idx + 1,
 question: p.question || "",
 answer: p.answer || "",
@@ -21862,29 +21904,68 @@ if (imgEl && driveIdVal) {
 setSmartDriveImg(imgEl, driveIdVal, inlineB64, 960);
 }
 } else if (sl.kind === "practice") {
+const pItem = sl.pracRef || activeSlideHandoutRef?.practiceItems?.[sl.pracIdx] || sl;
+const pVis = pItem?.visual || null;
+const pDriveId = validDriveId(pVis?.driveId || "");
+const pCachedUrl = (!pVis?.dataUrl && pDriveId && typeof readLocalDriveImgCache === "function") ? readLocalDriveImgCache(pDriveId) : "";
+const pInlineB64 = pVis?.dataUrl || pCachedUrl || "";
+const hasPracImg = Boolean(pInlineB64 || pDriveId);
+
+const imgToolsHtml = hasPracImg
+? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+     <button type="button" class="btnLight" data-prac-img-action="rotLeft" style="padding:4px 9px;font-size:12px" title="逆時針左轉 90 度">↺</button>
+     <button type="button" class="btnLight" data-prac-img-action="rotRight" style="padding:4px 9px;font-size:12px" title="順時針右轉 90 度">↻</button>
+     <button type="button" class="btnLight" data-prac-img-action="upload" style="padding:4px 10px;font-size:12px;border-color:#86efac;color:#166534;background:#f0fdf4" title="從電腦或平板更換此隨堂問答圖片（亦支援直接 Ctrl+V 貼上截圖）">🖼️ 更換圖片</button>
+     <button type="button" class="btnLight" data-prac-img-action="remove" style="padding:4px 10px;font-size:12px;color:#b91c1c;border-color:#fecaca;background:#fef2f2" title="移除此隨堂問答投影片的圖片，恢復純文字單欄版面">✕ 移除圖片</button>
+   </div>`
+: `<button type="button" class="slideToolBtn" data-prac-img-action="upload" style="background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.45);padding:4px 12px;font-size:12.5px" title="在此頁隨堂互動問答插入教學圖片（亦支援直接按 Ctrl+V 貼上剪貼簿圖片）">🖼️ 插入圖片</button>`;
+
+const qaColumnHtml = `
+  <div style="display:flex;flex-direction:column;justify-content:center;gap:20px;min-width:0;width:100%">
+    <div style="background:#f8fafc;border:2.5px solid #cbd5e1;border-radius:20px;padding:22px 26px;box-shadow:0 6px 20px rgba(15,23,42,.05)">
+      <div style="font-size:15px;font-weight:1000;color:#15803d;margin-bottom:8px">❓ 隨堂檢核問題 ${sl.qNum}</div>
+      <div style="font-size:calc(clamp(23px,3.1vmin,38px) * var(--slide-font-scale));font-weight:1000;line-height:1.4;color:#0f172a">${esc(sl.question)}</div>
+    </div>
+    ${sl.revealed ? `
+      <div class="slideQuizAnswerBox">
+        <div style="font-size:calc(clamp(23px,2.95vmin,36px) * var(--slide-font-scale));font-weight:1000;color:#166534">✓ 正確答案：${esc(sl.answer)}</div>
+        ${sl.explanation ? `<div style="font-size:calc(clamp(17.5px,2.1vmin,25px) * var(--slide-font-scale));font-weight:800;color:#1e293b;line-height:1.5">📝 <b>重點說明：</b>${esc(sl.explanation)}</div>` : ""}
+      </div>
+    ` : `
+      <button type="button" id="slideRevealPracticeAnsBtn" class="slideQuizRevealBtn">
+        <span style="font-size:34px">👀</span>
+        <span>點擊此處（或按簡報筆下一頁／空白鍵）揭曉正確答案</span>
+      </button>
+    `}
+  </div>
+`;
+
 layer.innerHTML = `
       <div class="slideDomainHeader ${sl.themeClass}">
         <span style="font-size:17px">${esc(sl.ribbonTitle)}</span>
-        <span style="background:rgba(255,255,255,.22);padding:3px 11px;border-radius:999px;font-size:13px">${sl.revealed ? "✅ 已揭曉解答" : "🤔 先想一想再揭曉"}</span>
-      </div>
-      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;max-width:1080px;width:100%;margin:0 auto">
-        <div style="background:#f8fafc;border:2.5px solid #cbd5e1;border-radius:20px;padding:24px 28px;box-shadow:0 6px 20px rgba(15,23,42,.05)">
-          <div style="font-size:15px;font-weight:1000;color:#15803d;margin-bottom:8px">❓ 隨堂檢核問題 ${sl.qNum}</div>
-          <div style="font-size:calc(clamp(24px,3.3vmin,40px) * var(--slide-font-scale));font-weight:1000;line-height:1.4;color:#0f172a">${esc(sl.question)}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${!hasPracImg ? imgToolsHtml : ""}
+          <span style="background:rgba(255,255,255,.22);padding:3px 11px;border-radius:999px;font-size:13px">${sl.revealed ? "✅ 已揭曉解答" : "🤔 先想一想再揭曉"}</span>
         </div>
-        ${sl.revealed ? `
-          <div class="slideQuizAnswerBox">
-            <div style="font-size:calc(clamp(24px,3.1vmin,38px) * var(--slide-font-scale));font-weight:1000;color:#166534">✓ 正確答案：${esc(sl.answer)}</div>
-            ${sl.explanation ? `<div style="font-size:calc(clamp(18px,2.2vmin,26px) * var(--slide-font-scale));font-weight:800;color:#1e293b;line-height:1.5">📝 <b>重點說明：</b>${esc(sl.explanation)}</div>` : ""}
-          </div>
-        ` : `
-          <button type="button" id="slideRevealPracticeAnsBtn" class="slideQuizRevealBtn">
-            <span style="font-size:34px">👀</span>
-            <span>點擊此處（或按簡報筆下一頁／空白鍵）揭曉正確答案</span>
-          </button>
-        `}
       </div>
+      ${hasPracImg ? `
+        <div class="slideTwoColBody">
+          <div class="slideVisualBox">
+            <img id="activeSlidePracticeImg" data-drive-id="${esc(pDriveId)}" data-b64="${esc(pInlineB64)}" src="${esc(pInlineB64 || (pDriveId ? driveImageThumbnailUrl(pDriveId, 960) : ""))}" referrerpolicy="no-referrer" alt="隨堂問答配圖">
+            ${imgToolsHtml}
+          </div>
+          ${qaColumnHtml}
+        </div>
+      ` : `
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;max-width:1080px;width:100%;margin:0 auto">
+          ${qaColumnHtml}
+        </div>
+      `}
     `;
+const pImgEl = $("activeSlidePracticeImg");
+if (pImgEl && pDriveId) {
+setSmartDriveImg(pImgEl, pDriveId, pInlineB64, 960);
+}
 const revBtn = $("slideRevealPracticeAnsBtn");
 if (revBtn) {
 revBtn.onclick = () => {
@@ -22227,18 +22308,36 @@ paragraphsXml: cueParas
 }));
 }
 } else if (sl.kind === "practice") {
+const pVis = sl.pracRef?.visual || null;
+const pImgBytes = pVis ? await resolveVisualToJpegBytes(pVis) : null;
+const qX = pImgBytes ? 5720000 : 548640;
+const qW = pImgBytes ? 6106240 : 11094720;
+if (pImgBytes) {
+const imgBox = { x: 365760, y: 1140000, w: 5150000, h: 5360000 };
+shapes.push(pptxShapeBoxXml(spId++, "QuizImgFrame", {
+x: imgBox.x, y: imgBox.y, cx: imgBox.w, cy: imgBox.h,
+fillHex: "FFFFFF", borderHex: "CBD5E1", borderW: 19050, round: true
+}));
+mediaSeq++;
+const rIdImg = "rId2";
+const mediaFile = `image${mediaSeq}.jpg`;
+entries.push([`ppt/media/${mediaFile}`, pImgBytes]);
+slideRels.push(`<Relationship Id="${rIdImg}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mediaFile}"/>`);
+const fitted = fitContainedPptxBox(pImgBytes, imgBox.x, imgBox.y, imgBox.w, imgBox.h, 140000);
+shapes.push(pptxPicXml(spId++, rIdImg, fitted));
+}
 shapes.push(pptxShapeBoxXml(spId++, "QuizQuestionBox", {
-x: 548640, y: 1250000, cx: 11094720, cy: 2350000,
+x: qX, y: 1140000, cx: qW, cy: 2520000,
 fillHex: "FFFFFF", borderHex: "94A3B8", borderW: 25400, round: true, vAnchor: "ctr",
 paragraphsXml: `<a:p><a:pPr algn="l"/>${pptxRunXml(`❓ 問題 ${sl.qNum}：`, { szPt: 20, bold: true, colorHex: "15803D" })}</a:p>` +
-`<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="800"/></a:spcBef></a:pPr>${pptxRunXml(sl.question, { szPt: 27, bold: true, colorHex: "0F172A" })}</a:p>`
+`<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="800"/></a:spcBef></a:pPr>${pptxRunXml(sl.question, { szPt: pImgBytes ? 24 : 27, bold: true, colorHex: "0F172A" })}</a:p>`
 }));
 const ansParas = [
-`<a:p><a:pPr algn="l"/>${pptxRunXml(`✓ 正確答案：${sl.answer}`, { szPt: 25, bold: true, colorHex: "166534" })}</a:p>`,
-sl.explanation ? `<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="800"/></a:spcBef></a:pPr>${pptxRunXml(`📝 重點說明：${sl.explanation}`, { szPt: 19.5, bold: false, colorHex: "1E293B" })}</a:p>` : ""
+`<a:p><a:pPr algn="l"/>${pptxRunXml(`✓ 正確答案：${sl.answer}`, { szPt: pImgBytes ? 22.5 : 25, bold: true, colorHex: "166534" })}</a:p>`,
+sl.explanation ? `<a:p><a:pPr algn="l"><a:spcBef><a:spcPts val="800"/></a:spcBef></a:pPr>${pptxRunXml(`📝 重點說明：${sl.explanation}`, { szPt: pImgBytes ? 18 : 19.5, bold: false, colorHex: "1E293B" })}</a:p>` : ""
 ].filter(Boolean).join("");
 shapes.push(pptxShapeBoxXml(spId++, "QuizAnswerBox", {
-x: 548640, y: 3860000, cx: 11094720, cy: 2450000,
+x: qX, y: 3860000, cx: qW, cy: 2640000,
 fillHex: "F0FDF4", borderHex: "4ADE80", borderW: 25400, round: true, vAnchor: "ctr",
 paragraphsXml: ansParas
 }));
@@ -22472,12 +22571,121 @@ slideVideoOpenKey = "";
 clearSlideInkAnnotations();
 renderActiveTeachingSlide();
 });
-$("slideContentLayer")?.addEventListener("click", e => {
+async function applyImageFileOrBlobToActivePracticeSlide(fileOrBlob) {
+const sl = activeSlideDeckList[activeSlideIndex];
+if (!sl || sl.kind !== "practice" || !fileOrBlob) return;
+const targetItem = sl.pracRef || activeSlideHandoutRef?.practiceItems?.[sl.pracIdx];
+if (!targetItem) return;
+const objUrl = URL.createObjectURL(fileOrBlob);
+try {
+const jpeg = await convertAnyImageSourceToJpegDataUrl(objUrl, 920);
+if (jpeg) {
+targetItem.visual = { dataUrl: jpeg, driveId: "", caption: sl.question || "隨堂問答配圖" };
+delete targetItem._noAutoImg;
+sl.pracRef = targetItem;
+renderActiveTeachingSlide();
+if (currentUser && activeSlideHandoutRef) {
+saveUnitHandoutToCloud({
+handout: activeSlideHandoutRef,
+user: currentUser,
+versionSnapshot: editorVersion,
+folderSpec: $("driveFolderInput")?.value?.trim() || "",
+autoUploadToDrive: false
+}).catch(() => {});
+}
+}
+} finally {
+URL.revokeObjectURL(objUrl);
+}
+}
+
+$("slideContentLayer")?.addEventListener("click", async e => {
+const pracImgBtn = e.target.closest("button[data-prac-img-action]");
+if (pracImgBtn) {
+const sl = activeSlideDeckList[activeSlideIndex];
+const targetItem = sl?.kind === "practice" ? (sl.pracRef || activeSlideHandoutRef?.practiceItems?.[sl.pracIdx]) : null;
+if (!targetItem) return;
+const act = pracImgBtn.dataset.pracImgAction || "";
+if (act === "upload") {
+const picker = document.createElement("input");
+picker.type = "file";
+picker.accept = "image/*";
+picker.onchange = async () => {
+const f = picker.files?.[0];
+if (!f) return;
+pracImgBtn.disabled = true;
+try { await applyImageFileOrBlobToActivePracticeSlide(f); }
+finally { pracImgBtn.disabled = false; }
+};
+picker.click();
+return;
+}
+if (act === "remove") {
+delete targetItem.visual;
+targetItem._noAutoImg = true;
+renderActiveTeachingSlide();
+if (currentUser && activeSlideHandoutRef) {
+saveUnitHandoutToCloud({
+handout: activeSlideHandoutRef,
+user: currentUser,
+versionSnapshot: editorVersion,
+folderSpec: $("driveFolderInput")?.value?.trim() || "",
+autoUploadToDrive: false
+}).catch(() => {});
+}
+return;
+}
+if ((act === "rotLeft" || act === "rotRight") && targetItem.visual) {
+pracImgBtn.disabled = true;
+try {
+const deg = act === "rotLeft" ? -90 : 90;
+const rawUrl = targetItem.visual.dataUrl || await hydrateDriveOrInlineImageToDataUrl(targetItem.visual.driveId, "", 920);
+if (rawUrl) {
+const rotated = await rotateDataUrlByDegrees(rawUrl, deg, 880);
+if (rotated) {
+targetItem.visual = { dataUrl: rotated, driveId: "", caption: targetItem.visual.caption || sl.question };
+renderActiveTeachingSlide();
+if (currentUser && activeSlideHandoutRef) {
+saveUnitHandoutToCloud({
+handout: activeSlideHandoutRef,
+user: currentUser,
+versionSnapshot: editorVersion,
+folderSpec: $("driveFolderInput")?.value?.trim() || "",
+autoUploadToDrive: false
+}).catch(() => {});
+}
+}
+}
+} finally {
+pracImgBtn.disabled = false;
+}
+return;
+}
+}
 const ytBtn = e.target.closest("button[data-toggle-slide-yt]");
 if (!ytBtn) return;
 const k = ytBtn.dataset.toggleSlideYt || "";
 slideVideoOpenKey = (slideVideoOpenKey === k) ? "" : k;
 renderActiveTeachingSlide();
+});
+
+document.addEventListener("paste", async e => {
+const modal = $("teachingSlidesModal");
+if (!modal || modal.classList.contains("hidden")) return;
+const sl = activeSlideDeckList[activeSlideIndex];
+if (!sl || sl.kind !== "practice") return;
+const items = e.clipboardData?.items;
+if (!items) return;
+for (const item of items) {
+if (item.type && item.type.startsWith("image/")) {
+const blob = item.getAsFile();
+if (blob) {
+e.preventDefault();
+await applyImageFileOrBlobToActivePracticeSlide(blob);
+break;
+}
+}
+}
 });
 $("slideSpeakToggleBtn")?.addEventListener("click", speakCurrentTeachingSlide);
 $("slideFontSmallerBtn")?.addEventListener("click", () => {
