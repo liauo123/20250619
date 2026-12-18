@@ -498,6 +498,12 @@
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
 <label for="iepSemesterGoalInput" style="font-size:12.5px;font-weight:900;color:var(--purple);margin:0">🎯 學期目標文字</label>
 <div class="editorGoalTopTools">
+<select id="iepDomainSelect" title="選擇學期目標向度（認知／技能／情意），自動套用該向度專屬行為動詞庫與評鑑句型">
+<option value="auto" selected>🧭 向度：自動判別</option>
+<option value="認知">🧠 認知向度（概念／指認）</option>
+<option value="技能">🛠️ 技能向度（工作分析步驟）</option>
+<option value="情意">❤️ 情意向度（情境正向應對）</option>
+</select>
 <select id="iepSemesterSelect" title="選擇學期欄位">
 <option value="auto" selected>📅 自動依月份</option>
 <option value="sem1">📅 上學期</option>
@@ -1504,6 +1510,10 @@ let editingBatchGoalPlans = [];
 let editingYtSpecsMeta = [];
 let editingHomeworkPin = "";
 let editingIepStage = "baseline";
+let editingIepDomain = "";
+let editingIepIssue = "";
+let editingIepSupportLevel = "auto";
+let editingIepStandardGrade = "４";
 let editingIepGoalSlotIndex = -1;
 let editingBaselineItems = [];
 let playMode = "classroom";
@@ -2136,8 +2146,29 @@ return { seats, uids };
 function cleanQuizTitleText(raw) {
 return stripRoomSeatModesTag(raw).replace(/\u200D\u2061\u200D/g, "").replace(/\u200B/g, "").trim();
 }
-const NON_OBSERVABLE_VERBS_RE = /認識|理解|了解|瞭解|體會|知道|明白|熟悉|培養|養成|建立|增進|提升|加強|啟發|領略/g;
-const OBSERVABLE_VERBS_RE = /指認|說出|寫出|選出|圈出|圈選|繪出|畫出|描繪|標示|連線|分類|配對|操作|拍攝|拍下|拿取|找出|完成|表達|列舉|朗讀|計算|分辨|回答|遵循|執行|演練|依序|點選|命名|說名|書寫|判斷/;
+const NON_OBSERVABLE_VERBS_RE = /認識|理解|了解|瞭解|體會|知道|明白|熟悉|培養|養成|建立|增進|提升|加強|啟發|領略|學會|熟練|掌握|樂意|喜歡|懂得/g;
+const OBSERVABLE_VERBS_RE = /指認|點選|說出|寫出|選出|圈出|圈選|繪出|畫出|描繪|標示|連線|分類|配對|排列|操作|依序執行|依序操作|依序完成|組裝|握持|擦拭|摺疊|穿戴|啟動|關閉|收拾|歸位|拍攝|拍下|拿取|找出|完成|表達|列舉|朗讀|計算|分辨|回答|遵循|遵守|執行|演練|依序|命名|說名|書寫|判斷|舉手|等待|輪流|詢問|道謝|道歉|做出/;
+
+function inferGoalDomainFromContext(rawGoal = "", rawTitle = "", explicitDom = "") {
+const exp = String(explicitDom || "").trim();
+if (["認知", "技能", "情意"].includes(exp)) return exp;
+const selVal = $("iepDomainSelect")?.value || "auto";
+if (["認知", "技能", "情意"].includes(selVal)) return selVal;
+if (["認知", "技能", "情意"].includes(editingIepDomain)) return editingIepDomain;
+const combined = `${rawTitle || ""} ${rawGoal || ""}`;
+if (/\[[^\]]*技能[^\]]*\]|依序操作|依序執行|操作步驟|組裝|握持|擦拭|摺疊|穿戴|插拔|啟動與關閉/.test(combined)) return "技能";
+if (/\[[^\]]*情意[^\]]*\]|禮貌|態度|情緒|求助|等待|輪流|遵守規範|合宜應對|合作|正向應對|人際/.test(combined)) return "情意";
+if (/\[[^\]]*認知[^\]]*\]/.test(combined)) return "認知";
+if ($("photoCapture")?.checked || $("actionEval")?.checked || $("canvasDraw")?.checked) return "技能";
+return "認知";
+}
+
+function getDomainVerbSuggestionHint(domain = "認知") {
+if (domain === "技能") return "依序執行／依序操作／完成步驟／握持／組裝／描寫";
+if (domain === "情意") return "選出或說出合宜應對方式／主動說出禮貌語／遵守規範／舉手表達";
+return "指認／點選／說出／寫出／配對／分類／分辨";
+}
+
 function normalizeFullWidthGrade(val) {
 const map = { "5": "５", "4": "４", "3": "３", "2": "２", "1": "１", "５": "５", "４": "４", "３": "３", "２": "２", "１": "１" };
 return map[String(val || "").trim()] || "４";
@@ -2147,30 +2178,38 @@ const g = normalizeFullWidthGrade(stdGrade);
 const pct = g === "５" ? 90 : g === "３" ? 70 : g === "２" ? 60 : 80;
 return `正確率達 ${pct}% 以上`;
 }
-function supportCodeToPhrase(supportCode, isVoiceMode = false, isHwMode = false, isHwTraceMode = false) {
+function supportCodeToPhrase(supportCode, isVoiceMode = false, isHwMode = false, isHwTraceMode = false, domain = "認知") {
 if (supportCode === "independent") return "在無提示（獨立完成）下";
-if (supportCode === "high") return "在教師示範與步驟引導（高度協助）下";
+if (supportCode === "high") {
+return domain === "技能" ? "在教師動作示範與步驟引導（高度協助）下" : "在教師示範與步驟引導（高度協助）下";
+}
 if (isHwTraceMode) return "在淺色底字字形描紅提示（部份協助）下";
+if (domain === "技能") return "在工作步驟圖卡或口頭提示（部份協助）下";
+if (domain === "情意") return "在觀看互動情境圖卡或口頭提示（部份協助）下";
 if (isVoiceMode) return "在視覺圖卡或口頭提示（部份協助）下";
 if (isHwMode) return "在字形結構或口頭提示（部份協助）下";
-return "在視覺圖卡或重點提示（部份協助）下";
+return "在實物照片或視覺圖卡提示（部份協助）下";
 }
-function evaluateIepGoalRubric(goalText) {
+function evaluateIepGoalRubric(goalText, domainHint = "") {
 const s = String(goalText || "").trim();
 if (!s) return { empty: true, items: [] };
-const hasSupport = /獨立完成|無提示|部份協助|部分協助|高度協助|提示|示範|引導|協助|輔具|圖卡/.test(s);
+const effDom = inferGoalDomainFromContext(s, $("quizTitle")?.value || "", domainHint);
+const verbExamples = getDomainVerbSuggestionHint(effDom);
+const hasSupport = /獨立完成|無提示|部份協助|部分協助|高度協助|提示|示範|引導|協助|輔具|圖卡|描紅|底字|底圖/.test(s);
 const badVerbs = [...new Set(s.match(NON_OBSERVABLE_VERBS_RE) || [])];
 const hasObsVerb = OBSERVABLE_VERBS_RE.test(s) && badVerbs.length === 0;
-const hasCriteria = /\d+\s*[%％]|百分之\s*\d+|\d+\s*[題次項個].*?(?:答對|達成|完成|正確|通過)\s*\d+|正確率|達成率/.test(s);
-const isConciseAndSpecific = s.length >= 18 && s.length <= 82;
+const hasCriteria = /\d+\s*[%％]|百分之\s*\d+|\d+\s*[題次項個節堂週天].*?(?:答對|達成|完成|正確|通過|做到|至少)\s*\d+|正確率|達成率/.test(s);
+const isConciseAndSpecific = s.length >= 18 && s.length <= 92;
 return {
 empty: false,
+domain: effDom,
 allPass: hasSupport && hasObsVerb && hasCriteria && isConciseAndSpecific,
 items: [
+{ code: "向度", ok: true, text: `${effDom === "技能" ? "🛠️ 技能" : effDom === "情意" ? "❤️ 情意" : "🧠 認知"}向度` },
 { code: "F1/F4", ok: isConciseAndSpecific, text: isConciseAndSpecific ? "F1/F4 具體簡明" : (s.length < 18 ? "F1 內容過短宜更具體" : "F4 字數宜精簡扼要") },
-{ code: "F2", ok: hasObsVerb, text: hasObsVerb ? "F2 含可觀察動詞" : (badVerbs.length ? `F2 宜將「${badVerbs.join("、")}」改為可觀察動詞（如指認/說出/寫出/選出）` : "F2 建議加入明確可觀察動詞（指認/說出/寫出/選出）") },
-{ code: "F3", ok: hasCriteria, text: hasCriteria ? "F3 已訂明確評量標準" : "F3 尚未註明評量標準（如正確率達80%以上）" },
-{ code: "F5", ok: hasSupport, text: hasSupport ? "F5 已註明支持程度" : "F5 尚未註明支持程度（獨立完成/部份協助/高度協助）" }
+{ code: "F2", ok: hasObsVerb, text: hasObsVerb ? "F2 含可觀察動詞" : (badVerbs.length ? `F2 宜將抽象詞「${badVerbs.join("、")}」改為${effDom}可觀察動詞（${verbExamples}）` : `F2 建議加入${effDom}可觀察動詞（${verbExamples}）`) },
+{ code: "F3", ok: hasCriteria, text: hasCriteria ? "F3 已訂量化標準" : "F3 尚未註明量化標準（如正確率達80%以上／5次評量有4次達成）" },
+{ code: "F5", ok: hasSupport, text: hasSupport ? "F5 已對齊支持程度" : "F5 尚未註明支持條件（獨立完成/部份協助/高度協助）" }
 ]
 };
 }
@@ -2187,9 +2226,10 @@ if (stage === "baseline" && !raw.trim()) {
 box.innerHTML = `<span class="rubricPill pass">起點行為評量題庫（前測結果自動保留於上方起點行為評量欄；若填寫學期目標亦同步記入目標列）</span>`;
 return;
 }
-const res = evaluateIepGoalRubric(raw);
+const effDom = inferGoalDomainFromContext(raw, $("quizTitle")?.value || "");
+const res = evaluateIepGoalRubric(raw, effDom);
 if (res.empty) {
-box.innerHTML = `<span class="rubricPill warn">💡 留白時匯出將自動依題庫標題補齊支持程度與評量標準；建議點右上角「🪄 依 B～F 規準補齊目標句」預覽。</span>`;
+box.innerHTML = `<span class="rubricPill warn">💡 目前向度：【${esc(effDom)}】（建議動詞：${esc(getDomainVerbSuggestionHint(effDom))}）；可點右上角「✨ AI 潤飾」或「🪄 依規準補齊」自動生成優良目標句。</span>`;
 return;
 }
 box.innerHTML = res.items.map(it =>
@@ -2199,15 +2239,18 @@ box.innerHTML = res.items.map(it =>
 function enforceRubricOnSemesterGoal({
 rawGoal = "",
 shortTitle = "",
-domain = "認知",
+domain = "",
 relatedIssue = "",
 supportLevel = "partial",
 standardGrade = "４",
 answerMode = "choice",
 questionCount = 5
 }) {
-const defaultVerb = answerMode === "photo"
-? "操作並拍攝"
+const effDomain = inferGoalDomainFromContext(rawGoal, shortTitle, domain);
+const defaultVerb = answerMode === "action"
+? "依序執行"
+: answerMode === "photo"
+? (effDomain === "技能" ? "依序操作並拍攝" : "找出並拍攝")
 : answerMode === "canvas_trace"
 ? "描繪並標示"
 : answerMode === "canvas"
@@ -2215,19 +2258,27 @@ const defaultVerb = answerMode === "photo"
 : (answerMode === "handwriting" || answerMode === "handwriting_trace")
 ? "寫出"
 : (answerMode === "voice" || answerMode === "voice_fuzzy")
-? "說出"
-: domain === "情意"
-? "選出適當的"
+? (effDomain === "情意" ? "說出合宜的" : effDomain === "技能" ? "依序說出" : "說出")
+: effDomain === "技能"
+? "依序選出正確操作步驟："
+: effDomain === "情意"
+? "選出符合禮貌與規範的應對方式："
 : "指認";
+const cleanDefaultVerb = defaultVerb.replace(/：$/, "");
 let rawTrimmed = String(rawGoal || shortTitle || "").trim()
 .replace(/^\[(?:起點評量|學期目標(?:\s*\d+)?(?:[・·\-:：][^\]]+)?)\]\s*/, "")
 .replace(/[。；;！!]+$/g, "")
 .trim();
 let extractedPct = 0;
+let preservedTrialCriterion = "";
 const pctInRaw = /(\d{2,3})\s*[%％]/.exec(rawTrimmed);
 if (pctInRaw) {
 const pVal = Number(pctInRaw[1]);
 if (pVal >= 10 && pVal <= 100) extractedPct = pVal;
+} else {
+const trialInRaw = /((?:每週|每次|連續)?\s*\d+\s*[次節堂項天](?:實作|評量|情境|課|觀察)?中?(?:至少)?(?:有|達成|完成|做到|通過)\s*\d+\s*[次節堂項天](?:正確完成|達成|做到|通過)?)/.exec(rawTrimmed);
+if (trialInRaw) {
+preservedTrialCriterion = trialInRaw[1].trim();
 } else {
 const ratioInRaw = /(\d+)\s*[題次項個]中?(?:答對|達成|完成|正確|通過)\s*(\d+)\s*[題次項個]/.exec(rawTrimmed);
 if (ratioInRaw && Number(ratioInRaw[1]) > 0) {
@@ -2235,16 +2286,36 @@ const calcP = Math.round((Number(ratioInRaw[2]) / Number(ratioInRaw[1])) * 100);
 if (calcP >= 10 && calcP <= 100) extractedPct = calcP;
 }
 }
+}
 let core = rawTrimmed;
+if (preservedTrialCriterion) {
+core = core.replace(preservedTrialCriterion, "").replace(/[，,、；;。\s]+$/gu, "").trim();
+}
 const stripTailCritRe = /[，,、；;\s]*(?:\d+\s*[題次項個]中?\s*(?:答對|達成|完成|正確|通過)\s*\d+\s*[題次項個]\s*(?:以上)?(?:\s*（[^）]*）|\s*\([^)]*\))?|(?:並使|且)?(?:評量標準為)?(?:正確率|達成率|通過率|精熟度|成功率)\s*達?到?\s*(?:百分之\s*\d+|\d+\s*[%％])\s*(?:以上)?|(?:達|達到)\s*\d+\s*[%％]\s*(?:以上)?\s*(?:正確率|達成率)?)$/u;
 let stripGuard = 0;
 while (stripGuard++ < 8 && stripTailCritRe.test(core)) {
 core = core.replace(stripTailCritRe, "").replace(/[，,、；;。\s]+$/gu, "").trim();
 }
-core = core.replace(/認識|理解|了解|瞭解|體會|知道|明白|熟悉/g, defaultVerb)
-.replace(/培養|養成|建立|增進|提升|加強/g, "表現");
+if (effDomain === "技能") {
+core = core
+.replace(/學會|熟練|掌握|認識|理解|了解|瞭解|體會|知道|明白|熟悉|懂得/g, (answerMode === "choice" ? "依序辨識並選出" : cleanDefaultVerb))
+.replace(/培養|養成|建立|增進|提升|加強/g, "依序執行");
+} else if (effDomain === "情意") {
+core = core
+.replace(/培養|養成|體會|樂意|喜歡|認識|理解|了解|瞭解|知道|明白|熟悉|懂得/g, (isVoiceModeForDom(answerMode) ? "主動說出合宜的" : "選出合宜的"))
+.replace(/建立|增進|提升|加強|學會|熟練|掌握/g, "做出合宜的");
+} else {
+core = core
+.replace(/認識|理解|了解|瞭解|體會|知道|明白|熟悉|學會|熟練|掌握|懂得/g, cleanDefaultVerb)
+.replace(/培養|養成|建立|增進|提升|加強|樂意|喜歡/g, cleanDefaultVerb);
+}
+function isVoiceModeForDom(m) { return m === "voice" || m === "voice_fuzzy"; }
 if (!core) {
-core = `能於生活情境中${defaultVerb}單元重點內容`;
+core = effDomain === "技能"
+? `能於實作情境中${cleanDefaultVerb}單元工作步驟`
+: effDomain === "情意"
+? `能於互動情境中${cleanDefaultVerb}正向禮貌應對行為`
+: `能於學習與生活情境中${cleanDefaultVerb}單元核心概念`;
 }
 const resolvedSupport = ["independent", "partial", "high"].includes(supportLevel)
 ? supportLevel
@@ -2256,10 +2327,16 @@ const hasSupport = /獨立完成|無提示|部份協助|部分協助|高度協�
 if (!hasSupport) {
 const supPrefix = answerMode === "canvas_trace" && resolvedSupport === "partial"
 ? "在淺色基準底圖視覺提示（部份協助）下"
-: supportCodeToPhrase(resolvedSupport, isVoice, isHw, isHwTrace);
+: supportCodeToPhrase(resolvedSupport, isVoice, isHw, isHwTrace, effDomain);
 if (!/^能/.test(core)) {
-const contextPrefix = relatedIssue ? `能於${relatedIssue}相關生活情境中` : "能於日常生活與學習情境中";
-core = `${supPrefix}，${contextPrefix}${OBSERVABLE_VERBS_RE.test(core) ? "" : defaultVerb}${core}`;
+const contextPrefix = relatedIssue
+? `能於${relatedIssue}相關情境中`
+: effDomain === "技能"
+? "能於實作與生活應用情境中"
+: effDomain === "情意"
+? "能於團體互動與職場生活情境中"
+: "能於日常生活與學習情境中";
+core = `${supPrefix}，${contextPrefix}${OBSERVABLE_VERBS_RE.test(core) ? "" : cleanDefaultVerb}${core}`;
 } else {
 core = `${supPrefix}，${core}`;
 }
@@ -2267,12 +2344,13 @@ core = `${supPrefix}，${core}`;
 const tag = resolvedSupport === "independent" ? "（獨立完成）" : resolvedSupport === "high" ? "（高度協助）" : "（部份協助）";
 core = core.replace(/^(在[^，,]+?)(下[，,])/u, `$1${tag}$2`);
 }
-const obsExtendedRe = /指認|說出|寫出|選出|圈出|圈選|繪出|畫出|描繪|標示|連線|分類|配對|操作|拍攝|拍下|拿取|找出|完成|表達|列舉|朗讀|計算|分辨|回答|遵循|執行|演練|依序|點選|命名|書寫|判斷/;
-if (!obsExtendedRe.test(core)) {
-core = core.replace(/能/, `能${defaultVerb}`);
-if (!obsExtendedRe.test(core)) core += `並${defaultVerb}正確內容`;
+if (!OBSERVABLE_VERBS_RE.test(core)) {
+core = core.replace(/能/, `能${cleanDefaultVerb}`);
+if (!OBSERVABLE_VERBS_RE.test(core)) core += `並${cleanDefaultVerb}正確項目`;
 }
-const criterionText = extractedPct > 0
+const criterionText = preservedTrialCriterion
+? preservedTrialCriterion
+: extractedPct > 0
 ? `正確率達 ${extractedPct}% 以上`
 : gradeToCriterionText(standardGrade);
 core = core.replace(/[，,、；;]+$/u, "").trim();
@@ -3257,10 +3335,10 @@ iepTeacherName: $("iepTeacherNameInput") ? $("iepTeacherNameInput").value : "",
 iepEvaluatorName: $("iepEvaluatorNameInput") ? $("iepEvaluatorNameInput").value : "",
 subjectName: ($("editorSubjectInput")?.value ?? $("iepSubjectInput").value),
 unitName: ($("editorUnitInput")?.value ?? $("iepUnitInput")?.value ?? ""),
-iepDomain: "",
-iepIssue: "",
-iepSupportLevel: "auto",
-iepStandardGrade: "４",
+iepDomain: ($("iepDomainSelect")?.value && $("iepDomainSelect").value !== "auto") ? $("iepDomainSelect").value : (editingIepDomain || ""),
+iepIssue: editingIepIssue || "",
+iepSupportLevel: editingIepSupportLevel || "auto",
+iepStandardGrade: editingIepStandardGrade || "４",
 iepGoalSlotIndex: Number(editingIepGoalSlotIndex ?? -1),
 annualGoal: $("iepAnnualGoalInput").value,
 semesterGoal: $("iepSemesterGoalInput").value,
@@ -3338,6 +3416,11 @@ editingQuizId = "";
 $("editorHeading").textContent = "📝 編輯評量題庫（手動建立／修改題目與作答模式）";
 }
 editingIepGoalSlotIndex = -1;
+editingIepDomain = "";
+editingIepIssue = "";
+editingIepSupportLevel = "auto";
+editingIepStandardGrade = "４";
+if ($("iepDomainSelect")) $("iepDomainSelect").value = "auto";
 editingLinkedBaselineId = "";
 editingBatchGoalPlans = [];
 editingBaselineItems = [];
@@ -3396,6 +3479,11 @@ if ($("editorSubjectInput")) $("editorSubjectInput").value = data.subjectName ||
 activeEditorBoundSubjectNorm = normalizeLedgerToken(data.subjectName || "");
 if ($("iepUnitInput")) $("iepUnitInput").value = data.unitName || "";
 if ($("editorUnitInput")) $("editorUnitInput").value = data.unitName || "";
+editingIepDomain = ["認知", "技能", "情意"].includes(data.iepDomain) ? data.iepDomain : "";
+editingIepIssue = String(data.iepIssue || "").trim();
+editingIepSupportLevel = ["auto", "independent", "partial", "high"].includes(data.iepSupportLevel) ? data.iepSupportLevel : "auto";
+editingIepStandardGrade = normalizeFullWidthGrade(data.iepStandardGrade || "４");
+if ($("iepDomainSelect")) $("iepDomainSelect").value = editingIepDomain || "auto";
 editingIepGoalSlotIndex = Number.isInteger(Number(data.iepGoalSlotIndex)) ? Math.max(-1, Math.min(64, Number(data.iepGoalSlotIndex))) : -1;
 const draftAnnualParts = splitAnnualGoalsToList(data.annualGoal || "");
 $("iepAnnualGoalInput").value = draftAnnualParts.length <= 1 ? (draftAnnualParts[0] || "") : draftAnnualParts[draftAnnualParts.length - 1];
@@ -4155,6 +4243,11 @@ $("quizTitle").dataset.linkedFromGoal = "1";
 $("iepSemesterGoalInput").dataset.autoFromTitle = "";
 $("iepSemesterGoalInput").dataset.linkedToTitle = "1";
 editingIepStage = "baseline";
+editingIepDomain = "";
+editingIepIssue = "";
+editingIepSupportLevel = "auto";
+editingIepStandardGrade = "４";
+if ($("iepDomainSelect")) $("iepDomainSelect").value = "auto";
 if ($("practiceOnlyQuizCheck")) $("practiceOnlyQuizCheck").checked = false;
 editingIepGoalSlotIndex = -1;
 editingBaselineItems = [];
@@ -4465,17 +4558,29 @@ description: "符合台灣特教 IEP F1~F5 規準的完整學期目標陳述句�
 },
 required: ["polishedGoal"]
 };
-const polishPrompt = `請將以下教師草稿與評量考點，潤飾為 1 句符合台灣特教 IEP《填寫目標標準》F1～F5 滿分規準的「學期目標」標準陳述句（繁體中文，32～58字）：
+const activeDomainForPolish = inferGoalDomainFromContext(rawInput, titleText, editingIepDomain);
+const activeSupportForPolish = ["independent", "partial", "high"].includes(editingIepSupportLevel) ? editingIepSupportLevel : "partial";
+const activeStdForPolish = normalizeFullWidthGrade(editingIepStandardGrade || "４");
+const targetPctText = activeStdForPolish === "５" ? "90%" : activeStdForPolish === "３" ? "70%" : activeStdForPolish === "２" ? "60%" : "80%";
+const domainRuleGuide = activeDomainForPolish === "技能"
+? `- 本目標屬【🛠️ 技能向度（工作分析 Task Analysis 與操作步驟）】：請選用具體動作與程序動詞（如：依序執行、依序操作、組裝、握持、擦拭、摺疊、描寫、完成步驟、操作並拍攝；若為選擇題檢核步驟順序則用「依序選出正確操作步驟」），並點出關鍵工作步驟內容，嚴禁使用「學會、熟練、掌握、具備技巧」等抽象詞！`
+: activeDomainForPolish === "情意"
+? `- 本目標屬【❤️ 情意向度（正向態度、職場社會禮儀與情緒應對）】：請將內在態度轉化為「特定互動／職場情境下的外顯合宜行為或正向應對判斷」，選用可觀察動詞（如：選出符合禮貌與規範的應對方式、主動說出禮貌詢問語、遵守安全規範、舉手表達需求），嚴禁使用「培養、養成、體會、樂意、喜歡、有禮貌」等抽象空泛口號！`
+: `- 本目標屬【🧠 認知向度（概念理解、知識辨識與規則判讀）】：請對齊作答方式選用精確動詞（點選/指認→指認或點選；語音→說出；手寫→寫出；分類配對→配對或分辨），嚴禁使用「認識、理解、了解、知道、明白、熟悉、懂得」等內隱動詞！`;
+
+const polishPrompt = `請將以下教師草稿與評量考點，潤飾為 1 句符合台灣各縣市特教優良 IEP 評鑑標準（ABCD 行為目標結構與 F1～F5 規準）的「${activeDomainForPolish}向度學期目標」陳述句（繁體中文，32～64字）：
 - 科目：${subjText}
+- 目標向度：【${activeDomainForPolish}向度】
 ${annualText ? `- 對應學年教育目標：${annualText}` : ""}
 - 教師目前輸入的目標草稿或標題：「${rawInput || titleText || subjText}」
-- 本題庫互動評量作答模式：${curMode}
+- 本題庫互動評量作答模式：${curMode}（請讓句中行為動詞與此評量方式前後呼應）
 ${qDigests.length ? `- 本題庫實際評量題目與正解：\n  ${qDigests.join("\n  ")}` : ""}
 
-【嚴格規準】
-1. 開頭必須註明支持程度（例如：「在視覺圖卡提示（部份協助）下」、「在無提示（獨立完成）下」或「在教師示範引導（高度協助）下」）。
-2. 句中只能使用「單一可觀察行為動詞」（如：指認、說出、寫出、選出、繪出、描繪並標示、操作並拍攝、分辨），嚴禁使用「認識、理解、了解、體會、知道、培養」等內隱動詞！
-3. 結尾必須統一寫為「正確率達 80% 以上。」（若原草稿已指定其他百分比則沿用該百分比，勿寫幾題答對幾題）。`;
+【優良 IEP 學期目標嚴格規準】
+1. **情境與支持條件對齊評量支持欄**：開頭明確寫出支持條件並標註層級（預設採用 ${activeSupportForPolish === "independent" ? "「在無提示（獨立完成）下」" : activeSupportForPolish === "high" ? "「在教師動作示範與步驟引導（高度協助）下」" : "「在實物圖卡或口頭提示（部份協助）下」"}；若原草稿已註明特定支持層級則保留該層級）。
+2. **依向度選用具體可觀察行為動詞**：
+${domainRuleGuide}
+3. **明確量化通過標準**：結尾預設寫為「正確率達 ${targetPctText} 以上。」（若原草稿已明確寫出百分比或「5 次實作評量中有 4 次正確完成」等次數標準則予以保留）。`;
 try {
 const res = await callGeminiWithFallback({
 apiKey,
@@ -4494,14 +4599,16 @@ engineTag = res._usedModel === "chrome-builtin-gemini-nano"
 } catch {}
 }
 
+const activeDomainFinal = inferGoalDomainFromContext(rawInput, titleText, editingIepDomain);
+editingIepDomain = activeDomainFinal;
 const fallbackSeed = aiDraftGoal || rawInput || titleText || (qDigests[0] ? qDigests[0].replace(/^Q\d+:\s*/, "") : "");
 const finalGoal = enforceRubricOnSemesterGoal({
 rawGoal: fallbackSeed,
 shortTitle: titleText,
-domain: "認知",
-relatedIssue: "",
-supportLevel: "partial",
-standardGrade: "４",
+domain: activeDomainFinal,
+relatedIssue: editingIepIssue || "",
+supportLevel: ["independent", "partial", "high"].includes(editingIepSupportLevel) ? editingIepSupportLevel : "partial",
+standardGrade: editingIepStandardGrade || "４",
 answerMode: curMode,
 questionCount: questions.length || 5
 });
@@ -4511,7 +4618,7 @@ syncGoalTextDownToQuizTitle(finalGoal, false);
 renderIepGoalRubricHint();
 refreshEditorLinkedStudentPanel();
 scheduleDraftSave();
-setStatus("editorStatus", `✨ 已透過【${engineTag}】完成 IEP 學期目標智慧潤飾（F1～F5 規準＋正確率達 % 以上）！`, "ok");
+setStatus("editorStatus", `✨ 已透過【${engineTag}】依「${activeDomainFinal}向度」優良 IEP 規準完成學期目標智慧潤飾！`, "ok");
 } finally {
 btn.disabled = false;
 btn.textContent = origBtnLabel;
@@ -4535,13 +4642,17 @@ const curMode = ($("voiceAnswer").checked && $("fuzzyVoice").checked)
 : $("canvasDraw")?.checked
 ? "canvas"
 : "choice";
+const rawIn = $("iepSemesterGoalInput").value.trim();
+const titleIn = $("quizTitle").value.trim();
+const effDom = inferGoalDomainFromContext(rawIn, titleIn, editingIepDomain);
+editingIepDomain = effDom;
 const upgraded = enforceRubricOnSemesterGoal({
-rawGoal: $("iepSemesterGoalInput").value.trim(),
-shortTitle: $("quizTitle").value.trim(),
-domain: "認知",
-relatedIssue: "",
-supportLevel: "partial",
-standardGrade: "４",
+rawGoal: rawIn,
+shortTitle: titleIn,
+domain: effDom,
+relatedIssue: editingIepIssue || "",
+supportLevel: ["independent", "partial", "high"].includes(editingIepSupportLevel) ? editingIepSupportLevel : "partial",
+standardGrade: editingIepStandardGrade || "４",
 answerMode: curMode,
 questionCount: questions.length || 5
 });
@@ -4551,8 +4662,14 @@ syncGoalTextDownToQuizTitle(upgraded, false);
 renderIepGoalRubricHint();
 refreshEditorLinkedStudentPanel();
 scheduleDraftSave();
-setStatus("editorStatus", "✨ 已依據《填寫目標標準》F1～F5 補齊支持程度、單一可觀察動詞與明確評量標準！", "ok");
+setStatus("editorStatus", `✨ 已依「${effDom}向度」優良 IEP 行為目標結構補齊支持條件、可觀察動詞與量化通過標準！`, "ok");
 };
+$("iepDomainSelect")?.addEventListener("change", e => {
+const v = e.target.value;
+editingIepDomain = ["認知", "技能", "情意"].includes(v) ? v : "";
+renderIepGoalRubricHint();
+scheduleDraftSave();
+});
 async function performSaveEditorQuiz(openHostWindow = null, practiceLaunch = false) {
 if (!currentUser || $("saveQuizBtn").disabled) {
 if (openHostWindow) { try { openHostWindow.close(); } catch {} }
@@ -4704,10 +4821,12 @@ iepSemesterKey: $("iepSemesterSelect").value || "auto",
 classGroup: $("iepClassGroupInput").value.trim(),
 subjectName: ($("editorSubjectInput") ? $("editorSubjectInput").value.trim() : $("iepSubjectInput").value.trim()),
 unitName: cleanUnitNameText(($("editorUnitInput") ? $("editorUnitInput").value : $("iepUnitInput")?.value) || "", ($("editorSubjectInput") ? $("editorSubjectInput").value.trim() : $("iepSubjectInput").value.trim())),
-iepDomain: "",
-iepIssue: "",
-iepSupportLevel: "auto",
-iepStandardGrade: "４",
+iepDomain: (isPracticeQuiz || /^\[起點評量\]/.test(title))
+? ""
+: (($("iepDomainSelect")?.value && $("iepDomainSelect").value !== "auto") ? $("iepDomainSelect").value : inferGoalDomainFromContext($("iepSemesterGoalInput").value, title, editingIepDomain)),
+iepIssue: isPracticeQuiz ? "" : (editingIepIssue || ""),
+iepSupportLevel: editingIepSupportLevel || "auto",
+iepStandardGrade: normalizeFullWidthGrade(editingIepStandardGrade || "４"),
 iepGoalSlotIndex: (isPracticeQuiz || /^\[起點評量\]/.test(title)) ? -1 : Number(editingIepGoalSlotIndex ?? -1),
 annualGoal: isPracticeQuiz ? "" : $("iepAnnualGoalInput").value.trim(),
 semesterGoal: (isPracticeQuiz || /^\[起點評量\]/.test(title))
@@ -5711,6 +5830,11 @@ if ($("editorUnitInput")) $("editorUnitInput").value = unitName;
 if ($("aiUnitInput")) $("aiUnitInput").value = unitName;
 }
 editingIepStage = "goal";
+editingIepDomain = "";
+editingIepIssue = "";
+editingIepSupportLevel = "auto";
+editingIepStandardGrade = "４";
+if ($("iepDomainSelect")) $("iepDomainSelect").value = "auto";
 editingIepGoalSlotIndex = -1;
 if ($("practiceOnlyQuizCheck")) $("practiceOnlyQuizCheck").checked = false;
 $("quizTitle").value = "";
@@ -5877,6 +6001,12 @@ activeExpandedQuizSubject = loadedSubjKey;
 if (loadedUnitVal) {
 activeExpandedQuizUnitKey = `${loadedSubjKey}||${normalizeUnitCompareKey(loadedUnitVal)}`;
 }
+const detectedQuizInfo = classifyQuizStageAndDomain(d, dispTitle);
+editingIepDomain = ["認知", "技能", "情意"].includes(d.iepDomain) ? d.iepDomain : (detectedQuizInfo.domain || "");
+editingIepIssue = String(d.iepIssue || "").trim();
+editingIepSupportLevel = ["auto", "independent", "partial", "high"].includes(d.iepSupportLevel) ? d.iepSupportLevel : "auto";
+editingIepStandardGrade = normalizeFullWidthGrade(d.iepStandardGrade || "４");
+if ($("iepDomainSelect")) $("iepDomainSelect").value = editingIepDomain || "auto";
 editingIepGoalSlotIndex = (d.iepGoalSlotIndex !== undefined && Number.isInteger(Number(d.iepGoalSlotIndex)))
 ? Math.max(-1, Math.min(64, Number(d.iepGoalSlotIndex)))
 : -1;
@@ -6053,6 +6183,11 @@ editingBatchGoalPlans = [];
 $("driveFolderInput").value = "";
 $("quizTitle").value = "";
 editingIepStage = "baseline";
+editingIepDomain = "";
+editingIepIssue = "";
+editingIepSupportLevel = "auto";
+editingIepStandardGrade = "４";
+if ($("iepDomainSelect")) $("iepDomainSelect").value = "auto";
 editingIepGoalSlotIndex = -1;
 editingBaselineItems = [];
 $("iepSemesterSelect").value = "auto";
@@ -9751,15 +9886,20 @@ const iepRubricRules = !wantGoal ? "" : `【特教 IEP 學期目標編寫五大�
    - B4~B6 強調生活化與實用技能教學，兼顧舊有經驗保留維持（B5），並明確將校內教材所學延伸應用至真實日常生活情境（B6）。
 2. **C 一致性（長短程目標 100% 相符）**：
    - 先擬定涵蓋全單元的「學年教育目標 (annualGoal)」，再確保每一個「學期目標 (semesterGoal)」皆 100% 緊扣並具體落實該學年教育目標（不可脫鉤）。
-3. **D 均衡性（涵括認知、技能、情意與相關議題且比例均衡）**：
-   - 當拆分為多個目標時，必須均衡涵蓋「認知」、「技能」、「情意」三大向度，並自然融入法定或生活「相關議題 (relatedIssue)」（如：安全教育、防災教育、環境教育、品德教育、生涯規劃教育、健康促進等），以達成滿分 5 分規準。
-   - 「情意」向度之互動評量題目，請設計為「真實生活情境中的正向態度選擇、合作禮儀判斷、安全／環境守則實踐或適當求助／情緒表達」。
-4. **E 有效性 & F 清晰性（F1～F5 結構公式）**：
-   - F1 具體明確、F4 簡明扼要把握重點（完整目標句請控制在 34～58 字）。
-   - F2 **每個目標僅包含「一個」可觀察行為動詞**（如：指認、說出、寫出、選出、分類、配對、列舉、表達）；**絕對禁止使用「認識、理解、了解、體會、知道、明白、熟悉、培養、養成」等不可觀察的內隱動詞！**
-   - F3 每個學期目標的最後都必須統一以「正確率達 % 以上」描述明確量化的評量標準（預設採用 standardGrade="${stdPref}"，即目標句最後固定寫為「正確率達 ${stdPrefPct} 以上。」；請勿以答對題數作為結尾）。
-   - F5 目標句開頭必須明確註明所需支持程度（${supportPrefDesc}）。
-   - **semesterGoal 必填標準句型**：「在【具體提示條件（註明獨立完成／部份協助／高度協助）】下，能於【生活化／延伸應用情境】中【單一可觀察動詞＋具體明確重點】，正確率達 ${stdPrefPct} 以上。」
+3. **D 均衡性與三向度差異化優良寫法（涵括認知、技能、情意＋相關議題）**：
+   - 當拆分為多個目標時，必須均衡涵蓋「認知」、「技能」、「情意」三大向度，並自然融入「相關議題 (relatedIssue)」（如：安全教育、防災教育、環境教育、品德教育、生涯規劃教育、健康促進等）。
+   - **【🧠 認知向度】撰寫要領**：聚焦概念辨識、知識理解與規則判讀，動詞須精準對齊評量方式（指認/點選、說出、寫出、配對、分類、分辨），**嚴禁使用「認識、理解、了解、知道、明白、熟悉、懂得」**。
+     *優良範例*：「在提供實物照片提示（部份協助）下，能於生活情境中正確指認 5 種門市清潔工具的名稱與對應用途，正確率達 ${stdPrefPct} 以上。」
+   - **【🛠️ 技能向度】撰寫要領**：聚焦工作分析（Task Analysis）具體操作順序、設備使用或實作程序，動詞須呈現程序或操作（依序執行、依序操作、依序選出正確操作步驟、完成、握持、組裝、描寫、操作並拍攝），並括號或簡述核心步驟，**嚴禁使用「學會、熟練、掌握、具備技巧」**。
+     *優良範例*：「在步驟圖卡或口頭提示（部份協助）下，能於實作情境中依序選出吸塵器清潔 4 步驟（檢查電線、插電啟動、吸塵、關機握插頭拔除），正確率達 ${stdPrefPct} 以上。」
+   - **【❤️ 情意向度】撰寫要領**：絕不可寫成抽象態度口號，必須轉化為「在特定社會／職場互動情境下，做出或選出符合禮貌、安全規範與情緒調節的外顯合宜應對行為」，動詞採用（選出符合禮貌與規範的應對方式、主動說出禮貌詢問語、遵守規範、舉手表達），**嚴禁使用「培養、養成、體會、樂意、喜歡、尊重他人」**。
+     *優良範例*：「在觀看職場互動情境圖卡提示（部份協助）下，面對操作困難或顧客詢問情境能正確選出符合安全與禮貌的正向應對做法，正確率達 ${stdPrefPct} 以上。」
+4. **E 有效性、F 清晰性（F1～F5 結構公式）與表格欄位前後呼應**：
+   - F1 具體明確、F4 簡明扼要把握重點（完整目標句請控制在 34～64 字）。
+   - F2 **每個目標僅使用與該題庫 answerMode 相呼應的可觀察行為動詞**（書寫/描紅對應 A 寫出；語音對應 B 說出；四色點選對應 C 指認/選出；拍照/畫布實作對應 D 操作並拍攝/描繪）。
+   - F3 每個學期目標最後統一以「正確率達 ${stdPrefPct} 以上。」描述明確量化通過標準（預設 standardGrade="${stdPref}"）。
+   - F5 目標句開頭支持條件須與 supportLevel 欄位一致（${supportPrefDesc}：independent 寫「在無提示（獨立完成）下」、partial 寫「在視覺圖卡或口頭提示（部份協助）下」、high 寫「在教師動作示範與步驟引導（高度協助）下」）。
+   - **semesterGoal 必填標準句型**：「在【具體提示條件（註明獨立完成／部份協助／高度協助）】下，能於【生活化／實作／職場互動情境】中【該向度專屬可觀察動詞＋具體明確重點】，正確率達 ${stdPrefPct} 以上。」
    - **shortTitle 必填精簡標題**：供題庫列表顯示，請濃縮為 8～16 字的核心動作與主題（不含前綴、不含支持條件與百分比，例如：「指認地震防災用品與用途」）。`;
 const goalCountInstruction = !wantGoal
 ? ""
@@ -16154,7 +16294,7 @@ const stdInfo = resolveStandardGradeInfo(gDef.stdCode, gDef.goalText);
 const supInfo = stuHasAssistedAttempt && (!gDef.supportLevel || gDef.supportLevel === "auto")
 ? { supportText: "△", supportWingdingsCheck: false }
 : resolveSupportCellInfo(gDef.supportLevel, gDef.goalText, stuHasAssistedAttempt);
-const fullGoalText = ensureFullIepGoalFallback(gDef.goalText, gDef.cleanShortTitle, effectiveRowMethodCode, stdInfo.stdStr, supInfo);
+const fullGoalText = ensureFullIepGoalFallback(gDef.goalText, gDef.cleanShortTitle, effectiveRowMethodCode, stdInfo.stdStr, supInfo, gDef.domain || "");
 const formativeSlice = attempts.length <= F + 1
 ? attempts.slice(0, F)
 : [attempts[0], ...attempts.slice(attempts.length - F, attempts.length - 1)];
@@ -16645,22 +16785,40 @@ return fuzzySupport
 ? { supportText: "△", supportWingdingsCheck: false }
 : { supportText: "", supportWingdingsCheck: true };
 }
-function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo) {
+function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo, domain = "") {
 const s = dedupeSemesterGoalCriterionText(rawGoalText);
 if (s) return s;
 const base = cleanTitle || "完成單元重點目標";
-if (/獨立完成|部份協助|部分協助|高度協助/.test(base) && /[%％]|答對/.test(base)) return base;
+if (/獨立完成|部份協助|部分協助|高度協助/.test(base) && /[%％]|答對|達成/.test(base)) return base;
+const dom = ["認知", "技能", "情意"].includes(domain)
+? domain
+: (/技能|步驟|操作|插拔|組裝/.test(base) ? "技能" : /情意|禮貌|態度|規範|應對|情緒/.test(base) ? "情意" : "認知");
 const supPhrase = supportInfo.supportText === "◎"
-? "在教師示範引導（高度協助）下"
+? (dom === "技能" ? "在教師動作示範與步驟引導（高度協助）下" : "在教師示範引導（高度協助）下")
 : supportInfo.supportText === "△"
-? "在視覺或口頭提示（部份協助）下"
+? (dom === "技能" ? "在步驟圖卡或口頭提示（部份協助）下" : dom === "情意" ? "在互動情境圖卡或口頭提示（部份協助）下" : "在實物圖卡或口頭提示（部份協助）下")
 : "在無提示（獨立完成）下";
 const mStr = String(methodCode || "");
-const verb = mStr.includes("D") ? "操作並拍攝" : mStr.includes("A") ? "寫出" : mStr.includes("B") ? "說出" : "指認";
+const verb = mStr.includes("D")
+? (dom === "技能" ? "依序操作並完成" : "操作並拍攝")
+: mStr.includes("A")
+? "寫出"
+: mStr.includes("B")
+? (dom === "情意" ? "說出合宜的" : dom === "技能" ? "依序說出" : "說出")
+: (dom === "技能" ? "依序選出正確的" : dom === "情意" ? "選出合宜的" : "指認");
+const ctxPhrase = dom === "技能"
+? "能於實作與生活應用情境中"
+: dom === "情意"
+? "能於團體互動與生活情境中"
+: "能於生活與學習情境中";
 const pct = stdStr === "５" ? 90 : stdStr === "３" ? 70 : stdStr === "２" ? 60 : 80;
-const cleanedCore = base.replace(/^能/, "").replace(/[。]+$/, "").trim();
-const hasVerb = /指認|說出|寫出|選出|分類|配對|操作|拍攝|拍下|完成|表達|列舉|朗讀|計算|分辨|回答/.test(cleanedCore);
-return `${supPhrase}，能於生活與學習情境中${hasVerb ? "" : verb}${cleanedCore}，正確率達 ${pct}% 以上。`;
+const cleanedCore = base
+.replace(/^能/, "")
+.replace(/^(?:認識|理解|了解|瞭解|體會|知道|明白|熟悉|培養|養成|學會|熟練|掌握)/, "")
+.replace(/[。]+$/, "")
+.trim() || "單元重點內容";
+const hasVerb = /指認|點選|說出|寫出|選出|分類|配對|操作|依序|拍攝|拍下|完成|表達|列舉|朗讀|計算|分辨|回答|遵守|舉手|做出/.test(cleanedCore);
+return `${supPhrase}，${ctxPhrase}${hasVerb ? "" : verb}${cleanedCore}，正確率達 ${pct}% 以上。`;
 }
 function stripQuizStagePrefix(title) {
 return stripRoomSeatModesTag(title)
@@ -19301,11 +19459,11 @@ goalUid: `manual_${Date.now()}_${nextEmpty}`,
 quizIds: [],
 goalText: curGoalText,
 cleanShortTitle: "",
-domain: "",
-relatedIssue: "",
+domain: ($("iepDomainSelect")?.value && $("iepDomainSelect").value !== "auto") ? $("iepDomainSelect").value : inferGoalDomainFromContext(curGoalText, $("quizTitle")?.value || "", editingIepDomain),
+relatedIssue: editingIepIssue || "",
 methodCode: curMethod,
-stdCode: "４",
-supportLevel: "auto",
+stdCode: normalizeFullWidthGrade(editingIepStandardGrade || "４"),
+supportLevel: editingIepSupportLevel || "auto",
 fuzzySupport: Boolean($("fuzzyVoice")?.checked),
 isPlaceholder: false
 };
@@ -19321,7 +19479,10 @@ if (editingQuizId) {
 existingG.quizIds = Array.isArray(existingG.quizIds) ? existingG.quizIds : [];
 if (!existingG.quizIds.includes(editingQuizId)) existingG.quizIds.push(editingQuizId);
 }
-existingG.stdCode = existingG.stdCode || "４";
+const chosenDomForRow = ($("iepDomainSelect")?.value && $("iepDomainSelect").value !== "auto") ? $("iepDomainSelect").value : editingIepDomain;
+if (chosenDomForRow) existingG.domain = chosenDomForRow;
+if (editingIepIssue) existingG.relatedIssue = editingIepIssue;
+existingG.stdCode = existingG.stdCode || normalizeFullWidthGrade(editingIepStandardGrade || "４");
 existingG.methodCode = mergeMethodCodesStr(existingG.methodCode, curMethod);
 assignedSlot = slotPref;
 window._explicitlyPickedLedgerSlot = -1;
@@ -19331,12 +19492,12 @@ isBaseline: false,
 quizId: editingQuizId || "",
 goalText: curGoalText,
 cleanTitle: fallbackTitleSubj,
-domain: "",
-relatedIssue: "",
+domain: ($("iepDomainSelect")?.value && $("iepDomainSelect").value !== "auto") ? $("iepDomainSelect").value : inferGoalDomainFromContext(curGoalText, $("quizTitle")?.value || "", editingIepDomain),
+relatedIssue: editingIepIssue || "",
 preferredSlot: slotPref,
 methodCode: curMethod,
-stdCode: "４",
-supportLevel: "auto",
+stdCode: normalizeFullWidthGrade(editingIepStandardGrade || "４"),
+supportLevel: editingIepSupportLevel || "auto",
 fuzzySupport: Boolean($("fuzzyVoice")?.checked),
 batchGoalPlans: []
 });
@@ -19551,8 +19712,11 @@ items.push({
 val: `ledger:${semK}:${idx}`,
 semK,
 slot: idx,
+domain: g.domain || "",
+supportLevel: g.supportLevel || "auto",
+stdCode: g.stdCode || "４",
 fullText: g.goalText,
-label: `📌 [${semLbl}第${idx + 1}列] ${shortTxt}`
+label: `📌 [${semLbl}第${idx + 1}列${g.domain ? "・" + g.domain : ""}] ${shortTxt}`
 });
 });
 }
@@ -19569,6 +19733,9 @@ items.push({
 val: `quiz:${items.length}`,
 semK: (qg.iepSemesterKey === "sem1" || qg.iepSemesterKey === "sem2") ? qg.iepSemesterKey : "",
 slot: qg.slotIndex,
+domain: qg.domain || "",
+supportLevel: qg.supportLevel || "auto",
+stdCode: qg.stdCode || "４",
 fullText: qg.semesterGoal,
 label: `📚 [題庫目標] ${shortTxt}`
 });
@@ -19614,6 +19781,12 @@ syncGoalTextDownToQuizTitle(picked.fullText, true);
 if (picked.semK === "sem1" || picked.semK === "sem2") {
 $("iepSemesterSelect").value = picked.semK;
 }
+if (["認知", "技能", "情意"].includes(picked.domain)) {
+editingIepDomain = picked.domain;
+if ($("iepDomainSelect")) $("iepDomainSelect").value = picked.domain;
+}
+if (picked.supportLevel) editingIepSupportLevel = picked.supportLevel;
+if (picked.stdCode) editingIepStandardGrade = normalizeFullWidthGrade(picked.stdCode);
 if (Number.isInteger(picked.slot) && picked.slot >= 0) {
 setGoalSlotSelectSafe(picked.slot);
 if (questions.length === 1 && !questions[0].text.trim()) {
@@ -20758,7 +20931,7 @@ const stdInfo = resolveStandardGradeInfo(quizObj.iepStandardGrade || "４", quiz
 const supInfo = resolveSupportCellInfo(quizObj.iepSupportLevel || "auto", quizObj.semesterGoal || "", hasFuzzy);
 const fullGoalText = iepStage === "baseline"
 ? (quizObj.semesterGoal || "")
-: ensureFullIepGoalFallback(quizObj.semesterGoal || "", cleanTitle, methodCode, stdInfo.stdStr, supInfo);
+: ensureFullIepGoalFallback(quizObj.semesterGoal || "", cleanTitle, methodCode, stdInfo.stdStr, supInfo, quizObj.iepDomain || "");
 const now = new Date();
 const pad2 = n => String(n).padStart(2, "0");
 const fullDateStr = `${now.getFullYear()}/${pad2(now.getMonth() + 1)}/${pad2(now.getDate())}`;

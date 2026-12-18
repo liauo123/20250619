@@ -3952,22 +3952,40 @@ return fuzzySupport
 ? { supportText: "△", supportWingdingsCheck: false }
 : { supportText: "", supportWingdingsCheck: true };
 }
-function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo) {
+function ensureFullIepGoalFallback(rawGoalText, cleanTitle, methodCode, stdStr, supportInfo, domain = "") {
 const s = dedupeSemesterGoalCriterionText(rawGoalText);
 if (s) return s;
 const base = cleanTitle || "完成單元重點目標";
-if (/獨立完成|部份協助|部分協助|高度協助/.test(base) && /[%％]|答對/.test(base)) return base;
+if (/獨立完成|部份協助|部分協助|高度協助/.test(base) && /[%％]|答對|達成/.test(base)) return base;
+const dom = ["認知", "技能", "情意"].includes(domain)
+? domain
+: (/技能|步驟|操作|插拔|組裝/.test(base) ? "技能" : /情意|禮貌|態度|規範|應對|情緒/.test(base) ? "情意" : "認知");
 const supPhrase = supportInfo.supportText === "◎"
-? "在教師示範引導（高度協助）下"
+? (dom === "技能" ? "在教師動作示範與步驟引導（高度協助）下" : "在教師示範引導（高度協助）下")
 : supportInfo.supportText === "△"
-? "在視覺或口頭提示（部份協助）下"
+? (dom === "技能" ? "在步驟圖卡或口頭提示（部份協助）下" : dom === "情意" ? "在互動情境圖卡或口頭提示（部份協助）下" : "在實物圖卡或口頭提示（部份協助）下")
 : "在無提示（獨立完成）下";
 const mStr = String(methodCode || "");
-const verb = mStr.includes("D") ? "操作並拍攝" : mStr.includes("A") ? "寫出" : mStr.includes("B") ? "說出" : "指認";
+const verb = mStr.includes("D")
+? (dom === "技能" ? "依序操作並完成" : "操作並拍攝")
+: mStr.includes("A")
+? "寫出"
+: mStr.includes("B")
+? (dom === "情意" ? "說出合宜的" : dom === "技能" ? "依序說出" : "說出")
+: (dom === "技能" ? "依序選出正確的" : dom === "情意" ? "選出合宜的" : "指認");
+const ctxPhrase = dom === "技能"
+? "能於實作與生活應用情境中"
+: dom === "情意"
+? "能於團體互動與生活情境中"
+: "能於生活與學習情境中";
 const pct = stdStr === "５" ? 90 : stdStr === "３" ? 70 : stdStr === "２" ? 60 : 80;
-const cleanedCore = base.replace(/^能/, "").replace(/[。]+$/, "").trim();
-const hasVerb = /指認|說出|寫出|選出|分類|配對|操作|拍攝|拍下|完成|表達|列舉|朗讀|計算|分辨|回答/.test(cleanedCore);
-return `${supPhrase}，能於生活與學習情境中${hasVerb ? "" : verb}${cleanedCore}，正確率達 ${pct}% 以上。`;
+const cleanedCore = base
+.replace(/^能/, "")
+.replace(/^(?:認識|理解|了解|瞭解|體會|知道|明白|熟悉|培養|養成|學會|熟練|掌握)/, "")
+.replace(/[。]+$/, "")
+.trim() || "單元重點內容";
+const hasVerb = /指認|點選|說出|寫出|選出|分類|配對|操作|依序|拍攝|拍下|完成|表達|列舉|朗讀|計算|分辨|回答|遵守|舉手|做出/.test(cleanedCore);
+return `${supPhrase}，${ctxPhrase}${hasVerb ? "" : verb}${cleanedCore}，正確率達 ${pct}% 以上。`;
 }
 function stripQuizStagePrefix(title) {
 return stripRoomSeatModesTag(title)
@@ -5934,7 +5952,7 @@ const stdInfo = resolveStandardGradeInfo(iepStandardGrade, rawSemesterGoal);
 const supInfo = resolveSupportCellInfo(iepSupportLevel, rawSemesterGoal, hasAnyFuzzy);
 const fullGoalText = iepStage === "baseline"
 ? rawSemesterGoal
-: ensureFullIepGoalFallback(rawSemesterGoal, cleanTitle, methodCode, stdInfo.stdStr, supInfo);
+: ensureFullIepGoalFallback(rawSemesterGoal, cleanTitle, methodCode, stdInfo.stdStr, supInfo, quizMeta.iepDomain || "");
 let activeSlotIndex = Number(quizMeta.iepGoalSlotIndex);
 if (!Number.isInteger(activeSlotIndex) || activeSlotIndex < -1 || activeSlotIndex > 64) {
 const numMatch = /^\[學期目標\s*(\d+)/.exec(quizTitle);
@@ -9709,7 +9727,7 @@ const stdInfo = resolveStandardGradeInfo(gDef.stdCode, gDef.goalText);
 const supInfo = stuHasAssistedAttempt && (!gDef.supportLevel || gDef.supportLevel === "auto")
 ? { supportText: "△", supportWingdingsCheck: false }
 : resolveSupportCellInfo(gDef.supportLevel, gDef.goalText, stuHasAssistedAttempt);
-const fullGoalText = ensureFullIepGoalFallback(gDef.goalText, gDef.cleanShortTitle, effectiveRowMethodCode, stdInfo.stdStr, supInfo);
+const fullGoalText = ensureFullIepGoalFallback(gDef.goalText, gDef.cleanShortTitle, effectiveRowMethodCode, stdInfo.stdStr, supInfo, gDef.domain || "");
 const formativeSlice = attempts.length <= F + 1
 ? attempts.slice(0, F)
 : [attempts[0], ...attempts.slice(attempts.length - F, attempts.length - 1)];
