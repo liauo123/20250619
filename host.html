@@ -4702,11 +4702,16 @@ const findExistingGoalIdx = (qId, gText, shortTxt = "") => {
 const gCmp = normalizeGoalCompareKey(gText);
 const sCmp = normalizeGoalCompareKey(shortTxt);
 if (qId) {
+const qIdSlots = [];
 for (let i = 0; i < goals.length; i++) {
 const g = goals[i];
 if (g && Array.isArray(g.quizIds) && g.quizIds.includes(qId)) {
 if (!gCmp || !g.goalText || normalizeGoalCompareKey(g.goalText) === gCmp) return i;
+qIdSlots.push(i);
 }
+}
+if (qIdSlots.length === 1 && !goalInfo.hasMultiQuestionSlots) {
+return qIdSlots[0];
 }
 }
 if (gCmp) {

@@ -445,6 +445,7 @@
 </select>
 <button id="editorPreviewLinkedIepBtn" class="btnPrimary" type="button" style="padding:8px 14px;font-size:13px;white-space:nowrap">👁️ 線上預覽 IEP 表</button>
 <button id="editorExportLinkedWordBtn" class="btnGreen" type="button" style="padding:8px 16px;font-size:13px;white-space:nowrap">📄 下載 IEP Word (.docx)</button>
+<button id="batchUpgradeIepGoalsBtn" class="btnLight" type="button" style="padding:8px 13px;font-size:13px;white-space:nowrap;border:1.5px solid #a78bfa;background:#faf5ff;color:#5b21b6;font-weight:900" title="保留所有題目與學生歷史施測成績，一鍵將既有題庫與台帳中的舊學期目標批次升級為認知／技能／情意優良 IEP 句型">🪄 一鍵批次升級既有學期目標</button>
 </div>
 <div id="editorQuickStudentChips" class="stuQuickExportRow hidden"></div>
 <div>
@@ -512,6 +513,7 @@
 <select id="editorExistingGoalPickSelect" class="hidden" title="切換既有學期目標"></select>
 <button id="aiPolishIepGoalBtn" class="btnLight" type="button" style="padding:4px 10px;font-size:12px;border:1.5px solid #a78bfa;background:#faf5ff;color:#5b21b6;font-weight:900">✨ AI 潤飾</button>
 <button id="autoBuildIepGoalBtn" class="btnLight" type="button" style="padding:4px 10px;font-size:12px">🪄 依規準補齊</button>
+<button id="batchUpgradeIepGoalsQuickBtn" class="btnLight" type="button" style="padding:4px 10px;font-size:12px;border:1.5px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;font-weight:900" title="開啟批次升級視窗，將所有舊題庫與台帳目標一次升級為三向度優良句型">🪄 批次升級舊目標</button>
 </div>
 </div>
 <textarea id="iepSemesterGoalInput" rows="2" style="margin:0" placeholder="輸入或修改學期目標文字"></textarea>
@@ -863,6 +865,51 @@
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button id="ytStudioPreviewHandoutBtn" class="btnGreen hidden" type="button" style="padding:7px 14px;font-size:13px">📖 開啟單元講義預覽 / 下載 Word</button>
 <button id="ytStudioCloseBottomBtn" class="btnLight" type="button">完成並關閉</button>
+</div>
+</div>
+</div>
+</div>
+<div id="batchUpgradeGoalsModal" class="iepPreviewBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="batchUpgradeGoalsModalTitle">
+<div class="iepPreviewModalCard" style="max-width:1080px">
+<div class="iepPreviewHeader">
+<div>
+<div id="batchUpgradeGoalsModalTitle" style="font-size:17px;font-weight:900">🪄 一鍵批次升級既有學期目標（依認知・技能・情意優良 IEP 規準）</div>
+<div style="font-size:12px;opacity:.92;margin-top:2px">完整保留原有題目、配圖與學生歷史施測成績／日期，僅升級學期目標文字與三向度分類</div>
+</div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<button id="batchUpgradeUndoBtn" class="btnLight hidden" type="button" style="padding:6px 12px;font-size:12.5px;background:#fff7ed;color:#c2410c;border-color:#fdba74" title="還原上一次批次升級前的舊目標文字">↩️ 復原上次升級</button>
+<button id="batchUpgradeCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
+</div>
+</div>
+<div class="iepPreviewToolbar" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<label for="batchUpgradeScopeSelect" style="font-size:12.5px;font-weight:900;color:var(--purple);margin:0">升級範圍：</label>
+<select id="batchUpgradeScopeSelect" style="width:auto;min-width:210px;padding:5px 10px;font-size:12.5px;font-weight:800;margin:0"></select>
+<label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;color:#1e293b;margin:0;cursor:pointer">
+<input id="batchUpgradeForceAllCheck" type="checkbox" checked style="width:auto;margin:0">
+連同已符基礎規準之舊目標一併依三向度深度優化
+</label>
+</div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<button id="batchUpgradeRegenerateBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:12.5px;border-color:#a78bfa;color:#5b21b6;background:#faf5ff;font-weight:900">🔄 重新產生升級預覽</button>
+</div>
+</div>
+<div class="iepPreviewBody" style="background:#f8fafc;padding:14px 16px;display:grid;gap:10px;align-content:start">
+<div id="batchUpgradeStatus" class="status" role="status">正在掃描既有學期目標…</div>
+<div id="batchUpgradeSelectToolbar" class="hidden" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px">
+<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:var(--purple);margin:0;cursor:pointer">
+<input id="batchUpgradeSelectAllCheck" type="checkbox" checked style="width:auto;margin:0">
+全選／取消全選（可直接在下方文字框微調升級後的目標句，或切換向度）
+</label>
+<span id="batchUpgradeCountBadge" style="font-size:12px;font-weight:900;color:#166534;background:#dcfce7;padding:3px 10px;border-radius:999px"></span>
+</div>
+<div id="batchUpgradeListBox" style="display:grid;gap:10px"></div>
+</div>
+<div class="iepPreviewFooter">
+<span style="font-size:12px;font-weight:800;color:var(--muted)">💡 套用前系統會自動建立本機還原點，若不滿意可隨時點右上角「↩️ 復原上次升級」。</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="batchUpgradeApplyBtn" class="btnGreen" type="button" style="padding:8px 18px;font-size:13.5px" disabled>✅ 確認套用並同步雲端與 IEP 台帳</button>
+<button id="batchUpgradeCloseBottomBtn" class="btnLight" type="button">取消關閉</button>
 </div>
 </div>
 </div>
@@ -16476,6 +16523,10 @@ $("iepLivePreviewDownloadWordBtn").onclick = downloadFromIndexLivePreview;
 $("iepLivePreviewDownloadWordBottomBtn").onclick = downloadFromIndexLivePreview;
 document.addEventListener("keydown", e => {
 if (e.key === "Escape") {
+if (!$("batchUpgradeGoalsModal")?.classList.contains("hidden")) {
+closeBatchUpgradeGoalsModal();
+return;
+}
 if (!$("iepLivePreviewModal").classList.contains("hidden")) {
 closeIepLedgerLivePreviewModal();
 return;
@@ -17535,11 +17586,16 @@ const findExistingGoalIdx = (qId, gText, shortTxt = "") => {
 const gCmp = normalizeGoalCompareKey(gText);
 const sCmp = normalizeGoalCompareKey(shortTxt);
 if (qId) {
+const qIdSlots = [];
 for (let i = 0; i < goals.length; i++) {
 const g = goals[i];
 if (g && Array.isArray(g.quizIds) && g.quizIds.includes(qId)) {
 if (!gCmp || !g.goalText || normalizeGoalCompareKey(g.goalText) === gCmp) return i;
+qIdSlots.push(i);
 }
+}
+if (qIdSlots.length === 1 && !goalInfo.hasMultiQuestionSlots) {
+return qIdSlots[0];
 }
 }
 if (gCmp) {
@@ -19366,6 +19422,7 @@ isCatalogSync: true,
 quizId: qg.quizId || "",
 goalText: qg.semesterGoal,
 cleanTitle: "",
+domain: qg.domain || "",
 preferredSlot: -1,
 methodCode: qg.methodCode || "C",
 stdCode: qg.stdCode || "４",
@@ -22961,6 +23018,782 @@ e.preventDefault();
 setSlidePenMode(!slidePenEnabled);
 }
 }, true);
+})();
+
+
+// ================= v125 Batch Upgrade Existing Semester Goals Engine =================
+let activeBatchUpgradeProposals = [];
+let batchUpgradeRunning = false;
+
+function batchUpgradeBackupKey(uid = "") {
+const u = uid || currentUser?.uid || "";
+return u ? `kahootBatchGoalUpgradeBackupV1:${u}` : "";
+}
+
+async function readBatchUpgradeBackup(uid = "") {
+const key = batchUpgradeBackupKey(uid);
+if (!key) return null;
+try {
+const fromVault = await AiEPVault.getText(key);
+if (fromVault) {
+const parsed = JSON.parse(fromVault);
+if (parsed && typeof parsed === "object") return parsed;
+}
+} catch {}
+try {
+const raw = localStorage.getItem(key);
+if (raw) {
+const parsed = JSON.parse(raw);
+if (parsed && typeof parsed === "object") return parsed;
+}
+} catch {}
+return null;
+}
+
+async function writeBatchUpgradeBackup(backupObj, uid = "") {
+const key = batchUpgradeBackupKey(uid);
+if (!key || !backupObj) return;
+const json = JSON.stringify(backupObj);
+await AiEPVault.setText(key, json).catch(() => {});
+try { localStorage.setItem(key, json); } catch {}
+}
+
+async function refreshBatchUpgradeUndoBtnVisibility() {
+const btn = $("batchUpgradeUndoBtn");
+if (!btn || !currentUser) return;
+const bk = await readBatchUpgradeBackup(currentUser.uid);
+btn.classList.toggle("hidden", !bk);
+}
+
+function setBatchUpgradeModalStatus(msg, type = "") {
+const el = $("batchUpgradeStatus");
+if (!el) return;
+el.classList.remove("hidden", "ok", "err");
+if (type === "ok") el.classList.add("ok");
+else if (type === "err") el.classList.add("err");
+el.textContent = msg;
+}
+
+function detectAnswerModeForQuizObj(d) {
+const qs = Array.isArray(d?.questions) ? d.questions : [];
+if (qs.length) {
+const counts = new Map();
+for (const q of qs) {
+const pm = parseQuestionModeFromObj(q, d);
+const m = pm.mode || "choice";
+counts.set(m, (counts.get(m) || 0) + 1);
+}
+let bestMode = "choice";
+let bestCnt = -1;
+for (const [m, cnt] of counts.entries()) {
+if (cnt > bestCnt) { bestCnt = cnt; bestMode = m; }
+}
+return bestMode;
+}
+if (d?.actionEval) return "action";
+if (d?.photoCapture) return "photo";
+if (d?.canvasDraw) return d?.canvasTrace ? "canvas_trace" : "canvas";
+if (d?.handwritingInput) return d?.handwritingTrace ? "handwriting_trace" : "handwriting";
+if (d?.voiceAnswer || d?.voiceOnly || d?.fuzzyVoice) return d?.fuzzyVoice ? "voice_fuzzy" : "voice";
+return "choice";
+}
+
+function inferDomainFromQuizAndQuestions(d, dispTitle, oldGoal, answerMode, qDigests) {
+if (["認知", "技能", "情意"].includes(d?.iepDomain)) return d.iepDomain;
+const info = classifyQuizStageAndDomain(d || {}, dispTitle || "");
+if (["認知", "技能", "情意"].includes(info.domain)) return info.domain;
+const textPool = `${dispTitle || ""} ${oldGoal || ""} ${(qDigests || []).join(" ")}`;
+if (answerMode === "action" || answerMode === "photo" || answerMode === "canvas" || answerMode === "canvas_trace") return "技能";
+if (/步驟|依序|操作|插拔|啟動|關閉|組裝|握持|擦拭|摺疊|穿戴|使用方法|流程/.test(textPool)) return "技能";
+if (/禮貌|態度|情緒|生氣|求助|等待|輪流|規範|守則|合作|同理|尊重|道謝|道歉|顧客|人際|應對/.test(textPool)) return "情意";
+return "認知";
+}
+
+function collectExistingGoalsForBatchUpgrade(scopeSubjNorm = "__ALL__", includeAlreadyPassing = true) {
+if (!currentUser) return [];
+const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+const ledger = loadIepLedger(currentUser.uid);
+const targets = [];
+const byQuizId = new Map();
+const bySubjAndOldCmp = new Map();
+
+for (const doc of docs) {
+if (!doc?.id || autoCleanedDupHandoutIds.has(doc.id)) continue;
+const rawData = doc.data() || {};
+const d = unpackQuizDocWithEmbeddedIepMeta(rawData, loadLocalQuizIepMeta(doc.id));
+const dispTitle = cleanQuizTitleText(d.title || "") || "未命名題庫";
+const info = classifyQuizStageAndDomain(d, dispTitle);
+if (info.isHandout || info.isPractice || info.isBase) continue;
+
+const subjName = String(d.subjectName || "").trim() || stripQuizStagePrefix(dispTitle) || "未分類科目";
+const subjNorm = normalizeLedgerToken(subjName);
+if (scopeSubjNorm !== "__ALL__" && subjNorm !== scopeSubjNorm) continue;
+
+const unitName = cleanUnitNameText(d.unitName || window._inferredUnitNameByQuizId?.get?.(doc.id) || "", subjName);
+const shortTitle = stripQuizStagePrefix(dispTitle) || dispTitle;
+const oldGoal = String(d.semesterGoal || "").trim();
+const oldCmp = normalizeGoalCompareKey(oldGoal || shortTitle);
+const answerMode = detectAnswerModeForQuizObj(d);
+const qs = Array.isArray(d.questions) ? d.questions : [];
+const qDigests = qs.map((q, qi) => {
+const st = stripQuestionModeTag(q?.text || "").trim();
+const cIdx = Number(q?.correctIndex ?? 0);
+const ans = String(q?.options?.[cIdx] || "").trim();
+return (st || ans) ? `Q${qi + 1}:${st}${ans ? `(正解:${ans})` : ""}` : "";
+}).filter(Boolean).slice(0, 6);
+
+const domain = inferDomainFromQuizAndQuestions(d, dispTitle, oldGoal, answerMode, qDigests);
+const supportLevel = ["independent", "partial", "high"].includes(d.iepSupportLevel)
+? d.iepSupportLevel
+: ((answerMode === "voice_fuzzy" || answerMode === "handwriting_trace" || answerMode === "canvas_trace") ? "partial" : "partial");
+const stdGrade = normalizeFullWidthGrade(d.iepStandardGrade || "４");
+
+const item = {
+uidKey: `q_${doc.id}`,
+subjectName: subjName,
+subjNorm,
+unitName,
+classGroup: String(d.classGroup || "").trim(),
+dispTitle,
+shortTitle,
+annualGoal: String(d.annualGoal || "").trim(),
+oldGoal,
+oldCmp,
+domain,
+relatedIssue: String(d.iepIssue || "").trim(),
+supportLevel,
+stdGrade,
+answerMode,
+questionCount: qs.length || 5,
+qDigests,
+quizRefs: [{ quizId: doc.id, unpacked: d, rawData }],
+ledgerRefs: [],
+checked: true,
+upgradedGoal: ""
+};
+targets.push(item);
+byQuizId.set(doc.id, item);
+if (oldCmp) bySubjAndOldCmp.set(`${subjNorm}||${oldCmp}`, item);
+}
+
+for (const [gKey, grp] of Object.entries(ledger.groups || {})) {
+if (!grp) continue;
+const subjName = String(grp.subjectName || "").trim() || "未命名科目";
+const subjNorm = normalizeLedgerToken(subjName);
+if (scopeSubjNorm !== "__ALL__" && subjNorm !== scopeSubjNorm) continue;
+for (const semK of ["sem1", "sem2"]) {
+const goalsArr = grp.semesters?.[semK]?.goals;
+if (!Array.isArray(goalsArr)) continue;
+goalsArr.forEach((g, slotIdx) => {
+if (!g || !String(g.goalText || "").trim()) return;
+const gText = String(g.goalText || "").trim();
+const gCmp = normalizeGoalCompareKey(gText);
+let matchedTarget = null;
+if (Array.isArray(g.quizIds)) {
+for (const qid of g.quizIds) {
+if (byQuizId.has(qid)) { matchedTarget = byQuizId.get(qid); break; }
+}
+}
+if (!matchedTarget && gCmp && bySubjAndOldCmp.has(`${subjNorm}||${gCmp}`)) {
+matchedTarget = bySubjAndOldCmp.get(`${subjNorm}||${gCmp}`);
+}
+if (matchedTarget) {
+matchedTarget.ledgerRefs.push({ groupKey: gKey, semKey: semK, slotIdx, prevGoalText: gText, prevDomain: g.domain || "" });
+if (!matchedTarget.oldGoal && gText) matchedTarget.oldGoal = gText;
+if (!matchedTarget.annualGoal && grp.annualGoal) {
+const annList = splitAnnualGoalsToList(grp.annualGoals || grp.annualGoal);
+if (annList.length) matchedTarget.annualGoal = annList[annList.length - 1];
+}
+} else {
+const mCode = String(g.methodCode || "C");
+const ansMode = mCode.includes("D") ? "photo" : mCode.includes("A") ? "handwriting" : mCode.includes("B") ? "voice" : "choice";
+const dom = ["認知", "技能", "情意"].includes(g.domain)
+? g.domain
+: inferDomainFromQuizAndQuestions({ iepDomain: g.domain }, g.cleanShortTitle || gText, gText, ansMode, []);
+const supLvl = ["independent", "partial", "high"].includes(g.supportLevel) ? g.supportLevel : (g.fuzzySupport ? "partial" : "partial");
+const stdG = normalizeFullWidthGrade(g.stdCode || "４");
+const standalone = {
+uidKey: `l_${gKey}_${semK}_${slotIdx}`,
+subjectName: subjName,
+subjNorm,
+unitName: "",
+classGroup: String(grp.classGroup || "").trim(),
+dispTitle: g.cleanShortTitle || `${semK === "sem1" ? "上學期" : "下學期"}第 ${slotIdx + 1} 列學期目標`,
+shortTitle: g.cleanShortTitle || gText.slice(0, 18),
+annualGoal: (splitAnnualGoalsToList(grp.annualGoals || grp.annualGoal)[0] || ""),
+oldGoal: gText,
+oldCmp: gCmp,
+domain: dom,
+relatedIssue: String(g.relatedIssue || "").trim(),
+supportLevel: supLvl,
+stdGrade: stdG,
+answerMode: ansMode,
+questionCount: 5,
+qDigests: [],
+quizRefs: [],
+ledgerRefs: [{ groupKey: gKey, semKey: semK, slotIdx, prevGoalText: gText, prevDomain: g.domain || "" }],
+checked: true,
+upgradedGoal: ""
+};
+targets.push(standalone);
+if (gCmp) bySubjAndOldCmp.set(`${subjNorm}||${gCmp}`, standalone);
+}
+});
+}
+}
+
+if (!includeAlreadyPassing) {
+return targets.filter(t => {
+if (!t.oldGoal) return true;
+const rub = evaluateIepGoalRubric(t.oldGoal, t.domain);
+return !rub.allPass;
+});
+}
+return targets;
+}
+
+function populateBatchUpgradeScopeSelect() {
+const sel = $("batchUpgradeScopeSelect");
+if (!sel) return;
+const prevVal = sel.value;
+const subjMap = new Map();
+const allTargets = collectExistingGoalsForBatchUpgrade("__ALL__", true);
+for (const t of allTargets) {
+const k = t.subjNorm || "未分類科目";
+const cur = subjMap.get(k) || { name: t.subjectName || k, count: 0 };
+cur.count++;
+subjMap.set(k, cur);
+}
+let optsHtml = `<option value="__ALL__">🌐 全部科目既有學期目標（共 ${allTargets.length} 條）</option>`;
+for (const [normK, info] of subjMap.entries()) {
+optsHtml += `<option value="${esc(normK)}">📚 ${esc(info.name)}（${info.count} 條目標）</option>`;
+}
+sel.innerHTML = optsHtml;
+if (prevVal && [...sel.options].some(o => o.value === prevVal)) {
+sel.value = prevVal;
+} else {
+sel.value = "__ALL__";
+}
+}
+
+function updateBatchUpgradeSelectionSummaryUI() {
+const checkedCnt = activeBatchUpgradeProposals.filter(p => p.checked).length;
+const totalCnt = activeBatchUpgradeProposals.length;
+if ($("batchUpgradeCountBadge")) {
+$("batchUpgradeCountBadge").textContent = `已勾選 ${checkedCnt} / ${totalCnt} 條準備升級`;
+}
+if ($("batchUpgradeSelectAllCheck")) {
+$("batchUpgradeSelectAllCheck").checked = totalCnt > 0 && checkedCnt === totalCnt;
+}
+const applyBtn = $("batchUpgradeApplyBtn");
+if (applyBtn) {
+applyBtn.disabled = batchUpgradeRunning || checkedCnt === 0;
+applyBtn.textContent = checkedCnt > 0
+? `✅ 確認套用並同步雲端與 IEP 台帳（共 ${checkedCnt} 條）`
+: "✅ 請至少勾選 1 條要升級的目標";
+}
+}
+
+function renderBatchUpgradeProposalsList() {
+const box = $("batchUpgradeListBox");
+const bar = $("batchUpgradeSelectToolbar");
+if (!box) return;
+if (!activeBatchUpgradeProposals.length) {
+bar?.classList.add("hidden");
+box.innerHTML = `<div style="background:#fff;border:1.5px dashed #cbd5e1;border-radius:14px;padding:24px;text-align:center;color:var(--muted);font-weight:800">目前選取範圍內沒有需要升級的學期目標（若未勾選「連同已符基礎規準之舊目標一併優化」，代表現有目標皆已通過 F1～F5 檢核！）。</div>`;
+updateBatchUpgradeSelectionSummaryUI();
+return;
+}
+bar?.classList.remove("hidden");
+box.innerHTML = activeBatchUpgradeProposals.map((item, idx) => {
+const oldRub = item.oldGoal ? evaluateIepGoalRubric(item.oldGoal, item.domain) : null;
+const newRub = evaluateIepGoalRubric(item.upgradedGoal, item.domain);
+const quizCnt = item.quizRefs.length;
+const ledCnt = item.ledgerRefs.length;
+const scopeBadges = [
+`📚 ${esc(item.subjectName)}`,
+item.unitName ? `🗂️ ${esc(item.unitName)}` : "",
+quizCnt ? `☁️ 雲端題庫 ${quizCnt} 份` : "",
+ledCnt ? `📊 台帳目標 ${ledCnt} 列` : ""
+].filter(Boolean);
+const oldStatusTag = !item.oldGoal
+? `<span class="rubricPill warn">原本留白（依標題與題目補齊）</span>`
+: oldRub?.allPass
+? `<span class="rubricPill pass">原句已符基礎規準 ➔ 三向度深度優化</span>`
+: `<span class="rubricPill warn">原句待補強：${esc((oldRub?.items || []).filter(x => !x.ok).map(x => x.code).join("、") || "動詞/規準")}</span>`;
+
+return `
+  <div style="background:#fff;border:1.5px solid ${item.checked ? "#a78bfa" : "#e2e8f0"};border-radius:14px;padding:12px 14px;display:grid;gap:8px;opacity:${item.checked ? "1" : "0.68"}">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <label style="display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:900;color:#1e1b4b;margin:0;cursor:pointer">
+        <input type="checkbox" data-upg-check="${idx}" ${item.checked ? "checked" : ""} style="width:auto;margin:0">
+        <span>${idx + 1}. ${esc(item.dispTitle)}</span>
+      </label>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        ${scopeBadges.map(b => `<span style="font-size:11.5px;font-weight:800;background:#f1f5f9;color:#334155;padding:2px 8px;border-radius:999px">${b}</span>`).join("")}
+        <select data-upg-domain="${idx}" aria-label="切換此目標向度" style="width:auto;padding:3px 8px;font-size:12px;font-weight:900;border-radius:8px;border:1.5px solid #c4b5fd;background:#faf5ff;color:#5b21b6;margin:0">
+          <option value="認知" ${item.domain === "認知" ? "selected" : ""}>🧠 認知向度</option>
+          <option value="技能" ${item.domain === "技能" ? "selected" : ""}>🛠️ 技能向度</option>
+          <option value="情意" ${item.domain === "情意" ? "selected" : ""}>❤️ 情意向度</option>
+        </select>
+      </div>
+    </div>
+    <div style="font-size:12.5px;color:#64748b;background:#f8fafc;border-left:4px solid #cbd5e1;padding:6px 10px;border-radius:0 8px 8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <span><b>升級前：</b>${item.oldGoal ? esc(item.oldGoal) : "<i>（未填寫學期目標文字）</i>"}</span>
+      ${oldStatusTag}
+    </div>
+    <div style="display:grid;gap:5px">
+      <div style="font-size:12px;font-weight:900;color:#166534">✨ 升級後優良 IEP 學期目標（可直接點擊下方文字微調）：</div>
+      <textarea data-upg-text="${idx}" rows="2" style="margin:0;font-size:13px;font-weight:800;padding:7px 10px;border-color:#86efac;background:#f0fdf4;color:#0f172a">${esc(item.upgradedGoal)}</textarea>
+      <div data-upg-rubric="${idx}" class="rubricCheckHint" style="margin-top:0">
+        ${newRub.items.map(it => `<span class="rubricPill ${it.ok ? "pass" : "warn"}">${it.ok ? "✓" : "⚠️"} ${esc(it.text)}</span>`).join("")}
+      </div>
+    </div>
+  </div>
+`;
+}).join("");
+updateBatchUpgradeSelectionSummaryUI();
+}
+
+async function generateBatchGoalUpgradeProposals() {
+if (!currentUser || batchUpgradeRunning) return;
+batchUpgradeRunning = true;
+$("batchUpgradeRegenerateBtn").disabled = true;
+$("batchUpgradeApplyBtn").disabled = true;
+try {
+const scopeVal = $("batchUpgradeScopeSelect")?.value || "__ALL__";
+const forceAll = Boolean($("batchUpgradeForceAllCheck")?.checked);
+const targets = collectExistingGoalsForBatchUpgrade(scopeVal, forceAll);
+activeBatchUpgradeProposals = targets;
+if (!targets.length) {
+setBatchUpgradeModalStatus("✅ 掃描完成：目前範圍內沒有需要升級的舊學期目標。", "ok");
+renderBatchUpgradeProposalsList();
+return;
+}
+
+const apiKey = $("geminiApiKeyInput")?.value?.trim() || "";
+if (!apiKey && !AiEPHybridTextAI.isReadyNow() && AiEPHybridTextAI.canActivateOnGesture()) {
+try { await AiEPHybridTextAI.activateOnUserGesture(); await refreshBuiltinAiStatusUI(); } catch {}
+}
+const useAi = Boolean(apiKey || AiEPHybridTextAI.isReadyNow());
+let engineUsedLabel = "三向度本機優良規準引擎";
+
+if (useAi) {
+const CHUNK_SIZE = 10;
+const batchSchema = {
+type: "OBJECT",
+properties: {
+items: {
+type: "ARRAY",
+items: {
+type: "OBJECT",
+properties: {
+idx: { type: "INTEGER" },
+domain: { type: "STRING", enum: ["認知", "技能", "情意"] },
+polishedGoal: { type: "STRING" }
+},
+required: ["idx", "domain", "polishedGoal"]
+}
+}
+},
+required: ["items"]
+};
+
+for (let offset = 0; offset < targets.length; offset += CHUNK_SIZE) {
+const slice = targets.slice(offset, offset + CHUNK_SIZE);
+setBatchUpgradeModalStatus(`⏳ 正在透過 AI 依「認知／技能／情意」優良 IEP 規準批次潤飾目標（第 ${offset + 1}～${Math.min(targets.length, offset + slice.length)} / ${targets.length} 條）…`);
+const entriesDesc = slice.map((t, localI) => {
+const pctTxt = t.stdGrade === "５" ? "90%" : t.stdGrade === "３" ? "70%" : t.stdGrade === "２" ? "60%" : "80%";
+const supHint = t.supportLevel === "independent" ? "獨立完成(無提示)" : t.supportLevel === "high" ? "高度協助(教師示範引導)" : "部份協助(視覺圖卡或口頭提示)";
+return `[idx=${localI}] 科目:${t.subjectName}${t.unitName ? `｜單元:${t.unitName}` : ""}｜初判向度:${t.domain}｜作答方式:${t.answerMode}｜支持程度:${supHint}｜通過標準:${pctTxt}
+  原標題:${t.shortTitle}
+  原學期目標:${t.oldGoal || "(未填)"}
+  ${t.annualGoal ? `對應學年目標:${t.annualGoal}` : ""}
+  ${t.qDigests.length ? `實際評量題目摘要:${t.qDigests.join("；")}` : ""}`;
+}).join("\n\n");
+
+const prompt = `你是一位台灣特殊教育優良 IEP 評鑑委員。請將以下 ${slice.length} 條既有學期目標批次升級為符合台灣各縣市特教優良 IEP 評鑑標準（ABCD 行為目標結構＋F1～F5 規準）的標準陳述句（一律繁體中文，每句 32～64 字）：
+
+【三向度差異化強制規範】
+1. **🧠 認知向度**：聚焦概念辨識、知識理解與規則判讀，動詞須精準呼應作答方式（choice→指認/點選/分辨；voice→說出；handwriting→寫出；分類配對→配對/分類），嚴禁「認識、理解、了解、知道、明白、熟悉、懂得」！
+2. **🛠️ 技能向度**：聚焦工作分析（Task Analysis）具體操作步驟與程序，選用動作程序動詞（依序執行、依序操作、依序選出正確操作步驟、完成、握持、組裝、描寫、操作並拍攝），並簡要點出關鍵步驟或動作內容，嚴禁「學會、熟練、掌握、具備技巧」！
+3. **❤️ 情意向度**：必須轉化為「特定社會／職場／團體互動情境下的外顯合宜行為或正向應對判斷」，選用（選出符合禮貌與規範的應對方式、主動說出禮貌詢問語、遵守安全規範、舉手表達需求），嚴禁「培養、養成、體會、樂意、喜歡、尊重他人」等空泛口號！
+4. **前後呼應結構**：「在[具體提示條件（註明獨立完成/部份協助/高度協助）]下，能於[生活化／實作／互動情境]中[該向度單一可觀察動詞＋具體重點內容]，正確率達 X% 以上。」（若原句已有「5 次評量中有 4 次達成」等明確次數標準則可保留）。
+
+待升級清單：
+${entriesDesc}`;
+
+try {
+const res = await callGeminiWithFallback({
+apiKey,
+preferredModel: $("geminiModelSelect")?.value || "gemini-3.5-flash-lite",
+parts: [{ text: prompt }],
+responseSchema: batchSchema,
+temperature: 0.2,
+preferBuiltinFirst: !Boolean(apiKey)
+});
+if (Array.isArray(res?.items)) {
+engineUsedLabel = res._usedModel === "chrome-builtin-gemini-nano" ? "🟢 Chrome 本機免費 AI" : "☁️ 雲端 Gemini AI";
+for (const outItem of res.items) {
+const target = slice[Number(outItem?.idx)];
+if (!target) continue;
+if (["認知", "技能", "情意"].includes(outItem.domain)) target.domain = outItem.domain;
+if (outItem.polishedGoal) target._aiDraft = String(outItem.polishedGoal).trim();
+}
+}
+} catch {}
+}
+}
+
+for (const t of targets) {
+const seed = t._aiDraft || t.oldGoal || t.shortTitle || (t.qDigests[0] ? t.qDigests[0].replace(/^Q\d+:/, "") : "");
+t.upgradedGoal = enforceRubricOnSemesterGoal({
+rawGoal: seed,
+shortTitle: t.shortTitle,
+domain: t.domain,
+relatedIssue: t.relatedIssue,
+supportLevel: t.supportLevel,
+standardGrade: t.stdGrade,
+answerMode: t.answerMode,
+questionCount: t.questionCount
+});
+}
+
+renderBatchUpgradeProposalsList();
+setBatchUpgradeModalStatus(`✨ 已透過【${engineUsedLabel}】完成 ${targets.length} 條既有學期目標的三向度升級預覽！請檢視（可直接微調文字）後點擊下方綠色按鈕套用。`, "ok");
+} finally {
+batchUpgradeRunning = false;
+$("batchUpgradeRegenerateBtn").disabled = false;
+updateBatchUpgradeSelectionSummaryUI();
+}
+}
+
+async function applyBatchGoalUpgrades() {
+if (!currentUser || batchUpgradeRunning) return;
+const chosen = activeBatchUpgradeProposals.filter(p => p.checked && String(p.upgradedGoal || "").trim());
+if (!chosen.length) return;
+
+batchUpgradeRunning = true;
+const applyBtn = $("batchUpgradeApplyBtn");
+if (applyBtn) {
+applyBtn.disabled = true;
+applyBtn.textContent = "⏳ 正在同步寫入雲端題庫與本機 IEP 台帳…";
+}
+try {
+const uid = currentUser.uid;
+const ledgerBefore = loadIepLedger(uid);
+const backupQuizSnapshots = [];
+const seenBackupQuizIds = new Set();
+
+for (const item of chosen) {
+for (const qRef of item.quizRefs) {
+if (seenBackupQuizIds.has(qRef.quizId)) continue;
+seenBackupQuizIds.add(qRef.quizId);
+backupQuizSnapshots.push({
+quizId: qRef.quizId,
+prevSemesterGoal: qRef.unpacked.semesterGoal || "",
+prevIepDomain: qRef.unpacked.iepDomain || "",
+prevBatchGoalPlans: Array.isArray(qRef.unpacked.batchGoalPlans) ? JSON.parse(JSON.stringify(qRef.unpacked.batchGoalPlans)) : [],
+prevRawDriveFolderSpec: qRef.unpacked.rawDriveFolderSpecWithEmbed || qRef.rawData?.driveFolderSpec || "",
+prevLocalMeta: loadLocalQuizIepMeta(qRef.quizId) || null
+});
+}
+}
+
+await writeBatchUpgradeBackup({
+createdAt: Date.now(),
+ledgerJson: JSON.stringify(ledgerBefore),
+quizSnapshots: backupQuizSnapshots
+}, uid);
+
+const newGoalByQuizId = new Map();
+const newDomainByQuizId = new Map();
+const newGoalBySubjAndOldCmp = new Map();
+for (const item of chosen) {
+const cleanNew = dedupeSemesterGoalCriterionText(String(item.upgradedGoal || "").trim());
+item.upgradedGoal = cleanNew;
+if (item.oldCmp) newGoalBySubjAndOldCmp.set(`${item.subjNorm}||${item.oldCmp}`, { goal: cleanNew, domain: item.domain });
+for (const qRef of item.quizRefs) {
+newGoalByQuizId.set(qRef.quizId, cleanNew);
+newDomainByQuizId.set(qRef.quizId, item.domain);
+}
+}
+
+const ledger = loadIepLedger(uid);
+let updatedLedgerRows = 0;
+for (const item of chosen) {
+for (const lRef of item.ledgerRefs) {
+const grp = ledger.groups?.[lRef.groupKey];
+const gRow = grp?.semesters?.[lRef.semKey]?.goals?.[lRef.slotIdx];
+if (gRow) {
+gRow.goalText = item.upgradedGoal;
+gRow.domain = item.domain;
+grp.updatedAt = Date.now();
+updatedLedgerRows++;
+}
+}
+}
+if (updatedLedgerRows > 0) {
+saveIepLedger(uid, ledger);
+}
+
+let updatedCloudQuizzes = 0;
+for (const item of chosen) {
+for (const qRef of item.quizRefs) {
+const qid = qRef.quizId;
+const d = { ...qRef.unpacked };
+d.semesterGoal = item.upgradedGoal;
+d.iepDomain = item.domain;
+
+if (Array.isArray(d.batchGoalPlans) && d.batchGoalPlans.length) {
+d.batchGoalPlans = d.batchGoalPlans.map(bp => {
+if (!bp) return bp;
+if (bp.quizId && newGoalByQuizId.has(bp.quizId)) {
+return { ...bp, semesterGoal: newGoalByQuizId.get(bp.quizId), domain: newDomainByQuizId.get(bp.quizId) || bp.domain };
+}
+const bpCmp = normalizeGoalCompareKey(bp.semesterGoal || "");
+const hit = bpCmp ? newGoalBySubjAndOldCmp.get(`${item.subjNorm}||${bpCmp}`) : null;
+if (hit) {
+return { ...bp, semesterGoal: hit.goal, domain: hit.domain || bp.domain };
+}
+return bp;
+});
+}
+
+if (d.embeddedLedgerGroup && typeof d.embeddedLedgerGroup === "object") {
+const emb = JSON.parse(JSON.stringify(d.embeddedLedgerGroup));
+for (const semK of ["sem1", "sem2"]) {
+for (const eg of (emb.semesters?.[semK]?.goals || [])) {
+if (!eg) continue;
+const hitQid = (Array.isArray(eg.quizIds) ? eg.quizIds : []).find(id => newGoalByQuizId.has(id));
+if (hitQid) {
+eg.goalText = newGoalByQuizId.get(hitQid);
+eg.domain = newDomainByQuizId.get(hitQid) || eg.domain;
+} else {
+const egCmp = normalizeGoalCompareKey(eg.goalText || "");
+const hitCmp = egCmp ? newGoalBySubjAndOldCmp.get(`${item.subjNorm}||${egCmp}`) : null;
+if (hitCmp) {
+eg.goalText = hitCmp.goal;
+eg.domain = hitCmp.domain || eg.domain;
+}
+}
+}
+}
+d.embeddedLedgerGroup = emb;
+}
+
+const nextSpec = packIepMetaIntoDriveFolderSpec(
+d.rawDriveFolderSpecWithEmbed || d.driveFolderSpec || "",
+d,
+d.embeddedLedgerGroup || null
+);
+saveLocalQuizIepMeta(qid, d);
+
+try {
+await db.collection("quizzes").doc(qid).update({
+semesterGoal: d.semesterGoal,
+iepDomain: d.iepDomain,
+...(Array.isArray(d.batchGoalPlans) && d.batchGoalPlans.length ? { batchGoalPlans: d.batchGoalPlans } : {}),
+driveFolderSpec: nextSpec,
+updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+});
+} catch (err) {
+if (err?.code === "permission-denied") {
+await db.collection("quizzes").doc(qid).update({
+driveFolderSpec: nextSpec,
+updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+});
+} else {
+throw err;
+}
+}
+updatedCloudQuizzes++;
+
+if (editingQuizId && editingQuizId === qid) {
+$("iepSemesterGoalInput").value = d.semesterGoal;
+editingIepDomain = d.iepDomain;
+if ($("iepDomainSelect")) $("iepDomainSelect").value = d.iepDomain || "auto";
+editingBatchGoalPlans = Array.isArray(d.batchGoalPlans) ? d.batchGoalPlans : editingBatchGoalPlans;
+renderIepGoalRubricHint();
+scheduleDraftSave();
+}
+}
+}
+
+await refreshBatchUpgradeUndoBtnVisibility();
+renderIepLedgerPanel();
+refreshEditorLinkedStudentPanel();
+renderCategorizedCloudQuizList();
+const summaryMsg = `🎉 批次升級完成！已同步更新 ${chosen.length} 條優良 IEP 學期目標（涵蓋 ${updatedCloudQuizzes} 份雲端題庫${updatedLedgerRows ? `、${updatedLedgerRows} 列本機台帳紀錄` : ""}），所有題目與學生歷史成績皆完整保留！`;
+setBatchUpgradeModalStatus(summaryMsg, "ok");
+setStatus("editorStatus", summaryMsg, "ok");
+} catch (err) {
+setBatchUpgradeModalStatus("批次套用時發生錯誤：" + (err?.message || err), "err");
+} finally {
+batchUpgradeRunning = false;
+updateBatchUpgradeSelectionSummaryUI();
+}
+}
+
+async function undoLastBatchGoalUpgrade() {
+if (!currentUser || batchUpgradeRunning) return;
+const bk = await readBatchUpgradeBackup(currentUser.uid);
+if (!bk) return;
+if (!confirm("確定要復原上一次批次升級，將學期目標文字還原為升級前的版本嗎？（期間的學生施測成績仍會保留）")) return;
+
+batchUpgradeRunning = true;
+const undoBtn = $("batchUpgradeUndoBtn");
+if (undoBtn) undoBtn.disabled = true;
+setBatchUpgradeModalStatus("⏳ 正在還原上次升級前的學期目標文字…");
+try {
+const uid = currentUser.uid;
+if (bk.ledgerJson) {
+const oldLedger = JSON.parse(bk.ledgerJson);
+const curLedger = loadIepLedger(uid);
+for (const [gKey, oldGrp] of Object.entries(oldLedger.groups || {})) {
+const curGrp = curLedger.groups?.[gKey];
+if (!curGrp || !oldGrp) continue;
+for (const semK of ["sem1", "sem2"]) {
+const oldGoals = oldGrp.semesters?.[semK]?.goals || [];
+const curGoals = curGrp.semesters?.[semK]?.goals || [];
+oldGoals.forEach((og, idx) => {
+if (og && curGoals[idx]) {
+curGoals[idx].goalText = og.goalText;
+curGoals[idx].domain = og.domain || "";
+}
+});
+}
+curGrp.updatedAt = Date.now();
+}
+saveIepLedger(uid, curLedger);
+}
+
+for (const qs of (bk.quizSnapshots || [])) {
+if (!qs?.quizId) continue;
+if (qs.prevLocalMeta) {
+try { localStorage.setItem("kahootQuizIepMetaV1:" + qs.quizId, JSON.stringify(qs.prevLocalMeta)); } catch {}
+}
+try {
+await db.collection("quizzes").doc(qs.quizId).update({
+semesterGoal: qs.prevSemesterGoal || "",
+iepDomain: qs.prevIepDomain || "",
+...(Array.isArray(qs.prevBatchGoalPlans) && qs.prevBatchGoalPlans.length ? { batchGoalPlans: qs.prevBatchGoalPlans } : {}),
+driveFolderSpec: qs.prevRawDriveFolderSpec || "",
+updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+});
+} catch (err) {
+if (err?.code === "permission-denied") {
+await db.collection("quizzes").doc(qs.quizId).update({
+driveFolderSpec: qs.prevRawDriveFolderSpec || "",
+updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+}).catch(() => {});
+}
+}
+if (editingQuizId && editingQuizId === qs.quizId) {
+$("iepSemesterGoalInput").value = qs.prevSemesterGoal || "";
+editingIepDomain = qs.prevIepDomain || "";
+if ($("iepDomainSelect")) $("iepDomainSelect").value = editingIepDomain || "auto";
+renderIepGoalRubricHint();
+scheduleDraftSave();
+}
+}
+
+const key = batchUpgradeBackupKey(uid);
+if (key) {
+await AiEPVault.remove(key).catch(() => {});
+try { localStorage.removeItem(key); } catch {}
+}
+await refreshBatchUpgradeUndoBtnVisibility();
+renderIepLedgerPanel();
+refreshEditorLinkedStudentPanel();
+renderCategorizedCloudQuizList();
+setBatchUpgradeModalStatus("↩️ 已成功還原為批次升級前的學期目標版本！", "ok");
+await generateBatchGoalUpgradeProposals();
+} catch (err) {
+setBatchUpgradeModalStatus("復原失敗：" + (err?.message || err), "err");
+} finally {
+batchUpgradeRunning = false;
+if (undoBtn) undoBtn.disabled = false;
+updateBatchUpgradeSelectionSummaryUI();
+}
+}
+
+async function openBatchUpgradeGoalsModal() {
+if (!currentUser) return;
+populateBatchUpgradeScopeSelect();
+await refreshBatchUpgradeUndoBtnVisibility();
+$("batchUpgradeGoalsModal")?.classList.remove("hidden");
+await generateBatchGoalUpgradeProposals();
+}
+
+function closeBatchUpgradeGoalsModal() {
+if (batchUpgradeRunning) return;
+$("batchUpgradeGoalsModal")?.classList.add("hidden");
+}
+
+(() => {
+$("batchUpgradeIepGoalsBtn")?.addEventListener("click", openBatchUpgradeGoalsModal);
+$("batchUpgradeIepGoalsQuickBtn")?.addEventListener("click", openBatchUpgradeGoalsModal);
+$("batchUpgradeCloseTopBtn")?.addEventListener("click", closeBatchUpgradeGoalsModal);
+$("batchUpgradeCloseBottomBtn")?.addEventListener("click", closeBatchUpgradeGoalsModal);
+$("batchUpgradeGoalsModal")?.addEventListener("click", e => {
+if (e.target === $("batchUpgradeGoalsModal")) closeBatchUpgradeGoalsModal();
+});
+$("batchUpgradeRegenerateBtn")?.addEventListener("click", generateBatchGoalUpgradeProposals);
+$("batchUpgradeScopeSelect")?.addEventListener("change", generateBatchGoalUpgradeProposals);
+$("batchUpgradeForceAllCheck")?.addEventListener("change", generateBatchGoalUpgradeProposals);
+$("batchUpgradeApplyBtn")?.addEventListener("click", applyBatchGoalUpgrades);
+$("batchUpgradeUndoBtn")?.addEventListener("click", undoLastBatchGoalUpgrade);
+$("batchUpgradeSelectAllCheck")?.addEventListener("change", e => {
+const checked = Boolean(e.target.checked);
+for (const p of activeBatchUpgradeProposals) p.checked = checked;
+renderBatchUpgradeProposalsList();
+});
+$("batchUpgradeListBox")?.addEventListener("change", e => {
+const chk = e.target.closest("input[data-upg-check]");
+if (chk) {
+const idx = Number(chk.dataset.upgCheck);
+if (activeBatchUpgradeProposals[idx]) {
+activeBatchUpgradeProposals[idx].checked = Boolean(chk.checked);
+renderBatchUpgradeProposalsList();
+}
+return;
+}
+const domSel = e.target.closest("select[data-upg-domain]");
+if (domSel) {
+const idx = Number(domSel.dataset.upgDomain);
+const item = activeBatchUpgradeProposals[idx];
+if (item && ["認知", "技能", "情意"].includes(domSel.value)) {
+item.domain = domSel.value;
+item.upgradedGoal = enforceRubricOnSemesterGoal({
+rawGoal: item.oldGoal || item.shortTitle,
+shortTitle: item.shortTitle,
+domain: item.domain,
+relatedIssue: item.relatedIssue,
+supportLevel: item.supportLevel,
+standardGrade: item.stdGrade,
+answerMode: item.answerMode,
+questionCount: item.questionCount
+});
+renderBatchUpgradeProposalsList();
+}
+}
+});
+$("batchUpgradeListBox")?.addEventListener("input", e => {
+const ta = e.target.closest("textarea[data-upg-text]");
+if (!ta) return;
+const idx = Number(ta.dataset.upgText);
+const item = activeBatchUpgradeProposals[idx];
+if (!item) return;
+item.upgradedGoal = ta.value;
+const rubBox = $("batchUpgradeListBox")?.querySelector(`[data-upg-rubric="${idx}"]`);
+if (rubBox) {
+const rub = evaluateIepGoalRubric(item.upgradedGoal, item.domain);
+rubBox.innerHTML = rub.items.map(it =>
+`<span class="rubricPill ${it.ok ? "pass" : "warn"}">${it.ok ? "✓" : "⚠️"} ${esc(it.text)}</span>`
+).join("");
+}
+});
 })();
 
 </script>
