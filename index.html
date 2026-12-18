@@ -1630,14 +1630,16 @@ sd: String(payload.iepStandardGrade || prevEmbedded.sd || "４").trim(),
 sl: Number.isInteger(Number(payload.iepGoalSlotIndex)) ? Number(payload.iepGoalSlotIndex) : -1,
 bi: Array.isArray(payload.baselineItems) ? payload.baselineItems.slice(0, 12) : (prevEmbedded.bi || []),
 bg: Array.isArray(payload.batchGoalPlans)
-? payload.batchGoalPlans.slice(0, 20).map(b => ({
+? payload.batchGoalPlans.slice(0, 20).filter(Boolean).map(b => ({
 slotIndex: Number(b.slotIndex ?? 0),
 semesterGoal: String(b.semesterGoal || "").trim(),
-semKey: b.semKey || "",
-methodCode: b.methodCode || "",
-stdCode: b.stdCode || "４",
-supportLevel: b.supportLevel || "auto",
-quizId: b.quizId || ""
+domain: String(b.domain || "").trim(),
+relatedIssue: String(b.relatedIssue || "").trim(),
+semKey: String(b.semKey || ""),
+methodCode: String(b.methodCode || ""),
+stdCode: String(b.stdCode || "４"),
+supportLevel: String(b.supportLevel || "auto"),
+quizId: String(b.quizId || "")
 }))
 : (prevEmbedded.bg || [])
 } : {})
@@ -2370,6 +2372,7 @@ const resolvedSupport = ["independent", "partial", "high"].includes(supportLevel
 const isVoice = answerMode === "voice" || answerMode === "voice_fuzzy";
 const isHwTrace = answerMode === "handwriting_trace" || answerMode === "canvas_trace";
 const isHw = answerMode === "handwriting" || answerMode === "canvas" || isHwTrace;
+core = core.replace(/^在(獨立完成|部份協助|部分協助|高度協助)[（(]([^）)]+)[）)]下/u, "在$2（$1）下");
 const hasSupport = /獨立完成|無提示|部份協助|部分協助|高度協助|提示|示範|引導|圖卡|描紅|底字|底圖/.test(core);
 if (!hasSupport) {
 const supPrefix = answerMode === "canvas_trace" && resolvedSupport === "partial"
@@ -2800,6 +2803,27 @@ db.collection("quizzes").doc(doc.id).update({ driveFolderSpec: nextSpec }).catch
 }, 700);
 }
 
+function sanitizeForFirestore(val) {
+if (val === undefined) return undefined;
+if (val === null || typeof val !== "object") return val;
+if (val instanceof Date || val instanceof Uint8Array) return val;
+const proto = Object.getPrototypeOf(val);
+if (proto !== null && proto !== Object.prototype && !Array.isArray(val)) {
+// Preserve Firebase FieldValue (serverTimestamp, delete, etc.), Timestamp, GeoPoint, DocumentReference
+return val;
+}
+if (Array.isArray(val)) {
+return val.filter(item => item !== undefined).map(item => sanitizeForFirestore(item));
+}
+const out = {};
+for (const [k, v] of Object.entries(val)) {
+if (v === undefined) continue;
+const cleaned = sanitizeForFirestore(v);
+if (cleaned !== undefined) out[k] = cleaned;
+}
+return out;
+}
+
 async function saveQuizDocSafe(existingId, fullPayload, isCreate = false) {
 const curRoles = getCurrentTypedIepRoles();
 if (fullPayload.iepTeacherName === undefined) fullPayload.iepTeacherName = curRoles.teacherName;
@@ -2809,7 +2833,7 @@ fullPayload.seatModes = collectEffectiveSeatModesMap(fullPayload.classGroup || $
 }
 const cleanTitle = cleanQuizTitleText(fullPayload.title);
 const encodedTitle = (fullPayload.voiceAnswer && fullPayload.fuzzyVoice) ? (cleanTitle + "\u200B") : cleanTitle;
-const primaryPayload = { ...fullPayload, title: encodedTitle, driveFolderSpec: packIepMetaIntoDriveFolderSpec(fullPayload.driveFolderSpec || "", fullPayload) };
+const primaryPayload = sanitizeForFirestore({ ...fullPayload, title: encodedTitle, driveFolderSpec: packIepMetaIntoDriveFolderSpec(fullPayload.driveFolderSpec || "", fullPayload) });
 const buildCompatPayload = () => {
 const base = {
 teacherId: fullPayload.teacherId,
@@ -2826,7 +2850,7 @@ questions: fullPayload.questions,
 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
 };
 if (isCreate) base.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-return base;
+return sanitizeForFirestore(base);
 };
 if (isCreate) {
 primaryPayload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
@@ -23109,6 +23133,17 @@ if (/禮貌|態度|情緒|生氣|求助|等待|輪流|規範|守則|合作|同�
 return "認知";
 }
 
+function inferExistingGoalSupportLevel(rawSupLevel, goalText = "", answerMode = "choice", fuzzyFlag = false) {
+const lvl = String(rawSupLevel || "").trim();
+if (["independent", "partial", "high"].includes(lvl)) return lvl;
+const txt = String(goalText || "");
+if (/高度協助|示範引導|動作示範|肢體協助/.test(txt)) return "high";
+if (/獨立完成|無提示|獨立操作/.test(txt)) return "independent";
+if (/部份協助|部分協助|提示|描紅|底字|底圖/.test(txt)) return "partial";
+if (fuzzyFlag || answerMode === "voice_fuzzy" || answerMode === "handwriting_trace" || answerMode === "canvas_trace") return "partial";
+return "partial";
+}
+
 function collectExistingGoalsForBatchUpgrade(scopeSubjNorm = "__ALL__", includeAlreadyPassing = true) {
 if (!currentUser) return [];
 const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
@@ -23143,10 +23178,11 @@ return (st || ans) ? `Q${qi + 1}:${st}${ans ? `(正解:${ans})` : ""}` : "";
 }).filter(Boolean).slice(0, 6);
 
 const domain = inferDomainFromQuizAndQuestions(d, dispTitle, oldGoal, answerMode, qDigests);
-const supportLevel = ["independent", "partial", "high"].includes(d.iepSupportLevel)
-? d.iepSupportLevel
-: ((answerMode === "voice_fuzzy" || answerMode === "handwriting_trace" || answerMode === "canvas_trace") ? "partial" : "partial");
-const stdGrade = normalizeFullWidthGrade(d.iepStandardGrade || "４");
+const supportLevel = inferExistingGoalSupportLevel(d.iepSupportLevel, oldGoal, answerMode);
+const stdGrade = resolveStandardGradeInfo(
+(d.iepStandardGrade && d.iepStandardGrade !== "４") ? d.iepStandardGrade : "",
+oldGoal
+).stdStr || normalizeFullWidthGrade(d.iepStandardGrade || "４");
 
 const item = {
 uidKey: `q_${doc.id}`,
@@ -23210,8 +23246,11 @@ const ansMode = mCode.includes("D") ? "photo" : mCode.includes("A") ? "handwriti
 const dom = ["認知", "技能", "情意"].includes(g.domain)
 ? g.domain
 : inferDomainFromQuizAndQuestions({ iepDomain: g.domain }, g.cleanShortTitle || gText, gText, ansMode, []);
-const supLvl = ["independent", "partial", "high"].includes(g.supportLevel) ? g.supportLevel : (g.fuzzySupport ? "partial" : "partial");
-const stdG = normalizeFullWidthGrade(g.stdCode || "４");
+const supLvl = inferExistingGoalSupportLevel(g.supportLevel, gText, ansMode, Boolean(g.fuzzySupport));
+const stdG = resolveStandardGradeInfo(
+(g.stdCode && g.stdCode !== "４") ? g.stdCode : "",
+gText
+).stdStr || normalizeFullWidthGrade(g.stdCode || "４");
 const standalone = {
 uidKey: `l_${gKey}_${semK}_${slotIdx}`,
 subjectName: subjName,
@@ -23404,7 +23443,11 @@ const slice = targets.slice(offset, offset + CHUNK_SIZE);
 setBatchUpgradeModalStatus(`⏳ 正在透過 AI 依「認知／技能／情意」優良 IEP 規準批次潤飾目標（第 ${offset + 1}～${Math.min(targets.length, offset + slice.length)} / ${targets.length} 條）…`);
 const entriesDesc = slice.map((t, localI) => {
 const pctTxt = t.stdGrade === "５" ? "90%" : t.stdGrade === "３" ? "70%" : t.stdGrade === "２" ? "60%" : "80%";
-const supHint = t.supportLevel === "independent" ? "獨立完成(無提示)" : t.supportLevel === "high" ? "高度協助(教師示範引導)" : "部份協助(視覺圖卡或口頭提示)";
+const supHint = t.supportLevel === "independent"
+? "獨立完成（開頭請寫：在無提示（獨立完成）下）"
+: t.supportLevel === "high"
+? "高度協助（務必保留高度協助層級！開頭請寫如：在教師動作示範與步驟引導（高度協助）下）"
+: "部份協助（開頭請寫如：在實物圖卡或口頭提示（部份協助）下）";
 return `[idx=${localI}] 科目:${t.subjectName}${t.unitName ? `｜單元:${t.unitName}` : ""}｜初判向度:${t.domain}｜作答方式:${t.answerMode}｜支持程度:${supHint}｜通過標準:${pctTxt}
   原標題:${t.shortTitle}
   原學期目標:${t.oldGoal || "(未填)"}
@@ -23522,12 +23565,17 @@ newDomainByQuizId.set(qRef.quizId, item.domain);
 const ledger = loadIepLedger(uid);
 let updatedLedgerRows = 0;
 for (const item of chosen) {
+const inferredItemSup = inferExistingGoalSupportLevel("", item.upgradedGoal, item.answerMode);
+item.supportLevel = inferredItemSup;
+item.stdGrade = resolveStandardGradeInfo("", item.upgradedGoal).stdStr || item.stdGrade || "４";
 for (const lRef of item.ledgerRefs) {
 const grp = ledger.groups?.[lRef.groupKey];
 const gRow = grp?.semesters?.[lRef.semKey]?.goals?.[lRef.slotIdx];
 if (gRow) {
 gRow.goalText = item.upgradedGoal;
-gRow.domain = item.domain;
+gRow.domain = String(item.domain || "");
+gRow.supportLevel = item.supportLevel;
+gRow.stdCode = item.stdGrade;
 grp.updatedAt = Date.now();
 updatedLedgerRows++;
 }
@@ -23537,24 +23585,46 @@ if (updatedLedgerRows > 0) {
 saveIepLedger(uid, ledger);
 }
 
-let updatedCloudQuizzes = 0;
+const normalizeCleanPlanItem = bp => ({
+slotIndex: Number(bp?.slotIndex ?? 0),
+semesterGoal: String(bp?.semesterGoal || "").trim(),
+domain: String(bp?.domain || "").trim(),
+relatedIssue: String(bp?.relatedIssue || "").trim(),
+semKey: String(bp?.semKey || ""),
+methodCode: String(bp?.methodCode || ""),
+stdCode: String(bp?.stdCode || "４"),
+supportLevel: String(bp?.supportLevel || "auto"),
+quizId: String(bp?.quizId || "")
+});
+
+const pendingCloudWrites = [];
 for (const item of chosen) {
 for (const qRef of item.quizRefs) {
 const qid = qRef.quizId;
 const d = { ...qRef.unpacked };
-d.semesterGoal = item.upgradedGoal;
-d.iepDomain = item.domain;
+d.semesterGoal = String(item.upgradedGoal || "").trim();
+d.iepDomain = String(item.domain || "").trim();
+d.iepSupportLevel = String(item.supportLevel || "partial");
+d.iepStandardGrade = String(item.stdGrade || "４");
 
 if (Array.isArray(d.batchGoalPlans) && d.batchGoalPlans.length) {
-d.batchGoalPlans = d.batchGoalPlans.map(bp => {
-if (!bp) return bp;
+d.batchGoalPlans = d.batchGoalPlans.filter(Boolean).map(rawBp => {
+const bp = normalizeCleanPlanItem(rawBp);
 if (bp.quizId && newGoalByQuizId.has(bp.quizId)) {
-return { ...bp, semesterGoal: newGoalByQuizId.get(bp.quizId), domain: newDomainByQuizId.get(bp.quizId) || bp.domain };
+return {
+...bp,
+semesterGoal: String(newGoalByQuizId.get(bp.quizId) || bp.semesterGoal),
+domain: String(newDomainByQuizId.get(bp.quizId) || bp.domain || "")
+};
 }
 const bpCmp = normalizeGoalCompareKey(bp.semesterGoal || "");
 const hit = bpCmp ? newGoalBySubjAndOldCmp.get(`${item.subjNorm}||${bpCmp}`) : null;
 if (hit) {
-return { ...bp, semesterGoal: hit.goal, domain: hit.domain || bp.domain };
+return {
+...bp,
+semesterGoal: String(hit.goal || bp.semesterGoal),
+domain: String(hit.domain || bp.domain || "")
+};
 }
 return bp;
 });
@@ -23567,14 +23637,14 @@ for (const eg of (emb.semesters?.[semK]?.goals || [])) {
 if (!eg) continue;
 const hitQid = (Array.isArray(eg.quizIds) ? eg.quizIds : []).find(id => newGoalByQuizId.has(id));
 if (hitQid) {
-eg.goalText = newGoalByQuizId.get(hitQid);
-eg.domain = newDomainByQuizId.get(hitQid) || eg.domain;
+eg.goalText = String(newGoalByQuizId.get(hitQid) || eg.goalText || "");
+eg.domain = String(newDomainByQuizId.get(hitQid) || eg.domain || "");
 } else {
 const egCmp = normalizeGoalCompareKey(eg.goalText || "");
 const hitCmp = egCmp ? newGoalBySubjAndOldCmp.get(`${item.subjNorm}||${egCmp}`) : null;
 if (hitCmp) {
-eg.goalText = hitCmp.goal;
-eg.domain = hitCmp.domain || eg.domain;
+eg.goalText = String(hitCmp.goal || eg.goalText || "");
+eg.domain = String(hitCmp.domain || eg.domain || "");
 }
 }
 }
@@ -23589,31 +23659,53 @@ d.embeddedLedgerGroup || null
 );
 saveLocalQuizIepMeta(qid, d);
 
-try {
-await db.collection("quizzes").doc(qid).update({
+const fullUpd = sanitizeForFirestore({
 semesterGoal: d.semesterGoal,
 iepDomain: d.iepDomain,
+iepSupportLevel: d.iepSupportLevel,
+iepStandardGrade: d.iepStandardGrade,
 ...(Array.isArray(d.batchGoalPlans) && d.batchGoalPlans.length ? { batchGoalPlans: d.batchGoalPlans } : {}),
-driveFolderSpec: nextSpec,
+driveFolderSpec: String(nextSpec || ""),
 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
 });
+const compatUpd = sanitizeForFirestore({
+driveFolderSpec: String(nextSpec || ""),
+updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+});
+pendingCloudWrites.push({ qid, d, fullUpd, compatUpd });
+}
+}
+
+let updatedCloudQuizzes = 0;
+const BATCH_CHUNK = 200;
+for (let i = 0; i < pendingCloudWrites.length; i += BATCH_CHUNK) {
+const chunk = pendingCloudWrites.slice(i, i + BATCH_CHUNK);
+try {
+const batch = db.batch();
+for (const w of chunk) {
+batch.update(db.collection("quizzes").doc(w.qid), w.fullUpd);
+}
+await batch.commit();
 } catch (err) {
 if (err?.code === "permission-denied") {
-await db.collection("quizzes").doc(qid).update({
-driveFolderSpec: nextSpec,
-updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-});
+const compatBatch = db.batch();
+for (const w of chunk) {
+compatBatch.update(db.collection("quizzes").doc(w.qid), w.compatUpd);
+}
+await compatBatch.commit();
 } else {
 throw err;
 }
 }
-updatedCloudQuizzes++;
-
-if (editingQuizId && editingQuizId === qid) {
-$("iepSemesterGoalInput").value = d.semesterGoal;
-editingIepDomain = d.iepDomain;
-if ($("iepDomainSelect")) $("iepDomainSelect").value = d.iepDomain || "auto";
-editingBatchGoalPlans = Array.isArray(d.batchGoalPlans) ? d.batchGoalPlans : editingBatchGoalPlans;
+updatedCloudQuizzes += chunk.length;
+for (const w of chunk) {
+if (editingQuizId && editingQuizId === w.qid) {
+$("iepSemesterGoalInput").value = w.d.semesterGoal;
+editingIepDomain = w.d.iepDomain;
+editingIepSupportLevel = w.d.iepSupportLevel || "auto";
+editingIepStandardGrade = w.d.iepStandardGrade || "４";
+if ($("iepDomainSelect")) $("iepDomainSelect").value = w.d.iepDomain || "auto";
+editingBatchGoalPlans = Array.isArray(w.d.batchGoalPlans) ? w.d.batchGoalPlans : editingBatchGoalPlans;
 renderIepGoalRubricHint();
 scheduleDraftSave();
 }
@@ -23668,33 +23760,49 @@ curGrp.updatedAt = Date.now();
 saveIepLedger(uid, curLedger);
 }
 
-for (const qs of (bk.quizSnapshots || [])) {
-if (!qs?.quizId) continue;
+const undoList = (bk.quizSnapshots || []).filter(qs => qs?.quizId);
+for (let i = 0; i < undoList.length; i += 200) {
+const chunk = undoList.slice(i, i + 200);
+for (const qs of chunk) {
 if (qs.prevLocalMeta) {
 try { localStorage.setItem("kahootQuizIepMetaV1:" + qs.quizId, JSON.stringify(qs.prevLocalMeta)); } catch {}
 }
+}
 try {
-await db.collection("quizzes").doc(qs.quizId).update({
-semesterGoal: qs.prevSemesterGoal || "",
-iepDomain: qs.prevIepDomain || "",
-...(Array.isArray(qs.prevBatchGoalPlans) && qs.prevBatchGoalPlans.length ? { batchGoalPlans: qs.prevBatchGoalPlans } : {}),
-driveFolderSpec: qs.prevRawDriveFolderSpec || "",
+const batch = db.batch();
+for (const qs of chunk) {
+const cleanPlans = Array.isArray(qs.prevBatchGoalPlans)
+? qs.prevBatchGoalPlans.filter(Boolean).map(bp => sanitizeForFirestore(bp))
+: [];
+batch.update(db.collection("quizzes").doc(qs.quizId), sanitizeForFirestore({
+semesterGoal: String(qs.prevSemesterGoal || ""),
+iepDomain: String(qs.prevIepDomain || ""),
+...(cleanPlans.length ? { batchGoalPlans: cleanPlans } : {}),
+driveFolderSpec: String(qs.prevRawDriveFolderSpec || ""),
 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-});
+}));
+}
+await batch.commit();
 } catch (err) {
 if (err?.code === "permission-denied") {
-await db.collection("quizzes").doc(qs.quizId).update({
-driveFolderSpec: qs.prevRawDriveFolderSpec || "",
+const compatBatch = db.batch();
+for (const qs of chunk) {
+compatBatch.update(db.collection("quizzes").doc(qs.quizId), sanitizeForFirestore({
+driveFolderSpec: String(qs.prevRawDriveFolderSpec || ""),
 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-}).catch(() => {});
+}));
+}
+await compatBatch.commit().catch(() => {});
 }
 }
+for (const qs of chunk) {
 if (editingQuizId && editingQuizId === qs.quizId) {
 $("iepSemesterGoalInput").value = qs.prevSemesterGoal || "";
 editingIepDomain = qs.prevIepDomain || "";
 if ($("iepDomainSelect")) $("iepDomainSelect").value = editingIepDomain || "auto";
 renderIepGoalRubricHint();
 scheduleDraftSave();
+}
 }
 }
 

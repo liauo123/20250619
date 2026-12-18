@@ -1644,14 +1644,16 @@ sd: String(payload.iepStandardGrade || prevEmbedded.sd || "４").trim(),
 sl: Number.isInteger(Number(payload.iepGoalSlotIndex)) ? Number(payload.iepGoalSlotIndex) : -1,
 bi: Array.isArray(payload.baselineItems) ? payload.baselineItems.slice(0, 12) : (prevEmbedded.bi || []),
 bg: Array.isArray(payload.batchGoalPlans)
-? payload.batchGoalPlans.slice(0, 20).map(b => ({
+? payload.batchGoalPlans.slice(0, 20).filter(Boolean).map(b => ({
 slotIndex: Number(b.slotIndex ?? 0),
 semesterGoal: String(b.semesterGoal || "").trim(),
-semKey: b.semKey || "",
-methodCode: b.methodCode || "",
-stdCode: b.stdCode || "４",
-supportLevel: b.supportLevel || "auto",
-quizId: b.quizId || ""
+domain: String(b.domain || "").trim(),
+relatedIssue: String(b.relatedIssue || "").trim(),
+semKey: String(b.semKey || ""),
+methodCode: String(b.methodCode || ""),
+stdCode: String(b.stdCode || "４"),
+supportLevel: String(b.supportLevel || "auto"),
+quizId: String(b.quizId || "")
 }))
 : (prevEmbedded.bg || [])
 } : {})
