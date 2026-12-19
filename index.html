@@ -5714,6 +5714,45 @@ const subj = String(d.subjectName || hd.subjectName || fallbackSubj || "").trim(
 return cleanUnitNameText(d.unitName || hd.unitName || hd.unitTitle || item?.dispTitle || "", subj) || "預設單元";
 }
 
+function buildSubjectGoalRankLookup(subjName) {
+const goalOrderByQuizId = new Map();
+const goalOrderByCmp = new Map();
+if (currentUser) {
+const ledgerSnap = loadIepLedger(currentUser.uid);
+const sbNorm = normalizeLedgerToken(subjName || "");
+for (const grp of Object.values(ledgerSnap.groups || {})) {
+if (!grp || normalizeLedgerToken(grp.subjectName) !== sbNorm) continue;
+for (const semK of ["sem1", "sem2"]) {
+const goalsArr = grp.semesters?.[semK]?.goals;
+if (!Array.isArray(goalsArr)) continue;
+const semBase = semK === "sem2" ? 1000 : 0;
+goalsArr.forEach((g, gIdx) => {
+if (!g) return;
+const rankVal = semBase + gIdx;
+for (const qid of (Array.isArray(g.quizIds) ? g.quizIds : [])) {
+if (qid && !goalOrderByQuizId.has(qid)) goalOrderByQuizId.set(qid, rankVal);
+}
+const gCmp = normalizeGoalCompareKey(g.goalText || "");
+if (gCmp && !goalOrderByCmp.has(gCmp)) goalOrderByCmp.set(gCmp, rankVal);
+});
+}
+}
+}
+const rankItem = (quizId, dObj, infoObj) => {
+if (infoObj?.isBase || infoObj?.isPractice) return Infinity;
+let best = Infinity;
+if (quizId && goalOrderByQuizId.has(quizId)) best = Math.min(best, goalOrderByQuizId.get(quizId));
+const gCmp = normalizeGoalCompareKey(dObj?.semesterGoal || "");
+if (gCmp && goalOrderByCmp.has(gCmp)) best = Math.min(best, goalOrderByCmp.get(gCmp));
+if (Number.isInteger(Number(dObj?.iepGoalSlotIndex)) && Number(dObj.iepGoalSlotIndex) >= 0) {
+const sBase = dObj?.iepSemesterKey === "sem2" ? 1000 : 0;
+best = Math.min(best, sBase + Number(dObj.iepGoalSlotIndex));
+}
+return best;
+};
+return { goalOrderByQuizId, goalOrderByCmp, rankItem };
+}
+
 function renderDatabaseHandoutList(handoutItems = [], unitStatsLookup = null) {
 const boxEl = $("dbHandoutSubjectList");
 const hintEl = $("dbHandoutCountHint");
@@ -5733,9 +5772,48 @@ bySubj.get(subj).push(item);
 }
 if (hintEl) hintEl.textContent = `共 ${bySubj.size} 個科目・${handoutItems.length} 個單元專屬講義（每單元 1 份教材）`;
 const curEditorSubj = String($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "").trim();
+const docsAll = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
 boxEl.innerHTML = [...bySubj.entries()].map(([subjName, list], idx) => {
 const isOpen = (curEditorSubj && curEditorSubj === subjName) || bySubj.size === 1 || idx === 0;
-const unitBlocksHtml = list.map(hdItem => {
+const { rankItem } = buildSubjectGoalRankLookup(subjName);
+const getHandoutGoalRank = hdItem => {
+const dObj = hdItem?.d || {};
+const hdObj = dObj.handoutData || {};
+const uName = resolveHandoutDisplayUnitName(hdItem, subjName);
+const uKey = normalizeUnitCompareKey(uName);
+let best = rankItem(hdItem?.id || "", dObj, hdItem?.info);
+const clusterIds = extractHandoutClusterQuizIds(dObj, hdObj);
+for (const qid of clusterIds) {
+const r = rankItem(qid, null, null);
+if (r < best) best = r;
+}
+if (best === Infinity && uKey) {
+for (const doc of docsAll) {
+const qd = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+if ((String(qd.subjectName || "").trim() || "未分類科目") !== subjName) continue;
+const qInf = classifyQuizStageAndDomain(qd, cleanQuizTitleText(qd.title || ""));
+if (qInf.isHandout) continue;
+const qUKey = normalizeUnitCompareKey(qd.unitName || window._inferredUnitNameByQuizId?.get?.(doc.id) || "");
+if (qUKey === uKey) {
+const r = rankItem(doc.id, qd, qInf);
+if (r < best) best = r;
+}
+}
+}
+return best;
+};
+const sortedList = [...list].sort((a, b) => {
+const ga = getHandoutGoalRank(a);
+const gb = getHandoutGoalRank(b);
+if (ga !== gb) return ga - gb;
+const ua = resolveHandoutDisplayUnitName(a, subjName);
+const ub = resolveHandoutDisplayUnitName(b, subjName);
+const na = parseExplicitUnitOrderNum(ua);
+const nb = parseExplicitUnitOrderNum(ub);
+if (na !== nb) return na - nb;
+return (a.createdMs - b.createdMs) || String(ua).localeCompare(String(ub), "zh-Hant", { numeric: true });
+});
+const unitBlocksHtml = sortedList.map(hdItem => {
 const uName = resolveHandoutDisplayUnitName(hdItem, subjName);
 const uKey = normalizeUnitCompareKey(uName) || "__DEFAULT__";
 const stInfo = unitStatsLookup?.get?.(`${subjName}||${uKey}`);
@@ -5945,40 +6023,12 @@ if (it.slotOrder < bucket.minSlot) bucket.minSlot = it.slotOrder;
 }
 }
 
-const goalOrderByQuizId = new Map();
-const goalOrderByCmp = new Map();
-if (currentUser) {
-const ledgerSnap = loadIepLedger(currentUser.uid);
-const sbNorm = normalizeLedgerToken(subjKey);
-for (const grp of Object.values(ledgerSnap.groups || {})) {
-if (!grp || normalizeLedgerToken(grp.subjectName) !== sbNorm) continue;
-for (const semK of ["sem1", "sem2"]) {
-const goalsArr = grp.semesters?.[semK]?.goals;
-if (!Array.isArray(goalsArr)) continue;
-const semBase = semK === "sem2" ? 1000 : 0;
-goalsArr.forEach((g, gIdx) => {
-if (!g) return;
-const rankVal = semBase + gIdx;
-for (const qid of (Array.isArray(g.quizIds) ? g.quizIds : [])) {
-if (qid && !goalOrderByQuizId.has(qid)) goalOrderByQuizId.set(qid, rankVal);
-}
-const gCmp = normalizeGoalCompareKey(g.goalText || "");
-if (gCmp && !goalOrderByCmp.has(gCmp)) goalOrderByCmp.set(gCmp, rankVal);
-});
-}
-}
-}
+const { rankItem } = buildSubjectGoalRankLookup(subjKey);
 const getBucketGoalRank = ug => {
 let best = Infinity;
 for (const it of (ug.items || [])) {
-if (it.info?.isBase || it.info?.isPractice) continue;
-if (it.id && goalOrderByQuizId.has(it.id)) best = Math.min(best, goalOrderByQuizId.get(it.id));
-const gCmp = normalizeGoalCompareKey(it.d?.semesterGoal || "");
-if (gCmp && goalOrderByCmp.has(gCmp)) best = Math.min(best, goalOrderByCmp.get(gCmp));
-if (Number.isInteger(Number(it.d?.iepGoalSlotIndex)) && Number(it.d.iepGoalSlotIndex) >= 0) {
-const sBase = it.d?.iepSemesterKey === "sem2" ? 1000 : 0;
-best = Math.min(best, sBase + Number(it.d.iepGoalSlotIndex));
-}
+const r = rankItem(it.id, it.d, it.info);
+if (r < best) best = r;
 }
 return best;
 };
