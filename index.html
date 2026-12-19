@@ -1517,7 +1517,11 @@ return "";
 }
 }
 function saveLocalDriveImgCache(driveId, dataUrl) {
-if (!driveId || !dataUrl || dataUrl.length > 420000) return;
+if (!driveId || !dataUrl || dataUrl.length > 950000) return;
+const existingCached = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(driveId) : "";
+if (existingCached && existingCached.length > dataUrl.length * 1.25 && dataUrl.length < 75000) {
+return;
+}
 rememberDriveImgInMemPool(driveId, dataUrl);
 scheduleFlushDriveImgPoolToVault();
 if (dataUrl.length <= 180000) {
@@ -1745,7 +1749,7 @@ compact.lg = extraLedgerGroup;
 }
 try {
 const json = JSON.stringify(compact);
-if (json.length < 320000) {
+if (json.length < 560000) {
 const b64 = btoa(unescape(encodeURIComponent(json)));
 return cleanSpec + IEP_SPEC_DELIM + b64;
 }
@@ -2460,9 +2464,179 @@ core = core.replace(/[，,、；;]+$/u, "").trim();
 core = `${core}，${criterionText}`;
 return core.replace(/，，+/g, "，") + "。";
 }
+const hdVisualMemPool = new Map();
+const localHandoutMemoryMap = new Map();
+
+function rememberHdVisualInMem(hdKey, dataUrl) {
+if (!hdKey || !dataUrl || !dataUrl.startsWith("data:image/")) return;
+if (hdVisualMemPool.has(hdKey)) hdVisualMemPool.delete(hdKey);
+hdVisualMemPool.set(hdKey, dataUrl);
+while (hdVisualMemPool.size > 180) {
+const oldest = hdVisualMemPool.keys().next().value;
+hdVisualMemPool.delete(oldest);
+}
+}
+
+async function storeHdVisualInVault(dataUrl) {
+if (typeof dataUrl !== "string" || !/^data:image\//i.test(dataUrl) || dataUrl.length < 24000) return "";
+const hdKey = "hdv1_" + fastB64Key(dataUrl);
+rememberHdVisualInMem(hdKey, dataUrl);
+await AiEPVault.setText("aiep_hdimg:" + hdKey, dataUrl).catch(() => {});
+return hdKey;
+}
+
+function readHdVisualSync(hdKey) {
+return (hdKey && hdVisualMemPool.get(hdKey)) || "";
+}
+
+async function readHdVisualFromVault(hdKey) {
+if (!hdKey) return "";
+const fromMem = hdVisualMemPool.get(hdKey);
+if (fromMem) return fromMem;
+try {
+const fromVault = await AiEPVault.getText("aiep_hdimg:" + hdKey);
+if (fromVault && /^data:image\//i.test(fromVault)) {
+rememberHdVisualInMem(hdKey, fromVault);
+return fromVault;
+}
+} catch {}
+return "";
+}
+
+function hydrateHandoutHdVisualsSync(handout) {
+if (!handout || typeof handout !== "object") return false;
+let upgraded = false;
+const lists = [
+handout.cognitiveSection?.cards,
+handout.skillSection?.cards,
+handout.affectiveSection?.cards,
+handout.practiceItems
+];
+for (const arr of lists) {
+if (!Array.isArray(arr)) continue;
+for (const item of arr) {
+const v = item?.visual;
+if (!v) continue;
+if (v.hdKey) {
+const hd = readHdVisualSync(v.hdKey);
+if (hd && (!v.dataUrl || hd.length > v.dataUrl.length)) {
+v.dataUrl = hd;
+upgraded = true;
+continue;
+}
+}
+const dId = validDriveId(v.driveId || "");
+if (dId && (!v.dataUrl || v.dataUrl.length < 60000) && typeof readLocalDriveImgCache === "function") {
+const cached = readLocalDriveImgCache(dId);
+if (cached && cached.length > (v.dataUrl?.length || 0)) {
+v.dataUrl = cached;
+upgraded = true;
+}
+}
+}
+}
+return upgraded;
+}
+
+async function hydrateHandoutHdVisualsInPlace(handout, docId = "") {
+if (!handout || typeof handout !== "object") return false;
+let upgraded = hydrateHandoutHdVisualsSync(handout);
+const effDocId = String(docId || handout.cloudDocId || "").trim();
+if (effDocId) {
+let vaultHd = localHandoutMemoryMap.get(effDocId) || null;
+if (!vaultHd) {
+try {
+const rawV = await AiEPVault.getText("kahootHandoutDocV1:" + effDocId);
+if (rawV) {
+vaultHd = JSON.parse(rawV);
+if (vaultHd && typeof vaultHd === "object") localHandoutMemoryMap.set(effDocId, vaultHd);
+}
+} catch {}
+}
+if (vaultHd && typeof vaultHd === "object") {
+const pairs = [
+[handout.cognitiveSection?.cards, vaultHd.cognitiveSection?.cards],
+[handout.skillSection?.cards, vaultHd.skillSection?.cards],
+[handout.affectiveSection?.cards, vaultHd.affectiveSection?.cards],
+[handout.practiceItems, vaultHd.practiceItems]
+];
+for (const [dstArr, srcArr] of pairs) {
+if (!Array.isArray(dstArr) || !Array.isArray(srcArr)) continue;
+for (let i = 0; i < dstArr.length && i < srcArr.length; i++) {
+const dst = dstArr[i];
+const src = srcArr[i];
+if (!dst || !src?.visual) continue;
+if (!dst.visual) {
+dst.visual = { ...src.visual };
+upgraded = true;
+} else {
+if (!dst.visual.hdKey && src.visual.hdKey) { dst.visual.hdKey = src.visual.hdKey; upgraded = true; }
+if (!validDriveId(dst.visual.driveId) && validDriveId(src.visual.driveId)) { dst.visual.driveId = src.visual.driveId; upgraded = true; }
+if (src.visual.dataUrl && (!dst.visual.dataUrl || src.visual.dataUrl.length > dst.visual.dataUrl.length)) {
+dst.visual.dataUrl = src.visual.dataUrl;
+upgraded = true;
+}
+}
+}
+}
+}
+}
+const tasks = [];
+const lists = [
+handout.cognitiveSection?.cards,
+handout.skillSection?.cards,
+handout.affectiveSection?.cards,
+handout.practiceItems
+];
+for (const arr of lists) {
+if (!Array.isArray(arr)) continue;
+for (const item of arr) {
+const v = item?.visual;
+if (!v) continue;
+if (v.hdKey && (!v.dataUrl || v.dataUrl.length < 75000)) {
+tasks.push((async () => {
+const hd = await readHdVisualFromVault(v.hdKey);
+if (hd && (!v.dataUrl || hd.length > v.dataUrl.length)) {
+v.dataUrl = hd;
+upgraded = true;
+}
+})());
+}
+}
+}
+if (tasks.length) await Promise.all(tasks);
+return upgraded;
+}
+
+function stripHeavyDataUrlsForLocalStorageMeta(hdObj) {
+if (!hdObj || typeof hdObj !== "object") return hdObj;
+const cloned = JSON.parse(JSON.stringify(hdObj));
+const lists = [
+cloned.cognitiveSection?.cards,
+cloned.skillSection?.cards,
+cloned.affectiveSection?.cards,
+cloned.practiceItems
+];
+for (const arr of lists) {
+if (!Array.isArray(arr)) continue;
+for (const item of arr) {
+if (item?.visual?.dataUrl && item.visual.dataUrl.length > 14000 && (item.visual.hdKey || validDriveId(item.visual.driveId))) {
+item.visual.dataUrl = "";
+}
+}
+}
+return cloned;
+}
+
 function saveLocalQuizIepMeta(quizId, metaObj) {
 if (!quizId || !metaObj) return;
 try {
+if (metaObj.handoutData && typeof metaObj.handoutData === "object") {
+const hdSnap = JSON.parse(JSON.stringify(metaObj.handoutData));
+localHandoutMemoryMap.set(quizId, hdSnap);
+AiEPVault.setText("kahootHandoutDocV1:" + quizId, JSON.stringify(hdSnap)).catch(() => {});
+}
+const liteHandoutForLs = metaObj.handoutData ? stripHeavyDataUrlsForLocalStorageMeta(metaObj.handoutData) : null;
 const record = {
 iepStage: metaObj.iepStage || "goal",
 iepSemesterKey: ["auto", "sem1", "sem2"].includes(metaObj.iepSemesterKey) ? metaObj.iepSemesterKey : "auto",
@@ -2486,13 +2660,21 @@ canvasDraw: Boolean(metaObj.canvasDraw),
 canvasTrace: Boolean(metaObj.canvasTrace),
 linkedBaselineQuizId: metaObj.linkedBaselineQuizId || "",
 aiModeReason: metaObj.aiModeReason || "",
-...(metaObj.handoutData ? { handoutData: metaObj.handoutData } : {}),
+...(liteHandoutForLs ? { handoutData: liteHandoutForLs } : {}),
 ...(metaObj.driveDocxId ? { driveDocxId: metaObj.driveDocxId } : {}),
 ...(metaObj.homeworkPin ? { homeworkPin: String(metaObj.homeworkPin).trim() } : {}),
 ...(Array.isArray(metaObj.ytQuestionRefs) ? { ytQuestionRefs: metaObj.ytQuestionRefs } : {}),
 ...(Array.isArray(metaObj.ytSpecsMeta) && metaObj.ytSpecsMeta.length ? { ytSpecsMeta: metaObj.ytSpecsMeta } : {})
 };
+try {
 localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify(record));
+} catch {
+if (record.handoutData) {
+const ultraLite = { ...record };
+delete ultraLite.handoutData;
+try { localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify(ultraLite)); } catch {}
+}
+}
 if (Array.isArray(record.batchGoalPlans) && record.batchGoalPlans.length > 0 && record.iepStage === "goal") {
 for (const planItem of record.batchGoalPlans) {
 if (planItem?.quizId === quizId) {
@@ -2503,7 +2685,15 @@ planItem.domain = record.iepDomain || planItem.domain;
 planItem.relatedIssue = record.iepIssue || planItem.relatedIssue;
 }
 }
+try {
 localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify(record));
+} catch {
+if (record.handoutData) {
+const ultraLite = { ...record };
+delete ultraLite.handoutData;
+try { localStorage.setItem("kahootQuizIepMetaV1:" + quizId, JSON.stringify(ultraLite)); } catch {}
+}
+}
 for (const sibling of record.batchGoalPlans) {
 if (sibling?.quizId && sibling.quizId !== quizId) {
 const sibRaw = localStorage.getItem("kahootQuizIepMetaV1:" + sibling.quizId);
@@ -2886,7 +3076,10 @@ fullPayload.seatModes = collectEffectiveSeatModesMap(fullPayload.classGroup || $
 }
 const cleanTitle = cleanQuizTitleText(fullPayload.title);
 const encodedTitle = (fullPayload.voiceAnswer && fullPayload.fuzzyVoice) ? (cleanTitle + "\u200B") : cleanTitle;
-const primaryPayload = sanitizeForFirestore({ ...fullPayload, title: encodedTitle, driveFolderSpec: packIepMetaIntoDriveFolderSpec(fullPayload.driveFolderSpec || "", fullPayload) });
+const specPayloadForPrimary = (fullPayload && fullPayload.handoutData)
+? { ...fullPayload, handoutData: undefined }
+: fullPayload;
+const primaryPayload = sanitizeForFirestore({ ...fullPayload, title: encodedTitle, driveFolderSpec: packIepMetaIntoDriveFolderSpec(fullPayload.driveFolderSpec || "", specPayloadForPrimary) });
 const buildCompatPayload = () => {
 const base = {
 teacherId: fullPayload.teacherId,
@@ -11321,14 +11514,14 @@ function driveImageThumbnailUrl(driveId, widthPx = 480) {
 const id = validDriveId(driveId);
 return id ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${widthPx}` : "";
 }
-async function hydrateDriveOrInlineImageToDataUrl(driveId, inlineB64 = "", maxDim = 920) {
-if (inlineB64 && /^data:image\//i.test(inlineB64)) {
+async function hydrateDriveOrInlineImageToDataUrl(driveId, inlineB64 = "", maxDim = 1280) {
+if (inlineB64 && /^data:image\//i.test(inlineB64) && (inlineB64.length >= 65000 || !validDriveId(driveId))) {
 return inlineB64;
 }
 const cleanId = validDriveId(driveId);
-if (!cleanId) return "";
+if (!cleanId) return inlineB64 || "";
 const localCached = typeof readLocalDriveImgCache === "function" ? readLocalDriveImgCache(cleanId) : "";
-if (localCached && /^data:image\//i.test(localCached)) {
+if (localCached && /^data:image\//i.test(localCached) && (maxDim <= 400 || localCached.length >= 55000)) {
 return localCached;
 }
 if (typeof isDriveReady === "function" && isDriveReady() && driveToken) {
@@ -11339,17 +11532,17 @@ headers: { Authorization: `Bearer ${driveToken}` }
 if (res.ok) {
 const blob = await res.blob();
 const objUrl = URL.createObjectURL(blob);
-const converted = await convertAnyImageSourceToJpegDataUrl(objUrl, maxDim);
+const converted = await convertAnyImageSourceToJpegDataUrl(objUrl, maxDim, maxDim >= 720 ? 0.90 : 0.76);
 URL.revokeObjectURL(objUrl);
 if (converted) {
-saveLocalDriveImgCache?.(cleanId, converted);
+if (maxDim >= 720) saveLocalDriveImgCache?.(cleanId, converted);
 return converted;
 }
 }
 } catch {}
 }
 const safeId = encodeURIComponent(cleanId);
-const wPx = Math.min(960, Math.max(480, Number(maxDim) || 720));
+const wPx = Math.min(1440, Math.max(480, Number(maxDim) || 1200));
 const corsFriendlyUrls = [
 `https://lh3.googleusercontent.com/d/${safeId}=w${wPx}`,
 driveImageThumbnailUrl(cleanId, wPx),
@@ -11362,7 +11555,7 @@ if (typeof fetchUrlAsStandardJpeg === "function") {
 try {
 const fetched = await fetchUrlAsStandardJpeg(candUrl, 5000);
 if (fetched) {
-saveLocalDriveImgCache?.(cleanId, fetched);
+if (maxDim >= 720) saveLocalDriveImgCache?.(cleanId, fetched);
 return fetched;
 }
 } catch {}
@@ -12444,7 +12637,17 @@ return `
 }
 function openUnitHandoutModal(handout) {
 if (!handout) return;
+hydrateHandoutHdVisualsSync(handout);
 window._latestUnitHandoutData = handout;
+if (!handout._hdHydratingNow) {
+handout._hdHydratingNow = true;
+hydrateHandoutHdVisualsInPlace(handout, handout.cloudDocId || "").then(upgraded => {
+delete handout._hdHydratingNow;
+if (upgraded && !$("unitHandoutModal")?.classList.contains("hidden") && window._latestUnitHandoutData === handout) {
+openUnitHandoutModal(handout);
+}
+}).catch(() => { delete handout._hdHydratingNow; });
+}
 if ($("handoutRewriteLevelSelect")) {
 $("handoutRewriteLevelSelect").value = handout._readingLevel === "easy" ? "easy" : "standard";
 }
@@ -12531,8 +12734,8 @@ const dId = imgEl.dataset.driveId || "";
 const b64 = imgEl.dataset.b64 || "";
 const sKey = imgEl.dataset.secKey || "cognitiveSection";
 const cIdx = Number(imgEl.dataset.cardIdx || 0);
-if (dId) {
-setSmartDriveImg(imgEl, dId, b64, 720, () => {
+if (dId && (!b64 || b64.length < 75000)) {
+setSmartDriveImg(imgEl, dId, b64, 1280, () => {
 const cardObj = handout?.[sKey]?.cards?.[cIdx];
 if (!cardObj) return;
 const diag = renderEducationalInfographicCardJpeg({
@@ -14985,7 +15188,7 @@ qVisCandidates.push({ qStem, qAns, visual: { dataUrl: qB64, driveId: qDrive, cap
 }
 if (qVisCandidates.length) {
 for (const p of handout.practiceItems) {
-if (!p || p._noAutoImg || (p.visual && (p.visual.dataUrl || validDriveId(p.visual.driveId)))) continue;
+if (!p || p._noAutoImg || (p.visual && (p.visual.dataUrl || validDriveId(p.visual.driveId) || p.visual.hdKey))) continue;
 const cleanPQ = String(p.question || "").replace(/^【先備暖身】/, "").trim();
 const pAns = String(p.answer || "").trim();
 const hit = qVisCandidates.find(cand =>
@@ -15293,7 +15496,7 @@ const cleaned = String(rawName ?? "")
 .replace(/^_+|_+$/g, "");
 return cleaned || fallback;
 }
-function convertAnyImageSourceToJpegDataUrl(srcUrl, maxDim = 960) {
+function convertAnyImageSourceToJpegDataUrl(srcUrl, maxDim = 960, quality = 0.88) {
 return new Promise(resolve => {
 if (!srcUrl) return resolve("");
 const img = new Image();
@@ -15316,7 +15519,7 @@ const ctx = canvas.getContext("2d");
 ctx.fillStyle = "#ffffff";
 ctx.fillRect(0, 0, w, h);
 ctx.drawImage(img, 0, 0, w, h);
-resolve(canvas.toDataURL("image/jpeg", 0.88));
+resolve(canvas.toDataURL("image/jpeg", quality));
 } catch {
 resolve("");
 }
@@ -15330,12 +15533,22 @@ img.src = srcUrl;
 }
 async function resolveVisualToJpegBytes(visual) {
 if (!visual) return null;
-let dataUrl = visual.dataUrl || "";
-if (!dataUrl && visual.driveId) {
-dataUrl = await hydrateDriveOrInlineImageToDataUrl(visual.driveId, "", 960);
+let dataUrl = "";
+if (visual.hdKey) {
+dataUrl = await readHdVisualFromVault(visual.hdKey);
+}
+if (!dataUrl && validDriveId(visual.driveId)) {
+if (visual.dataUrl && visual.dataUrl.length >= 85000) {
+dataUrl = visual.dataUrl;
+} else {
+dataUrl = (await hydrateDriveOrInlineImageToDataUrl(visual.driveId, "", 1440)) || visual.dataUrl || "";
+}
+}
+if (!dataUrl) {
+dataUrl = visual.dataUrl || "";
 }
 if (dataUrl && !/^data:image\/(?:jpeg|jpg);base64,/i.test(dataUrl) && /^data:image\//i.test(dataUrl)) {
-const converted = await convertAnyImageSourceToJpegDataUrl(dataUrl, 960);
+const converted = await convertAnyImageSourceToJpegDataUrl(dataUrl, 1440, 0.90);
 if (converted) dataUrl = converted;
 }
 const m = /^data:image\/(?:jpeg|jpg);base64,([a-z0-9+/=\s]+)$/i.exec(dataUrl || "");
@@ -15445,6 +15658,7 @@ st.textContent = "⏳ 正在打包圖文並茂單元講義 Word (.docx)…";
 setAiStatus?.("⏳ 正在打包圖文並茂單元講義 Word (.docx)…");
 }
 try {
+await hydrateHandoutHdVisualsInPlace(handout, handout.cloudDocId || "");
 await ensureEveryHandoutCardHasVisualAsync(handout);
 const mediaEntries = [];
 const relEntries = [
@@ -15709,48 +15923,80 @@ return null;
 }
 }
 async function compactHandoutForCloudStorage(handout, user, versionSnapshot) {
+const liveLists = [
+handout?.cognitiveSection?.cards,
+handout?.skillSection?.cards,
+handout?.affectiveSection?.cards,
+handout?.practiceItems
+];
+let totalVisualItems = 0;
+for (const arr of liveLists) {
+if (!Array.isArray(arr)) continue;
+for (const item of arr) {
+if (!item?.visual) continue;
+totalVisualItems++;
+if (item.visual.dataUrl && item.visual.dataUrl.length >= 24000) {
+const hk = await storeHdVisualInVault(item.visual.dataUrl);
+if (hk) item.visual.hdKey = hk;
+}
+}
+}
+
 const cloned = JSON.parse(JSON.stringify(handout || {}));
 const pracFakeSec = Array.isArray(cloned.practiceItems) ? { cards: cloned.practiceItems } : null;
 const secs = [cloned.cognitiveSection, cloned.skillSection, cloned.affectiveSection, pracFakeSec].filter(Boolean);
-for (const sec of secs) {
+const initDim = totalVisualItems > 28 ? 300 : totalVisualItems > 16 ? 380 : 480;
+const initQual = totalVisualItems > 28 ? 0.76 : 0.82;
+
+for (let sIdx = 0; sIdx < secs.length; sIdx++) {
+const sec = secs[sIdx];
+const liveArr = liveLists[sIdx];
 if (!sec || !Array.isArray(sec.cards)) continue;
-for (const c of sec.cards) {
+for (let cIdx = 0; cIdx < sec.cards.length; cIdx++) {
+const c = sec.cards[cIdx];
 if (!c?.visual) continue;
 if (c.visual.dataUrl && !validDriveId(c.visual.driveId)) {
 if (!c.visual.isAutoDiagram && typeof isDriveReady === "function" && isDriveReady() && driveToken && user) {
 try {
 const jpegForDrive = /^data:image\/(?:jpeg|jpg);base64,/i.test(c.visual.dataUrl)
 ? c.visual.dataUrl
-: await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, 880);
+: await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, 1440, 0.90);
 if (jpegForDrive) {
 const uploadedId = await uploadDriveImage(jpegForDrive, user, versionSnapshot);
 if (uploadedId) {
 c.visual.driveId = uploadedId;
-const inlineBackup = await convertAnyImageSourceToJpegDataUrl(jpegForDrive, 300);
+if (liveArr?.[cIdx]?.visual) liveArr[cIdx].visual.driveId = uploadedId;
+const inlineBackup = await convertAnyImageSourceToJpegDataUrl(jpegForDrive, 240, 0.72);
 c.visual.dataUrl = inlineBackup || "";
 continue;
 }
 }
 } catch {}
 }
-const thumb = await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, c.visual.isAutoDiagram ? 460 : 360);
+const thumb = await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, c.visual.isAutoDiagram ? Math.max(380, initDim) : initDim, initQual);
 c.visual.dataUrl = thumb || "";
 } else if (validDriveId(c.visual.driveId)) {
 if (c.visual.dataUrl) {
-c.visual.dataUrl = (await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, 300)) || "";
+c.visual.dataUrl = (await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, 240, 0.72)) || "";
 } else {
-const hydratedThumb = await hydrateDriveOrInlineImageToDataUrl(c.visual.driveId, "", 300);
-c.visual.dataUrl = hydratedThumb ? ((await convertAnyImageSourceToJpegDataUrl(hydratedThumb, 300)) || hydratedThumb) : "";
+const hydratedThumb = await hydrateDriveOrInlineImageToDataUrl(c.visual.driveId, "", 320);
+c.visual.dataUrl = hydratedThumb ? ((await convertAnyImageSourceToJpegDataUrl(hydratedThumb, 240, 0.72)) || hydratedThumb) : "";
 }
 }
 }
 }
 try {
-if (JSON.stringify(cloned).length > 210000) {
+const shrinkTiers = [
+{ limit: 250000, dim: 230, q: 0.70 },
+{ limit: 250000, dim: 185, q: 0.62 },
+{ limit: 260000, dim: 150, q: 0.55 }
+];
+for (const tier of shrinkTiers) {
+if (JSON.stringify(cloned).length <= tier.limit) break;
 for (const sec of secs) {
 for (const c of (sec?.cards || [])) {
 if (c?.visual?.dataUrl) {
-c.visual.dataUrl = (await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, 220)) || "";
+c.visual.dataUrl = (await convertAnyImageSourceToJpegDataUrl(c.visual.dataUrl, tier.dim, tier.q)) || "";
 }
 }
 }
@@ -15932,6 +16178,11 @@ throw e;
 }
 handout.cloudDocId = savedId;
 compactHandout.cloudDocId = savedId;
+try {
+const hdFullSnap = JSON.parse(JSON.stringify(handout));
+localHandoutMemoryMap.set(savedId, hdFullSnap);
+AiEPVault.setText("kahootHandoutDocV1:" + savedId, JSON.stringify(stripHeavyDataUrlsForLocalStorageMeta(hdFullSnap))).catch(() => {});
+} catch {}
 const savedDesc = buildHandoutIdentityDescriptor(savedId, payload, compactHandout, Date.now());
 recentSavedHandoutRecords.set(savedId, savedDesc);
 if (window._latestUnitHandoutData && window._latestUnitHandoutData !== handout) {
@@ -16004,12 +16255,13 @@ const remote = await db.collection("quizzes").doc(quizId).get();
 if (remote.exists) unpacked = unpackQuizDocWithEmbeddedIepMeta(remote.data(), loadLocalQuizIepMeta(quizId));
 } catch {}
 }
-const handout = unpacked?.handoutData;
+const handout = localHandoutMemoryMap.get(quizId) || unpacked?.handoutData;
 if (!handout) {
 setStatus("editorStatus", "找不到此雲端講義內容，請點選科目上方的「📖 製作單元講義」重新產生。", "err");
 return;
 }
 handout.cloudDocId = quizId;
+await hydrateHandoutHdVisualsInPlace(handout, quizId);
 if (unpacked.driveDocxId && !handout.driveDocxId) handout.driveDocxId = unpacked.driveDocxId;
 if (action === "rebuild") {
 const subj = String(unpacked?.subjectName || handout.subjectName || "").trim() || "未分類科目";
@@ -22224,8 +22476,8 @@ layer.innerHTML = `
       </div>
     `;
 const imgEl = $("activeSlideMainImg");
-if (imgEl && driveIdVal) {
-setSmartDriveImg(imgEl, driveIdVal, inlineB64, 960);
+if (imgEl && driveIdVal && (!inlineB64 || inlineB64.length < 75000)) {
+setSmartDriveImg(imgEl, driveIdVal, inlineB64, 1280);
 }
 } else if (sl.kind === "practice") {
 const pItem = sl.pracRef || activeSlideHandoutRef?.practiceItems?.[sl.pracIdx] || sl;
@@ -22287,8 +22539,8 @@ layer.innerHTML = `
       `}
     `;
 const pImgEl = $("activeSlidePracticeImg");
-if (pImgEl && pDriveId) {
-setSmartDriveImg(pImgEl, pDriveId, pInlineB64, 960);
+if (pImgEl && pDriveId && (!pInlineB64 || pInlineB64.length < 75000)) {
+setSmartDriveImg(pImgEl, pDriveId, pInlineB64, 1280);
 }
 const revBtn = $("slideRevealPracticeAnsBtn");
 if (revBtn) {
@@ -22353,7 +22605,13 @@ requestAnimationFrame(resizeAndRedrawSlideInkCanvas);
 
 function openTeachingSlidesModal(handout, startIdx = 0) {
 if (!handout) return;
+hydrateHandoutHdVisualsSync(handout);
 window._latestUnitHandoutData = handout;
+hydrateHandoutHdVisualsInPlace(handout, handout.cloudDocId || "").then(upgraded => {
+if (upgraded && !$("teachingSlidesModal")?.classList.contains("hidden") && activeSlideHandoutRef === handout) {
+renderActiveTeachingSlide();
+}
+}).catch(() => {});
 activeSlideHandoutRef = handout;
 slideVideoOpenKey = "";
 activeSlideDeckList = buildTeachingSlidesFromHandout(handout);
@@ -22413,11 +22671,14 @@ const sKey = String(d.subjectName || "").trim() || "未分類科目";
 if (sKey !== targetSubj) continue;
 const info = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
 if (info.isHandout) {
-const hUnit = cleanUnitNameText(d.unitName || d.handoutData?.unitName || d.handoutData?.unitTitle || d.title || "", targetSubj);
-if (d.handoutData && (!uKey || normalizeUnitCompareKey(hUnit) === uKey)) {
-d.handoutData.cloudDocId = doc.id;
-await patchHandoutVisualsFromSubjectQuizzes(d.handoutData, targetSubj);
-openTeachingSlidesModal(d.handoutData, 0);
+const hdObj = localHandoutMemoryMap.get(doc.id) || d.handoutData;
+const hUnit = cleanUnitNameText(d.unitName || hdObj?.unitName || hdObj?.unitTitle || d.title || "", targetSubj);
+const cIds = extractHandoutClusterQuizIds(d, hdObj);
+if (hdObj && (!uKey || normalizeUnitCompareKey(hUnit) === uKey || (focusQuizId && cIds.has(focusQuizId)))) {
+hdObj.cloudDocId = doc.id;
+await hydrateHandoutHdVisualsInPlace(hdObj, doc.id);
+await patchHandoutVisualsFromSubjectQuizzes(hdObj, targetSubj);
+openTeachingSlidesModal(hdObj, 0);
 return;
 }
 continue;
@@ -22530,6 +22791,7 @@ st.classList.remove("hidden", "err", "ok");
 st.textContent = "⏳ 正在打包 16:9 PowerPoint 教學簡報檔 (.pptx)…";
 }
 try {
+await hydrateHandoutHdVisualsInPlace(handout, handout.cloudDocId || "");
 await ensureEveryHandoutCardHasVisualAsync(handout);
 const deck = buildTeachingSlidesFromHandout(handout).filter(s => s.kind !== "launch");
 const entries = [];
@@ -23981,7 +24243,7 @@ rubBox.innerHTML = rub.items.map(it =>
 })();
 
 
-// ================= v127 Import Updated PPTX / Images -> Sync Handout, Slides, Quizzes & 24H Homework =================
+// ================= v128 Import Updated PPTX / HD Images -> Sync Handout, Slides, Quizzes & 24H Homework =================
 let activePptxSyncContext = null;
 let activePptxSyncProposals = [];
 let pptxSyncBusy = false;
@@ -23995,6 +24257,8 @@ else if (type === "err") el.classList.add("err");
 el.textContent = msg;
 }
 
+const QUESTION_BOILERPLATE_RE = /下列哪一個區域的貨架|下列哪一項商品屬於|下列哪一項敘述|下列哪一項做法|下列哪一項工具|下列哪一項屬於|下列哪一項|下列哪一種態度|下列哪一種反應|下列哪一種|下列哪一個|下列何者|是正確的|比較適當|稱為什麼|俗稱為什麼|應該怎麼做最安全|應該怎麼做|適當的做法是什麼|正確的課堂態度是什麼|展現什麼樣的態度|發揮什麼精神|這是哪一種陳列方法|這是哪一種陳列方式|請問/g;
+
 function normMatchChars(str) {
 return String(str || "")
 .replace(/^【先備暖身】/, "")
@@ -24003,13 +24267,23 @@ return String(str || "")
 .toLowerCase();
 }
 
+function stripBoilerplateForCoreMatch(str) {
+let s = String(str || "")
+.replace(/\.(?:jpe?g|png|webp|gif|bmp)$/i, "")
+.replace(/^(?:slide|page|第)?\s*\d+\s*[_.\-]?\s*/i, "")
+.replace(/^(?:認知|技能|情意|隨堂互動問答|隨堂問答|隨堂檢核|問答|問題|題目)\s*\d+\s*[_.\-：:]?\s*/i, "")
+.replace(/^【先備暖身】/, "")
+.replace(QUESTION_BOILERPLATE_RE, "");
+return normMatchChars(s) || normMatchChars(str);
+}
+
 function calcCharBigramOverlapScore(aStr, bStr) {
-const a = normMatchChars(aStr);
-const b = normMatchChars(bStr);
+const a = stripBoilerplateForCoreMatch(aStr);
+const b = stripBoilerplateForCoreMatch(bStr);
 if (!a || !b) return 0;
 if (a === b) return 1;
-if (a.length >= 4 && b.includes(a)) return 0.92;
-if (b.length >= 4 && a.includes(b)) return 0.92;
+if (a.length >= 3 && b.includes(a)) return 0.92;
+if (b.length >= 3 && a.includes(b)) return 0.92;
 const makeGrams = s => {
 if (s.length < 2) return new Set([s]);
 const set = new Set();
@@ -24021,6 +24295,25 @@ const gb = makeGrams(b);
 let hit = 0;
 for (const g of ga) { if (gb.has(g)) hit++; }
 return (2 * hit) / Math.max(1, ga.size + gb.size);
+}
+
+function parseSemanticSlideSlotTag(rawText) {
+const s = String(rawText || "");
+if (!s) return null;
+const mPrac = /(?:隨堂互動問答[^0-9]{0,6}第|隨堂問答|隨堂檢核問題|問答|問題)\s*0*(\d{1,3})/i.exec(s);
+if (mPrac) {
+const pIdx = Number(mPrac[1]) - 1;
+if (pIdx >= 0) return { kind: "practice", secKey: "", idx: pIdx };
+}
+if (!/問答|問題/.test(s)) {
+const mCog = /(?:認知|概念理解)(?:向度重點)?[^0-9]{0,8}0*(\d{1,2})/i.exec(s);
+if (mCog && Number(mCog[1]) >= 1) return { kind: "card", secKey: "cognitiveSection", idx: Number(mCog[1]) - 1 };
+const mSkill = /(?:技能|操作步驟)(?:向度重點)?[^0-9]{0,8}0*(\d{1,2})/i.exec(s);
+if (mSkill && Number(mSkill[1]) >= 1) return { kind: "card", secKey: "skillSection", idx: Number(mSkill[1]) - 1 };
+const mAff = /(?:情意|正向態度)(?:向度重點)?[^0-9]{0,8}0*(\d{1,2})/i.exec(s);
+if (mAff && Number(mAff[1]) >= 1) return { kind: "card", secKey: "affectiveSection", idx: Number(mAff[1]) - 1 };
+}
+return null;
 }
 
 function buildUnitSyncCatalogFromHandout(handout) {
@@ -24063,7 +24356,7 @@ secKey: "",
 cardIdx: -1,
 pracIdx: pIdx,
 expectedSlideNum: expectedSlideNum++,
-label: `[❓ 隨堂問答 ${pIdx + 1}] ${String(p.question || "").slice(0, 26)}`,
+label: `[❓ 隨堂問答 ${pIdx + 1}] ${String(p.question || "").slice(0, 28)}`,
 matchText: `${p.question || ""} ${p.answer || ""}`,
 headingText: p.question || "",
 cueText: p.answer || "",
@@ -24097,38 +24390,100 @@ curVisual: (qDrive || qB64) ? { driveId: qDrive, dataUrl: qB64 } : null
 return { handout, subjName, unitLabel, unitQuizzes, handoutSlots, questionSlots };
 }
 
+function scoreProposalAgainstQuizQuestion(hSlot, rawSourceText, qs) {
+let score = 0;
+const qStemNorm = normMatchChars(qs.stem);
+const qAnsNorm = normMatchChars(qs.ans);
+const srcCoreNorm = stripBoilerplateForCoreMatch(rawSourceText);
+
+if (hSlot?.kind === "practice") {
+const hStemNorm = normMatchChars(hSlot.headingText);
+const hAnsNorm = normMatchChars(hSlot.cueText);
+if (hStemNorm && qStemNorm && hStemNorm === qStemNorm) score += 2.6;
+if (hAnsNorm && qAnsNorm && hAnsNorm === qAnsNorm) score += 1.25;
+score += calcCharBigramOverlapScore(hSlot.headingText, qs.stem) * 1.25;
+if (qAnsNorm && srcCoreNorm && srcCoreNorm.includes(qAnsNorm)) score += 0.55;
+} else if (hSlot?.kind === "card") {
+const cardCore = `${hSlot.headingText || ""} ${hSlot.cueText || ""}`;
+score += Math.max(
+calcCharBigramOverlapScore(hSlot.cueText, `${qs.stem} ${qs.ans}`),
+calcCharBigramOverlapScore(cardCore, `${qs.stem} ${qs.ans}`)
+);
+if (qAnsNorm && qAnsNorm.length >= 2 && normMatchChars(cardCore).includes(qAnsNorm)) {
+score += 0.32;
+}
+} else if (rawSourceText) {
+score += calcCharBigramOverlapScore(rawSourceText, `${qs.stem} ${qs.ans}`);
+if (qAnsNorm && srcCoreNorm && srcCoreNorm.includes(qAnsNorm)) score += 0.55;
+}
+return score;
+}
+
 function findMatchingQuizQuestionIdsForSlot(hSlot, slideText, catalog) {
 const qSlots = catalog?.questionSlots || [];
 if (!qSlots.length) return [];
 const scored = [];
 for (const qs of qSlots) {
-let score = 0;
-if (hSlot?.kind === "practice") {
-const sStem = calcCharBigramOverlapScore(hSlot.headingText, qs.stem);
-const ansEq = (hSlot.cueText && qs.ans && normMatchChars(hSlot.cueText) === normMatchChars(qs.ans)) ? 0.35 : 0;
-score = Math.max(sStem + ansEq, calcCharBigramOverlapScore(slideText, `${qs.stem} ${qs.ans}`));
-} else if (hSlot?.kind === "card") {
-const cueVsAns = (hSlot.cueText && qs.ans) ? calcCharBigramOverlapScore(hSlot.cueText, `${qs.stem} ${qs.ans}`) : 0;
-const headVsQ = calcCharBigramOverlapScore(`${hSlot.headingText} ${hSlot.cueText}`, `${qs.stem} ${qs.ans}`);
-if (qs.ans && normMatchChars(hSlot.matchText).includes(normMatchChars(qs.ans)) && normMatchChars(qs.ans).length >= 2) {
-score = Math.max(cueVsAns, headVsQ) + 0.28;
-} else {
-score = Math.max(cueVsAns, headVsQ);
-}
-} else if (slideText) {
-score = calcCharBigramOverlapScore(slideText, `${qs.stem} ${qs.ans}`);
-}
-if (score >= (hSlot?.kind === "practice" ? 0.42 : 0.46)) {
-scored.push({ qSlotId: qs.qSlotId, score });
+const sc = scoreProposalAgainstQuizQuestion(hSlot, slideText, qs);
+if (sc >= (hSlot?.kind === "practice" ? 0.52 : 0.56)) {
+scored.push({ qSlotId: qs.qSlotId, score: sc });
 }
 }
 scored.sort((a, b) => b.score - a.score);
 if (!scored.length) return [];
-if (hSlot?.kind === "practice") {
 return [scored[0].qSlotId];
 }
-const topScore = scored[0].score;
-return scored.filter((x, i) => i === 0 || (i === 1 && x.score >= Math.max(0.68, topScore - 0.08))).map(x => x.qSlotId);
+
+function assignQuizQuestionsAcrossProposals(proposals, catalog) {
+const qSlots = catalog?.questionSlots || [];
+const hSlotById = new Map((catalog?.handoutSlots || []).map(s => [s.slotId, s]));
+if (!qSlots.length || !proposals.length) return;
+
+const claimedQIds = new Set();
+const assignedPropIndices = new Set();
+
+const practicePairs = [];
+proposals.forEach((p, pIdx) => {
+const hs = hSlotById.get(p.selectedHandoutSlotId) || null;
+const isPracticeSource = hs?.kind === "practice" || parseSemanticSlideSlotTag(p.rawMatchText)?.kind === "practice";
+if (!isPracticeSource) return;
+for (const qs of qSlots) {
+const sc = scoreProposalAgainstQuizQuestion(hs, p.rawMatchText, qs);
+if (sc >= 0.54) {
+practicePairs.push({ pIdx, qSlotId: qs.qSlotId, score: sc });
+}
+}
+});
+practicePairs.sort((a, b) => b.score - a.score);
+for (const pair of practicePairs) {
+if (assignedPropIndices.has(pair.pIdx) || claimedQIds.has(pair.qSlotId)) continue;
+proposals[pair.pIdx].selectedQuestionSlotIds = [pair.qSlotId];
+assignedPropIndices.add(pair.pIdx);
+claimedQIds.add(pair.qSlotId);
+}
+
+const cardPairs = [];
+proposals.forEach((p, pIdx) => {
+if (assignedPropIndices.has(pIdx)) return;
+const hs = hSlotById.get(p.selectedHandoutSlotId) || null;
+if (hs?.kind === "practice") return;
+for (const qs of qSlots) {
+if (claimedQIds.has(qs.qSlotId)) continue;
+const sc = scoreProposalAgainstQuizQuestion(hs, p.rawMatchText, qs);
+if (sc >= 0.64) {
+cardPairs.push({ pIdx, qSlotId: qs.qSlotId, score: sc });
+}
+}
+});
+cardPairs.sort((a, b) => b.score - a.score);
+for (const pair of cardPairs) {
+if (claimedQIds.has(pair.qSlotId)) continue;
+const curList = proposals[pair.pIdx].selectedQuestionSlotIds;
+if (curList.length < 2) {
+curList.push(pair.qSlotId);
+claimedQIds.add(pair.qSlotId);
+}
+}
 }
 
 function guessMimeFromExt(pathStr) {
@@ -24141,12 +24496,12 @@ if (ext === "svg") return "image/svg+xml";
 return "image/jpeg";
 }
 
-async function bytesToNormalizedJpegDataUrl(rawBytes, mimeType = "image/jpeg", maxDim = 960) {
+async function bytesToNormalizedJpegDataUrl(rawBytes, mimeType = "image/jpeg", maxDim = 1440, quality = 0.90) {
 if (!rawBytes || !rawBytes.length) return "";
 const blob = new Blob([rawBytes], { type: mimeType });
 const objUrl = URL.createObjectURL(blob);
 try {
-const jpeg = await convertAnyImageSourceToJpegDataUrl(objUrl, maxDim);
+const jpeg = await convertAnyImageSourceToJpegDataUrl(objUrl, maxDim, quality);
 return jpeg || "";
 } finally {
 URL.revokeObjectURL(objUrl);
@@ -24310,7 +24665,7 @@ let jpegDataUrl = mediaDataUrlCache.get(chosenPic.mediaPath) || "";
 if (!jpegDataUrl) {
 const imgBytes = await readEntryBytes(chosenPic.mediaPath);
 if (imgBytes && imgBytes.length > 100) {
-jpegDataUrl = await bytesToNormalizedJpegDataUrl(imgBytes, guessMimeFromExt(chosenPic.mediaPath), 960);
+jpegDataUrl = await bytesToNormalizedJpegDataUrl(imgBytes, guessMimeFromExt(chosenPic.mediaPath), 1440, 0.90);
 if (jpegDataUrl) mediaDataUrlCache.set(chosenPic.mediaPath, jpegDataUrl);
 }
 }
@@ -24334,59 +24689,108 @@ const proposals = [];
 
 for (let idx = 0; idx < extractedItems.length; idx++) {
 const item = extractedItems[idx];
+const rawMatchText = isDirectImageFiles ? String(item.fileName || "") : String(item.fullText || "");
 let matchedHSlot = null;
 
-if (!isDirectImageFiles) {
-if (item.anchor) {
+if (!isDirectImageFiles && item.anchor) {
 if (item.anchor.kind === "card" && item.anchor.secKey && item.anchor.cardIdx >= 0) {
-matchedHSlot = hSlots.find(s => s.slotId === `card:${item.anchor.secKey}:${item.anchor.cardIdx}`) || null;
+const exactCard = hSlots.find(s => s.slotId === `card:${item.anchor.secKey}:${item.anchor.cardIdx}` && !usedHSlotIds.has(s.slotId)) || null;
+if (exactCard && (!item.anchor.heading || calcCharBigramOverlapScore(item.anchor.heading, exactCard.headingText) >= 0.25)) {
+matchedHSlot = exactCard;
+} else if (item.anchor.heading) {
+matchedHSlot = hSlots.find(s => s.kind === "card" && !usedHSlotIds.has(s.slotId) && calcCharBigramOverlapScore(item.anchor.heading, s.headingText) >= 0.55) || exactCard;
+}
 } else if (item.anchor.kind === "practice" && item.anchor.pracIdx >= 0) {
-matchedHSlot = hSlots.find(s => s.slotId === `prac:${item.anchor.pracIdx}`) || null;
+const exactPrac = hSlots.find(s => s.slotId === `prac:${item.anchor.pracIdx}` && !usedHSlotIds.has(s.slotId)) || null;
+if (exactPrac && (!item.anchor.heading || calcCharBigramOverlapScore(item.anchor.heading, exactPrac.headingText) >= 0.25)) {
+matchedHSlot = exactPrac;
+} else if (item.anchor.heading) {
+matchedHSlot = hSlots.find(s => s.kind === "practice" && !usedHSlotIds.has(s.slotId) && calcCharBigramOverlapScore(item.anchor.heading, s.headingText) >= 0.55) || exactPrac;
 }
 }
-if (!matchedHSlot && item.fullText) {
-const isQuizSlideText = /隨堂互動問答|隨堂檢核|問題\s*\d+|正確答案/.test(item.fullText);
+}
+
+const semTag = parseSemanticSlideSlotTag(rawMatchText);
+if (!matchedHSlot && semTag) {
+const targetSlotId = semTag.kind === "card"
+? `card:${semTag.secKey}:${semTag.idx}`
+: `prac:${semTag.idx}`;
+const directByTag = hSlots.find(s => s.slotId === targetSlotId && !usedHSlotIds.has(s.slotId)) || null;
+let bestSameKind = null;
+let bestSameKindSc = 0;
+const strippedDesc = stripBoilerplateForCoreMatch(rawMatchText);
+if (strippedDesc.length >= 2) {
+for (const s of hSlots) {
+if (s.kind !== semTag.kind || usedHSlotIds.has(s.slotId)) continue;
+if (semTag.kind === "card" && semTag.secKey && s.secKey !== semTag.secKey) continue;
+const sc = Math.max(
+calcCharBigramOverlapScore(rawMatchText, s.headingText),
+calcCharBigramOverlapScore(rawMatchText, s.matchText),
+(s.cueText && strippedDesc.includes(normMatchChars(s.cueText)) && normMatchChars(s.cueText).length >= 1) ? 0.68 : 0
+);
+if (sc > bestSameKindSc) { bestSameKindSc = sc; bestSameKind = s; }
+}
+}
+if (directByTag) {
+const directSc = Math.max(
+calcCharBigramOverlapScore(rawMatchText, directByTag.headingText),
+calcCharBigramOverlapScore(rawMatchText, directByTag.matchText)
+);
+matchedHSlot = (directSc < 0.08 && bestSameKind && bestSameKindSc >= 0.66) ? bestSameKind : directByTag;
+} else if (bestSameKind && bestSameKindSc >= 0.30) {
+matchedHSlot = bestSameKind;
+}
+}
+
+if (!matchedHSlot && rawMatchText) {
+const preferKind = semTag?.kind || (/隨堂互動問答|隨堂檢核|問答|問題\s*\d+|正確答案/.test(rawMatchText) ? "practice" : "");
+const strippedDesc = stripBoilerplateForCoreMatch(rawMatchText);
 let bestSlot = null;
 let bestScore = 0;
 for (const s of hSlots) {
 if (usedHSlotIds.has(s.slotId)) continue;
-if (isQuizSlideText && s.kind !== "practice") continue;
+if (preferKind && s.kind !== preferKind) continue;
+const cueNorm = normMatchChars(s.cueText);
+const ansHit = (cueNorm && cueNorm.length >= 1 && strippedDesc.includes(cueNorm)) ? 0.35 : 0;
 const sc = Math.max(
-calcCharBigramOverlapScore(item.fullText, s.headingText),
-calcCharBigramOverlapScore(item.fullText, s.matchText)
-);
+calcCharBigramOverlapScore(rawMatchText, s.headingText),
+calcCharBigramOverlapScore(rawMatchText, s.matchText)
+) + ansHit;
 if (sc > bestScore) { bestScore = sc; bestSlot = s; }
 }
-if (bestSlot && bestScore >= 0.24) matchedHSlot = bestSlot;
+if (bestSlot && bestScore >= 0.28) matchedHSlot = bestSlot;
 }
-if (!matchedHSlot) {
-const bySlideNum = hSlots.find(s => s.expectedSlideNum === item.slideNum && !usedHSlotIds.has(s.slotId));
-if (bySlideNum && item.slideNum >= 2) matchedHSlot = bySlideNum;
-}
-} else {
-const numMatch = /(?:slide|page|第)\s*(\d+)/i.exec(item.fileName || "");
-if (numMatch) {
-const pNum = Number(numMatch[1]);
+
+if (!matchedHSlot && !semTag) {
+const pNum = !isDirectImageFiles
+? item.slideNum
+: Number(/(?:slide|page|第)\s*0*(\d+)/i.exec(item.fileName || "")?.[1] || 0);
+if (pNum >= 2) {
 matchedHSlot = hSlots.find(s => s.expectedSlideNum === pNum && !usedHSlotIds.has(s.slotId)) || null;
 }
-if (!matchedHSlot) {
+if (!matchedHSlot && isDirectImageFiles && !pNum) {
 matchedHSlot = hSlots.find(s => !usedHSlotIds.has(s.slotId)) || null;
 }
 }
 
 if (matchedHSlot) usedHSlotIds.add(matchedHSlot.slotId);
-const matchedQuizQIds = findMatchingQuizQuestionIdsForSlot(matchedHSlot, item.fullText || item.fileName || "", catalog);
 
 proposals.push({
 idx,
+rawMatchText,
 sourceLabel: isDirectImageFiles
 ? `圖片檔：${item.fileName}`
 : `簡報第 ${item.slideNum} 頁${item.fullText ? `｜${item.fullText.slice(0, 34)}${item.fullText.length > 34 ? "…" : ""}` : ""}`,
 jpegDataUrl: item.jpegDataUrl,
 selectedHandoutSlotId: matchedHSlot ? matchedHSlot.slotId : "",
-selectedQuestionSlotIds: matchedQuizQIds,
-checked: Boolean(matchedHSlot || matchedQuizQIds.length)
+selectedQuestionSlotIds: [],
+checked: true
 });
+}
+
+assignQuizQuestionsAcrossProposals(proposals, catalog);
+for (const p of proposals) {
+p.checked = Boolean(p.selectedHandoutSlotId || p.selectedQuestionSlotIds.length);
 }
 return proposals;
 }
@@ -24394,7 +24798,7 @@ return proposals;
 function updatePptxSyncSummaryBadgeUI() {
 const checked = activePptxSyncProposals.filter(p => p.checked && (p.selectedHandoutSlotId || p.selectedQuestionSlotIds.length));
 if ($("pptxImgSyncCountBadge")) {
-$("pptxImgSyncCountBadge").textContent = `已勾選 ${checked.length} / ${activePptxSyncProposals.length} 張新圖片準備回填`;
+$("pptxImgSyncCountBadge").textContent = `已勾選 ${checked.length} / ${activePptxSyncProposals.length} 張高清圖片準備回填`;
 }
 if ($("pptxImgSyncSelectAllCheck")) {
 $("pptxImgSyncSelectAllCheck").checked = activePptxSyncProposals.length > 0 && checked.length === activePptxSyncProposals.length;
@@ -24403,7 +24807,7 @@ const btn = $("pptxImgSyncApplyBtn");
 if (btn) {
 btn.disabled = pptxSyncBusy || checked.length === 0;
 btn.textContent = checked.length > 0
-? `✅ 確認回填 ${checked.length} 張新圖片至講義與評量題庫`
+? `✅ 確認回填 ${checked.length} 張高清新圖片至講義與評量題庫`
 : "✅ 請先選取含圖片的 .pptx 或勾選回填目標";
 }
 }
@@ -24426,16 +24830,17 @@ box.innerHTML = activePptxSyncProposals.map((p, idx) => {
 const curHSlot = hSlots.find(s => s.slotId === p.selectedHandoutSlotId) || null;
 const curQSlot = qSlots.find(q => p.selectedQuestionSlotIds.includes(q.qSlotId)) || null;
 const oldVis = curHSlot?.curVisual || curQSlot?.curVisual || null;
+const oldHdMem = oldVis?.hdKey ? readHdVisualSync(oldVis.hdKey) : "";
 const oldDriveId = validDriveId(oldVis?.driveId || "");
-const oldCached = (!oldVis?.dataUrl && oldDriveId && typeof readLocalDriveImgCache === "function") ? readLocalDriveImgCache(oldDriveId) : "";
-const oldSrc = oldVis?.dataUrl || oldCached || (oldDriveId ? driveImageThumbnailUrl(oldDriveId, 360) : "");
+const oldCached = (!oldHdMem && !oldVis?.dataUrl && oldDriveId && typeof readLocalDriveImgCache === "function") ? readLocalDriveImgCache(oldDriveId) : "";
+const oldSrc = oldHdMem || oldVis?.dataUrl || oldCached || (oldDriveId ? driveImageThumbnailUrl(oldDriveId, 480) : "");
 
 const hOptionsHtml = `<option value="">（不回填至講義／投影片）</option>` +
 hSlots.map(s => `<option value="${esc(s.slotId)}" ${s.slotId === p.selectedHandoutSlotId ? "selected" : ""}>${esc(s.label)}</option>`).join("");
 
 const primaryQId = p.selectedQuestionSlotIds[0] || "";
 const extraQCnt = Math.max(0, p.selectedQuestionSlotIds.length - 1);
-const qOptionsHtml = `<option value="">（不回填至評量題目）</option>` +
+const qOptionsHtml = `<option value="">（不回填至評量題目・僅更新講義圖卡）</option>` +
 qSlots.map(q => `<option value="${esc(q.qSlotId)}" ${q.qSlotId === primaryQId ? "selected" : ""}>${esc(q.label)}</option>`).join("");
 
 return `
@@ -24457,7 +24862,7 @@ return `
           <span style="font-size:16px;font-weight:900;color:#6d28d9">➔</span>
         ` : ""}
         <div style="text-align:center;flex:1.25;min-width:0">
-          <div style="font-size:11px;font-weight:900;color:#166534;margin-bottom:3px">✨ PPTX 擷取新圖</div>
+          <div style="font-size:11px;font-weight:900;color:#166534;margin-bottom:3px">✨ 高清擷取新圖 (HD)</div>
           <img src="${esc(p.jpegDataUrl)}" alt="新圖預覽" style="max-width:100%;height:94px;object-fit:contain;border-radius:6px;background:#fff;border:1.5px solid #4ade80">
         </div>
       </div>
@@ -24486,7 +24891,7 @@ updatePptxSyncSummaryBadgeUI();
 try {
 const pptxFile = files.find(f => /\.pptx$/i.test(f.name) || /presentationml\.presentation/i.test(f.type || ""));
 if (pptxFile) {
-setPptxSyncStatus(`⏳ 正在解析簡報「${pptxFile.name}」內各頁投影片與最新圖片…`);
+setPptxSyncStatus(`⏳ 正在以高解析度（1440px HD）解析簡報「${pptxFile.name}」內各頁投影片與圖片…`);
 const extractedSlides = await parsePptxSlidesAndPrimaryImages(pptxFile);
 if (!extractedSlides.length) {
 activePptxSyncProposals = [];
@@ -24496,25 +24901,28 @@ return;
 }
 activePptxSyncProposals = alignExtractedSlidesToCatalog(extractedSlides, activePptxSyncContext, false);
 renderPptxSyncProposalsUI();
+const hMatchedCnt = activePptxSyncProposals.filter(p => p.selectedHandoutSlotId).length;
 const qMatchedCnt = activePptxSyncProposals.filter(p => p.selectedQuestionSlotIds.length > 0).length;
-setPptxSyncStatus(`✨ 已從「${pptxFile.name}」成功擷取 ${extractedSlides.length} 張教學圖片（自動對齊講義／投影片與 ${qMatchedCnt} 組評量題目）！請確認下方預覽後點擊綠色按鈕回填。`, "ok");
+setPptxSyncStatus(`✨ 已從「${pptxFile.name}」擷取 ${extractedSlides.length} 張高清教學圖片（精準對齊 ${hMatchedCnt} 頁講義／投影片與 ${qMatchedCnt} 道評量題目）！請確認下方預覽後點擊綠色按鈕回填。`, "ok");
 } else {
 const imgFiles = files.filter(f => (f.type && f.type.startsWith("image/")) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
 if (!imgFiles.length) {
 setPptxSyncStatus("請選擇標準 PowerPoint (.pptx) 簡報檔，或選擇圖片檔（JPG / PNG / WebP）。", "err");
 return;
 }
-setPptxSyncStatus(`⏳ 正在讀取並最佳化 ${imgFiles.length} 張圖片檔…`);
+setPptxSyncStatus(`⏳ 正在以高解析度（1440px HD）讀取並智慧配對 ${imgFiles.length} 張圖片檔…`);
 imgFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 const extractedImgs = [];
 for (const f of imgFiles) {
 const buf = new Uint8Array(await f.arrayBuffer());
-const jpegDataUrl = await bytesToNormalizedJpegDataUrl(buf, f.type || guessMimeFromExt(f.name), 960);
+const jpegDataUrl = await bytesToNormalizedJpegDataUrl(buf, f.type || guessMimeFromExt(f.name), 1440, 0.90);
 if (jpegDataUrl) extractedImgs.push({ fileName: f.name, jpegDataUrl, fullText: f.name });
 }
 activePptxSyncProposals = alignExtractedSlidesToCatalog(extractedImgs, activePptxSyncContext, true);
 renderPptxSyncProposalsUI();
-setPptxSyncStatus(`✨ 已載入 ${extractedImgs.length} 張新圖片並依序對齊本單元圖卡與題目！確認對應選單無誤後即可一鍵回填。`, "ok");
+const hMatchedCnt = activePptxSyncProposals.filter(p => p.selectedHandoutSlotId).length;
+const qMatchedCnt = activePptxSyncProposals.filter(p => p.selectedQuestionSlotIds.length > 0).length;
+setPptxSyncStatus(`✨ 已載入 ${extractedImgs.length} 張高清新圖片（依向度／題號精準對齊 ${hMatchedCnt} 處講義／投影片與 ${qMatchedCnt} 道評量題）！確認無誤後即可一鍵回填。`, "ok");
 }
 } catch (err) {
 setPptxSyncStatus("解析檔案失敗：" + (err?.message || err), "err");
@@ -24543,7 +24951,7 @@ pptxSyncBusy = true;
 const applyBtn = $("pptxImgSyncApplyBtn");
 if (applyBtn) {
 applyBtn.disabled = true;
-applyBtn.textContent = "⏳ 正在同步寫入新圖片至雲端講義與評量題庫…";
+applyBtn.textContent = "⏳ 正在寫入高清原圖快取並同步雲端講義與評量題庫…";
 }
 
 try {
@@ -24575,7 +24983,8 @@ const dirtyQuizzesById = new Map();
 
 for (let i = 0; i < chosen.length; i++) {
 const p = chosen[i];
-setPptxSyncStatus(`⏳ 正在處理並寫入第 ${i + 1} / ${chosen.length} 張新圖片${driveReadyNow ? "（同步上傳高清圖至 Google Drive）" : ""}…`);
+setPptxSyncStatus(`⏳ 正在寫入第 ${i + 1} / ${chosen.length} 張高清圖片（已存入本機高清倉庫${driveReadyNow ? "＋Google Drive 原圖" : ""}）…`);
+const hdVaultKey = await storeHdVisualInVault(p.jpegDataUrl);
 const uploadedDriveId = await resolveDriveIdIfConnected(p.jpegDataUrl);
 
 if (wantHandout && p.selectedHandoutSlotId && hSlotById.has(p.selectedHandoutSlotId)) {
@@ -24584,7 +24993,8 @@ if (hs?.refObj) {
 hs.refObj.visual = {
 dataUrl: p.jpegDataUrl,
 driveId: uploadedDriveId || "",
-caption: hs.headingText || "教學簡報新配圖",
+...(hdVaultKey ? { hdKey: hdVaultKey } : {}),
+caption: hs.headingText || "教學簡報高清配圖",
 isAutoDiagram: false
 };
 delete hs.refObj._noAutoImg;
@@ -24610,8 +25020,8 @@ targetQ.imageDriveId = uploadedDriveId;
 targetQ.imageBase64 = "";
 } else {
 const qCount = Array.isArray(qzEntry.questions) ? qzEntry.questions.length : 5;
-const maxDim = qCount >= 8 ? 400 : qCount >= 5 ? 440 : 480;
-const compactJpeg = await convertAnyImageSourceToJpegDataUrl(p.jpegDataUrl, maxDim);
+const hiInlineDim = qCount >= 12 ? 680 : qCount >= 8 ? 780 : 880;
+const compactJpeg = await convertAnyImageSourceToJpegDataUrl(p.jpegDataUrl, hiInlineDim, 0.84);
 targetQ.imageDriveId = "";
 targetQ.imageBase64 = compactJpeg || p.jpegDataUrl;
 }
@@ -24621,7 +25031,7 @@ updatedQuestionCount++;
 }
 
 if (wantHandout && updatedHandoutCount > 0 && handout) {
-setPptxSyncStatus("☁️ 正在儲存更新後的單元講義與投影片配圖…");
+setPptxSyncStatus("☁️ 正在儲存更新後的單元講義與投影片配圖（保留原始講義內文與全部高清圖）…");
 await saveUnitHandoutToCloud({
 handout,
 user,
@@ -24644,12 +25054,19 @@ renderActiveTeachingSlide();
 
 let syncedHwRooms = 0;
 for (const [quizId, qzPayload] of dirtyQuizzesById.entries()) {
-setPptxSyncStatus(`☁️ 正在更新雲端評量題庫「${cleanQuizTitleText(qzPayload.title || "")}」題目配圖…`);
-const totalInlineLen = JSON.stringify(qzPayload.questions || []).length;
-if (totalInlineLen > 780000 && Array.isArray(qzPayload.questions)) {
+setPptxSyncStatus(`☁️ 正在更新雲端評量題庫「${cleanQuizTitleText(qzPayload.title || "")}」高清題目配圖…`);
+if (Array.isArray(qzPayload.questions)) {
+const quizTiers = [
+{ dim: 720, q: 0.80 },
+{ dim: 580, q: 0.78 },
+{ dim: 460, q: 0.75 }
+];
+for (const qt of quizTiers) {
+if (new TextEncoder().encode(JSON.stringify(qzPayload.questions)).length <= 740000) break;
 for (const q of qzPayload.questions) {
 if (q.imageBase64 && !validDriveId(q.imageDriveId)) {
-q.imageBase64 = (await convertAnyImageSourceToJpegDataUrl(q.imageBase64, 340)) || q.imageBase64;
+q.imageBase64 = (await convertAnyImageSourceToJpegDataUrl(q.imageBase64, qt.dim, qt.q)) || q.imageBase64;
+}
 }
 }
 }
@@ -24693,7 +25110,7 @@ scheduleDraftSave();
 activePptxSyncContext = buildUnitSyncCatalogFromHandout(handout);
 renderPptxSyncProposalsUI();
 
-const okMsg = `🎉 新圖片回填完成！已更新單元講義／投影片 ${updatedHandoutCount} 處、雲端評量題庫 ${dirtyQuizzesById.size} 份（共 ${updatedQuestionCount} 道題目配圖${syncedHwRooms ? `，並同步更新 ${syncedHwRooms} 間 24H 作業房` : ""}）！`;
+const okMsg = `🎉 高清圖片回填完成！已完整更新單元講義／投影片 ${updatedHandoutCount} 處、雲端評量題庫 ${dirtyQuizzesById.size} 份（共 ${updatedQuestionCount} 道題目配圖${syncedHwRooms ? `，並同步更新 ${syncedHwRooms} 間 24H 作業房` : ""}）！`;
 setPptxSyncStatus(okMsg, "ok");
 setStatus("editorStatus", okMsg, "ok");
 } catch (err) {
@@ -24704,50 +25121,104 @@ updatePptxSyncSummaryBadgeUI();
 }
 }
 
-function openPptxImageSyncModalForHandout(handout) {
+async function openPptxImageSyncModalForHandout(handout) {
 if (!currentUser || !handout) {
 setStatus("editorStatus", "請先開啟或選取一個單元的講義／投影片再匯入 PPTX 新圖。", "err");
 return;
 }
+await hydrateHandoutHdVisualsInPlace(handout, handout.cloudDocId || "");
 activePptxSyncContext = buildUnitSyncCatalogFromHandout(handout);
 activePptxSyncProposals = [];
 if ($("pptxImgSyncUnitBadge")) {
 const uTxt = activePptxSyncContext.unitLabel ? `・${activePptxSyncContext.unitLabel}` : "";
-$("pptxImgSyncUnitBadge").textContent = `📚 ${activePptxSyncContext.subjName}${uTxt}（共 ${activePptxSyncContext.handoutSlots.length} 頁圖卡/問答・${activePptxSyncContext.questionSlots.length} 道評量題）`;
+const lockTag = handout.cloudDocId ? "🔒 已鎖定原講義內文" : "🆕 套用後建立單元講義";
+$("pptxImgSyncUnitBadge").textContent = `📚 ${activePptxSyncContext.subjName}${uTxt}（${lockTag}｜${activePptxSyncContext.handoutSlots.length} 頁圖卡/問答・${activePptxSyncContext.questionSlots.length} 道評量題）`;
 }
 renderPptxSyncProposalsUI();
-setPptxSyncStatus("請點擊上方「📂 選擇 .pptx 簡報」或將貼好新圖的 .pptx 檔案直接拖入上方虛線框。");
+setPptxSyncStatus("請點擊上方「📂 選擇 .pptx 簡報」或直接將 .pptx 簡報／全選編碼圖片檔拖入上方虛線框。");
 $("pptxImgSyncModal")?.classList.remove("hidden");
 }
 
 async function openPptxImageSyncForSubjectUnit(subjName, unitName = "", hdId = "", seedQid = "") {
 if (!currentUser) return;
 const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+const targetSubj = String(subjName || "").trim() || "未分類科目";
+const targetUnitKey = normalizeUnitCompareKey(unitName);
+
 if (hdId) {
+if (localHandoutMemoryMap.has(hdId)) {
+const memHd = localHandoutMemoryMap.get(hdId);
+memHd.cloudDocId = hdId;
+await openPptxImageSyncModalForHandout(memHd);
+return;
+}
 const docSnap = docs.find(d => d.id === hdId);
 if (docSnap) {
 const unp = unpackQuizDocWithEmbeddedIepMeta(docSnap.data(), loadLocalQuizIepMeta(hdId));
 if (unp?.handoutData) {
 unp.handoutData.cloudDocId = hdId;
-openPptxImageSyncModalForHandout(unp.handoutData);
+await openPptxImageSyncModalForHandout(unp.handoutData);
 return;
 }
 }
 }
-const targetSubj = String(subjName || "").trim() || "未分類科目";
-const targetUnitKey = normalizeUnitCompareKey(unitName);
+
 const matched = [];
+const subjHandoutCandidates = [];
 for (const doc of docs) {
+if (autoCleanedDupHandoutIds.has(doc.id)) continue;
 const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
 const inf = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
-if (inf.isHandout) continue;
-if ((String(d.subjectName || "").trim() || "未分類科目") !== targetSubj) continue;
+const docSubj = String(d.subjectName || d.handoutData?.subjectName || "").trim() || "未分類科目";
+if (docSubj !== targetSubj) continue;
+if (inf.isHandout) {
+const hdObj = localHandoutMemoryMap.get(doc.id) || d.handoutData;
+if (hdObj) subjHandoutCandidates.push({ id: doc.id, d, hdObj });
+continue;
+}
 const qU = d.unitName || window._inferredUnitNameByQuizId?.get?.(doc.id) || "";
 if (!targetUnitKey || normalizeUnitCompareKey(qU) === targetUnitKey || doc.id === seedQid) {
 d._docId = doc.id;
 matched.push(d);
 }
 }
+
+const unitQuizIds = new Set(matched.map(m => m._docId).filter(Boolean));
+if (seedQid) unitQuizIds.add(seedQid);
+
+let foundExistingHd = null;
+if (subjHandoutCandidates.length) {
+if (targetUnitKey) {
+foundExistingHd = subjHandoutCandidates.find(c => {
+const hU = cleanUnitNameText(c.d.unitName || c.hdObj.unitName || c.hdObj.unitTitle || c.d.title || "", targetSubj);
+return normalizeUnitCompareKey(hU) === targetUnitKey;
+}) || null;
+}
+if (!foundExistingHd && unitQuizIds.size > 0) {
+foundExistingHd = subjHandoutCandidates.find(c => {
+const cIds = extractHandoutClusterQuizIds(c.d, c.hdObj);
+for (const qid of unitQuizIds) { if (cIds.has(qid)) return true; }
+return false;
+}) || null;
+}
+if (!foundExistingHd && subjHandoutCandidates.length === 1 && !targetUnitKey) {
+foundExistingHd = subjHandoutCandidates[0];
+}
+}
+
+if (foundExistingHd) {
+foundExistingHd.hdObj.cloudDocId = foundExistingHd.id;
+await openPptxImageSyncModalForHandout(foundExistingHd.hdObj);
+return;
+}
+
+if (window._latestUnitHandoutData &&
+    (String(window._latestUnitHandoutData.subjectName || "").trim() || "未分類科目") === targetSubj &&
+    (!targetUnitKey || normalizeUnitCompareKey(cleanUnitNameText(window._latestUnitHandoutData.unitName || window._latestUnitHandoutData.unitTitle || "", targetSubj)) === targetUnitKey)) {
+await openPptxImageSyncModalForHandout(window._latestUnitHandoutData);
+return;
+}
+
 if (!matched.length) {
 setStatus("editorStatus", "此單元尚無題庫或講義可供對齊回填。", "err");
 return;
@@ -24765,7 +25236,7 @@ goalPayloads: goalPs,
 baselinePayload: baseP,
 visualPool: pool
 });
-openPptxImageSyncModalForHandout(synthHd);
+await openPptxImageSyncModalForHandout(synthHd);
 }
 
 function closePptxImageSyncModal() {
@@ -24834,8 +25305,10 @@ if (p) {
 p.selectedHandoutSlotId = hSel.value;
 if (hSel.value) {
 const hs = activePptxSyncContext.handoutSlots.find(s => s.slotId === hSel.value);
-const autoQs = findMatchingQuizQuestionIdsForSlot(hs, "", activePptxSyncContext);
+if (hs?.kind === "practice") {
+const autoQs = findMatchingQuizQuestionIdsForSlot(hs, p.rawMatchText || "", activePptxSyncContext);
 if (autoQs.length) p.selectedQuestionSlotIds = autoQs;
+}
 }
 renderPptxSyncProposalsUI();
 }
