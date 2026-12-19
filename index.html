@@ -671,7 +671,7 @@
 <button id="saveAndHostBtn" class="btnGreen" type="button" style="padding:13px;font-size:15px">▶ 儲存並正式評量（記錄至 IEP）</button>
 <div class="editorSaveSecondaryRow">
 <button id="saveAndPracticeHostBtn" class="btnLight" type="button" style="padding:10px;font-size:13.5px;border:1.5px solid #38bdf8;background:#f0f9ff;color:#0369a1">🎮 儲存並純練習（不記 IEP）</button>
-<button id="saveAndBuildHandoutBtn" class="btnLight" type="button" style="padding:10px;font-size:13.5px;border:1.5px solid #5eead4;background:#f0fdfa;color:#0f766e">📖 儲存並同步單元講義</button>
+<button id="saveAndBuildHandoutBtn" class="btnLight" type="button" style="padding:10px;font-size:13.5px;border:1.5px solid #5eead4;background:#f0fdfa;color:#0f766e" title="儲存目前題庫；若本單元已有講義則僅同步最新配圖（鎖定原講義與 PPT 文字不變），若尚無講義才新建">🖼️ 儲存並同步講義配圖</button>
 </div>
 </div>
 <div id="editorStatus" class="status">編輯內容會自動暫存於本機瀏覽器。</div>
@@ -778,7 +778,7 @@
 </div>
 <button id="attachHomeworkQrToHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px;border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="自動為本科目題庫派發回家作業 QR Code，並直接嵌入講義下方與匯出的 Word 檔中供學生掃碼重複練習">🏠 附入回家作業 QR</button>
 <button id="openHandoutYtStudioBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px;border-color:#fda4af;color:#be123c;background:#fff1f2" title="開啟 YouTube 影片截圖工作台，一鍵自動跳秒連拍或手動擷取畫面配入本講義各張圖卡">🎬 YouTube 截圖配圖</button>
-<button id="rebuildUnitHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px" title="依據目前最新修改的題目文字與新加入的題目圖片，重新同步編製本科目單元講義">🔄 同步最新題庫與圖片</button>
+<button id="rebuildUnitHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px" title="僅將本單元題庫最新配圖同步至講義與 PPT（鎖定保留原講義所有文字、口訣與題目內容不變）">🖼️ 僅同步配圖</button>
 <button id="openUnitSlidesDeckBtn" class="btnPrimary" type="button" style="padding:7px 14px;font-size:13px;background:#fde047;color:#1e1b4b;box-shadow:0 3px 10px rgba(0,0,0,.22)" title="以 16:9 全螢幕互動教學投影片模式進行課堂授課（含畫筆、語音朗讀、隨堂問答揭曉與一鍵開房評量）">🖥️ 播放教學投影片</button>
 <button id="exportUnitHandoutPptxBtn" class="btnLight" type="button" style="padding:7px 13px;font-size:13px;background:#fff7ed;color:#c2410c;border-color:#fdba74" title="匯出標準 16:9 PowerPoint 教學簡報檔 (.pptx)">📊 下載簡報 (.pptx)</button>
 <button id="importUnitHandoutPptxBtn" class="btnLight" type="button" style="padding:7px 13px;font-size:13px;background:#eef2ff;color:#3730a3;border-color:#a5b4fc;font-weight:900" title="將 Gemini Pro 重新生圖後貼回的教學 .pptx（或多張新圖片檔）匯入平台，自動擷取新圖片回填單元講義與評量題目">📥 匯入 PPTX 新圖</button>
@@ -5236,7 +5236,7 @@ const savedId = await performSaveEditorQuiz(null);
 if (!savedId) return;
 const subj = String($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "").trim() || "未分類科目";
 const unitVal = cleanUnitNameText($("editorUnitInput")?.value || $("iepUnitInput")?.value || "", subj);
-await generateIllustratedHandoutForSubject(subj, "", savedId, unitVal);
+await syncOrCreateHandoutVisualsOnlyForUnit({ subjName: subj, unitName: unitVal, hdId: "", seedQid: savedId, openModal: true });
 };
 $("saveAndPracticeHostBtn").onclick = () => {
 const hostWin = window.open("about:blank", "_blank");
@@ -5450,7 +5450,7 @@ return `
           <button type="button" class="btnLight" data-handout-action="pptx" data-quiz-id="${esc(id)}" style="background:#fff7ed;color:#c2410c;border-color:#fdba74" title="下載 PowerPoint 教學簡報檔 (.pptx)">📊 下載 PPTX</button>
           <button type="button" class="btnLight" data-handout-action="importPptx" data-quiz-id="${esc(id)}" style="background:#eef2ff;color:#3730a3;border-color:#a5b4fc" title="匯入貼好新圖的 .pptx 或多張圖片檔，自動更新本單元講義與評量題目配圖">📥 匯入 PPTX 新圖</button>
           <button type="button" class="btnGreen" data-handout-action="download" data-quiz-id="${esc(id)}">📄 下載 Word</button>
-          <button type="button" class="btnLight" data-handout-action="rebuild" data-quiz-id="${esc(id)}" title="將題庫最新修改的題目與圖片同步更新至此講義與投影片">🔄 同步更新</button>
+          <button type="button" class="btnLight" data-handout-action="rebuild" data-quiz-id="${esc(id)}" title="僅將本單元題庫最新配圖同步更新至此講義與 PPT（鎖定原講義所有文字與題目內容不變）">🖼️ 僅同步配圖</button>
           ${driveLinkBtn}
           <button type="button" class="btnDanger" data-quiz-action="deleteQuiz" data-quiz-id="${esc(id)}">刪除</button>
         </div>
@@ -6034,7 +6034,7 @@ if (hasEditingInside) uBadges.push(`<span class="stageTag" style="margin:0;backg
 const handoutBtnsHtml = hdDocId
 ? `<button type="button" class="btnPrimary" data-handout-action="slides" data-quiz-id="${esc(hdDocId)}" title="直接開啟本單元 16:9 全螢幕互動教學投影片">🖥️ 教學投影片</button>
    <button type="button" class="btnLight" data-handout-action="preview" data-quiz-id="${esc(hdDocId)}" style="border-color:#c4b5fd;color:var(--purple)" title="預覽或下載此單元的教材講義與 PPTX">👁️ 本單元講義</button>
-   <button type="button" class="btnLight" data-build-unit-handout="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="${esc(hdDocId)}" data-seed-qid="${esc(seedQuizId)}" title="依最新題目同步更新本單元講義與投影片">🔄 同步講義</button>`
+   <button type="button" class="btnLight" data-build-unit-handout="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="${esc(hdDocId)}" data-seed-qid="${esc(seedQuizId)}" title="僅將本單元題庫最新配圖同步至講義與 PPT（鎖定原講義所有文字與題目內容不變）">🖼️ 僅同步配圖</button>`
 : `<button type="button" class="btnPrimary" data-launch-unit-slides="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-seed-qid="${esc(seedQuizId)}" title="自動整合本單元題庫與圖片，立即開啟 16:9 教學投影片授課">🖥️ 教學投影片</button>
    <button type="button" class="btnGreen" data-build-unit-handout="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="" data-seed-qid="${esc(seedQuizId)}" title="整合本單元題目製作單元講義與簡報">📖 製作講義</button>`;
 
@@ -6132,7 +6132,7 @@ const subj = buildUnitHdBtn.dataset.buildUnitHandout || "";
 const unitName = buildUnitHdBtn.dataset.unitName || "";
 const hdId = buildUnitHdBtn.dataset.hdId || "";
 const seedQid = buildUnitHdBtn.dataset.seedQid || "";
-await generateIllustratedHandoutForSubject(subj, hdId, seedQid, unitName);
+await syncOrCreateHandoutVisualsOnlyForUnit({ subjName: subj, unitName, hdId, seedQid, openModal: !Boolean(hdId) });
 return;
 }
 const batchUnitHwBtn = event.target.closest("button[data-batch-unit-homework]");
@@ -6186,7 +6186,7 @@ return;
 const buildHandoutBtn = event.target.closest("button[data-build-subject-handout]");
 if (buildHandoutBtn) {
 const subj = buildHandoutBtn.dataset.buildSubjectHandout || "";
-await generateIllustratedHandoutForSubject(subj);
+await syncOrCreateHandoutVisualsOnlyForUnit({ subjName: subj, unitName: "", hdId: "", seedQid: "", openModal: true });
 return;
 }
 const closeDrawerBtn = event.target.closest("button[data-close-quiz-drawer]");
@@ -16264,9 +16264,10 @@ handout.cloudDocId = quizId;
 await hydrateHandoutHdVisualsInPlace(handout, quizId);
 if (unpacked.driveDocxId && !handout.driveDocxId) handout.driveDocxId = unpacked.driveDocxId;
 if (action === "rebuild") {
-const subj = String(unpacked?.subjectName || handout.subjectName || "").trim() || "未分類科目";
-const unitVal = cleanUnitNameText(unpacked?.unitName || handout.unitName || handout.unitTitle || "", subj);
-await generateIllustratedHandoutForSubject(subj, quizId, "", unitVal);
+await syncExistingHandoutVisualsOnlyInPlace(handout, {
+targetSubj: String(unpacked?.subjectName || handout.subjectName || "").trim() || "未分類科目",
+openModal: false
+});
 return;
 }
 const patched = await patchHandoutVisualsFromSubjectQuizzes(handout, unpacked?.subjectName || handout.subjectName);
@@ -16551,8 +16552,12 @@ $("applyHandoutRewriteBtn").onclick = () => rewriteCurrentUnitHandoutDifficulty(
 $("rebuildUnitHandoutBtn").onclick = async () => {
 const cur = window._latestUnitHandoutData;
 const subj = String(cur?.subjectName || $("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "").trim() || "未分類科目";
-const unitVal = cleanUnitNameText(cur?.unitName || cur?.unitTitle || "", subj);
-await generateIllustratedHandoutForSubject(subj, cur?.cloudDocId || "", "", unitVal);
+if (cur) {
+await syncExistingHandoutVisualsOnlyInPlace(cur, { targetSubj: subj, openModal: true });
+} else {
+const unitVal = cleanUnitNameText($("editorUnitInput")?.value || $("iepUnitInput")?.value || "", subj);
+await syncOrCreateHandoutVisualsOnlyForUnit({ subjName: subj, unitName: unitVal, hdId: "", seedQid: "", openModal: true });
+}
 };
 $("exportUnitHandoutDocxBtn").onclick = async () => {
 if (window._latestUnitHandoutData) {
@@ -24987,13 +24992,17 @@ setPptxSyncStatus(`⏳ 正在寫入第 ${i + 1} / ${chosen.length} 張高清圖�
 const hdVaultKey = await storeHdVisualInVault(p.jpegDataUrl);
 const uploadedDriveId = await resolveDriveIdIfConnected(p.jpegDataUrl);
 
+let appliedHandoutSlot = null;
 if (wantHandout && p.selectedHandoutSlotId && hSlotById.has(p.selectedHandoutSlotId)) {
 const hs = hSlotById.get(p.selectedHandoutSlotId);
 if (hs?.refObj) {
+appliedHandoutSlot = hs;
 hs.refObj.visual = {
 dataUrl: p.jpegDataUrl,
 driveId: uploadedDriveId || "",
 ...(hdVaultKey ? { hdKey: hdVaultKey } : {}),
+fromPptxSync: true,
+...(hs.kind === "card" ? { fromPptxCard: true } : {}),
 caption: hs.headingText || "教學簡報高清配圖",
 isAutoDiagram: false
 };
@@ -25015,15 +25024,24 @@ dirtyQuizzesById.set(qsInfo.quizId, qzEntry);
 }
 const targetQ = qzEntry.questions?.[qsInfo.qIdx];
 if (!targetQ) continue;
+let qWrittenSig = "";
 if (uploadedDriveId) {
 targetQ.imageDriveId = uploadedDriveId;
 targetQ.imageBase64 = "";
+qWrittenSig = uploadedDriveId;
 } else {
 const qCount = Array.isArray(qzEntry.questions) ? qzEntry.questions.length : 5;
 const hiInlineDim = qCount >= 12 ? 680 : qCount >= 8 ? 780 : 880;
 const compactJpeg = await convertAnyImageSourceToJpegDataUrl(p.jpegDataUrl, hiInlineDim, 0.84);
 targetQ.imageDriveId = "";
 targetQ.imageBase64 = compactJpeg || p.jpegDataUrl;
+qWrittenSig = fastB64Key(targetQ.imageBase64);
+if (qWrittenSig && hdVaultKey) {
+AiEPVault.setText("aiep_qsig_hd:" + qWrittenSig, hdVaultKey).catch(() => {});
+}
+}
+if (qWrittenSig && appliedHandoutSlot?.refObj?.visual) {
+appliedHandoutSlot.refObj.visual.syncedQuizImgKey = qWrittenSig;
 }
 updatedQuestionCount++;
 }
@@ -25325,6 +25343,405 @@ renderPptxSyncProposalsUI();
 }
 });
 })();
+
+
+// ================= v129 Image-Only Handout Sync Engine (100% Text & PPT Structure Locked) =================
+let handoutImgOnlySyncBusy = false;
+
+function computeTinyVisualRgbSignature(srcUrl) {
+return new Promise(resolve => {
+if (!srcUrl || !srcUrl.startsWith("data:image/")) return resolve(null);
+const img = new Image();
+const timer = setTimeout(() => resolve(null), 3500);
+img.onload = () => {
+clearTimeout(timer);
+try {
+const c = document.createElement("canvas");
+c.width = 8;
+c.height = 8;
+const ctx = c.getContext("2d");
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(0, 0, 8, 8);
+ctx.drawImage(img, 0, 0, 8, 8);
+const data = ctx.getImageData(0, 0, 8, 8).data;
+const rgb = new Uint8Array(8 * 8 * 3);
+let p = 0;
+for (let i = 0; i < data.length; i += 4) {
+rgb[p++] = data[i];
+rgb[p++] = data[i + 1];
+rgb[p++] = data[i + 2];
+}
+resolve(rgb);
+} catch {
+resolve(null);
+}
+};
+img.onerror = () => {
+clearTimeout(timer);
+resolve(null);
+};
+img.src = srcUrl;
+});
+}
+
+function areVisualSignaturesSamePicture(sigA, sigB) {
+if (!sigA || !sigB || sigA.length !== sigB.length) return false;
+let diffSum = 0;
+for (let i = 0; i < sigA.length; i++) {
+diffSum += Math.abs(sigA[i] - sigB[i]);
+}
+const meanDiff = diffSum / sigA.length;
+return meanDiff <= 10.5;
+}
+
+function findExistingHandoutRecordForUnit(subjName, unitName = "", hdId = "", seedQid = "") {
+const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
+const targetSubj = String(subjName || "").trim() || "未分類科目";
+const targetUnitKey = normalizeUnitCompareKey(unitName);
+
+if (hdId) {
+if (localHandoutMemoryMap.has(hdId)) {
+const memHd = localHandoutMemoryMap.get(hdId);
+memHd.cloudDocId = hdId;
+return memHd;
+}
+const docSnap = docs.find(d => d.id === hdId);
+if (docSnap) {
+const unp = unpackQuizDocWithEmbeddedIepMeta(docSnap.data(), loadLocalQuizIepMeta(hdId));
+if (unp?.handoutData) {
+unp.handoutData.cloudDocId = hdId;
+return unp.handoutData;
+}
+}
+}
+
+const unitQuizIds = new Set();
+if (seedQid) unitQuizIds.add(seedQid);
+const subjHandouts = [];
+
+for (const doc of docs) {
+if (autoCleanedDupHandoutIds.has(doc.id)) continue;
+const d = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+const inf = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
+const docSubj = String(d.subjectName || d.handoutData?.subjectName || "").trim() || "未分類科目";
+if (docSubj !== targetSubj) continue;
+if (inf.isHandout) {
+const hdObj = localHandoutMemoryMap.get(doc.id) || d.handoutData;
+if (hdObj) subjHandouts.push({ id: doc.id, d, hdObj });
+} else {
+const qU = d.unitName || window._inferredUnitNameByQuizId?.get?.(doc.id) || "";
+if (!targetUnitKey || normalizeUnitCompareKey(qU) === targetUnitKey || doc.id === seedQid) {
+unitQuizIds.add(doc.id);
+}
+}
+}
+
+let hit = null;
+if (subjHandouts.length) {
+if (targetUnitKey) {
+hit = subjHandouts.find(c => {
+const hU = cleanUnitNameText(c.d.unitName || c.hdObj.unitName || c.hdObj.unitTitle || c.d.title || "", targetSubj);
+return normalizeUnitCompareKey(hU) === targetUnitKey;
+}) || null;
+}
+if (!hit && unitQuizIds.size > 0) {
+hit = subjHandouts.find(c => {
+const cIds = extractHandoutClusterQuizIds(c.d, c.hdObj);
+for (const qid of unitQuizIds) { if (cIds.has(qid)) return true; }
+return false;
+}) || null;
+}
+if (!hit && subjHandouts.length === 1 && !targetUnitKey) {
+hit = subjHandouts[0];
+}
+}
+if (hit) {
+hit.hdObj.cloudDocId = hit.id;
+return hit.hdObj;
+}
+if (window._latestUnitHandoutData &&
+    (String(window._latestUnitHandoutData.subjectName || "").trim() || "未分類科目") === targetSubj &&
+    (!targetUnitKey || normalizeUnitCompareKey(cleanUnitNameText(window._latestUnitHandoutData.unitName || window._latestUnitHandoutData.unitTitle || "", targetSubj)) === targetUnitKey)) {
+return window._latestUnitHandoutData;
+}
+return null;
+}
+
+async function resolveQuizQuestionVisualToHdRecord(qVis) {
+const qDrive = validDriveId(qVis.driveId || "");
+let dataUrl = qVis.dataUrl || "";
+let hdKey = "";
+const qSig = qDrive || fastB64Key(dataUrl);
+
+if (!qDrive && qSig) {
+try {
+const mappedHdKey = await AiEPVault.getText("aiep_qsig_hd:" + qSig);
+if (mappedHdKey) {
+const recoveredHd = await readHdVisualFromVault(mappedHdKey);
+if (recoveredHd) {
+dataUrl = recoveredHd;
+hdKey = mappedHdKey;
+}
+}
+} catch {}
+}
+if (qDrive) {
+const hydrated = await hydrateDriveOrInlineImageToDataUrl(qDrive, dataUrl, 1440);
+if (hydrated) dataUrl = hydrated;
+}
+if (!hdKey && dataUrl && dataUrl.length >= 24000) {
+hdKey = await storeHdVisualInVault(dataUrl);
+}
+return {
+dataUrl,
+driveId: qDrive,
+...(hdKey ? { hdKey } : {}),
+...(qSig ? { syncedQuizImgKey: qSig } : {}),
+caption: qVis.caption || "題庫同步配圖",
+isAutoDiagram: false
+};
+}
+
+async function syncExistingHandoutVisualsOnlyInPlace(handout, { targetSubj = "", openModal = false } = {}) {
+if (!handout || handoutImgOnlySyncBusy) return false;
+handoutImgOnlySyncBusy = true;
+const modalSt = $("unitHandoutStatus");
+const setSyncMsg = (msg, cls = "") => {
+setStatus("editorStatus", msg, cls || "");
+if (modalSt && !$("unitHandoutModal")?.classList.contains("hidden")) {
+modalSt.classList.remove("hidden", "ok", "err");
+if (cls) modalSt.classList.add(cls);
+modalSt.textContent = msg;
+}
+};
+if ($("rebuildUnitHandoutBtn")) $("rebuildUnitHandoutBtn").disabled = true;
+
+try {
+const subj = String(targetSubj || handout.subjectName || "").trim() || "未分類科目";
+setSyncMsg("⏳ 正在比對並同步本單元題庫最新配圖（鎖定原講義與 PPT 所有文字與題目不變）…");
+
+await hydrateHandoutHdVisualsInPlace(handout, handout.cloudDocId || "");
+
+const unitQuizzes = collectUnitAssessmentQuizzesForSlideLaunch(handout).map(it => ({ id: it.id, d: it.d, dispTitle: it.dispTitle }));
+const liveOverlay = buildLiveEditorQuizOverlayIfActive();
+if (liveOverlay && (String(liveOverlay.subjectName || "").trim() || "未分類科目") === subj) {
+const targetUKey = normalizeUnitCompareKey(handout.unitName || handout.unitTitle || "");
+const liveUKey = normalizeUnitCompareKey(liveOverlay.unitName || "");
+if (!targetUKey || !liveUKey || targetUKey === liveUKey) {
+const existIdx = unitQuizzes.findIndex(u => u.id && u.id === liveOverlay._liveEditorId);
+const entry = { id: liveOverlay._liveEditorId || "__live__", d: liveOverlay, dispTitle: cleanQuizTitleText(liveOverlay.title || "") };
+if (existIdx >= 0) unitQuizzes[existIdx] = entry;
+else unitQuizzes.unshift(entry);
+}
+}
+
+const quizQVisuals = [];
+for (const qz of unitQuizzes) {
+const qs = Array.isArray(qz.d?.questions) ? qz.d.questions : [];
+qs.forEach((q, qIdx) => {
+const stem = stripQuestionModeTag(q?.text || "");
+const cIdx = Number(q?.correctIndex ?? 0);
+const ans = String(q?.options?.[cIdx] || "").trim();
+const qDrive = validDriveId(q?.imageDriveId) || validDriveId(q?.optionImageDriveIds?.[cIdx]);
+const qB64 = (!qDrive && typeof q?.imageBase64 === "string" && /^data:image\//i.test(q.imageBase64)) ? q.imageBase64 : "";
+if (qDrive || qB64) {
+quizQVisuals.push({
+qSlotId: `q:${qz.id}:${qIdx}`,
+stem,
+ans,
+driveId: qDrive,
+dataUrl: qB64,
+qSig: qDrive || fastB64Key(qB64),
+caption: ans || stem
+});
+}
+});
+}
+
+let updatedCount = 0;
+
+// 1) Sync `handout.practiceItems` visuals 1-to-1 with Quiz Questions (strictly preserving question/answer/explanation text!)
+const pracList = Array.isArray(handout.practiceItems) ? handout.practiceItems : [];
+if (pracList.length && quizQVisuals.length) {
+const pairs = [];
+pracList.forEach((p, pIdx) => {
+if (!p || p._noAutoImg) return;
+const fakeSlot = { kind: "practice", headingText: p.question || "", cueText: p.answer || "", matchText: `${p.question || ""} ${p.answer || ""}` };
+quizQVisuals.forEach((qv, qvIdx) => {
+const sc = scoreProposalAgainstQuizQuestion(fakeSlot, "", qv);
+if (sc >= 0.54) pairs.push({ pIdx, qvIdx, score: sc });
+});
+});
+pairs.sort((a, b) => b.score - a.score);
+const usedP = new Set();
+const usedQ = new Set();
+
+for (const pair of pairs) {
+if (usedP.has(pair.pIdx) || usedQ.has(pair.qvIdx)) continue;
+usedP.add(pair.pIdx);
+usedQ.add(pair.qvIdx);
+
+const pItem = pracList[pair.pIdx];
+const qv = quizQVisuals[pair.qvIdx];
+const curVis = pItem.visual;
+const hasRealCur = Boolean(curVis && !curVis.isAutoDiagram && (curVis.dataUrl || validDriveId(curVis.driveId) || curVis.hdKey));
+
+let shouldUpdate = false;
+if (!hasRealCur) {
+shouldUpdate = true;
+} else if (qv.driveId) {
+if (validDriveId(curVis.driveId) !== qv.driveId) shouldUpdate = true;
+} else if (qv.dataUrl) {
+if (curVis.syncedQuizImgKey && curVis.syncedQuizImgKey === qv.qSig) {
+shouldUpdate = false;
+} else if (curVis.dataUrl && qv.dataUrl) {
+const [sigCur, sigNew] = await Promise.all([
+computeTinyVisualRgbSignature(curVis.dataUrl),
+computeTinyVisualRgbSignature(qv.dataUrl)
+]);
+if (sigCur && sigNew && areVisualSignaturesSamePicture(sigCur, sigNew)) {
+curVis.syncedQuizImgKey = qv.qSig;
+shouldUpdate = false;
+} else {
+shouldUpdate = true;
+}
+} else if (!validDriveId(curVis.driveId)) {
+shouldUpdate = true;
+}
+}
+
+if (shouldUpdate) {
+pItem.visual = await resolveQuizQuestionVisualToHdRecord(qv);
+updatedCount++;
+}
+}
+}
+
+// 2) Sync Teaching Cards (`cognitiveSection`, `skillSection`, `affectiveSection`) visuals (preserving all headings, bullets, examCues & tips!)
+const secConfigs = [
+{ sec: handout.cognitiveSection, secKey: "cognitiveSection" },
+{ sec: handout.skillSection, secKey: "skillSection" },
+{ sec: handout.affectiveSection, secKey: "affectiveSection" }
+];
+for (const cfg of secConfigs) {
+const cards = Array.isArray(cfg.sec?.cards) ? cfg.sec.cards : [];
+for (const c of cards) {
+if (!c) continue;
+const curVis = c.visual;
+const hasRealCur = Boolean(curVis && !curVis.isAutoDiagram && (curVis.dataUrl || validDriveId(curVis.driveId) || curVis.hdKey));
+
+// Protect dedicated PPTX composite teaching cards unless the card currently has no real visual
+if (hasRealCur && curVis.fromPptxCard) continue;
+
+const fakeCardSlot = {
+kind: "card",
+secKey: cfg.secKey,
+headingText: c.heading || "",
+cueText: c.examCue || "",
+matchText: `${c.heading || ""} ${c.examCue || ""} ${c.summary || ""}`
+};
+let bestQv = null;
+let bestSc = 0;
+for (const qv of quizQVisuals) {
+const sc = scoreProposalAgainstQuizQuestion(fakeCardSlot, "", qv);
+if (sc > bestSc) { bestSc = sc; bestQv = qv; }
+}
+if (!bestQv || bestSc < (hasRealCur ? 0.72 : 0.45)) continue;
+
+let shouldUpdateCard = false;
+if (!hasRealCur) {
+shouldUpdateCard = true;
+} else if (bestQv.driveId) {
+if (validDriveId(curVis.driveId) !== bestQv.driveId) shouldUpdateCard = true;
+} else if (bestQv.dataUrl) {
+if (curVis.syncedQuizImgKey && curVis.syncedQuizImgKey === bestQv.qSig) {
+shouldUpdateCard = false;
+} else if (curVis.dataUrl) {
+const [sigCur, sigNew] = await Promise.all([
+computeTinyVisualRgbSignature(curVis.dataUrl),
+computeTinyVisualRgbSignature(bestQv.dataUrl)
+]);
+if (sigCur && sigNew && areVisualSignaturesSamePicture(sigCur, sigNew)) {
+curVis.syncedQuizImgKey = bestQv.qSig;
+shouldUpdateCard = false;
+} else {
+shouldUpdateCard = true;
+}
+}
+}
+
+if (shouldUpdateCard) {
+c.visual = await resolveQuizQuestionVisualToHdRecord(bestQv);
+updatedCount++;
+}
+}
+}
+
+// Fill any remaining completely empty cards with fallback pool / infographic without altering any existing visual or text
+const matchedRawDocs = unitQuizzes.map(u => u.d);
+const pool = collectHandoutVisualPoolFromQuizzes(matchedRawDocs, []);
+const recoveredYt = recoverYoutubeSpecsFromDocsAndState(matchedRawDocs, handout);
+const filledMissing = await ensureEveryHandoutCardHasVisualAsync(handout, pool, recoveredYt);
+
+if ((updatedCount > 0 || filledMissing) && currentUser) {
+await saveUnitHandoutToCloud({
+handout,
+user: currentUser,
+versionSnapshot: editorVersion,
+folderSpec: $("driveFolderInput")?.value?.trim() || "",
+autoUploadToDrive: false
+});
+}
+
+window._latestUnitHandoutData = handout;
+if (openModal || !$("unitHandoutModal")?.classList.contains("hidden")) {
+openUnitHandoutModal(handout);
+}
+if (!$("teachingSlidesModal")?.classList.contains("hidden") && activeSlideHandoutRef) {
+const keepIdx = activeSlideIndex;
+activeSlideHandoutRef = handout;
+activeSlideDeckList = buildTeachingSlidesFromHandout(handout);
+activeSlideIndex = Math.min(keepIdx, Math.max(0, activeSlideDeckList.length - 1));
+renderActiveTeachingSlide();
+}
+
+const doneMsg = updatedCount > 0
+? `🖼️ 配圖同步完成！已更新 ${updatedCount} 處最新配圖（原講義與 PPT 所有文字、順序與題目內容皆鎖定未更動）。`
+: `🖼️ 配圖檢查完成：目前講義與 PPT 配圖已是最新狀態（原講義所有文字與題目內容皆鎖定未更動）。`;
+setSyncMsg(doneMsg, "ok");
+return true;
+} catch (err) {
+setSyncMsg("同步講義配圖時發生錯誤：" + (err?.message || err), "err");
+return false;
+} finally {
+handoutImgOnlySyncBusy = false;
+if ($("rebuildUnitHandoutBtn")) $("rebuildUnitHandoutBtn").disabled = false;
+}
+}
+
+async function syncOrCreateHandoutVisualsOnlyForUnit({ subjName = "", unitName = "", hdId = "", seedQid = "", openModal = true } = {}) {
+if (!currentUser) return;
+const targetSubj = String(subjName || "").trim() || "未分類科目";
+let existingHd = findExistingHandoutRecordForUnit(targetSubj, unitName, hdId, seedQid);
+if (!existingHd && hdId) {
+try {
+const remote = await db.collection("quizzes").doc(hdId).get();
+if (remote.exists) {
+const unp = unpackQuizDocWithEmbeddedIepMeta(remote.data(), loadLocalQuizIepMeta(hdId));
+if (unp?.handoutData) {
+unp.handoutData.cloudDocId = hdId;
+existingHd = unp.handoutData;
+}
+}
+} catch {}
+}
+if (existingHd) {
+await syncExistingHandoutVisualsOnlyInPlace(existingHd, { targetSubj, openModal });
+return;
+}
+// Only when NO handout exists yet for this unit ("📖 製作講義"), create the initial handout
+await generateIllustratedHandoutForSubject(targetSubj, "", seedQid, unitName);
+}
 
 </script>
 </body>
