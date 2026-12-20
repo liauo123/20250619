@@ -2626,9 +2626,59 @@ item.visual.dataUrl = "";
 return cloned;
 }
 
+const firstSeenCreatedMsByDocId = new Map();
+
+function resolveFirestoreMillis(ts) {
+if (!ts) return 0;
+if (typeof ts === "number") return Number.isFinite(ts) && ts > 0 ? ts : 0;
+if (typeof ts?.toMillis === "function") {
+try {
+const m = Number(ts.toMillis());
+if (Number.isFinite(m) && m > 0) return m;
+} catch {}
+}
+if (typeof ts === "object") {
+const secRaw = ts.seconds ?? ts._seconds;
+if (secRaw !== undefined && secRaw !== null && Number.isFinite(Number(secRaw))) {
+const nano = Number(ts.nanoseconds ?? ts._nanoseconds ?? 0) || 0;
+const ms = Number(secRaw) * 1000 + Math.floor(nano / 1e6);
+if (ms > 0) return ms;
+}
+}
+if (typeof ts === "string") {
+const parsed = Date.parse(ts);
+if (Number.isFinite(parsed) && parsed > 0) return parsed;
+}
+return 0;
+}
+
+function resolveStableDocCreatedMs(docId, rawData, unpackedMeta = null, fallbackMs = 0) {
+const directCreated = resolveFirestoreMillis(rawData?.createdAt);
+if (directCreated > 0) {
+if (docId) firstSeenCreatedMsByDocId.set(docId, directCreated);
+return directCreated;
+}
+const cachedMem = docId ? (firstSeenCreatedMsByDocId.get(docId) || 0) : 0;
+if (cachedMem > 0) return cachedMem;
+const localCreated = Number(unpackedMeta?.createdMs || 0);
+if (Number.isFinite(localCreated) && localCreated > 0) {
+if (docId) firstSeenCreatedMsByDocId.set(docId, localCreated);
+return localCreated;
+}
+const upd = resolveFirestoreMillis(rawData?.updatedAt) || Number(fallbackMs || 0);
+if (upd > 0 && docId) firstSeenCreatedMsByDocId.set(docId, upd);
+return upd;
+}
+
 function saveLocalQuizIepMeta(quizId, metaObj) {
 if (!quizId || !metaObj) return;
 try {
+const prevLocal = loadLocalQuizIepMeta(quizId);
+const knownCreatedMs = resolveFirestoreMillis(metaObj.createdAt)
+|| Number(metaObj.createdMs || 0)
+|| Number(prevLocal?.createdMs || 0)
+|| Number(firstSeenCreatedMsByDocId.get(quizId) || 0);
+if (knownCreatedMs > 0) firstSeenCreatedMsByDocId.set(quizId, knownCreatedMs);
 if (metaObj.handoutData && typeof metaObj.handoutData === "object") {
 const hdSnap = JSON.parse(JSON.stringify(metaObj.handoutData));
 localHandoutMemoryMap.set(quizId, hdSnap);
@@ -2658,6 +2708,7 @@ canvasDraw: Boolean(metaObj.canvasDraw),
 canvasTrace: Boolean(metaObj.canvasTrace),
 linkedBaselineQuizId: metaObj.linkedBaselineQuizId || "",
 aiModeReason: metaObj.aiModeReason || "",
+...(knownCreatedMs > 0 ? { createdMs: knownCreatedMs } : {}),
 ...(liteHandoutForLs ? { handoutData: liteHandoutForLs } : {}),
 ...(metaObj.driveDocxId ? { driveDocxId: metaObj.driveDocxId } : {}),
 ...(metaObj.homeworkPin ? { homeworkPin: String(metaObj.homeworkPin).trim() } : {}),
@@ -3100,24 +3151,40 @@ if (isCreate) {
 primaryPayload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
 try {
 const ref = await db.collection("quizzes").add(primaryPayload);
-saveLocalQuizIepMeta(ref.id, fullPayload);
+saveLocalQuizIepMeta(ref.id, { ...fullPayload, createdMs: Date.now() });
 return ref.id;
 } catch (err) {
 if (err?.code === "permission-denied") {
 const ref = await db.collection("quizzes").add(buildCompatPayload());
-saveLocalQuizIepMeta(ref.id, fullPayload);
+saveLocalQuizIepMeta(ref.id, { ...fullPayload, createdMs: Date.now() });
 return ref.id;
 }
 throw err;
 }
 } else {
+delete primaryPayload.createdAt;
+let compatUpdPayload = null;
+try {
+const existingSnap = (Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : []).find(d => d.id === existingId);
+const existingRaw = existingSnap?.data?.() || null;
+const hasNativeTs = typeof existingRaw?.createdAt?.toMillis === "function";
+if (!hasNativeTs) {
+const healedMs = resolveStableDocCreatedMs(existingId, existingRaw, loadLocalQuizIepMeta(existingId), 0);
+if (healedMs > 0 && typeof firebase?.firestore?.Timestamp?.fromMillis === "function") {
+primaryPayload.createdAt = firebase.firestore.Timestamp.fromMillis(healedMs);
+}
+}
+} catch {}
 try {
 await db.collection("quizzes").doc(existingId).update(primaryPayload);
 saveLocalQuizIepMeta(existingId, fullPayload);
 return existingId;
 } catch (err) {
 if (err?.code === "permission-denied") {
-await db.collection("quizzes").doc(existingId).update(buildCompatPayload());
+compatUpdPayload = buildCompatPayload();
+delete compatUpdPayload.createdAt;
+if (primaryPayload.createdAt) compatUpdPayload.createdAt = primaryPayload.createdAt;
+await db.collection("quizzes").doc(existingId).update(compatUpdPayload);
 saveLocalQuizIepMeta(existingId, fullPayload);
 return existingId;
 }
@@ -5260,8 +5327,8 @@ quizzesUnsub = db.collection("quizzes")
 .where("teacherId", "==", currentUser.uid)
 .onSnapshot({ includeMetadataChanges: true }, snap => {
 const docs = [...snap.docs].sort((a, b) => {
-const ta = a.data().updatedAt?.toMillis?.() || a.data().createdAt?.toMillis?.() || 0;
-const tb = b.data().updatedAt?.toMillis?.() || b.data().createdAt?.toMillis?.() || 0;
+const ta = resolveFirestoreMillis(a.data().updatedAt) || resolveFirestoreMillis(a.data().createdAt) || 0;
+const tb = resolveFirestoreMillis(b.data().updatedAt) || resolveFirestoreMillis(b.data().createdAt) || 0;
 return tb - ta;
 });
 window._cloudQuizSnapshotLoaded = true;
@@ -5328,7 +5395,7 @@ const pmList = (Array.isArray(md.questions) ? md.questions : []).map(q => parseQ
 const mSet = new Set(pmList.map(p => (p.photoCapture || p.actionEval || p.canvasDraw) ? "D" : p.handwritingInput ? "A" : p.voiceAnswer ? "B" : "C"));
 const mCode = ["A", "B", "C", "D"].filter(c => mSet.has(c)).join("、") || "C";
 const rawDocData = doc.data() || {};
-const createdMs = rawDocData.createdAt?.toMillis?.() || rawDocData.updatedAt?.toMillis?.() || 0;
+const createdMs = resolveStableDocCreatedMs(doc.id, rawDocData, md, 0);
 const effectiveSemGoal = isBaseDoc
 ? ""
 : (String(md.semesterGoal || "").trim() || (cleanSubjField ? stripQuizStagePrefix(dispT) : ""));
@@ -5385,7 +5452,10 @@ scheduleDraftSave();
 }
 }
 }
-syncCloudQuizGoalsIntoExistingLedgerGroups();
+const ledgerSyncedChanged = Boolean(syncCloudQuizGoalsIntoExistingLedgerGroups());
+if (ledgerSyncedChanged || mergedFromCloudHost) {
+renderCategorizedCloudQuizList();
+}
 if (mergedFromCloudHost) renderIepLedgerPanel();
 else refreshEditorLinkedStudentPanel();
 }, err => {
@@ -5627,7 +5697,7 @@ const raw = doc.data();
 const d = unpackQuizDocWithEmbeddedIepMeta(raw, loadLocalQuizIepMeta(doc.id));
 const inf = classifyQuizStageAndDomain(d, cleanQuizTitleText(d.title || ""));
 if (!inf.isHandout) continue;
-const ts = raw.updatedAt?.toMillis?.() || raw.createdAt?.toMillis?.() || 0;
+const ts = resolveFirestoreMillis(raw.updatedAt) || resolveFirestoreMillis(raw.createdAt) || 0;
 const desc = buildHandoutIdentityDescriptor(doc.id, d, d.handoutData, ts);
 seenIds.add(doc.id);
 if (areHandoutDescriptorsSameUnitModeA(incomingDesc, desc)) {
@@ -5701,6 +5771,8 @@ recentSavedHandoutRecords.delete(dup.it.id);
 db.collection("quizzes").doc(dup.it.id).delete().catch(() => {});
 }
 }
+const earliestCreated = Math.min(...cl.map(c => Number(c.it?.createdMs || 0) || Infinity));
+if (Number.isFinite(earliestCreated) && earliestCreated > 0) winner.it.createdMs = earliestCreated;
 deduped.push(winner.it);
 }
 return deduped;
@@ -5715,9 +5787,9 @@ return cleanUnitNameText(d.unitName || hd.unitName || hd.unitTitle || item?.disp
 function buildSubjectGoalRankLookup(subjName) {
 const goalOrderByQuizId = new Map();
 const goalOrderByCmp = new Map();
-if (currentUser) {
-const ledgerSnap = loadIepLedger(currentUser.uid);
 const sbNorm = normalizeLedgerToken(subjName || "");
+if (currentUser && sbNorm) {
+const ledgerSnap = loadIepLedger(currentUser.uid);
 for (const grp of Object.values(ledgerSnap.groups || {})) {
 if (!grp || normalizeLedgerToken(grp.subjectName) !== sbNorm) continue;
 for (const semK of ["sem1", "sem2"]) {
@@ -5736,6 +5808,17 @@ if (gCmp && !goalOrderByCmp.has(gCmp)) goalOrderByCmp.set(gCmp, rankVal);
 }
 }
 }
+if (sbNorm && Array.isArray(window._knownQuizGoalCatalog) && window._knownQuizGoalCatalog.length) {
+let catSeq = 0;
+for (const qg of window._knownQuizGoalCatalog) {
+const qSb = normalizeLedgerToken(qg.explicitSubject || qg.subjectName || "");
+if (qSb !== sbNorm || qg.iepStage === "baseline") continue;
+const rankVal = 2000 + (catSeq++);
+if (qg.quizId && !goalOrderByQuizId.has(qg.quizId)) goalOrderByQuizId.set(qg.quizId, rankVal);
+const gCmp = normalizeGoalCompareKey(qg.semesterGoal || "");
+if (gCmp && !goalOrderByCmp.has(gCmp)) goalOrderByCmp.set(gCmp, rankVal);
+}
+}
 const rankItem = (quizId, dObj, infoObj) => {
 if (infoObj?.isBase || infoObj?.isPractice) return Infinity;
 let best = Infinity;
@@ -5743,7 +5826,7 @@ if (quizId && goalOrderByQuizId.has(quizId)) best = Math.min(best, goalOrderByQu
 const gCmp = normalizeGoalCompareKey(dObj?.semesterGoal || "");
 if (gCmp && goalOrderByCmp.has(gCmp)) best = Math.min(best, goalOrderByCmp.get(gCmp));
 if (Number.isInteger(Number(dObj?.iepGoalSlotIndex)) && Number(dObj.iepGoalSlotIndex) >= 0) {
-const sBase = dObj?.iepSemesterKey === "sem2" ? 1000 : 0;
+const sBase = dObj?.iepSemesterKey === "sem2" ? 4000 : 3000;
 best = Math.min(best, sBase + Number(dObj.iepGoalSlotIndex));
 }
 return best;
@@ -5771,7 +5854,19 @@ bySubj.get(subj).push(item);
 if (hintEl) hintEl.textContent = `共 ${bySubj.size} 個科目・${handoutItems.length} 個單元專屬講義（每單元 1 份教材）`;
 const curEditorSubj = String($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "").trim();
 const docsAll = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQuizDocs : [];
-boxEl.innerHTML = [...bySubj.entries()].map(([subjName, list], idx) => {
+const unpackedQuizById = new Map();
+for (const doc of docsAll) {
+const qd = unpackQuizDocWithEmbeddedIepMeta(doc.data(), loadLocalQuizIepMeta(doc.id));
+const qInf = classifyQuizStageAndDomain(qd, cleanQuizTitleText(qd.title || ""));
+unpackedQuizById.set(doc.id, { qd, qInf });
+}
+const sortedSubjEntries = [...bySubj.entries()].sort((a, b) => {
+const minA = Math.min(...a[1].map(x => Number(x.createdMs || 0) || Infinity));
+const minB = Math.min(...b[1].map(x => Number(x.createdMs || 0) || Infinity));
+if (minA !== minB) return minA - minB;
+return String(a[0]).localeCompare(String(b[0]), "zh-Hant", { numeric: true });
+});
+boxEl.innerHTML = sortedSubjEntries.map(([subjName, list], idx) => {
 const isOpen = (curEditorSubj && curEditorSubj === subjName) || bySubj.size === 1 || idx === 0;
 const { rankItem } = buildSubjectGoalRankLookup(subjName);
 const getHandoutGoalRank = hdItem => {
@@ -5782,7 +5877,8 @@ const uKey = normalizeUnitCompareKey(uName);
 let best = rankItem(hdItem?.id || "", dObj, hdItem?.info);
 const clusterIds = extractHandoutClusterQuizIds(dObj, hdObj);
 for (const qid of clusterIds) {
-const r = rankItem(qid, null, null);
+const qMeta = unpackedQuizById.get(qid);
+const r = rankItem(qid, qMeta?.qd || null, qMeta?.qInf || null);
 if (r < best) best = r;
 }
 if (best === Infinity && uKey) {
@@ -5865,8 +5961,8 @@ const info = classifyQuizStageAndDomain(d, dispTitle);
 const slotOrder = Number.isInteger(Number(d.iepGoalSlotIndex)) && Number(d.iepGoalSlotIndex) >= 0
 ? Number(d.iepGoalSlotIndex)
 : 999;
-const updatedMs = rawData.updatedAt?.toMillis?.() || rawData.createdAt?.toMillis?.() || (docs.length - origIdx);
-const createdMs = rawData.createdAt?.toMillis?.() || updatedMs;
+const updatedMs = resolveFirestoreMillis(rawData.updatedAt) || resolveFirestoreMillis(rawData.createdAt) || (docs.length - origIdx);
+const createdMs = resolveStableDocCreatedMs(doc.id, rawData, d, updatedMs);
 const item = {
 id: doc.id,
 d,
@@ -6070,7 +6166,12 @@ if (drawerEl) {
 drawerEl.classList.add("hidden");
 drawerEl.innerHTML = "";
 }
-const subjectEntries = [...subjectMap.entries()];
+const subjectEntries = [...subjectMap.entries()].sort((a, b) => {
+const minA = Math.min(...a[1].map(x => Number(x.createdMs || 0) || Infinity));
+const minB = Math.min(...b[1].map(x => Number(x.createdMs || 0) || Infinity));
+if (minA !== minB) return minA - minB;
+return String(a[0]).localeCompare(String(b[0]), "zh-Hant", { numeric: true });
+});
 if (!subjectEntries.length) {
 listEl.innerHTML = cachedNotice + `<div class="status" style="margin-top:0">目前尚無測驗題庫（已建立之單元講義已歸入上方「單元講義資料庫」）。</div>`;
 return;
@@ -19698,7 +19799,7 @@ catalogGoalCmpBySubj.get(effSubj).add(gCmp);
 }
 
 const gKey = makeLedgerGroupKey(cleanCg, effSubj);
-const updatedMs = raw.updatedAt?.toMillis?.() || raw.createdAt?.toMillis?.() || 0;
+const updatedMs = resolveFirestoreMillis(raw.updatedAt) || resolveFirestoreMillis(raw.createdAt) || 0;
 if (!exactPairsMap.has(gKey)) {
 exactPairsMap.set(gKey, {
 groupKey: gKey,
@@ -19937,6 +20038,7 @@ changed = true;
 }
 }
 if (changed) saveIepLedger(currentUser.uid, ledger);
+return changed;
 }
 function syncEditorGoalIntoLedgerGroup(onlyIfGroupExists = false, forceAppendNewRow = false) {
 if (!currentUser) return null;
@@ -25246,6 +25348,8 @@ updatedAt: firebase.firestore.FieldValue.serverTimestamp()
 delete saveBody.rawDriveFolderSpecWithEmbed;
 delete saveBody.embeddedLedgerGroup;
 delete saveBody._docId;
+delete saveBody.createdAt;
+delete saveBody.createdMs;
 await saveQuizDocSafe(quizId, saveBody, false);
 
 const hwPin = String(qzPayload.homeworkPin || window._discoveredHwPinByQuizId?.get?.(quizId) || "").trim();
