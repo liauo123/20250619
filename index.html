@@ -189,6 +189,7 @@
 <div class="driveConfigRow">
 <input id="driveFolderInput" type="text" aria-label="指定雲端硬碟資料夾" placeholder="選填資料夾名稱或網址（留白預設「互動教學平台-題目圖片」；請勿上傳學生個資）">
 <button id="driveConnectBtn" class="btnPrimary" type="button" style="white-space:nowrap">🔗 連結雲端硬碟</button>
+<button id="driveSlimCloudBtn" class="btnLight" type="button" style="white-space:nowrap;border:1.5px solid #86efac;background:#f0fdf4;color:#166534;font-weight:900" title="將所有舊題庫與單元講義內的內嵌大圖批次轉存至 Google 雲端硬碟，大幅加速開啟速度且不改變單元與目標順序">🧹 一鍵轉存舊圖瘦身</button>
 </div>
 <div id="driveStatus" class="status hidden" role="status"></div>
 </section>
@@ -1124,7 +1125,12 @@ measurementId: "G-NX1J2B4V1S"
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
+db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
+try {
+if (typeof db.enablePersistence === "function") {
+db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+}
+} catch {}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const HW_ROOM_MARKER = "\u200D\u2061\u200D";
@@ -2003,6 +2009,190 @@ if (!currentUser || $("saveQuizBtn").disabled) return;
 if (!window.google?.accounts?.oauth2) return setStatus("driveStatus", "Google 授權尚未載入，請稍後再試。", "err");
 requestDriveTokenInteractive();
 };
+
+let driveSlimmingBusy = false;
+async function slimAllCloudQuizzesAndHandoutsToDrive() {
+if (driveSlimmingBusy) return;
+if (!currentUser) return setStatus("driveStatus", "請先登入教師帳號。", "err");
+if (!isDriveReady()) {
+if (!window.google?.accounts?.oauth2) {
+return setStatus("driveStatus", "Google 授權元件尚未載入完成，請稍候幾秒再試。", "err");
+}
+setStatus("driveStatus", "🔑 請先在彈出視窗完成 Google 雲端硬碟授權，授權後將自動開始瘦身…");
+const ok = await requestDriveTokenInteractive();
+if (!ok || !isDriveReady()) return;
+}
+const btn = $("driveSlimCloudBtn");
+const user = currentUser;
+const ver = editorVersion;
+driveSlimmingBusy = true;
+if (btn) btn.disabled = true;
+try {
+setStatus("driveStatus", "🔍 正在掃描雲端題庫與單元講義中的內嵌圖片…");
+let docs = Array.isArray(window._latestCloudQuizDocs) && window._latestCloudQuizDocs.length
+? [...window._latestCloudQuizDocs]
+: [];
+if (!docs.length) {
+const snap = await db.collection("quizzes").where("teacherId", "==", user.uid).get();
+docs = [...snap.docs];
+}
+if (!docs.length) {
+setStatus("driveStatus", "目前尚無雲端題庫或單元講義需要瘦身。", "ok");
+return;
+}
+
+const uploadMemo = new Map();
+let uploadedImgCount = 0;
+let slimmedQuizCount = 0;
+let slimmedHandoutCount = 0;
+let slimmedRoomCount = 0;
+
+const uploadInlineDataUrlOnce = async (rawDataUrl, targetDim = 1280, qual = 0.88) => {
+if (!rawDataUrl || !String(rawDataUrl).startsWith("data:image/")) return "";
+const sig = fastB64Key(rawDataUrl);
+if (sig && uploadMemo.has(sig)) return uploadMemo.get(sig);
+const jpegUrl = /^data:image\/(?:jpeg|jpg);base64,/i.test(rawDataUrl) && rawDataUrl.length <= 650000
+? rawDataUrl
+: ((await convertAnyImageSourceToJpegDataUrl(rawDataUrl, targetDim, qual)) || rawDataUrl);
+if (!jpegUrl || !jpegUrl.includes(",")) return "";
+await storeHdVisualInVault(jpegUrl).catch(() => {});
+const driveId = await uploadDriveImage(jpegUrl, user, editorVersion);
+if (driveId) {
+if (sig) uploadMemo.set(sig, driveId);
+uploadedImgCount++;
+return driveId;
+}
+return "";
+};
+
+for (let dIdx = 0; dIdx < docs.length; dIdx++) {
+if (currentUser !== user) throw new Error("登入狀態已變更，已中止批次瘦身。");
+if (!isDriveReady()) throw new Error("Google 雲端硬碟授權已逾時，請重新點擊「🧹 一鍵轉存舊圖瘦身」繼續完成剩餘項目。");
+const docSnap = docs[dIdx];
+const rawData = docSnap.data ? (docSnap.data() || {}) : {};
+const d = unpackQuizDocWithEmbeddedIepMeta(rawData, loadLocalQuizIepMeta(docSnap.id));
+const dispTitle = cleanQuizTitleText(d.title || "") || "未命名項目";
+const info = classifyQuizStageAndDomain(d, dispTitle);
+
+if (info.isHandout && d.handoutData && typeof d.handoutData === "object") {
+const hdClone = JSON.parse(JSON.stringify(d.handoutData));
+const cardArrays = [
+hdClone.cognitiveSection?.cards,
+hdClone.skillSection?.cards,
+hdClone.affectiveSection?.cards,
+hdClone.practiceItems
+].filter(Array.isArray);
+
+let hdModified = false;
+for (const arr of cardArrays) {
+for (const card of arr) {
+const vis = card?.visual;
+if (!vis) continue;
+if (vis.dataUrl && String(vis.dataUrl).startsWith("data:image/") && !validDriveId(vis.driveId) && !vis.isAutoDiagram) {
+setStatus("driveStatus", `⏳ (${dIdx + 1}/${docs.length}) 正在轉存講義「${dispTitle}」內嵌圖片至雲端硬碟（已轉存 ${uploadedImgCount} 張）…`);
+const newId = await uploadInlineDataUrlOnce(vis.dataUrl, 1440, 0.89);
+if (newId) {
+vis.driveId = newId;
+vis.dataUrl = (await convertAnyImageSourceToJpegDataUrl(vis.dataUrl, 160, 0.62)) || "";
+hdModified = true;
+}
+} else if (validDriveId(vis.driveId) && vis.dataUrl && vis.dataUrl.length > 12000) {
+vis.dataUrl = (await convertAnyImageSourceToJpegDataUrl(vis.dataUrl, 160, 0.62)) || "";
+hdModified = true;
+}
+}
+}
+if (hdModified && JSON.stringify(hdClone).length > 95000) {
+for (const arr of cardArrays) {
+for (const card of arr) {
+if (validDriveId(card?.visual?.driveId) && card.visual.dataUrl) {
+card.visual.dataUrl = "";
+}
+}
+}
+}
+if (hdModified) {
+const updObj = sanitizeForFirestore({ handoutData: hdClone });
+try {
+await db.collection("quizzes").doc(docSnap.id).update(updObj);
+} catch (err) {
+if (err?.code === "permission-denied") {
+const mergedPayload = { ...d, handoutData: hdClone };
+const packedSpec = packIepMetaIntoDriveFolderSpec(d.driveFolderSpec || "", mergedPayload);
+await db.collection("quizzes").doc(docSnap.id).update({ driveFolderSpec: packedSpec });
+} else {
+throw err;
+}
+}
+saveLocalQuizIepMeta(docSnap.id, { ...d, handoutData: hdClone });
+if (typeof localHandoutMemoryMap !== "undefined" && localHandoutMemoryMap.has(docSnap.id)) {
+localHandoutMemoryMap.set(docSnap.id, hdClone);
+}
+slimmedHandoutCount++;
+}
+continue;
+}
+
+if (Array.isArray(rawData.questions) && rawData.questions.length) {
+const qsClone = JSON.parse(JSON.stringify(rawData.questions));
+let qModified = false;
+for (let qi = 0; qi < qsClone.length; qi++) {
+const q = qsClone[qi];
+const parsedMode = parseQuestionModeFromObj(q, d);
+if (q?.imageBase64 && String(q.imageBase64).startsWith("data:image/") && !validDriveId(q.imageDriveId) && !parsedMode.actionEval) {
+setStatus("driveStatus", `⏳ (${dIdx + 1}/${docs.length}) 正在轉存題庫「${dispTitle}」第 ${qi + 1} 題照片至雲端硬碟（已轉存 ${uploadedImgCount} 張）…`);
+const newId = await uploadInlineDataUrlOnce(q.imageBase64, 1280, 0.88);
+if (newId) {
+q.imageDriveId = newId;
+q.imageBase64 = "";
+qModified = true;
+}
+}
+}
+if (qModified) {
+await db.collection("quizzes").doc(docSnap.id).update(sanitizeForFirestore({ questions: qsClone }));
+if (editingQuizId === docSnap.id && Array.isArray(questions)) {
+qsClone.forEach((sq, qi) => {
+if (questions[qi] && validDriveId(sq.imageDriveId)) {
+questions[qi].imageDriveId = sq.imageDriveId;
+questions[qi].imageBase64 = "";
+}
+});
+saveDraft();
+if (ver === editorVersion) renderQuestions();
+}
+const hwPin = String(d.homeworkPin || window._discoveredHwPinByQuizId?.get?.(docSnap.id) || "").trim();
+if (/^\d{6}$/.test(hwPin)) {
+try {
+const hwRef = db.collection("rooms").doc(hwPin);
+const hwSnap = await hwRef.get();
+if (hwSnap.exists && hwSnap.data()?.teacherId === user.uid && hwSnap.data()?.status !== "closed") {
+const { roomPayload } = buildHomeworkRoomPayloadFromQuiz(docSnap.id, { ...d, questions: qsClone }, user, hwSnap.data().status === "lobby" ? "lobby" : "question");
+await hwRef.update(sanitizeForFirestore(roomPayload));
+slimmedRoomCount++;
+}
+} catch {}
+}
+slimmedQuizCount++;
+}
+}
+}
+
+if (slimmedQuizCount === 0 && slimmedHandoutCount === 0) {
+setStatus("driveStatus", "✅ 檢查完成！目前所有雲端題庫與單元講義皆已是輕量狀態，無須重複瘦身。", "ok");
+} else {
+const roomNote = slimmedRoomCount > 0 ? `（並同步瘦身 ${slimmedRoomCount} 間作業房）` : "";
+setStatus("driveStatus", `✅ 瘦身完成！共轉存 ${uploadedImgCount} 張照片至雲端硬碟，成功瘦身 ${slimmedQuizCount} 份評量題庫與 ${slimmedHandoutCount} 份單元講義${roomNote}，單元與目標順序完全保持不變！`, "ok");
+}
+} catch (err) {
+setStatus("driveStatus", "瘦身過程發生中斷：" + (err?.message || err), "err");
+} finally {
+driveSlimmingBusy = false;
+if (btn) btn.disabled = false;
+}
+}
+$("driveSlimCloudBtn")?.addEventListener("click", slimAllCloudQuizzesAndHandoutsToDrive);
+
 function requireDrive() { if (!driveToken || Date.now() >= driveExpires - 30000) throw new Error("請先點擊「連結 Google 雲端硬碟」，再上傳圖片或影片。"); }
 async function driveRequest(path, options = {}) {
 requireDrive();
@@ -5321,142 +5511,60 @@ hostWin.document.write('<title>正在儲存題庫並開啟主持大螢幕…</ti
 }
 performSaveEditorQuiz(hostWin, false);
 };
+let cloudQuizSlowLoadTimer = null;
+let homeworkRoomsDiscoveryTimer = null;
+let homeworkRoomsDiscoveredForUid = "";
 
-const AIEP_CATALOG_CACHE_PREFIX = "aiepQuizCatalogV1:";
-let cloudQuizWatchdogTimer = null;
-let cloudQuizSnapshotReceived = false;
-
-function buildLiteQuizCatalogItem(docId, rawData = {}) {
-const d = rawData || {};
-const hd = (d.handoutData && typeof d.handoutData === "object") ? d.handoutData : null;
-const liteHd = hd ? {
-unitName: hd.unitName || "",
-unitTitle: hd.unitTitle || "",
-subjectName: hd.subjectName || "",
-classGroup: hd.classGroup || "",
-cloudDocId: docId,
-linkedBaselineQuizId: hd.linkedBaselineQuizId || "",
-clusterQuizIds: Array.isArray(hd.clusterQuizIds) ? hd.clusterQuizIds.slice(0, 20) : [],
-batchGoalPlans: Array.isArray(hd.batchGoalPlans) ? hd.batchGoalPlans.slice(0, 20) : [],
-homeworkQrItems: Array.isArray(hd.homeworkQrItems) ? hd.homeworkQrItems.slice(0, 12) : []
-} : null;
-const createdMs = resolveStableDocCreatedMs(docId, d, null, 0);
-const updatedMs = resolveFirestoreMillis(d.updatedAt) || createdMs || 0;
-return {
-id: docId,
-teacherId: d.teacherId || "",
-teacherEmail: d.teacherEmail || "",
-title: d.title || "",
-playMode: d.playMode || "classroom",
-driveFolderSpec: String(d.driveFolderSpec || "").slice(0, 6000),
-iepStage: d.iepStage || "",
-iepSemesterKey: d.iepSemesterKey || "auto",
-classGroup: d.classGroup || "",
-subjectName: d.subjectName || "",
-unitName: d.unitName || "",
-annualGoal: d.annualGoal || "",
-semesterGoal: d.semesterGoal || "",
-iepDomain: d.iepDomain || "",
-iepIssue: d.iepIssue || "",
-iepSupportLevel: d.iepSupportLevel || "auto",
-iepStandardGrade: d.iepStandardGrade || "４",
-iepGoalSlotIndex: Number.isInteger(Number(d.iepGoalSlotIndex)) ? Number(d.iepGoalSlotIndex) : -1,
-batchGoalPlans: Array.isArray(d.batchGoalPlans) ? d.batchGoalPlans.slice(0, 20) : [],
-baselineItems: Array.isArray(d.baselineItems) ? d.baselineItems.slice(0, 12) : [],
-linkedBaselineQuizId: d.linkedBaselineQuizId || "",
-driveDocxId: d.driveDocxId || "",
-homeworkPin: d.homeworkPin || "",
-questionCount: Number(d.questionCount || (Array.isArray(d.questions) ? d.questions.length : 0) || 0),
-questions: [],
-_isCatalogLite: true,
-createdMs,
-updatedMs,
-...(liteHd ? { handoutData: liteHd } : {})
-};
+function scheduleHomeworkRoomsDiscoveryOnce(uid) {
+if (!uid || homeworkRoomsDiscoveredForUid === uid) return;
+clearTimeout(homeworkRoomsDiscoveryTimer);
+homeworkRoomsDiscoveryTimer = setTimeout(() => {
+if (currentUser?.uid !== uid || homeworkRoomsDiscoveredForUid === uid) return;
+homeworkRoomsDiscoveredForUid = uid;
+if (typeof discoverTeacherHomeworkRooms === "function") {
+discoverTeacherHomeworkRooms();
+}
+}, 800);
 }
 
-function saveLiteQuizCatalogCache(uid, docs) {
-if (!uid || !Array.isArray(docs) || !docs.length) return;
+let activeCloudQuizSnapshotProcessor = null;
+
+async function forceReloadCloudQuizzesNow() {
+if (!currentUser) return;
+const uid = currentUser.uid;
+const listEl = $("quizList");
+if (listEl && !(window._latestCloudQuizDocs || []).length) {
+listEl.innerHTML = '<div class="status">⏳ 正在重新連線至雲端資料庫讀取題庫…</div>';
+}
 try {
-const items = docs.map(doc => buildLiteQuizCatalogItem(doc.id, doc.data ? doc.data() : doc));
-const payload = JSON.stringify({ uid, savedAt: Date.now(), items });
-if (payload.length < 950000) {
-try { localStorage.setItem(AIEP_CATALOG_CACHE_PREFIX + uid, payload); } catch {}
-}
-AiEPVault.setText(AIEP_CATALOG_CACHE_PREFIX + uid, payload).catch(() => {});
-} catch {}
-}
-
-function makeDocSnapshotLikeFromLite(item) {
-const createdTs = item.createdMs ? { toMillis: () => item.createdMs } : null;
-const updatedTs = item.updatedMs ? { toMillis: () => item.updatedMs } : null;
-const dataObj = { ...item, createdAt: createdTs, updatedAt: updatedTs };
-return {
-id: item.id,
-metadata: { fromCache: true },
-data: () => dataObj
-};
-}
-
-async function hydrateCatalogFromVaultOrRestFallback(uid) {
-if (!uid || currentUser?.uid !== uid || cloudQuizSnapshotReceived) return;
-let cachedItems = [];
+let snap = null;
 try {
-const lsRaw = localStorage.getItem(AIEP_CATALOG_CACHE_PREFIX + uid);
-if (lsRaw) {
-const parsed = JSON.parse(lsRaw);
-if (Array.isArray(parsed?.items) && parsed.items.length) cachedItems = parsed.items;
+snap = await db.collection("quizzes").where("teacherId", "==", uid).get({ source: "server" });
+} catch {
+snap = await db.collection("quizzes").where("teacherId", "==", uid).get();
 }
-} catch {}
-if (!cachedItems.length) {
-try {
-const vObj = await AiEPVault.getJSON(AIEP_CATALOG_CACHE_PREFIX + uid);
-if (Array.isArray(vObj?.items) && vObj.items.length) cachedItems = vObj.items;
-} catch {}
+if (currentUser?.uid === uid && snap && typeof activeCloudQuizSnapshotProcessor === "function") {
+activeCloudQuizSnapshotProcessor(snap);
 }
-if (cachedItems.length && !cloudQuizSnapshotReceived && !(window._latestCloudQuizDocs || []).length) {
-const fakeDocs = cachedItems.map(makeDocSnapshotLikeFromLite);
-window._latestCloudQuizDocs = fakeDocs;
-window._latestCloudQuizCacheNotice = '<div class="status">⚡ 已載入本機題庫目錄快取（背景同步雲端中，點選題庫時按需載入高清圖）…</div>';
-renderCategorizedCloudQuizList();
+} catch (err) {
+if (listEl && !(window._latestCloudQuizDocs || []).length) {
+listEl.innerHTML = `<div class="status err" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>連線逾時：${esc(err?.message || "請檢查網路連線")}</span><button type="button" class="btnLight" onclick="forceReloadCloudQuizzesNow()" style="padding:4px 10px;font-size:12px">🔄 重新讀取雲端題庫</button></div>`;
 }
-if (cloudQuizSnapshotReceived) return;
-try {
-const snap = await db.collection("quizzes").where("teacherId", "==", uid).get();
-if (currentUser?.uid !== uid) return;
-if (snap && Array.isArray(snap.docs) && snap.docs.length) {
-cloudQuizSnapshotReceived = true;
-window._cloudQuizSnapshotLoaded = true;
-window._cloudQuizSnapshotFromServer = !snap.metadata?.fromCache;
-window._latestCloudQuizDocs = snap.docs;
-window._latestCloudQuizCacheNotice = snap.metadata?.fromCache
-? '<div class="status">目前顯示暫存題庫，待 Firestore 連線後可開房。</div>'
-: "";
-saveLiteQuizCatalogCache(uid, snap.docs);
-renderCategorizedCloudQuizList();
-syncCloudQuizGoalsIntoExistingLedgerGroups();
-refreshEditorLinkedStudentPanel();
 }
-} catch {}
 }
 
 function listenMyQuizzes() {
 if (quizzesUnsub) quizzesUnsub();
-clearTimeout(cloudQuizWatchdogTimer);
-cloudQuizWatchdogTimer = null;
-cloudQuizSnapshotReceived = false;
-const uidAtStart = currentUser.uid;
-cloudQuizWatchdogTimer = setTimeout(() => {
-if (currentUser?.uid === uidAtStart && !cloudQuizSnapshotReceived) {
-hydrateCatalogFromVaultOrRestFallback(uidAtStart);
-}
-}, 3200);
-quizzesUnsub = db.collection("quizzes")
-.where("teacherId", "==", uidAtStart)
-.onSnapshot({ includeMetadataChanges: true }, snap => {
-cloudQuizSnapshotReceived = true;
-clearTimeout(cloudQuizWatchdogTimer);
-cloudQuizWatchdogTimer = null;
+clearTimeout(cloudQuizSlowLoadTimer);
+cloudQuizSlowLoadTimer = null;
+const uidAtListen = currentUser.uid;
+try {
+localStorage.removeItem("aiepQuizCatalogV1:" + uidAtListen);
+if (typeof AiEPVault?.remove === "function") AiEPVault.remove("aiepQuizCatalogV1:" + uidAtListen).catch(() => {});
+} catch {}
+
+const handleQuizSnapshot = snap => {
+if (!currentUser || currentUser.uid !== uidAtListen) return;
 const docs = [...snap.docs].sort((a, b) => {
 const ta = resolveFirestoreMillis(a.data().updatedAt) || resolveFirestoreMillis(a.data().createdAt) || 0;
 const tb = resolveFirestoreMillis(b.data().updatedAt) || resolveFirestoreMillis(b.data().createdAt) || 0;
@@ -5480,9 +5588,14 @@ if ($("quizSubjectExpandedDrawer")) {
 $("quizSubjectExpandedDrawer").classList.add("hidden");
 $("quizSubjectExpandedDrawer").innerHTML = "";
 }
-$("quizList").textContent = snap.metadata.fromCache
-? "正在等待 Firestore 連線並讀取雲端題庫…"
-: "尚未建立任何題庫，請在右側建立並儲存。";
+if (snap.metadata?.fromCache) {
+$("quizList").innerHTML = '<div class="status">正在等待 Firestore 連線並讀取雲端題庫…</div>';
+} else {
+clearTimeout(cloudQuizSlowLoadTimer);
+cloudQuizSlowLoadTimer = null;
+$("quizList").textContent = "尚未建立任何題庫，請在右側建立並儲存。";
+scheduleHomeworkRoomsDiscoveryOnce(uidAtListen);
+}
 return;
 }
 const cachedNotice = snap.metadata.fromCache
@@ -5587,11 +5700,31 @@ const ledgerSyncedChanged = Boolean(syncCloudQuizGoalsIntoExistingLedgerGroups()
 if (ledgerSyncedChanged || mergedFromCloudHost) {
 renderCategorizedCloudQuizList();
 }
-saveLiteQuizCatalogCache(currentUser.uid, docs);
+clearTimeout(cloudQuizSlowLoadTimer);
+cloudQuizSlowLoadTimer = null;
+scheduleHomeworkRoomsDiscoveryOnce(uidAtListen);
 if (mergedFromCloudHost) renderIepLedgerPanel();
 else refreshEditorLinkedStudentPanel();
-}, err => {
-$("quizList").innerHTML = `<div class="status err">載入題庫失敗：${esc(err.message)}</div>`;
+};
+
+activeCloudQuizSnapshotProcessor = handleQuizSnapshot;
+cloudQuizSlowLoadTimer = setTimeout(() => {
+if (currentUser?.uid !== uidAtListen) return;
+if (!(window._latestCloudQuizDocs || []).length && !window._cloudQuizSnapshotFromServer) {
+const listEl = $("quizList");
+if (listEl) {
+listEl.innerHTML = '<div class="status" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>連線回應較慢，正在嘗試備援通道讀取雲端題庫…</span><button type="button" class="btnLight" onclick="forceReloadCloudQuizzesNow()" style="padding:4px 10px;font-size:12px;font-weight:900">🔄 立即重新讀取</button></div>';
+}
+forceReloadCloudQuizzesNow();
+}
+}, 8000);
+
+quizzesUnsub = db.collection("quizzes")
+.where("teacherId", "==", uidAtListen)
+.onSnapshot({ includeMetadataChanges: true }, handleQuizSnapshot, err => {
+clearTimeout(cloudQuizSlowLoadTimer);
+cloudQuizSlowLoadTimer = null;
+$("quizList").innerHTML = `<div class="status err" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>載入題庫失敗：${esc(err.message)}</span><button type="button" class="btnLight" onclick="forceReloadCloudQuizzesNow()" style="padding:4px 10px;font-size:12px">🔄 重試</button></div>`;
 });
 }
 let activeExpandedQuizSubject = "";
@@ -6864,19 +6997,18 @@ if (window._cloudQuizSnapshotFromServer) pruneOrphanLedgerGroupsAgainstActiveClo
 renderIepLedgerPanel();
 }
 });
+homeworkRoomsDiscoveredForUid = "";
 listenMyQuizzes();
-if (typeof discoverTeacherHomeworkRooms === "function") {
-setTimeout(() => {
-if (currentUser?.uid === user.uid) discoverTeacherHomeworkRooms();
-}, 1400);
-}
 } else {
 $("authCard").classList.remove("hidden");
 $("appArea").classList.add("hidden");
 $("userBar").classList.add("hidden");
-clearTimeout(cloudQuizWatchdogTimer);
-cloudQuizWatchdogTimer = null;
-cloudQuizSnapshotReceived = false;
+clearTimeout(cloudQuizSlowLoadTimer);
+cloudQuizSlowLoadTimer = null;
+clearTimeout(homeworkRoomsDiscoveryTimer);
+homeworkRoomsDiscoveryTimer = null;
+homeworkRoomsDiscoveredForUid = "";
+activeCloudQuizSnapshotProcessor = null;
 if (quizzesUnsub) { quizzesUnsub(); quizzesUnsub = null; }
 }
 });
