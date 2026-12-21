@@ -614,7 +614,7 @@ measurementId: "G-NX1J2B4V1S"
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
-db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
+db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const $ = id => document.getElementById(id);
 let teacher;
@@ -744,7 +744,7 @@ const p = activePlayersMap.get(playerId);
 const parsed = parsePlayerOnlineStatus(p.onlineStatus);
 const cleanMode = normalizeStudentAnswerModeCode(nextModeCode);
 const explicitToken = cleanMode || "default";
-const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: explicitToken });
+const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: explicitToken, micIssue: false });
 p.onlineStatus = nextStatus;
 
 const curRoomModes = decodeRoomSeatModesFromTitle(room?.title || "");
@@ -797,7 +797,7 @@ const defMode = normalizeStudentAnswerModeCode(presetSeats[String(seat)] || "");
 if (!defMode) continue;
 const parsed = parsePlayerOnlineStatus(p.onlineStatus);
 if (!forceOverwrite && parsed.rawStudentMode) continue;
-const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: defMode });
+const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: defMode, micIssue: false });
 if (p.onlineStatus !== nextStatus) {
 p.onlineStatus = nextStatus;
 updates.push([pid, nextStatus]);
@@ -827,7 +827,7 @@ resetUids[pid] = "default";
 const seat = Number(p?.seatNumber);
 if (Number.isInteger(seat) && seat >= 1) resetSeats[String(seat)] = "default";
 const parsed = parsePlayerOnlineStatus(p.onlineStatus);
-const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: "default" });
+const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: "default", micIssue: false });
 if (p.onlineStatus !== nextStatus) {
 p.onlineStatus = nextStatus;
 updates.push([pid, nextStatus]);
@@ -2447,13 +2447,42 @@ if (["question", "grading"].includes(room.status) || (room.playMode === "remote"
 maybeResumePendingGrading();
 }
 }, error => notice("讀取作答失敗：" + error.message));
+let backfilledTraceTagsForPin = "";
 stopRoom = ref.onSnapshot({ includeMetadataChanges: true }, snapshot => {
 if (!room && snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) return;
 if (!snapshot.exists) {
 closeHostPage();
 return;
 }
-room = snapshot.data({ serverTimestamps: "estimate" });
+const nextRoomData = snapshot.data({ serverTimestamps: "estimate" });
+if (
+backfilledTraceTagsForPin !== ref.id &&
+Array.isArray(nextRoomData?.questions) &&
+Array.isArray(correctIndexes) &&
+correctIndexes.length === nextRoomData.questions.length
+) {
+backfilledTraceTagsForPin = ref.id;
+let needTracePatch = false;
+const patchedQuestions = nextRoomData.questions.map((qItem, qi) => {
+const rawTxt = String(qItem?.text ?? "");
+if (/‍⁤(​+)‍/.test(rawTxt)) return qItem;
+const cIdx = Number(correctIndexes[qi]);
+if (!Number.isInteger(cIdx) || cIdx < 0 || cIdx > 3) return qItem;
+if (!String(qItem?.options?.[cIdx] || "").trim()) return qItem;
+needTracePatch = true;
+const qm = parseQuestionModeFromObj(qItem, nextRoomData);
+const hIdx = parseQuestionHomeworkKeyIdx(qItem);
+return {
+...qItem,
+text: encodeQuestionModeInText(qm.cleanText, { ...qm, traceChoiceIdx: cIdx, hwKeyIdx: hIdx })
+};
+});
+if (needTracePatch) {
+nextRoomData.questions = patchedQuestions;
+ref.update({ questions: patchedQuestions }).catch(() => {});
+}
+}
+room = nextRoomData;
 lastAnswerPushAt = Date.now();
 syncCurrentQuestionAnswersFromMap();
 renderRoom();
@@ -10202,7 +10231,8 @@ try {
 const jpegUrl = redrawHostLiveDrawCanvas(true);
 const qMode = parseQuestionModeFromObj(curQ, room);
 const typedPrompt = $("hostLiveDrawPromptInput")?.value?.trim() || qMode.cleanText || (qMode.canvasTrace ? "請在淺色基準底圖上描繪或圈出正確目標" : "請對照老師畫的圖形，在畫布上畫出相同圖案");
-const encodedText = encodeQuestionModeInText(typedPrompt, qMode);
+const curTraceIdx = (Array.isArray(correctIndexes) && Number.isInteger(Number(correctIndexes[qIdx]))) ? Number(correctIndexes[qIdx]) : -1;
+const encodedText = encodeQuestionModeInText(typedPrompt, { ...qMode, traceChoiceIdx: curTraceIdx });
 const updatedQuestions = room.questions.map((qItem, idx) => idx === qIdx ? {
 ...qItem,
 text: encodedText,

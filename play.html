@@ -287,7 +287,7 @@ measurementId: "G-NX1J2B4V1S"
 const app = firebase.initializeApp(firebaseConfig, "classroom-student");
 const auth = app.auth();
 const db = app.firestore();
-db.settings({ merge: true, experimentalAutoDetectLongPolling: true, experimentalForceLongPolling: false });
+db.settings({ merge: true, experimentalAutoDetectLongPolling: false, experimentalForceLongPolling: true });
 const stamp = firebase.firestore.FieldValue.serverTimestamp;
 const joinViewElement = document.getElementById("joinView");
 const $ = id => document.getElementById(id) ||
@@ -373,6 +373,7 @@ return parts.join("|");
 let localHwStudentMode = "";
 let localHwStudentModeTouched = false;
 let lastAppliedEffectiveModeSig = "";
+let voiceModeSwitchCooldownUntil = 0;
 function getActiveStudentModeOverride() {
 const roomModes = decodeRoomSeatModesFromTitle(room?.title || "");
 const myUid = String(student?.uid || player?.uid || "").trim();
@@ -401,12 +402,29 @@ return "";
 function getActiveVoiceFallback() {
 return localHwVoiceFallback || "";
 }
+function resolveLatestAssignedRawStudentMode() {
+const roomModes = decodeRoomSeatModesFromTitle(room?.title || "");
+const myUid = String(student?.uid || player?.uid || "").trim();
+if (!isHomeworkSession && myUid && roomModes.uids[myUid]) {
+return roomModes.uids[myUid];
+}
+const pSt = parsePlayerOnlineStatus(player?.onlineStatus);
+if (pSt.rawStudentMode) return pSt.rawStudentMode;
+const seatNum = Number(player?.seatNumber);
+if (Number.isInteger(seatNum) && seatNum >= 1 && roomModes.seats[String(seatNum)]) {
+return roomModes.seats[String(seatNum)];
+}
+return "";
+}
 function reportStudentMicIssue(hasIssue) {
 if (!playerRef || !player) return;
 const parsed = parsePlayerOnlineStatus(player.onlineStatus);
 const targetFlag = Boolean(hasIssue);
-if (parsed.micIssue === targetFlag) return;
-const nextStatus = composePlayerOnlineStatus({ ...parsed, micIssue: targetFlag });
+const latestRawMode = (isHomeworkSession && localHwStudentModeTouched)
+? (localHwStudentMode || "default")
+: (resolveLatestAssignedRawStudentMode() || parsed.rawStudentMode);
+if (parsed.micIssue === targetFlag && parsed.rawStudentMode === latestRawMode) return;
+const nextStatus = composePlayerOnlineStatus({ ...parsed, rawStudentMode: latestRawMode, micIssue: targetFlag });
 player.onlineStatus = nextStatus;
 playerRef.update({ onlineStatus: nextStatus }).catch(() => {});
 }
@@ -962,6 +980,10 @@ if (base.photoCapture || base.canvasDraw) {
 if (stuMode === "choice" && totalValidOptCnt >= 2) {
 return buildQuestionModeState("choice", base.cleanText, base.goalSlot, true);
 }
+if ((stuMode === "voice" || stuMode === "voice_fuzzy" || stuMode === "hw" || stuMode === "hw_trace") && textOptCnt >= 1) {
+const mappedFromMedia = stuMode === "hw" ? "handwriting" : stuMode === "hw_trace" ? "handwriting_trace" : stuMode;
+return buildQuestionModeState(mappedFromMedia, base.cleanText, base.goalSlot, true);
+}
 return base;
 }
 if ((stuMode === "voice" || stuMode === "voice_fuzzy" || stuMode === "hw" || stuMode === "hw_trace") && textOptCnt === 0) {
@@ -1443,7 +1465,15 @@ const q = question || room?.questions?.[activeQuestionIndex()];
 if (!q) return null;
 const qMode = getEffectiveQuestionMode(q);
 if (!qMode.handwritingInput || !qMode.handwritingTrace) return null;
-const tIdx = parseQuestionTraceChoiceIdx(q);
+let tIdx = parseQuestionTraceChoiceIdx(q);
+if (tIdx < 0) tIdx = parseQuestionHomeworkKeyIdx(q);
+if (tIdx < 0 && Array.isArray(q.options)) {
+const nonEmptyIdxs = [0, 1, 2, 3].filter(i => {
+const s = String(q.options[i] || "").trim();
+return s && !/^(?:其他項目|不同項目|無此項目)$/.test(s);
+});
+if (nonEmptyIdxs.length === 1) tIdx = nonEmptyIdxs[0];
+}
 if (tIdx < 0) return null;
 const targetWord = String(q.options?.[tIdx] || "").trim();
 const targetChars = Array.from(targetWord).filter(c => /\S/.test(c));
@@ -4003,8 +4033,37 @@ validWordBankOpts.length >= 2
 );
 const curEffModeSig = `${index}:${qMode.mode}`;
 if (lastAppliedEffectiveModeSig !== curEffModeSig) {
+const prevSig = lastAppliedEffectiveModeSig;
+const isMidQuestionSwitch = Boolean(prevSig && prevSig.startsWith(`${index}:`));
+const wasListening = Boolean(voiceRecognition);
 lastAppliedEffectiveModeSig = curEffModeSig;
-if (qMode.voiceAnswer) voiceAutoIndex = -1;
+voiceAutoIndex = -1;
+voiceRelistenCount = 0;
+voiceCustomStatus = "";
+clearTimeout(voiceRestartTimer);
+voiceRestartTimer = null;
+if (wasListening) {
+stopVoiceRecognition(true);
+}
+if (!qMode.photoCapture && photoStream) {
+stopPhotoCamera();
+}
+$("startVoiceBtn")?.classList.remove("needsManualTap", "listeningActive");
+if (isMidQuestionSwitch && qMode.voiceAnswer && wasListening) {
+voiceModeSwitchCooldownUntil = Date.now() + 200;
+voiceRestartTimer = setTimeout(() => {
+voiceModeSwitchCooldownUntil = 0;
+if (!voiceRecognition && voiceAnswerAvailable(index)) {
+startVoiceAnswer(false);
+}
+}, 200);
+}
+if (isMidQuestionSwitch && qMode.handwritingInput) {
+ensureHanziLookupLoaded();
+warmQuestionChars(question);
+redrawHandwritingCanvas();
+requestAnimationFrame(fitHandwritingCanvas);
+}
 }
 const showStudentQCard = isRemote || (choicesOpen && (hasQuestionImg || showWordBankRef || isOverriddenToVoiceOrHw || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
 $("studentQuestion").classList.toggle("hidden", !showStudentQCard);
@@ -5492,6 +5551,7 @@ answerReady && !answer && sendingIndex !== index &&
 (room.playMode === "remote" || isHomeworkSession || room.narrationDoneIndex === index);
 }
 function maybeStartVoiceAnswer() {
+if (Date.now() < voiceModeSwitchCooldownUntil) return;
 const index = activeQuestionIndex();
 if (voiceRecognition || remoteUtterance || voiceAutoIndex === index || !voiceAnswerAvailable(index)) return;
 if (room.playMode === "remote" || isHomeworkSession) {
@@ -5500,15 +5560,27 @@ if (remoteNarrationCompletedKey !== rKey && remoteNarrationFailedKey !== rKey &&
 }
 startVoiceAnswer(false);
 }
-$("startVoiceBtn").onclick = () => {
+$("startVoiceBtn").onclick = async () => {
 if (voiceRecognition) {
 voiceRelistenCount = 99;
 stopVoiceRecognition(false);
 setVoiceUiStatus("已暫停收音，點擊「🎙 開始說答案」可繼續回答。", true);
 } else {
 unlockAudio();
+voiceModeSwitchCooldownUntil = 0;
+clearTimeout(voiceRestartTimer);
+voiceRestartTimer = null;
 voiceRelistenCount = 0;
+voiceCustomStatus = "";
 $("startVoiceBtn").classList.remove("needsManualTap");
+if (!prewarmedMicGranted && navigator.mediaDevices?.getUserMedia) {
+try {
+const ms = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+prewarmedMicGranted = true;
+ms.getTracks().forEach(t => t.stop());
+reportStudentMicIssue(false);
+} catch {}
+}
 startVoiceAnswer(true);
 }
 };
@@ -5592,6 +5664,8 @@ true
 );
 session.onstart = () => {
 if (voiceRecognition === session) {
+prewarmedMicGranted = true;
+reportStudentMicIssue(false);
 $("voiceListeningAnimation").classList.remove("hidden");
 $("startVoiceBtn").classList.add("listeningActive");
 }
@@ -5683,12 +5757,21 @@ if (errCode === "not-allowed" || errCode === "service-not-allowed") {
 promptManualTap(
 fromUserTap
 ? "⚠️ 麥克風權限被拒絕！請點網址列左側「鎖頭／設定」允許麥克風權限後，再點上方按鈕。"
-: "👆 瀏覽器需要你點一下上方綠色「🎙 點此開始說答案」按鈕以啟動麥克風！"
+: "👆 老師已為你開啟語音作答，請點一下上方綠色「🎙 點此開始說答案」按鈕啟動麥克風！",
+Boolean(fromUserTap)
 );
 return;
 }
 if (errCode === "audio-capture") {
-promptManualTap("⚠️ 偵測不到麥克風或正被其他程式占用，請確認麥克風後點上方按鈕重試。");
+if (!fromUserTap && voiceRelistenCount < 2 && voiceAnswerAvailable(index)) {
+voiceRelistenCount++;
+stopVoiceRecognition(true);
+voiceRestartTimer = setTimeout(() => {
+if (!voiceRecognition && voiceAnswerAvailable(index)) startVoiceAnswer(false);
+}, 260);
+return;
+}
+promptManualTap("⚠️ 偵測不到麥克風或正被其他程式占用，請確認麥克風後點上方按鈕重試。", Boolean(fromUserTap));
 return;
 }
 if ((errCode === "no-speech" || errCode === "aborted") && voiceAnswerAvailable(index) && voiceRelistenCount < 8) {
@@ -5724,12 +5807,12 @@ voiceRestartTimer = setTimeout(() => {
 if (!voiceRecognition && voiceAnswerAvailable(index)) startVoiceAnswer(false);
 }, 240);
 } else if (voiceAnswerAvailable(index)) {
-promptManualTap(lastHintedMessage || "👆 尚未聽到對應答案，請點上方「🎙 點此開始說答案」再說一次。");
+promptManualTap(lastHintedMessage || "👆 尚未聽到對應答案，請點上方「🎙 點此開始說答案」再說一次。", false);
 }
 };
 session.start();
 } catch {
-promptManualTap("👆 請點一下上方綠色「🎙 點此開始說答案」按鈕啟動麥克風收音！");
+promptManualTap("👆 請點一下上方綠色「🎙 點此開始說答案」按鈕啟動麥克風收音！", Boolean(fromUserTap));
 }
 }
 function submissionWarning(error) {
@@ -6850,7 +6933,10 @@ room?.status !== "question" || !answerReady || answer ||
 index !== answerIndex || sendingIndex === index) return;
 if (player && parsePlayerOnlineStatus(player.onlineStatus).presence === "offline") {
 const st = parsePlayerOnlineStatus(player.onlineStatus);
-const onlineStr = composePlayerOnlineStatus({ ...st, presence: "online" });
+const latestRawMode = (isHomeworkSession && localHwStudentModeTouched)
+? (localHwStudentMode || "default")
+: (resolveLatestAssignedRawStudentMode() || st.rawStudentMode);
+const onlineStr = composePlayerOnlineStatus({ ...st, rawStudentMode: latestRawMode, presence: "online" });
 player.onlineStatus = onlineStr;
 playerRef?.update({ onlineStatus: onlineStr }).catch(() => {});
 }
