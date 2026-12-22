@@ -213,6 +213,28 @@ input,select,textarea{border:1.5px solid #94a3b8}
 .hwQrLeftCol{border:2px solid #7c3aed}
 .hwStatsRightCol,.hwStuTableWrap{border:2px solid #64748b}
 .hwKpiBox{border:1.5px solid #94a3b8}
+
+/* === v139 Unit Stage & Domain Quick Switcher in Quiz Editor === */
+.editorUnitStageBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;background:linear-gradient(180deg,#faf5ff 0%,#ffffff 100%);border:2px solid #7c3aed;border-radius:12px;box-shadow:0 3px 10px rgba(70,23,143,.08)}
+.editorUnitStageLabel{font-size:12.5px;font-weight:900;color:var(--purple-dark);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.editorUnitStagePills{display:flex;align-items:center;gap:7px;flex-wrap:wrap;flex:1}
+.unitStageOptBtn{padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:900;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.14s;background:#fff;border:2px solid #94a3b8;color:#334155}
+.unitStageOptBtn:hover{transform:translateY(-1px);filter:brightness(.98)}
+.unitStageOptBtn.cat-baseline{background:#f0fdf4;color:#166534;border-color:#16a34a}
+.unitStageOptBtn.cat-cog{background:#eff6ff;color:#1e40af;border-color:#2563eb}
+.unitStageOptBtn.cat-skill{background:#fffbeb;color:#b45309;border-color:#d97706}
+.unitStageOptBtn.cat-aff{background:#fdf2f8;color:#9d174d;border-color:#db2777}
+.unitStageOptBtn.cat-other{background:#f0f9ff;color:#0369a1;border-color:#0284c7}
+.unitStageOptBtn.isMissing{background:#f8fafc;color:#64748b;border-style:dashed;border-color:#94a3b8;opacity:.9}
+.unitStageOptBtn.isMissing:hover{opacity:1;border-color:var(--purple);color:var(--purple);background:#faf5ff}
+.unitStageOptBtn.isActive{border-width:2.5px;box-shadow:0 0 0 3px rgba(70,23,143,.22),0 4px 10px rgba(15,23,42,.12);transform:scale(1.03)}
+.unitStageOptBtn.cat-baseline.isActive{background:#16a34a;color:#fff;border-color:#14532d}
+.unitStageOptBtn.cat-cog.isActive{background:#2563eb;color:#fff;border-color:#1e3a8a}
+.unitStageOptBtn.cat-skill.isActive{background:#d97706;color:#fff;border-color:#78350f}
+.unitStageOptBtn.cat-aff.isActive{background:#db2777;color:#fff;border-color:#831843}
+.unitStageOptBtn.cat-other.isActive{background:#0284c7;color:#fff;border-color:#0c4a6e}
+.unitStageCountTag{font-size:11px;font-weight:900;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.82);color:inherit}
+.unitStageOptBtn.isActive .unitStageCountTag{background:rgba(0,0,0,.22);color:#fff}
 </style>
 </head>
 <body>
@@ -725,6 +747,8 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <input id="editorUnitInput" type="text" list="unitHistoryList" style="margin:0" placeholder="例：單元一 認識滅火器">
 </div>
 </div>
+
+<div id="editorUnitStageSwitcherBar" class="editorUnitStageBar hidden" role="group" aria-label="本單元評量向度快速切換"></div>
 
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
 <label for="quizTitle" style="font-size:13px;font-weight:900;color:var(--purple);margin:0">🎯 題庫標題 ／ 對應學期目標</label>
@@ -5113,8 +5137,223 @@ renderCategorizedCloudQuizList();
 scheduleDraftSave();
 });
 }
+
+function editorHasTypedQuestions() {
+return Array.isArray(questions) && questions.some(q =>
+Boolean(
+String(q?.text || "").trim() ||
+q?.imageBase64 ||
+validDriveId(q?.imageDriveId) ||
+validDriveId(q?.videoDriveId) ||
+(Array.isArray(q?.options) && q.options.some(o => String(o || "").trim())) ||
+(Array.isArray(q?.optionImageDriveIds) && q.optionImageDriveIds.some(id => validDriveId(id)))
+)
+);
+}
+
+function findEditorMatchedUnitGroup(subjRaw, unitRaw) {
+const map = window._subjectUnitGroupsMap;
+if (!(map instanceof Map) || !map.size) return null;
+const rawSubjTrim = String(subjRaw || "").trim();
+const cleanSubjNorm = normalizeLedgerToken(rawSubjTrim);
+const uKey = normalizeUnitCompareKey(cleanUnitNameText(unitRaw || "", rawSubjTrim));
+if (!uKey) return null;
+const candidateSubjKeys = [];
+for (const sk of map.keys()) {
+const skNorm = normalizeLedgerToken(sk === "未分類科目" ? "" : sk);
+if (cleanSubjNorm && skNorm === cleanSubjNorm) candidateSubjKeys.push(sk);
+}
+if (!cleanSubjNorm) {
+if (map.has("未分類科目")) candidateSubjKeys.push("未分類科目");
+for (const sk of map.keys()) {
+if (!candidateSubjKeys.includes(sk)) candidateSubjKeys.push(sk);
+}
+} else if (map.has("未分類科目") && !candidateSubjKeys.includes("未分類科目")) {
+candidateSubjKeys.push("未分類科目");
+}
+for (const sk of candidateSubjKeys) {
+const groups = map.get(sk) || [];
+const hit = groups.find(ug => ug.unitKey === uKey || normalizeUnitCompareKey(ug.unitName) === uKey);
+if (hit) return { subjKey: sk, unitGroup: hit };
+}
+return null;
+}
+
+function getCurrentEditorStageCategoryKey() {
+if ($("practiceOnlyQuizCheck")?.checked || editingIepStage === "practice") return "practice";
+if (editingIepStage === "baseline" || /^\[起點評量\]/.test($("quizTitle")?.value || "")) return "baseline";
+const selDom = $("iepDomainSelect")?.value || "auto";
+const dom = ["認知", "技能", "情意"].includes(selDom)
+? selDom
+: (["認知", "技能", "情意"].includes(editingIepDomain)
+? editingIepDomain
+: inferGoalDomainFromContext($("iepSemesterGoalInput")?.value || "", $("quizTitle")?.value || ""));
+if (dom === "認知" || dom === "技能" || dom === "情意") return dom;
+return "goal";
+}
+
+function renderEditorUnitStageSwitcherBar() {
+const bar = $("editorUnitStageSwitcherBar");
+if (!bar) return;
+const subjVal = String($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "").trim();
+const unitVal = cleanUnitNameText($("editorUnitInput")?.value || $("iepUnitInput")?.value || "", subjVal);
+if (!unitVal) {
+bar.classList.add("hidden");
+bar.innerHTML = "";
+return;
+}
+const matched = findEditorMatchedUnitGroup(subjVal, unitVal);
+const items = matched?.unitGroup?.items || [];
+const curCat = getCurrentEditorStageCategoryKey();
+
+const coreDefs = [
+{ key: "baseline", label: "🟢 起點評量", shortName: "起點評量", css: "cat-baseline", match: it => it.info.isBase },
+{ key: "認知", label: "🔵 認知", shortName: "認知", css: "cat-cog", match: it => !it.info.isBase && !it.info.isPractice && it.info.domain === "認知" },
+{ key: "技能", label: "🟠 技能", shortName: "技能", css: "cat-skill", match: it => !it.info.isBase && !it.info.isPractice && it.info.domain === "技能" },
+{ key: "情意", label: "🩷 情意", shortName: "情意", css: "cat-aff", match: it => !it.info.isBase && !it.info.isPractice && it.info.domain === "情意" }
+];
+
+const usedIds = new Set();
+const pillsHtml = [];
+
+for (const def of coreDefs) {
+const hits = items.filter(def.match);
+if (hits.length > 0) {
+hits.forEach((it, idx) => {
+usedIds.add(it.id);
+const isAct = editingQuizId === it.id;
+const seqSuffix = hits.length > 1 ? ` ${idx + 1}` : "";
+pillsHtml.push(
+`<button type="button" class="unitStageOptBtn ${def.css}${isAct ? " isActive" : ""}" data-switch-unit-qid="${esc(it.id)}" aria-pressed="${isAct ? "true" : "false"}" title="點選載入：${esc(it.dispTitle)}（共 ${it.count} 題）">` +
+`<span>${def.label}${seqSuffix}</span><span class="unitStageCountTag">${it.count}題</span></button>`
+);
+});
+} else {
+const isDraftAct = !editingQuizId && curCat === def.key;
+pillsHtml.push(
+`<button type="button" class="unitStageOptBtn ${def.css} isMissing${isDraftAct ? " isActive" : ""}" data-init-unit-cat="${esc(def.key)}" aria-pressed="${isDraftAct ? "true" : "false"}" title="此單元尚無${def.shortName}題庫，點選即可直接建立">` +
+`<span>${def.label}</span><span class="unitStageCountTag">＋建立</span></button>`
+);
+}
+}
+
+for (const it of items) {
+if (usedIds.has(it.id)) continue;
+const isAct = editingQuizId === it.id;
+const lbl = it.info.isPractice ? "🎮 純練習" : `🎯 ${it.info.categoryLabel || "學期目標"}`;
+pillsHtml.push(
+`<button type="button" class="unitStageOptBtn cat-other${isAct ? " isActive" : ""}" data-switch-unit-qid="${esc(it.id)}" aria-pressed="${isAct ? "true" : "false"}" title="點選載入：${esc(it.dispTitle)}（共 ${it.count} 題）">` +
+`<span>${esc(lbl)}</span><span class="unitStageCountTag">${it.count}題</span></button>`
+);
+}
+
+bar.classList.remove("hidden");
+bar.innerHTML =
+`<span class="editorUnitStageLabel">🧭 本單元評量切換：</span>` +
+`<div class="editorUnitStagePills">${pillsHtml.join("")}</div>`;
+}
+
+async function autoSwitchEditorQuizOnUnitPick(pickedUnitName) {
+const subjVal = String($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "").trim();
+const matched = findEditorMatchedUnitGroup(subjVal, pickedUnitName);
+renderEditorUnitStageSwitcherBar();
+if (!matched || !matched.unitGroup.items.length) return;
+
+if (!subjVal && matched.subjKey && matched.subjKey !== "未分類科目") {
+if ($("editorSubjectInput")) $("editorSubjectInput").value = matched.subjKey;
+if ($("iepSubjectInput")) $("iepSubjectInput").value = matched.subjKey;
+activeEditorBoundSubjectNorm = normalizeLedgerToken(matched.subjKey);
+}
+activeExpandedQuizSubject = matched.subjKey;
+activeExpandedQuizUnitKey = `${matched.subjKey}||${matched.unitGroup.unitKey}`;
+
+if (!editingQuizId && editorHasTypedQuestions()) {
+renderCategorizedCloudQuizList();
+return;
+}
+const uItems = matched.unitGroup.items;
+if (editingQuizId && uItems.some(it => it.id === editingQuizId)) {
+renderCategorizedCloudQuizList();
+return;
+}
+const preferCat = getCurrentEditorStageCategoryKey();
+const preferredItem = uItems.find(it =>
+(preferCat === "baseline" && it.info.isBase) ||
+((preferCat === "認知" || preferCat === "技能" || preferCat === "情意") && !it.info.isBase && !it.info.isPractice && it.info.domain === preferCat) ||
+(preferCat === "practice" && it.info.isPractice)
+) || uItems[0];
+
+if (preferredItem) {
+await loadQuizToEditor(preferredItem.id, { scrollToEditor: false, preferCachedSnap: true });
+}
+}
+
+$("editorUnitStageSwitcherBar")?.addEventListener("click", async e => {
+const switchBtn = e.target.closest("button[data-switch-unit-qid]");
+if (switchBtn) {
+const qid = switchBtn.dataset.switchUnitQid || "";
+if (!qid || $("saveQuizBtn")?.disabled) return;
+if (qid === editingQuizId) return;
+await loadQuizToEditor(qid, { scrollToEditor: false, preferCachedSnap: true });
+return;
+}
+const initBtn = e.target.closest("button[data-init-unit-cat]");
+if (initBtn) {
+const cat = initBtn.dataset.initUnitCat || "";
+if (!cat || $("saveQuizBtn")?.disabled) return;
+const keepDraftQs = !editingQuizId && editorHasTypedQuestions();
+const subjVal = String($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "").trim();
+const unitVal = cleanUnitNameText($("editorUnitInput")?.value || $("iepUnitInput")?.value || "", subjVal);
+const matched = findEditorMatchedUnitGroup(subjVal, unitVal);
+const baseQuizInUnit = matched?.unitGroup?.items?.find(it => it.info.isBase) || null;
+editorVersion++;
+editingQuizId = "";
+editingHomeworkPin = "";
+editingBatchGoalPlans = [];
+editingYtSpecsMeta = [];
+editingLinkedBaselineId = (cat !== "baseline" && baseQuizInUnit) ? baseQuizInUnit.id : "";
+if ($("practiceOnlyQuizCheck")) $("practiceOnlyQuizCheck").checked = false;
+if (cat === "baseline") {
+editingIepStage = "baseline";
+editingIepDomain = "";
+editingIepGoalSlotIndex = -1;
+if ($("iepDomainSelect")) $("iepDomainSelect").value = "auto";
+const nextTitle = `[起點評量] ${unitVal}先備能力檢核`;
+if (!keepDraftQs || !$("quizTitle").value.trim()) $("quizTitle").value = nextTitle;
+$("quizTitle").dataset.linkedFromGoal = "";
+$("iepSemesterGoalInput").value = "";
+$("iepSemesterGoalInput").dataset.autoFromTitle = "";
+$("iepSemesterGoalInput").dataset.linkedToTitle = "";
+} else {
+editingIepStage = "goal";
+editingIepDomain = cat;
+editingIepGoalSlotIndex = -1;
+if ($("iepDomainSelect")) $("iepDomainSelect").value = cat;
+const cleanBody = keepDraftQs ? stripQuizStagePrefix($("quizTitle")?.value || "") : "";
+$("quizTitle").value = cleanBody ? `[學期目標・${cat}] ${cleanBody}` : `[學期目標・${cat}] `;
+$("quizTitle").dataset.linkedFromGoal = "1";
+if (!keepDraftQs) {
+$("iepSemesterGoalInput").value = "";
+$("iepSemesterGoalInput").dataset.autoFromTitle = "";
+$("iepSemesterGoalInput").dataset.linkedToTitle = "1";
+}
+}
+if (!keepDraftQs) {
+questions = [createEmptyQuestion()];
+renderQuestions();
+}
+renderIepGoalRubricHint();
+refreshEditorLinkedStudentPanel();
+renderCategorizedCloudQuizList();
+renderEditorUnitStageSwitcherBar();
+scheduleDraftSave();
+$("quizTitle")?.focus();
+setStatus("editorStatus", `➕ 已切換至單元「${unitVal}」的【${cat === "baseline" ? "起點評量" : cat + "向度"}】新題庫編輯模式！`, "ok");
+}
+});
+
 if ($("editorUnitInput")) {
-const onEditorUnitEdit = () => {
+const syncEditorUnitFields = () => {
 const val = $("editorUnitInput").value;
 if ($("iepUnitInput") && $("iepUnitInput").value !== val) {
 $("iepUnitInput").value = val;
@@ -5124,28 +5363,48 @@ $("aiUnitInput").value = val;
 }
 refreshEditorLinkedStudentPanel();
 renderCategorizedCloudQuizList();
+renderEditorUnitStageSwitcherBar();
 scheduleDraftSave();
 };
-$("editorUnitInput").addEventListener("input", onEditorUnitEdit);
-$("editorUnitInput").addEventListener("change", onEditorUnitEdit);
+$("editorUnitInput").addEventListener("input", e => {
+syncEditorUnitFields();
+const isDatalistPick = !e || e.inputType === "insertReplacementText" || !e.inputType;
+if (isDatalistPick) {
+const val = $("editorUnitInput").value.trim();
+const subjVal = String($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || "").trim();
+const matched = val ? findEditorMatchedUnitGroup(subjVal, val) : null;
+if (matched && matched.unitGroup.unitName === val) {
+autoSwitchEditorQuizOnUnitPick(val);
+}
+}
+});
+$("editorUnitInput").addEventListener("change", () => {
+syncEditorUnitFields();
+const val = $("editorUnitInput").value.trim();
+if (val) autoSwitchEditorQuizOnUnitPick(val);
+});
 }
 if ($("editorExistingUnitPickSelect")) {
-$("editorExistingUnitPickSelect").addEventListener("change", e => {
+$("editorExistingUnitPickSelect").addEventListener("change", async e => {
 const picked = String(e.target.value || "");
+e.target.value = "";
 if (!picked) return;
 if (picked === "__CLEAR__") {
 if ($("editorUnitInput")) { $("editorUnitInput").value = ""; $("editorUnitInput").focus(); }
 if ($("iepUnitInput")) $("iepUnitInput").value = "";
-} else {
+refreshEditorLinkedStudentPanel();
+renderCategorizedCloudQuizList();
+renderEditorUnitStageSwitcherBar();
+scheduleDraftSave();
+return;
+}
 if ($("editorUnitInput")) $("editorUnitInput").value = picked;
 if ($("iepUnitInput")) $("iepUnitInput").value = picked;
 if ($("aiUnitInput") && !$("aiUnitInput").matches(":focus")) $("aiUnitInput").value = picked;
-setStatus("editorStatus", `🗂️ 已連結至單元「${picked}」，此題庫與該單元的其他學期目標及唯一單元講義將自動歸為同組！`, "ok");
-}
-e.target.value = "";
 refreshEditorLinkedStudentPanel();
 renderCategorizedCloudQuizList();
 scheduleDraftSave();
+await autoSwitchEditorQuizOnUnitPick(picked);
 });
 }
 $("aiPolishIepGoalBtn").onclick = async () => {
@@ -5314,6 +5573,7 @@ $("iepDomainSelect")?.addEventListener("change", e => {
 const v = e.target.value;
 editingIepDomain = ["認知", "技能", "情意"].includes(v) ? v : "";
 renderIepGoalRubricHint();
+if (typeof renderEditorUnitStageSwitcherBar === "function") renderEditorUnitStageSwitcherBar();
 scheduleDraftSave();
 });
 async function performSaveEditorQuiz(openHostWindow = null, practiceLaunch = false) {
@@ -6285,7 +6545,9 @@ const docs = Array.isArray(window._latestCloudQuizDocs) ? window._latestCloudQui
 const cachedNotice = window._latestCloudQuizCacheNotice || "";
 window._inferredUnitNameByQuizId = new Map();
 if (!docs.length) {
+window._subjectUnitGroupsMap = new Map();
 renderDatabaseHandoutList([]);
+if (typeof renderEditorUnitStageSwitcherBar === "function") renderEditorUnitStageSwitcherBar();
 if (drawerEl) { drawerEl.classList.add("hidden"); drawerEl.innerHTML = ""; }
 return;
 }
@@ -6493,9 +6755,11 @@ totalQuestions
 subjectUnitGroupsMap.set(subjKey, unitGroups);
 subjectMap.set(subjKey, flatOrderedForSubj);
 }
+window._subjectUnitGroupsMap = subjectUnitGroupsMap;
 
 renderDatabaseHandoutList(dedupedHandouts, unitStatsLookup);
 refreshClassAndSubjectDatalists();
+if (typeof renderEditorUnitStageSwitcherBar === "function") renderEditorUnitStageSwitcherBar();
 
 if (activeExpandedQuizSubject && !subjectMap.has(activeExpandedQuizSubject)) {
 activeExpandedQuizSubject = "";
@@ -6797,8 +7061,11 @@ async function loadQuizToEditor(id, opts = {}) {
 const shouldScrollToEditor = opts?.scrollToEditor !== false;
 const version = ++editorVersion;
 try {
-const snap = await db.collection("quizzes").doc(id).get();
-if (!snap.exists || editorVersion !== version) return;
+const cachedSnap = (opts?.preferCachedSnap === true && Array.isArray(window._latestCloudQuizDocs))
+? window._latestCloudQuizDocs.find(doc => doc.id === id)
+: null;
+const snap = cachedSnap || await db.collection("quizzes").doc(id).get();
+if ((!cachedSnap && !snap.exists) || editorVersion !== version) return;
 const d = unpackQuizDocWithEmbeddedIepMeta(snap.data(), loadLocalQuizIepMeta(snap.id));
 if (d.iepStage === "handout" || d.handoutData) {
 const hd = d.handoutData;
@@ -19459,13 +19726,34 @@ subjPickEl.classList.add("hidden");
 }
 }
 const curSubjForUnits = normalizeLedgerToken($("editorSubjectInput")?.value || $("iepSubjectInput")?.value || $("aiSubjectInput")?.value || "");
-const unitSet = new Set();
-if (curSubjForUnits && window._knownQuizUnitsBySubject?.has(curSubjForUnits)) {
-for (const u of window._knownQuizUnitsBySubject.get(curSubjForUnits)) unitSet.add(u);
-} else if (!curSubjForUnits && window._knownAllUnits) {
-for (const u of window._knownAllUnits) unitSet.add(u);
+const orderedUnits = [];
+const seenUnitKeys = new Set();
+const pushUniqueUnit = uName => {
+const cleanU = String(uName || "").trim();
+if (!cleanU || cleanU === "預設單元" || cleanU === "未分單元" || cleanU.startsWith("未分單元題組")) return;
+const uk = normalizeUnitCompareKey(cleanU);
+if (!uk || seenUnitKeys.has(uk)) return;
+seenUnitKeys.add(uk);
+orderedUnits.push(cleanU);
+};
+if (window._subjectUnitGroupsMap instanceof Map) {
+for (const [sk, uGroups] of window._subjectUnitGroupsMap.entries()) {
+const skNorm = normalizeLedgerToken(sk === "未分類科目" ? "" : sk);
+if (curSubjForUnits ? (skNorm === curSubjForUnits) : true) {
+for (const ug of (uGroups || [])) pushUniqueUnit(ug?.unitName);
 }
-const sortedUnits = [...unitSet].filter(v => v && v !== "預設單元" && v !== "未分單元").sort((a, b) => a.localeCompare(b, "zh-Hant"));
+}
+}
+if (curSubjForUnits && window._knownQuizUnitsBySubject instanceof Map) {
+for (const [sk, uSet] of window._knownQuizUnitsBySubject.entries()) {
+if (normalizeLedgerToken(sk) === curSubjForUnits) {
+for (const u of uSet) pushUniqueUnit(u);
+}
+}
+} else if (!curSubjForUnits && window._knownAllUnits) {
+for (const u of window._knownAllUnits) pushUniqueUnit(u);
+}
+const sortedUnits = orderedUnits;
 const unList = $("unitHistoryList");
 if (unList) {
 const allU = new Set([...sortedUnits, ...(window._knownAllUnits || [])]);
@@ -19475,8 +19763,12 @@ const unitPickEl = $("editorExistingUnitPickSelect");
 if (unitPickEl) {
 if (sortedUnits.length > 0) {
 unitPickEl.classList.remove("hidden");
-unitPickEl.innerHTML = `<option value="">🗂️ 選取本科目既有單元（共 ${sortedUnits.length} 單元）…</option>` +
-sortedUnits.map(v => `<option value="${esc(v)}">🗂️ ${esc(v)}</option>`).join("") +
+const curTypedUKey = normalizeUnitCompareKey($("editorUnitInput")?.value || $("iepUnitInput")?.value || "");
+unitPickEl.innerHTML = `<option value="">🗂️ 切換既有單元（共 ${sortedUnits.length} 單元）…</option>` +
+sortedUnits.map(v => {
+const isCur = Boolean(curTypedUKey && normalizeUnitCompareKey(v) === curTypedUKey);
+return `<option value="${esc(v)}">${isCur ? "✅ " : "🗂️ "}${esc(v)}</option>`;
+}).join("") +
 `<option value="__CLEAR__">➕ 清空以建立新單元名稱</option>`;
 } else {
 unitPickEl.classList.add("hidden");
