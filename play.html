@@ -45,6 +45,16 @@
 .photoCapturePanel{border:2.5px solid #16a34a}
 .canvasDrawPanel{border:2.5px solid #7c3aed}
 .canvasToolbar{border:1.5px solid #94a3b8}
+
+/* === v140 Adaptive Large-Target Pad Layouts for 3選1 / 2選1 / 1選1 === */
+.inGame .padGrid.padCount1{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(180px,1fr);max-width:680px;width:100%;margin:0 auto}
+.inGame .padGrid.padCount1 .padBtn{min-height:clamp(180px,36dvh,320px);border-width:4px}
+.inGame .padGrid.padCount1 .padBtn:not(.hasOptImg):not(.longOptText) .padLabel{font-size:clamp(28px,min(7.5vw,6.4dvh),54px)}
+.inGame .padGrid.padCount2{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(125px,1fr)}
+@media(min-width:540px){.inGame .padGrid.padCount2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.inGame .padGrid.padCount2 .padBtn{min-height:clamp(125px,24dvh,280px)}
+.inGame .padGrid.padCount2 .padBtn:not(.hasOptImg):not(.longOptText) .padLabel{font-size:clamp(25px,min(6.8vw,5.8dvh),48px)}
+.inGame .padGrid.padCount3 .padBtn.lastOddVisible{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -79,7 +89,10 @@
 <span id="studentModeHudBadge" class="scorePill hidden" style="background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;font-size:12px"></span>
 <select id="hwStudentModeSelect" class="hidden" aria-label="切換自主練習作答方式" style="width:auto;padding:3px 8px;font-size:12px;font-weight:900;border-radius:999px;border:1.5px solid #a78bfa;background:#faf5ff;color:#5b21b6;margin:0;cursor:pointer">
 <option value="">🎯 依題預設作答</option>
-<option value="choice">👆 四色點選作答</option>
+<option value="choice">👆 4選1 點選作答</option>
+<option value="choice3">👆 3選1 點選作答</option>
+<option value="choice2">👆 2選1 點選作答</option>
+<option value="choice1">👆 1選1 點選作答</option>
 <option value="voice">🎤 語音辨識作答</option>
 <option value="voice_fuzzy">🎤 模糊語音容錯</option>
 <option value="hw">✏️ 手寫輸入作答</option>
@@ -340,11 +353,18 @@ let photoSubmitting = false;
 let actionSelfSubmitting = false;
 let padSubmitting = false;
 let localHwVoiceFallback = "";
-const VALID_STUDENT_MODES = ["choice", "voice", "voice_fuzzy", "hw", "hw_trace"];
+const VALID_STUDENT_MODES = ["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace"];
+function isChoiceLikeStudentMode(modeCode) {
+return modeCode === "choice" || modeCode === "choice3" || modeCode === "choice2" || modeCode === "choice1";
+}
 function normalizeStudentAnswerModeCode(rawCode, allowDefaultToken = false) {
 const c = String(rawCode || "").trim().toLowerCase();
 if (allowDefaultToken && c === "default") return "default";
 if (VALID_STUDENT_MODES.includes(c)) return c;
+if (c === "choice4" || c === "choice_4" || c === "4選1") return "choice";
+if (c === "choice_3" || c === "3選1") return "choice3";
+if (c === "choice_2" || c === "2選1") return "choice2";
+if (c === "choice_1" || c === "1選1") return "choice1";
 if (c === "handwriting") return "hw";
 if (c === "handwriting_trace" || c === "trace") return "hw_trace";
 if (c === "fuzzy") return "voice_fuzzy";
@@ -370,7 +390,7 @@ micIssue = true;
 }
 }
 const studentMode = rawStudentMode === "default" ? "" : rawStudentMode;
-const fallback = studentMode === "choice" ? "choice" : (studentMode === "hw" || studentMode === "hw_trace") ? "hw" : "";
+const fallback = isChoiceLikeStudentMode(studentMode) ? "choice" : (studentMode === "hw" || studentMode === "hw_trace") ? "hw" : "";
 return { presence, studentMode, rawStudentMode, fallback, micIssue, isOfflineOrLeft: presence === "left" || presence === "offline" };
 }
 function composePlayerOnlineStatus({ presence = "online", studentMode = "", rawStudentMode = "", fallback = "", micIssue = false } = {}) {
@@ -978,6 +998,54 @@ function currentActiveQuestionObj() {
 const idx = activeQuestionIndex();
 return Number.isInteger(idx) && idx >= 0 ? room?.questions?.[idx] : null;
 }
+function getTargetChoiceCountForStudentMode(stuMode) {
+if (stuMode === "choice1") return 1;
+if (stuMode === "choice2") return 2;
+if (stuMode === "choice3") return 3;
+return 4;
+}
+function hashDeterministicChoiceSeed(str) {
+let h = 0x811c9dc5;
+for (let i = 0; i < str.length; i++) {
+h ^= str.charCodeAt(i);
+h = Math.imul(h, 0x01000193);
+}
+return h >>> 0;
+}
+function resolveKnownCorrectSlotForChoiceFilter(question, validSlots) {
+if (!question || !Array.isArray(validSlots) || !validSlots.length) return -1;
+let cIdx = parseQuestionTraceChoiceIdx(question);
+if (cIdx < 0) cIdx = parseQuestionHomeworkKeyIdx(question);
+if (cIdx < 0 && Array.isArray(question._perm) && Number.isInteger(question._origCorrectIdx)) {
+const mappedIdx = question._perm.indexOf(question._origCorrectIdx);
+if (mappedIdx >= 0) cIdx = mappedIdx;
+}
+if (cIdx < 0 && validSlots.length === 1) cIdx = validSlots[0];
+return validSlots.includes(cIdx) ? cIdx : -1;
+}
+function computeVisibleChoiceSlotsForQuestion(question, qIndex, maxChoiceCount = 4) {
+const validSlots = [0, 1, 2, 3].filter(i =>
+Boolean(String(question?.options?.[i] || "").trim() || mediaId(question?.optionImageDriveIds?.[i]))
+);
+if (maxChoiceCount >= 4 || validSlots.length <= maxChoiceCount) {
+return new Set(validSlots);
+}
+const corrIdx = resolveKnownCorrectSlotForChoiceFilter(question, validSlots);
+if (corrIdx < 0) {
+return new Set(validSlots);
+}
+if (maxChoiceCount <= 1) {
+return new Set([corrIdx]);
+}
+const seedPrefix = `${roomRef?.id || ""}:${student?.uid || player?.uid || ""}:${isHomeworkSession ? hwRound : 0}:${qIndex}:`;
+const distractors = validSlots
+.filter(i => i !== corrIdx)
+.sort((a, b) =>
+(hashDeterministicChoiceSeed(seedPrefix + a) - hashDeterministicChoiceSeed(seedPrefix + b)) || (a - b)
+);
+const chosen = [corrIdx, ...distractors.slice(0, maxChoiceCount - 1)];
+return new Set(chosen);
+}
 function getEffectiveQuestionMode(qObj = currentActiveQuestionObj()) {
 const base = parseQuestionModeFromObj(qObj, room);
 const stuMode = getActiveStudentModeOverride();
@@ -988,7 +1056,8 @@ const optImgs = Array.isArray(qObj.optionImageDriveIds) ? qObj.optionImageDriveI
 const textOptCnt = [0, 1, 2, 3].filter(i => String(opts[i] || "").trim().length > 0).length;
 const totalValidOptCnt = [0, 1, 2, 3].filter(i => Boolean(String(opts[i] || "").trim() || mediaId(optImgs[i]))).length;
 if (base.photoCapture || base.canvasDraw) {
-if (stuMode === "choice" && totalValidOptCnt >= 2) {
+const minOptNeeded = stuMode === "choice1" ? 1 : 2;
+if (isChoiceLikeStudentMode(stuMode) && totalValidOptCnt >= minOptNeeded) {
 return buildQuestionModeState("choice", base.cleanText, base.goalSlot, true);
 }
 if ((stuMode === "voice" || stuMode === "voice_fuzzy" || stuMode === "hw" || stuMode === "hw_trace") && textOptCnt >= 1) {
@@ -1000,7 +1069,8 @@ return base;
 if ((stuMode === "voice" || stuMode === "voice_fuzzy" || stuMode === "hw" || stuMode === "hw_trace") && textOptCnt === 0) {
 return buildQuestionModeState("choice", base.cleanText, base.goalSlot, true);
 }
-const mapped = stuMode === "hw" ? "handwriting"
+const mapped = isChoiceLikeStudentMode(stuMode) ? "choice"
+: stuMode === "hw" ? "handwriting"
 : stuMode === "hw_trace" ? "handwriting_trace"
 : stuMode;
 return buildQuestionModeState(mapped, base.cleanText, base.goalSlot, true);
@@ -2861,6 +2931,9 @@ const ROOM_MODES_TAG_RE = /\u200D\u2063\u2063([\u200C\u2060\u2062\u2064]*)\u200D
 const ROOM_MODES_NIBBLES = ["\u200C", "\u2060", "\u2062", "\u2064"];
 const ROOM_MODE_TO_SHORT = {
 choice: "c",
+choice3: "3",
+choice2: "2",
+choice1: "1",
 voice: "v",
 voice_fuzzy: "f",
 hw: "h",
@@ -2869,6 +2942,9 @@ default: "d"
 };
 const ROOM_SHORT_TO_MODE = {
 c: "choice",
+"3": "choice3",
+"2": "choice2",
+"1": "choice1",
 v: "voice",
 f: "voice_fuzzy",
 h: "hw",
@@ -3843,7 +3919,10 @@ const lobOverride = getActiveStudentModeOverride();
 const lobModePill = $("lobbyAssignedModePill");
 if (lobModePill) {
 const lobLabels = {
-choice: "🎛️ 你的專屬作答方式：👆 四色點選作答",
+choice: "🎛️ 你的專屬作答方式：👆 4選1 點選作答",
+choice3: "🎛️ 你的專屬作答方式：👆 3選1 點選作答",
+choice2: "🎛️ 你的專屬作答方式：👆 2選1 點選作答",
+choice1: "🎛️ 你的專屬作答方式：👆 1選1 點選作答",
 voice: "🎛️ 你的專屬作答方式：🎤 語音辨識作答",
 voice_fuzzy: "🎛️ 你的專屬作答方式：🎤 語音辨識（特教模糊容錯）",
 hw: "🎛️ 你的專屬作答方式：✏️ 手寫輸入作答",
@@ -3992,7 +4071,10 @@ if (isHomeworkSession && hwModeSelEl.value !== activeStuOverride) hwModeSelEl.va
 }
 if (modeBadgeEl) {
 const badgeLabels = {
-choice: "👆 個別模式：點選",
+choice: "👆 個別模式：4選1",
+choice3: "👆 個別模式：3選1",
+choice2: "👆 個別模式：2選1",
+choice1: "👆 個別模式：1選1",
 voice: "🎤 個別模式：語音",
 voice_fuzzy: "🎤 個別模式：模糊語音",
 hw: "✏️ 個別模式：手寫",
@@ -4033,6 +4115,11 @@ choicesOpen &&
 !baseAuthoredQMode.voiceAnswer &&
 !baseAuthoredQMode.handwritingInput
 );
+const isOverriddenToChoice = Boolean(
+choicesOpen &&
+qMode.mode === "choice" &&
+(baseAuthoredQMode.voiceAnswer || baseAuthoredQMode.handwritingInput || baseAuthoredQMode.photoCapture || baseAuthoredQMode.canvasDraw)
+);
 const validWordBankOpts = (Array.isArray(question?.options) ? question.options : [])
 .map(o => String(o || "").trim())
 .filter(o => o && !/^(?:其他項目|不同項目|無此項目|正確答案)$/.test(o));
@@ -4042,7 +4129,7 @@ choicesOpen &&
 (isOverriddenToVoiceOrHw || isRemote) &&
 validWordBankOpts.length >= 2
 );
-const curEffModeSig = `${index}:${qMode.mode}`;
+const curEffModeSig = `${index}:${qMode.mode}:${activeStuOverride || ""}`;
 if (lastAppliedEffectiveModeSig !== curEffModeSig) {
 const prevSig = lastAppliedEffectiveModeSig;
 const isMidQuestionSwitch = Boolean(prevSig && prevSig.startsWith(`${index}:`));
@@ -4076,7 +4163,7 @@ redrawHandwritingCanvas();
 requestAnimationFrame(fitHandwritingCanvas);
 }
 }
-const showStudentQCard = isRemote || (choicesOpen && (hasQuestionImg || showWordBankRef || isOverriddenToVoiceOrHw || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
+const showStudentQCard = isRemote || (choicesOpen && (hasQuestionImg || showWordBankRef || isOverriddenToVoiceOrHw || isOverriddenToChoice || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
 $("studentQuestion").classList.toggle("hidden", !showStudentQCard);
 $("playView").classList.toggle("hasQuestionCard", showStudentQCard);
 const wbEl = $("studentOptionWordBank");
@@ -4088,7 +4175,7 @@ wbEl.textContent = (qMode.voiceAnswer ? "💡 請開口說出正確選項：" : 
 }
 if (showStudentQCard) {
 $("studentQuestionText").textContent = qCleanText;
-$("studentQuestionText").classList.toggle("hidden", !(isRemote || isOverriddenToVoiceOrHw || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
+$("studentQuestionText").classList.toggle("hidden", !(isRemote || isOverriddenToVoiceOrHw || isOverriddenToChoice || qMode.photoCapture || qMode.actionEval || qMode.canvasDraw));
 const picture = $("studentQuestionImg");
 const link = $("studentDriveLink");
 link.classList.add("hidden");
@@ -4189,27 +4276,46 @@ syncHandwritingSelectionUI(question);
 redrawHandwritingCanvas();
 requestAnimationFrame(fitHandwritingCanvas);
 }
-$("padGrid").classList.toggle("hidden", !padsEnabled);
+const padGridEl = $("padGrid");
+padGridEl.classList.toggle("hidden", !padsEnabled);
 if (padsEnabled) {
+const targetChoiceLimit = (isVoiceMode && vFallback === "choice")
+? 4
+: getTargetChoiceCountForStudentMode(activeStuOverride);
+const visibleChoiceSlots = computeVisibleChoiceSlotsForQuestion(question, index, targetChoiceLimit);
+const visibleButtons = [];
 for (const button of buttons) {
 const choice = Number(button.dataset.choice);
 const label = question.options[choice];
 const optImgId = mediaId(question.optionImageDriveIds?.[choice]);
 const hasContent = Boolean(String(label || "").trim() || optImgId);
+const isSlotVisible = hasContent && visibleChoiceSlots.has(choice);
 const displayLabel = String(label || "").trim();
-button.classList.toggle("hidden", !hasContent);
-button.classList.remove("voiceOnlyLocked", "selectedChoice");
+button.classList.toggle("hidden", !isSlotVisible);
+button.classList.remove("voiceOnlyLocked", "selectedChoice", "lastOddVisible");
 button.classList.toggle("hasOptImg", Boolean(optImgId));
 button.classList.toggle("longOptText", displayLabel.length > 8);
 button.classList.toggle("imgOnly", !displayLabel && Boolean(optImgId));
 $("padLabel_" + choice).textContent = displayLabel;
 $("padLabel_" + choice).classList.toggle("hidden", !displayLabel);
 button.setAttribute("aria-label", displayLabel || ["紅色選項", "藍色選項", "黃色選項", "綠色選項"][choice] || "圖片選項");
-showOptionImage($("padImage_" + choice), optImgId);
-button.disabled = !hasContent || !answerReady || countingDown || waitingForNarration || sending || Boolean(answer);
+showOptionImage($("padImage_" + choice), isSlotVisible ? optImgId : "");
+button.disabled = !isSlotVisible || !answerReady || countingDown || waitingForNarration || sending || Boolean(answer);
+if (isSlotVisible) visibleButtons.push(button);
+}
+const visCnt = visibleButtons.length;
+padGridEl.classList.toggle("padCount1", visCnt === 1);
+padGridEl.classList.toggle("padCount2", visCnt === 2);
+padGridEl.classList.toggle("padCount3", visCnt === 3);
+if (visCnt === 3 && visibleButtons[2]) {
+visibleButtons[2].classList.add("lastOddVisible");
 }
 } else {
-for (const button of buttons) button.disabled = true;
+padGridEl.classList.remove("padCount1", "padCount2", "padCount3");
+for (const button of buttons) {
+button.classList.remove("lastOddVisible");
+button.disabled = true;
+}
 }
 if (!voiceEnabled) {
 voiceAutoIndex = -1;
