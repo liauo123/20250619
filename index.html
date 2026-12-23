@@ -884,7 +884,7 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <button id="rebuildUnitHandoutBtn" class="btnLight" type="button" style="padding:7px 12px;font-size:12.5px" title="僅將本單元題庫最新配圖同步至講義與 PPT（鎖定保留原講義所有文字、口訣與題目內容不變）">🖼️ 僅同步配圖</button>
 <button id="openUnitSlidesDeckBtn" class="btnPrimary" type="button" style="padding:7px 14px;font-size:13px;background:#fde047;color:#1e1b4b;box-shadow:0 3px 10px rgba(0,0,0,.22)" title="以 16:9 全螢幕互動教學投影片模式進行課堂授課（含畫筆、語音朗讀、隨堂問答揭曉與一鍵開房評量）">🖥️ 播放教學投影片</button>
 <button id="exportUnitHandoutPptxBtn" class="btnLight" type="button" style="padding:7px 13px;font-size:13px;background:#fff7ed;color:#c2410c;border-color:#fdba74" title="匯出標準 16:9 PowerPoint 教學簡報檔 (.pptx)">📊 下載簡報 (.pptx)</button>
-<button id="importUnitHandoutPptxBtn" class="btnLight" type="button" style="padding:7px 13px;font-size:13px;background:#eef2ff;color:#3730a3;border-color:#a5b4fc;font-weight:900" title="將 Gemini Pro 重新生圖後貼回的教學 .pptx（或多張新圖片檔）匯入平台，自動擷取新圖片回填單元講義與評量題目">📥 匯入 PPTX 新圖</button>
+<button id="importUnitHandoutPptxBtn" class="btnLight" type="button" style="padding:7px 13px;font-size:13px;background:#eef2ff;color:#3730a3;border-color:#a5b4fc;font-weight:900" title="將 Gemini Pro 重新生圖後貼回的教學 .pptx（或多張新圖片檔）匯入平台，自動擷取新圖片回填單元講義與評量題目">📥 匯入修改 PPTX</button>
 <button id="uploadUnitHandoutDriveBtn" class="btnBlue" type="button" style="padding:7px 13px;font-size:13px" title="將此單元講義 Word (.docx) 直接上傳儲存至您指定的 Google 雲端硬碟資料夾">☁️ 存至雲端硬碟</button>
 <button id="exportUnitHandoutDocxBtn" class="btnGreen" type="button" style="padding:7px 14px;font-size:13px">📄 下載講義 Word</button>
 <button id="unitHandoutCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
@@ -899,7 +899,7 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <button id="openUnitSlidesDeckBottomBtn" class="btnPrimary" type="button" style="padding:8px 15px;font-size:13px">🖥️ 播放教學投影片</button>
 <button id="exportUnitHandoutPptxBottomBtn" class="btnLight" type="button" style="padding:8px 14px;font-size:13px;background:#fff7ed;color:#c2410c;border-color:#fdba74">📊 下載簡報 (.pptx)</button>
-<button id="importUnitHandoutPptxBottomBtn" class="btnLight" type="button" style="padding:8px 14px;font-size:13px;background:#eef2ff;color:#3730a3;border-color:#a5b4fc;font-weight:900">📥 匯入 PPTX 新圖</button>
+<button id="importUnitHandoutPptxBottomBtn" class="btnLight" type="button" style="padding:8px 14px;font-size:13px;background:#eef2ff;color:#3730a3;border-color:#a5b4fc;font-weight:900">📥 匯入修改 PPTX</button>
 <button id="uploadUnitHandoutDriveBottomBtn" class="btnBlue" type="button" style="padding:8px 14px;font-size:13px">☁️ 存至雲端硬碟</button>
 <button id="exportUnitHandoutDocxBottomBtn" class="btnGreen" type="button" style="padding:8px 15px;font-size:13px">📄 下載講義 Word</button>
 <button id="unitHandoutCloseBottomBtn" class="btnLight" type="button">關閉視窗</button>
@@ -978,32 +978,48 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <div class="iepPreviewModalCard" style="max-width:1120px">
 <div class="iepPreviewHeader">
 <div>
-<div id="pptxImgSyncModalTitle" style="font-size:17px;font-weight:900">📥 匯入教學簡報 (.pptx) ／ 批次新圖片 ➔ 自動回填講義與評量題目</div>
-<div id="pptxImgSyncModalSub" style="font-size:12px;opacity:.92;margin-top:2px">從修改後的 .pptx 自動抽出每頁最新教學插圖，一次同步至「單元講義、線上投影片、雲端評量題庫與 24H 作業房」</div>
+<div id="pptxImgSyncModalTitle" style="font-size:17px;font-weight:900">📥 匯入修改後的教學簡報 (.pptx) ／ 批次新圖片 ➔ 更新原簡報、講義與評量題目</div>
+<div id="pptxImgSyncModalSub" style="font-size:12px;opacity:.92;margin-top:2px">自動解析修改後的 .pptx「文字修改、增刪調換頁序與最新插圖」，一次更新原線上投影片、單元講義、評量題庫與 24H 作業房</div>
 </div>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-<button id="pptxImgSyncPickFileBtn" class="btnPrimary" type="button" style="padding:7px 14px;font-size:13px;background:#fde047;color:#1e1b4b;font-weight:900">📂 選擇 .pptx 簡報（或多選圖片檔）</button>
+<button id="pptxImgSyncPickFileBtn" class="btnPrimary" type="button" style="padding:7px 14px;font-size:13px;background:#fde047;color:#1e1b4b;font-weight:900">📂 選擇修改後的 .pptx 簡報（或圖片檔）</button>
 <input id="pptxImgSyncFileInput" type="file" class="hidden" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/*" multiple>
 <button id="pptxImgSyncCloseTopBtn" class="btnLight" type="button" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
 </div>
 </div>
 <div class="iepPreviewToolbar" style="justify-content:space-between;gap:10px;flex-wrap:wrap">
-<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
 <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:900;color:#1e1b4b;margin:0;cursor:pointer">
 <input id="pptxSyncToHandoutCheck" type="checkbox" checked style="width:auto;margin:0">
-📖 更新單元講義＆線上教學投影片
+📖 更新原線上投影片＆單元講義
+</label>
+<label id="pptxSyncTextWrapLabel" style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:900;color:#5b21b6;margin:0;cursor:pointer" title="勾選後會將你在 PPT 修改的標題、條列內文、問答與新增／調換的頁序一併寫回原簡報；取消勾選則僅更換圖片">
+<input id="pptxSyncTextAndStructureCheck" type="checkbox" checked style="width:auto;margin:0">
+✏️ 同步修改文字、新增頁與頁序
+</label>
+<label id="pptxSyncPruneWrapLabel" style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:900;color:#b45309;margin:0;cursor:pointer" title="勾選後，若你在上傳的完整 PPT 中刪除了某些舊頁，原簡報與講義也會同步移除那些頁面">
+<input id="pptxSyncPruneDeletedCheck" type="checkbox" style="width:auto;margin:0">
+🗑️ 同步移除已刪舊頁
 </label>
 <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:900;color:#166534;margin:0;cursor:pointer">
 <input id="pptxSyncToQuizzesCheck" type="checkbox" checked style="width:auto;margin:0">
-📝 同步回填本單元評量題庫題目配圖（含開放中之 24H 作業房）
+📝 同步評量題庫配圖
+</label>
+<label id="pptxSyncQuizTextWrapLabel" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#0f766e;margin:0;cursor:pointer" title="若隨堂問答頁修改了問題文字，一併更新對應雲端評量題庫的題幹文字">
+<input id="pptxSyncQuizTextCheck" type="checkbox" style="width:auto;margin:0">
+🔄 問答改字同步題庫題幹
+</label>
+<label id="pptxBackupDriveWrapLabel" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#0369a1;margin:0;cursor:pointer" title="已連結 Google 雲端硬碟時，同時將這份修改後的 .pptx 原檔備份至雲端硬碟">
+<input id="pptxBackupRawToDriveCheck" type="checkbox" checked style="width:auto;margin:0">
+☁️ 備份原 .pptx 至硬碟
 </label>
 </div>
 <span id="pptxImgSyncUnitBadge" style="font-size:12px;font-weight:900;color:#4c1d95;background:#ede9fe;padding:3px 10px;border-radius:999px"></span>
 </div>
 <div class="iepPreviewBody" style="background:#f8fafc;padding:14px 16px;display:grid;gap:10px;align-content:start">
 <div id="pptxImgSyncDropZone" style="background:#ffffff;border:2px dashed #818cf8;border-radius:14px;padding:16px 18px;text-align:center;cursor:pointer;transition:background .15s">
-<div style="font-size:15px;font-weight:900;color:#3730a3">📥 點擊此處或直接將改好圖片的「教學簡報 .pptx」拖曳進來（亦支援直接多選拖入 Gemini 下載的圖片檔）</div>
-<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:4px">💡 小技巧：在 PowerPoint 或 Google 簡報中，直接將 Gemini Pro 生成的新圖貼上覆蓋舊圖（或刪舊圖貼新圖）儲存 .pptx 即可，系統會自動抓取最上層新圖並對齊各卡與題號！</div>
+<div style="font-size:15px;font-weight:900;color:#3730a3">📥 點擊此處或直接將修改好的「教學簡報 .pptx」拖曳進來（亦支援多選拖入新圖片檔）</div>
+<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:4px">💡 支援在 PowerPoint／Google 簡報直接修改文字、更換圖片、新增／刪除投影片或調換頁序！上傳後一鍵寫回，下次開啟「🖥️ 教學投影片」或按「📊 下載 PPTX」即為最新修改版！</div>
 </div>
 <div id="pptxImgSyncStatus" class="status" role="status">請選擇或拖入已更新圖片的 .pptx 簡報檔。</div>
 <div id="pptxImgSyncSelectBar" class="hidden" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px">
@@ -1197,7 +1213,7 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <button id="slidePenClearBtn" type="button" class="slideToolBtn" style="padding:4px 9px;font-size:12px" title="清除本頁畫筆筆跡">🧹 清除</button>
 </div>
 <button id="slideExportPptxBtn" type="button" class="slideToolBtn" style="background:rgba(251,146,60,.22);border-color:#fdba74;color:#ffedd5" title="下載 16:9 PowerPoint 簡報檔 (.pptx)">📊 下載 PPTX</button>
-<button id="slideImportPptxBtn" type="button" class="slideToolBtn" style="background:rgba(129,140,248,.26);border-color:#a5b4fc;color:#e0e7ff" title="匯入修改好圖片的教學 .pptx（或多選圖片檔），一鍵同步更新投影片、講義與評量題庫配圖">📥 匯入 PPTX 新圖</button>
+<button id="slideImportPptxBtn" type="button" class="slideToolBtn" style="background:rgba(129,140,248,.26);border-color:#a5b4fc;color:#e0e7ff" title="匯入修改好圖片的教學 .pptx（或多選圖片檔），一鍵同步更新投影片、講義與評量題庫配圖">📥 匯入修改 PPTX</button>
 <button id="slideBrowserFullscreenBtn" type="button" class="slideToolBtn" title="切換瀏覽器全螢幕投影">⛶ 全螢幕</button>
 <button id="slideCloseBtn" type="button" class="slideToolBtn" style="background:#dc2626;border-color:#f87171" title="結束投影片放映（Esc）">✕ 結束放映</button>
 </div>
@@ -1817,6 +1833,9 @@ compact.hd = prevEmbedded.hd;
 if (payload?.driveDocxId || prevEmbedded.dd) {
 compact.dd = String(payload?.driveDocxId ?? prevEmbedded.dd ?? "").trim();
 }
+if (payload?.drivePptxId || prevEmbedded.dp) {
+compact.dp = String(payload?.drivePptxId ?? prevEmbedded.dp ?? "").trim();
+}
 if (payload?.homeworkPin || prevEmbedded.hp) {
 compact.hp = String(payload?.homeworkPin ?? prevEmbedded.hp ?? "").trim();
 }
@@ -1921,6 +1940,7 @@ if ((!Array.isArray(d.batchGoalPlans) || !d.batchGoalPlans.length) && Array.isAr
 if (parsed.hd && typeof parsed.hd === "object" && !d.handoutData) d.handoutData = parsed.hd;
 if (!d.unitName && d.handoutData?.unitName) d.unitName = cleanUnitNameText(d.handoutData.unitName, d.subjectName);
 if (parsed.dd && !d.driveDocxId) d.driveDocxId = parsed.dd;
+if (parsed.dp && !d.drivePptxId) d.drivePptxId = parsed.dp;
 if (parsed.hp && !d.homeworkPin) d.homeworkPin = parsed.hp;
 if (typeof parsed.ht === "boolean" && d.handwritingTrace === undefined) d.handwritingTrace = parsed.ht;
 if (typeof parsed.cd === "boolean" && d.canvasDraw === undefined) d.canvasDraw = parsed.cd;
@@ -3011,6 +3031,7 @@ aiModeReason: metaObj.aiModeReason || "",
 ...(knownCreatedMs > 0 ? { createdMs: knownCreatedMs } : {}),
 ...(liteHandoutForLs ? { handoutData: liteHandoutForLs } : {}),
 ...(metaObj.driveDocxId ? { driveDocxId: metaObj.driveDocxId } : {}),
+...(metaObj.drivePptxId ? { drivePptxId: metaObj.drivePptxId } : {}),
 ...(metaObj.homeworkPin ? { homeworkPin: String(metaObj.homeworkPin).trim() } : {}),
 ...(Array.isArray(metaObj.ytQuestionRefs) ? { ytQuestionRefs: metaObj.ytQuestionRefs } : {}),
 ...(Array.isArray(metaObj.ytSpecsMeta) && metaObj.ytSpecsMeta.length ? { ytSpecsMeta: metaObj.ytSpecsMeta } : {})
@@ -6117,20 +6138,22 @@ const hd = d.handoutData || {};
 const cardCount = (hd.cognitiveSection?.cards?.length || 0) + (hd.skillSection?.cards?.length || 0) + (hd.affectiveSection?.cards?.length || 0);
 const pracCount = Array.isArray(hd.practiceItems) ? hd.practiceItems.length : 0;
 const driveDocxId = validDriveId(d.driveDocxId || hd.driveDocxId || "");
-const driveLinkBtn = driveDocxId
-? `<a class="btnLink btnBlue" href="${esc(driveView(driveDocxId))}" target="_blank" rel="noopener noreferrer" title="在 Google 雲端硬碟開啟已上傳的單元講義 Word">🔗 雲端硬碟開啟</a>`
-: `<button type="button" class="btnBlue" data-handout-action="drive" data-quiz-id="${esc(id)}" title="將單元講義 Word (.docx) 上傳備份至 Google 雲端硬碟">☁️ 存雲端硬碟</button>`;
+const drivePptxId = validDriveId(d.drivePptxId || hd.drivePptxId || "");
+const driveLinkBtn = (driveDocxId
+? `<a class="btnLink btnBlue" href="${esc(driveView(driveDocxId))}" target="_blank" rel="noopener noreferrer" title="在 Google 雲端硬碟開啟已上傳的單元講義 Word">🔗 硬碟 Word</a>`
+: `<button type="button" class="btnBlue" data-handout-action="drive" data-quiz-id="${esc(id)}" title="將單元講義 Word (.docx) 上傳備份至 Google 雲端硬碟">☁️ 存雲端硬碟</button>`) +
+(drivePptxId ? ` <a class="btnLink btnLight" href="${esc(driveView(drivePptxId))}" target="_blank" rel="noopener noreferrer" style="border-color:#fdba74;color:#c2410c;background:#fff7ed" title="在 Google 雲端硬碟開啟已備份的修改版 .pptx 簡報原檔">☁️ 硬碟 PPTX</a>` : "");
 return `
       <div class="quizItem stageHandout">
         <div class="quizItemMain">
           <div class="quizTitle">${classBadge}${(() => { const uLbl = cleanUnitNameText(d.unitName || hd.unitName || hd.unitTitle || dispTitle, d.subjectName || hd.subjectName || ""); return uLbl ? `<span class="unitTagPill">🗂️ 單元：${esc(uLbl)}</span>` : ""; })()}<span class="stageTag handoutTag">📖 單元專屬講義</span>${esc(dispTitle)}</div>
-          <div class="quizMeta">整合認知・技能・情意共 ${cardCount || count} 張重點圖卡${pracCount ? ` ＋ ${pracCount} 題隨堂小練筆` : ""}${driveDocxId ? "・☁️ 已同步至 Google 雲端硬碟" : "・☁️ 已存於平台雲端庫"}</div>
+          <div class="quizMeta">整合認知・技能・情意共 ${cardCount || count} 張重點圖卡${pracCount ? ` ＋ ${pracCount} 題隨堂小練筆` : ""}${(driveDocxId || drivePptxId) ? "・☁️ 已同步至 Google 雲端硬碟" : "・☁️ 已存於平台雲端庫"}</div>
         </div>
         <div class="quizActions">
           <button type="button" class="btnPrimary" data-handout-action="slides" data-quiz-id="${esc(id)}" title="開啟 16:9 全螢幕互動教學投影片進行授課">🖥️ 教學投影片</button>
           <button type="button" class="btnLight" data-handout-action="preview" data-quiz-id="${esc(id)}" style="border-color:#c4b5fd;color:var(--purple)">👁️ 預覽講義</button>
           <button type="button" class="btnLight" data-handout-action="pptx" data-quiz-id="${esc(id)}" style="background:#fff7ed;color:#c2410c;border-color:#fdba74" title="下載 PowerPoint 教學簡報檔 (.pptx)">📊 下載 PPTX</button>
-          <button type="button" class="btnLight" data-handout-action="importPptx" data-quiz-id="${esc(id)}" style="background:#eef2ff;color:#3730a3;border-color:#a5b4fc" title="匯入貼好新圖的 .pptx 或多張圖片檔，自動更新本單元講義與評量題目配圖">📥 匯入 PPTX 新圖</button>
+          <button type="button" class="btnLight" data-handout-action="importPptx" data-quiz-id="${esc(id)}" style="background:#eef2ff;color:#3730a3;border-color:#a5b4fc" title="匯入貼好新圖的 .pptx 或多張圖片檔，自動更新本單元講義與評量題目配圖">📥 匯入修改 PPTX</button>
           <button type="button" class="btnGreen" data-handout-action="download" data-quiz-id="${esc(id)}">📄 下載 Word</button>
           <button type="button" class="btnLight" data-handout-action="rebuild" data-quiz-id="${esc(id)}" title="僅將本單元題庫最新配圖同步更新至此講義與 PPT（鎖定原講義所有文字與題目內容不變）">🖼️ 僅同步配圖</button>
           ${driveLinkBtn}
@@ -6849,7 +6872,7 @@ const inlineQuizzesHtml = isUnitExpanded ? `
             <div class="inlineUnitExpandBody">
               <div class="inlineUnitToolsRow">
                 ${handoutBtnsHtml}
-                <button type="button" class="btnLight" data-import-unit-pptx="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="${esc(hdDocId)}" data-seed-qid="${esc(seedQuizId)}" style="border-color:#a5b4fc;color:#3730a3;background:#eef2ff" title="匯入改好圖片的教學 .pptx（或多張圖片），自動更新本單元講義與評量題目配圖">📥 匯入 PPTX 新圖</button>
+                <button type="button" class="btnLight" data-import-unit-pptx="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" data-hd-id="${esc(hdDocId)}" data-seed-qid="${esc(seedQuizId)}" style="border-color:#a5b4fc;color:#3730a3;background:#eef2ff" title="匯入改好圖片的教學 .pptx（或多張圖片），自動更新本單元講義與評量題目配圖">📥 匯入修改 PPTX</button>
                 <button type="button" class="btnLight" data-batch-unit-homework="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" style="border-color:#5eead4;color:#0f766e;background:#f0fdfa" title="一鍵派發本單元回家作業 QR Code">🏠 單元作業 QR</button>
                 <button type="button" class="btnLight" data-apply-unit-to-editor="${esc(subjName)}" data-unit-name="${esc(ug.unitName)}" style="border-color:#c4b5fd;color:var(--purple)" title="在右側編輯器建立此單元的新題庫">➕ 新增本單元題庫</button>
               </div>
@@ -13499,7 +13522,7 @@ return `
                 </div>
               </div>
               <img class="handoutSmartPreviewImg" data-drive-id="${esc(driveIdVal)}" data-b64="${esc(inlineB64)}" data-sec-key="${esc(secKey)}" data-card-idx="${idx}" src="${esc(inlineB64 || (driveIdVal ? driveImageThumbnailUrl(driveIdVal, 720) : ""))}" referrerpolicy="no-referrer" alt="${esc(c.visual?.caption || c.heading)}" loading="lazy">
-              <div style="font-size:13.5px;line-height:1.58;color:var(--ink)">${esc(c.summary)}</div>
+              <div style="font-size:13.5px;line-height:1.58;color:var(--ink);white-space:pre-line">${esc(c.summary)}</div>
               ${c.examCue ? `<div style="font-size:12.5px;font-weight:800;color:#1e40af;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:5px 8px;line-height:1.45">🎯 <b>題目這樣考：</b>${esc(c.examCue)}</div>` : ""}
               ${c.tip ? `<div style="font-size:12px;font-weight:900;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:4px 8px">💡 ${esc(c.tip)}</div>` : ""}
             </div>
@@ -16577,7 +16600,7 @@ imgCellInnerXml = `<w:p><w:pPr><w:jc w:val="center"/><w:ind w:left="0" w:right="
 }
 const textParas = [
 `<w:p><w:pPr><w:spacing w:before="40" w:after="60"/></w:pPr>${iepRunXml(`${idx + 1}. ${c.heading}`, { sz: 24, bold: true })}</w:p>`,
-`<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr>${iepRunXml(c.summary, { sz: 24 })}</w:p>`,
+`<w:p><w:pPr><w:spacing w:before="0" w:after="60"/></w:pPr>${iepRunXml(String(c.summary || "").replace(/\r?\n+/g, " "), { sz: 24 })}</w:p>`,
 c.examCue ? `<w:p><w:pPr><w:spacing w:before="0" w:after="50"/></w:pPr>${iepRunXml(`🎯 題目這樣考：${c.examCue}`, { sz: 22, bold: true })}</w:p>` : "",
 c.tip ? `<w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>${iepRunXml(`💡 重點提醒：${c.tip}`, { sz: 22, bold: true })}</w:p>` : ""
 ].filter(Boolean).join("");
@@ -16987,8 +17010,10 @@ handout.driveDocxId = driveDocxId;
 }
 } catch {}
 }
+const drivePptxId = validDriveId(handout.drivePptxId || "");
 const compactHandout = await compactHandoutForCloudStorage(handout, user, versionSnapshot);
 if (driveDocxId) compactHandout.driveDocxId = driveDocxId;
+if (drivePptxId) compactHandout.drivePptxId = drivePptxId;
 if (effLinkedBaseId) compactHandout.linkedBaselineQuizId = effLinkedBaseId;
 if (clusterIdsArr.length) compactHandout.clusterQuizIds = clusterIdsArr;
 const cleanUnitName = String(handout.unitTitle || `${handout.subjectName || "單元"}學習講義`)
@@ -17033,6 +17058,7 @@ baselineItems: [],
 ...(effLinkedBaseId ? { linkedBaselineQuizId: effLinkedBaseId } : {}),
 ...(Array.isArray(effBatchPlans) && effBatchPlans.length ? { batchGoalPlans: effBatchPlans } : {}),
 ...(driveDocxId ? { driveDocxId } : {}),
+...(drivePptxId ? { drivePptxId } : {}),
 ...(Array.isArray(handout.ytSpecsMeta) && handout.ytSpecsMeta.length ? { ytSpecsMeta: handout.ytSpecsMeta } : {}),
 handoutData: compactHandout,
 hideOptionText: false,
@@ -17137,6 +17163,7 @@ return;
 handout.cloudDocId = quizId;
 await hydrateHandoutHdVisualsInPlace(handout, quizId);
 if (unpacked.driveDocxId && !handout.driveDocxId) handout.driveDocxId = unpacked.driveDocxId;
+if (unpacked.drivePptxId && !handout.drivePptxId) handout.drivePptxId = unpacked.drivePptxId;
 if (action === "rebuild") {
 await syncExistingHandoutVisualsOnlyInPlace(handout, {
 targetSubj: String(unpacked?.subjectName || handout.subjectName || "").trim() || "未分類科目",
@@ -23091,6 +23118,10 @@ let slideVideoOpenKey = "";
 function splitSlideSummaryToBullets(summaryText) {
 const raw = String(summaryText || "").trim();
 if (!raw) return [];
+if (raw.includes("\n")) {
+const lines = raw.split(/\r?\n+/).map(s => s.replace(/^[•·\-＊*]\s*/, "").trim()).filter(Boolean);
+if (lines.length >= 1) return lines.slice(0, 8);
+}
 const byStep = raw.split(/(?=(?:步驟[一二三四五六1-6]|[1-6][.、．]|①|②|③|④))/).map(s => s.trim()).filter(Boolean);
 if (byStep.length >= 2) return byStep.slice(0, 5);
 const sents = raw.split(/(?<=[。！？!?；;])\s*/).map(s => s.trim()).filter(Boolean);
@@ -25173,9 +25204,12 @@ rubBox.innerHTML = rub.items.map(it =>
 })();
 
 
-// ================= v128 Import Updated PPTX / HD Images -> Sync Handout, Slides, Quizzes & 24H Homework =================
+// ================= v142 Full PPTX Round-Trip Modification & HD Image Sync Engine =================
 let activePptxSyncContext = null;
 let activePptxSyncProposals = [];
+let activeUploadedPptxFile = null;
+let activeUploadedPptxParsedCover = null;
+let activePptxIsDirectImageMode = false;
 let pptxSyncBusy = false;
 
 function setPptxSyncStatus(msg, type = "") {
@@ -25238,12 +25272,105 @@ if (pIdx >= 0) return { kind: "practice", secKey: "", idx: pIdx };
 if (!/問答|問題/.test(s)) {
 const mCog = /(?:認知|概念理解)(?:向度重點)?[^0-9]{0,8}0*(\d{1,2})/i.exec(s);
 if (mCog && Number(mCog[1]) >= 1) return { kind: "card", secKey: "cognitiveSection", idx: Number(mCog[1]) - 1 };
-const mSkill = /(?:技能|操作步驟)(?:向度重點)?[^0-9]{0,8}0*(\d{1,2})/i.exec(s);
-if (mSkill && Number(mSkill[1]) >= 1) return { kind: "card", secKey: "skillSection", idx: Number(mSkill[1]) - 1 };
-const mAff = /(?:情意|正向態度)(?:向度重點)?[^0-9]{0,8}0*(\d{1,2})/i.exec(s);
+const mSk = /(?:技能|操作步驟|工作分析)(?:向度重點)?[^0-9]{0,8}0*(\d{1,2})/i.exec(s);
+if (mSk && Number(mSk[1]) >= 1) return { kind: "card", secKey: "skillSection", idx: Number(mSk[1]) - 1 };
+const mAff = /(?:情意|正向態度|態度安全)(?:向度重點)?[^0-9]{0,8}0*(\d{1,2})/i.exec(s);
 if (mAff && Number(mAff[1]) >= 1) return { kind: "card", secKey: "affectiveSection", idx: Number(mAff[1]) - 1 };
 }
 return null;
+}
+
+function normalizeSummaryBulletsForCompare(txt) {
+return splitSlideSummaryToBullets(txt || "")
+.map(b => b.replace(/^[•·\-＊*]\s*/, "").replace(/\s+/g, " ").trim())
+.filter(Boolean)
+.join("\n");
+}
+
+function hasCardSlideTextDiff(parsedCard, refCard) {
+if (!parsedCard) return false;
+if (!refCard) return true;
+const norm = v => String(v || "").replace(/\s+/g, " ").trim();
+if (norm(parsedCard.heading) !== norm(refCard.heading)) return true;
+if (normalizeSummaryBulletsForCompare(parsedCard.summary) !== normalizeSummaryBulletsForCompare(refCard.summary)) return true;
+if (norm(parsedCard.examCue) !== norm(refCard.examCue)) return true;
+if (norm(parsedCard.tip) !== norm(refCard.tip)) return true;
+return false;
+}
+
+function hasPracticeSlideTextDiff(parsedPrac, refPrac) {
+if (!parsedPrac) return false;
+if (!refPrac) return true;
+const norm = v => String(v || "").replace(/\s+/g, " ").trim();
+if (norm(parsedPrac.question) !== norm(refPrac.question)) return true;
+if (norm(parsedPrac.answer) !== norm(refPrac.answer)) return true;
+if (norm(parsedPrac.explanation) !== norm(refPrac.explanation)) return true;
+return false;
+}
+
+function hasCoverSlideTextDiff(parsedCover, handout) {
+if (!parsedCover || !handout) return false;
+const norm = v => String(v || "").replace(/\s+/g, " ").trim();
+if (parsedCover.unitTitle && norm(parsedCover.unitTitle) !== norm(handout.unitTitle)) return true;
+const curPref = handout.unitPreface || {};
+if (parsedCover.storyIntro && norm(parsedCover.storyIntro) !== norm(curPref.storyIntro)) return true;
+const curGoals = Array.isArray(curPref.learningGoals) ? curPref.learningGoals.map(norm).filter(Boolean) : [];
+const newGoals = Array.isArray(parsedCover.learningGoals) ? parsedCover.learningGoals.map(norm).filter(Boolean) : [];
+if (newGoals.length && JSON.stringify(curGoals) !== JSON.stringify(newGoals)) return true;
+return false;
+}
+
+function resolveExistingVisualPreviewDataUrlSync(vis) {
+if (!vis) return "";
+if (vis.hdKey) {
+const hdMem = readHdVisualSync(vis.hdKey);
+if (hdMem) return hdMem;
+}
+if (vis.dataUrl && String(vis.dataUrl).startsWith("data:image/")) return vis.dataUrl;
+const dId = validDriveId(vis.driveId || "");
+if (dId && typeof readLocalDriveImgCache === "function") {
+const cached = readLocalDriveImgCache(dId);
+if (cached) return cached;
+}
+return "";
+}
+
+async function uploadPptxBlobToGoogleDrive(blob, fileName, existingFileId = "") {
+if (!isDriveReady() || !blob) return "";
+const folder = await getDriveFolder();
+const bytes = new Uint8Array(await blob.arrayBuffer());
+const mime = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const boundary = "pptx_" + crypto.randomUUID();
+const cleanId = validDriveId(existingFileId);
+const metadata = cleanId
+? { name: fileName, mimeType: mime }
+: { name: fileName, mimeType: mime, parents: [folder] };
+const body = new Blob([
+`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`,
+bytes,
+`\r\n--${boundary}--\r\n`
+]);
+const apiPath = cleanId
+? `/upload/drive/v3/files/${encodeURIComponent(cleanId)}?uploadType=multipart&supportsAllDrives=true&fields=id`
+: `/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id`;
+try {
+const file = await driveRequest(apiPath, {
+method: cleanId ? "PATCH" : "POST",
+headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+body
+});
+if (!cleanId && file?.id) {
+await driveRequest(`/drive/v3/files/${encodeURIComponent(file.id)}/permissions?supportsAllDrives=true`, {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({ type: "anyone", role: "reader", allowFileDiscovery: false })
+}).catch(() => {});
+}
+return file?.id || "";
+} catch {
+if (cleanId) return uploadPptxBlobToGoogleDrive(blob, fileName, "");
+return "";
+}
 }
 
 function buildUnitSyncCatalogFromHandout(handout) {
@@ -25374,8 +25501,9 @@ const assignedPropIndices = new Set();
 
 const practicePairs = [];
 proposals.forEach((p, pIdx) => {
+if (p.slideKind === "cover") return;
 const hs = hSlotById.get(p.selectedHandoutSlotId) || null;
-const isPracticeSource = hs?.kind === "practice" || parseSemanticSlideSlotTag(p.rawMatchText)?.kind === "practice";
+const isPracticeSource = p.slideKind === "practice" || hs?.kind === "practice" || parseSemanticSlideSlotTag(p.rawMatchText)?.kind === "practice";
 if (!isPracticeSource) return;
 for (const qs of qSlots) {
 const sc = scoreProposalAgainstQuizQuestion(hs, p.rawMatchText, qs);
@@ -25394,7 +25522,7 @@ claimedQIds.add(pair.qSlotId);
 
 const cardPairs = [];
 proposals.forEach((p, pIdx) => {
-if (assignedPropIndices.has(pIdx)) return;
+if (assignedPropIndices.has(pIdx) || p.slideKind === "cover" || p.slideKind === "practice") return;
 const hs = hSlotById.get(p.selectedHandoutSlotId) || null;
 if (hs?.kind === "practice") return;
 for (const qs of qSlots) {
@@ -25438,7 +25566,209 @@ URL.revokeObjectURL(objUrl);
 }
 }
 
-async function parsePptxSlidesAndPrimaryImages(file) {
+function extractStructuredFieldsFromSlideXmlDoc(sDoc, slideNum, anchor, prevCardSecKey = "cognitiveSection") {
+const shapes = [];
+for (const spEl of sDoc.getElementsByTagName("*")) {
+if (spEl.localName !== "sp") continue;
+let name = "";
+let phType = "";
+let x = 0, y = 0;
+for (const sub of spEl.getElementsByTagName("*")) {
+if (sub.localName === "cNvPr" && !name) name = sub.getAttribute("name") || "";
+else if (sub.localName === "ph" && !phType) phType = sub.getAttribute("type") || "";
+else if (sub.localName === "off" && x === 0 && y === 0) {
+x = Number(sub.getAttribute("x") || 0);
+y = Number(sub.getAttribute("y") || 0);
+}
+}
+if (name === "BgRect" || name === "ImgFrame" || name === "QuizImgFrame") continue;
+const paras = [];
+for (const pEl of spEl.getElementsByTagName("*")) {
+if (pEl.localName !== "p") continue;
+let buf = "";
+for (const node of pEl.getElementsByTagName("*")) {
+if (node.localName === "t" && node.textContent) buf += node.textContent;
+else if (node.localName === "br") buf += "\n";
+}
+for (const line of buf.split(/\r?\n+/)) {
+const cleanLine = line.trim();
+if (cleanLine) paras.push(cleanLine);
+}
+}
+if (paras.length) shapes.push({ name, phType, x, y, paras });
+}
+shapes.sort((a, b) => (a.y - b.y) || (a.x - b.x));
+const fullText = shapes.flatMap(s => s.paras).join(" ");
+const byName = n => shapes.find(s => s.name === n) || null;
+const topHeaderShape = byName("TopHeader") || (shapes[0] && /（\d+\s*\/\s*\d+）/.test(shapes[0].paras[0] || "") ? shapes[0] : null);
+const headerText = topHeaderShape ? topHeaderShape.paras.join(" ") : "";
+const bodyShapes = shapes.filter(s => s !== topHeaderShape);
+
+if (/單元學習總結|立即開啟大螢幕互動評量/.test(headerText)) {
+return { kind: "launch", secKey: prevCardSecKey, fullText };
+}
+
+const isCover = Boolean(
+byName("CoverTitleCard") || byName("CoverStoryCard") || byName("CoverGoalsCard") ||
+anchor?.kind === "cover" ||
+(slideNum === 1 && /單元情境導讀|這堂課我們要學會|單元教學投影片/.test(fullText) && !/❓\s*問題|✓\s*正確答案|🎯\s*題目這樣考/.test(fullText))
+);
+if (isCover) {
+const titleSh = byName("CoverTitleCard") || bodyShapes.find(s => s.phType === "title" || s.phType === "ctrTitle") || bodyShapes[0];
+const storySh = byName("CoverStoryCard");
+const goalsSh = byName("CoverGoalsCard");
+const unitTitle = titleSh ? titleSh.paras.join(" ").trim() : "";
+let storyLines = [];
+let goalLines = [];
+if (storySh || goalsSh) {
+if (storySh) {
+storyLines = storySh.paras
+.map(l => l.replace(/^(?:📖\s*)?單元情境導讀\s*[：:]\s*/, "").trim())
+.filter(Boolean);
+}
+if (goalsSh) {
+goalLines = goalsSh.paras
+.filter(l => !/^(?:✨\s*)?這堂課我們要學會\s*[：:]?$/.test(l))
+.map(l => l.replace(/^(?:✨\s*這堂課我們要學會\s*[：:]\s*)?(?:\d+[\.、．\s]+|[•·\-]\s*)/, "").trim())
+.filter(Boolean);
+}
+} else {
+let mode = "story";
+for (const sh of bodyShapes) {
+if (sh === titleSh) continue;
+for (const l of sh.paras) {
+if (/這堂課我們要學會/.test(l)) { mode = "goals"; continue; }
+if (/單元情境導讀/.test(l)) {
+const rest = l.replace(/^(?:📖\s*)?單元情境導讀\s*[：:]\s*/, "").trim();
+if (rest) storyLines.push(rest);
+mode = "story";
+continue;
+}
+if (mode === "goals") goalLines.push(l.replace(/^(?:\d+[\.、．\s]+|[•·\-]\s*)/, "").trim());
+else storyLines.push(l);
+}
+}
+}
+return {
+kind: "cover",
+secKey: prevCardSecKey,
+fullText,
+parsedCover: { unitTitle, storyIntro: storyLines.join(" ").trim(), learningGoals: goalLines.filter(Boolean) }
+};
+}
+
+const allBodyLinesJoined = bodyShapes.flatMap(s => s.paras).join("\n");
+const isPractice = Boolean(
+byName("QuizQuestionBox") || byName("QuizAnswerBox") ||
+/隨堂互動問答/.test(headerText) ||
+/❓\s*問題|^(?:✓|✔|✅)\s*(?:正確答案|參考解答)/m.test(allBodyLinesJoined) ||
+(anchor?.kind === "practice" && !/🎯\s*題目這樣考|💡\s*記憶口訣/.test(allBodyLinesJoined))
+);
+if (isPractice) {
+let qLines = [];
+let ans = "";
+let expLines = [];
+const qBox = byName("QuizQuestionBox");
+const aBox = byName("QuizAnswerBox");
+const scanParas = (qBox || aBox)
+? [
+...(qBox ? qBox.paras.map(p => ({ src: "q", p })) : []),
+...(aBox ? aBox.paras.map(p => ({ src: "a", p })) : []),
+...bodyShapes.filter(s => s !== qBox && s !== aBox).flatMap(s => s.paras.map(p => ({ src: "extra", p })))
+]
+: bodyShapes.flatMap(s => s.paras.map(p => ({ src: "auto", p })));
+
+let seenAns = false;
+for (const { src, p } of scanParas) {
+if (/^(?:❓\s*)?問題\s*\d+\s*[：:]?$/.test(p)) continue;
+if (/^(?:❓\s*)?問題\s*\d+\s*[：:]/.test(p)) {
+const rest = p.replace(/^(?:❓\s*)?問題\s*\d+\s*[：:]\s*/, "").trim();
+if (rest) qLines.push(rest);
+continue;
+}
+if (/^(?:✓|✔|✅)?\s*(?:正確答案|參考解答)\s*[：:]/.test(p)) {
+ans = p.replace(/^(?:✓|✔|✅)?\s*(?:正確答案|參考解答)\s*[：:]\s*/, "").trim();
+seenAns = true;
+continue;
+}
+if (/^(?:📝\s*)?(?:重點說明|解題提示)\s*[：:]/.test(p)) {
+const rest = p.replace(/^(?:📝\s*)?(?:重點說明|解題提示)\s*[：:]\s*/, "").trim();
+if (rest) expLines.push(rest);
+seenAns = true;
+continue;
+}
+if (src === "a" || seenAns) expLines.push(p);
+else qLines.push(p);
+}
+return {
+kind: "practice",
+secKey: prevCardSecKey,
+fullText,
+parsedPractice: {
+question: qLines.join(" ").trim(),
+answer: ans,
+explanation: expLines.join(" ").trim()
+}
+};
+}
+
+let secKey = "";
+if (/技能|操作步驟|工作分析/.test(headerText)) secKey = "skillSection";
+else if (/情意|態度|職場禮儀|安全守則/.test(headerText)) secKey = "affectiveSection";
+else if (/認知|概念|基本認識/.test(headerText)) secKey = "cognitiveSection";
+else if (["cognitiveSection", "skillSection", "affectiveSection"].includes(anchor?.secKey)) secKey = anchor.secKey;
+else secKey = prevCardSecKey || "cognitiveSection";
+
+const mainSh = byName("CardMainText");
+const cueSh = byName("CardCueBox");
+let heading = "";
+const bullets = [];
+let examCue = "";
+let tip = "";
+
+const consumeLine = (line, isFirstMainLine = false) => {
+if (/^(?:🎯\s*)?題目這樣考\s*[：:]/.test(line)) {
+examCue = line.replace(/^(?:🎯\s*)?題目這樣考\s*[：:]\s*/, "").trim();
+return;
+}
+if (/^(?:💡\s*)?(?:記憶口訣|重點提醒)\s*[：:]/.test(line)) {
+tip = line.replace(/^(?:💡\s*)?(?:記憶口訣|重點提醒)\s*[：:]\s*/, "").trim();
+return;
+}
+if (isFirstMainLine || !heading) {
+heading = line.replace(/^\d+[\.、．\s]+/, "").trim();
+return;
+}
+const cleanB = line.replace(/^[•·\-＊*]\s*/, "").trim();
+if (cleanB) bullets.push(cleanB);
+};
+
+if (mainSh) mainSh.paras.forEach((l, idx) => consumeLine(l, idx === 0));
+if (cueSh) cueSh.paras.forEach(l => consumeLine(l, false));
+for (const sh of bodyShapes) {
+if (sh === mainSh || sh === cueSh) continue;
+sh.paras.forEach(l => consumeLine(l, false));
+}
+
+if (!heading && !bullets.length && !examCue && !tip) {
+return { kind: "empty", secKey, fullText };
+}
+
+return {
+kind: "card",
+secKey,
+fullText,
+parsedCard: {
+heading: heading || "重點整理",
+bullets,
+summary: bullets.join("\n"),
+examCue,
+tip
+}
+};
+}
+
+async function parsePptxSlidesFullContent(file) {
 const buf = await file.arrayBuffer();
 const bytes = new Uint8Array(buf);
 const view = new DataView(buf);
@@ -25518,6 +25848,7 @@ return na - nb;
 const parser = new DOMParser();
 const mediaDataUrlCache = new Map();
 const extractedSlides = [];
+let prevCardSecKey = "cognitiveSection";
 
 for (let i = 0; i < orderedSlidePaths.length; i++) {
 const slidePath = orderedSlidePaths[i];
@@ -25555,13 +25886,11 @@ if (anchor) break;
 }
 }
 
-const textParts = [];
-for (const tEl of sDoc.getElementsByTagName("*")) {
-if (tEl.localName === "t" && tEl.textContent) {
-textParts.push(tEl.textContent.trim());
+const structured = extractStructuredFieldsFromSlideXmlDoc(sDoc, slideNum, anchor, prevCardSecKey);
+if (structured.kind === "launch") continue;
+if (structured.kind === "card" && structured.secKey) {
+prevCardSecKey = structured.secKey;
 }
-}
-const fullText = textParts.filter(Boolean).join(" ");
 
 const picCandidates = [];
 let zOrder = 0;
@@ -25585,63 +25914,108 @@ const area = (cx > 0 && cy > 0) ? (cx * cy) : 1e12;
 picCandidates.push({ mediaPath, area, zOrder });
 }
 
-if (!picCandidates.length) continue;
-
+let jpegDataUrl = "";
+let chosenMediaPath = "";
+if (picCandidates.length) {
 const maxArea = Math.max(...picCandidates.map(p => p.area));
 const substantial = picCandidates.filter(p => p.area >= maxArea * 0.22);
 const chosenPic = (substantial.length ? substantial[substantial.length - 1] : picCandidates[picCandidates.length - 1]);
-
-let jpegDataUrl = mediaDataUrlCache.get(chosenPic.mediaPath) || "";
+chosenMediaPath = chosenPic.mediaPath;
+jpegDataUrl = mediaDataUrlCache.get(chosenMediaPath) || "";
 if (!jpegDataUrl) {
-const imgBytes = await readEntryBytes(chosenPic.mediaPath);
+const imgBytes = await readEntryBytes(chosenMediaPath);
 if (imgBytes && imgBytes.length > 100) {
-jpegDataUrl = await bytesToNormalizedJpegDataUrl(imgBytes, guessMimeFromExt(chosenPic.mediaPath), 1440, 0.90);
-if (jpegDataUrl) mediaDataUrlCache.set(chosenPic.mediaPath, jpegDataUrl);
+jpegDataUrl = await bytesToNormalizedJpegDataUrl(imgBytes, guessMimeFromExt(chosenMediaPath), 1440, 0.90);
+if (jpegDataUrl) mediaDataUrlCache.set(chosenMediaPath, jpegDataUrl);
 }
 }
-if (!jpegDataUrl) continue;
+}
+
+if (structured.kind === "empty" && !jpegDataUrl) continue;
 
 extractedSlides.push({
 slideNum,
 anchor,
-fullText,
-mediaPath: chosenPic.mediaPath,
+slideKind: structured.kind === "empty" ? "card" : structured.kind,
+secKey: structured.secKey || prevCardSecKey || "cognitiveSection",
+fullText: structured.fullText || "",
+parsedCover: structured.parsedCover || null,
+parsedCard: structured.parsedCard || (structured.kind === "empty" ? { heading: `新增重點卡（第 ${slideNum} 頁）`, bullets: [], summary: "", examCue: "", tip: "" } : null),
+parsedPractice: structured.parsedPractice || null,
+mediaPath: chosenMediaPath,
 jpegDataUrl
 });
 }
 return extractedSlides;
 }
 
-function alignExtractedSlidesToCatalog(extractedItems, catalog, isDirectImageFiles = false) {
+async function alignExtractedSlidesToCatalog(extractedItems, catalog, isDirectImageFiles = false) {
 const hSlots = catalog?.handoutSlots || [];
+const handout = catalog?.handout || null;
 const usedHSlotIds = new Set();
 const proposals = [];
+activeUploadedPptxParsedCover = null;
 
 for (let idx = 0; idx < extractedItems.length; idx++) {
 const item = extractedItems[idx];
 const rawMatchText = isDirectImageFiles ? String(item.fileName || "") : String(item.fullText || "");
+
+if (!isDirectImageFiles && item.slideKind === "cover" && item.parsedCover) {
+activeUploadedPptxParsedCover = item.parsedCover;
+const coverChanged = hasCoverSlideTextDiff(item.parsedCover, handout);
+proposals.push({
+idx,
+slideNum: item.slideNum,
+slideKind: "cover",
+secKey: "",
+rawMatchText,
+sourceLabel: `簡報第 ${item.slideNum} 頁（封面導讀）｜${(item.parsedCover.unitTitle || "").slice(0, 32)}`,
+jpegDataUrl: item.jpegDataUrl || "",
+parsedCover: item.parsedCover,
+parsedCard: null,
+parsedPractice: null,
+selectedHandoutSlotId: "__COVER__",
+selectedQuestionSlotIds: [],
+hasTextChange: coverChanged,
+hasImageChange: Boolean(item.jpegDataUrl),
+isNewSlide: false,
+checked: true
+});
+continue;
+}
+
 let matchedHSlot = null;
+const expectedKind = !isDirectImageFiles ? (item.slideKind === "practice" ? "practice" : "card") : "";
 
 if (!isDirectImageFiles && item.anchor) {
-if (item.anchor.kind === "card" && item.anchor.secKey && item.anchor.cardIdx >= 0) {
+if (item.anchor.kind === "card" && item.anchor.secKey && item.anchor.cardIdx >= 0 && expectedKind !== "practice") {
 const exactCard = hSlots.find(s => s.slotId === `card:${item.anchor.secKey}:${item.anchor.cardIdx}` && !usedHSlotIds.has(s.slotId)) || null;
-if (exactCard && (!item.anchor.heading || calcCharBigramOverlapScore(item.anchor.heading, exactCard.headingText) >= 0.25)) {
+const probeHead = item.parsedCard?.heading || item.anchor.heading || "";
+if (exactCard && (!probeHead || calcCharBigramOverlapScore(probeHead, exactCard.headingText) >= 0.22)) {
 matchedHSlot = exactCard;
-} else if (item.anchor.heading) {
-matchedHSlot = hSlots.find(s => s.kind === "card" && !usedHSlotIds.has(s.slotId) && calcCharBigramOverlapScore(item.anchor.heading, s.headingText) >= 0.55) || exactCard;
+} else if (probeHead) {
+matchedHSlot = hSlots.find(s => s.kind === "card" && !usedHSlotIds.has(s.slotId) && calcCharBigramOverlapScore(probeHead, s.headingText) >= 0.52) || null;
+if (!matchedHSlot && exactCard && item.anchor.heading === exactCard.headingText) {
+// 老師大幅改寫了這張原卡的標題，但隱藏錨點仍指向這張未占用的原卡！
+matchedHSlot = exactCard;
 }
-} else if (item.anchor.kind === "practice" && item.anchor.pracIdx >= 0) {
+}
+} else if (item.anchor.kind === "practice" && item.anchor.pracIdx >= 0 && expectedKind !== "card") {
 const exactPrac = hSlots.find(s => s.slotId === `prac:${item.anchor.pracIdx}` && !usedHSlotIds.has(s.slotId)) || null;
-if (exactPrac && (!item.anchor.heading || calcCharBigramOverlapScore(item.anchor.heading, exactPrac.headingText) >= 0.25)) {
+const probeQ = item.parsedPractice?.question || item.anchor.heading || "";
+if (exactPrac && (!probeQ || calcCharBigramOverlapScore(probeQ, exactPrac.headingText) >= 0.22)) {
 matchedHSlot = exactPrac;
-} else if (item.anchor.heading) {
-matchedHSlot = hSlots.find(s => s.kind === "practice" && !usedHSlotIds.has(s.slotId) && calcCharBigramOverlapScore(item.anchor.heading, s.headingText) >= 0.55) || exactPrac;
+} else if (probeQ) {
+matchedHSlot = hSlots.find(s => s.kind === "practice" && !usedHSlotIds.has(s.slotId) && calcCharBigramOverlapScore(probeQ, s.headingText) >= 0.52) || null;
+if (!matchedHSlot && exactPrac && item.anchor.heading === exactPrac.headingText) {
+matchedHSlot = exactPrac;
+}
 }
 }
 }
 
 const semTag = parseSemanticSlideSlotTag(rawMatchText);
-if (!matchedHSlot && semTag) {
+if (!matchedHSlot && semTag && (!expectedKind || semTag.kind === expectedKind)) {
 const targetSlotId = semTag.kind === "card"
 ? `card:${semTag.secKey}:${semTag.idx}`
 : `prac:${semTag.idx}`;
@@ -25673,7 +26047,7 @@ matchedHSlot = bestSameKind;
 }
 
 if (!matchedHSlot && rawMatchText) {
-const preferKind = semTag?.kind || (/隨堂互動問答|隨堂檢核|問答|問題\s*\d+|正確答案/.test(rawMatchText) ? "practice" : "");
+const preferKind = expectedKind || semTag?.kind || (/隨堂互動問答|隨堂檢核|問答|問題\s*\d+|正確答案/.test(rawMatchText) ? "practice" : "");
 const strippedDesc = stripBoilerplateForCoreMatch(rawMatchText);
 let bestSlot = null;
 let bestScore = 0;
@@ -25691,44 +26065,102 @@ if (sc > bestScore) { bestScore = sc; bestSlot = s; }
 if (bestSlot && bestScore >= 0.28) matchedHSlot = bestSlot;
 }
 
-if (!matchedHSlot && !semTag) {
-const pNum = !isDirectImageFiles
-? item.slideNum
-: Number(/(?:slide|page|第)\s*0*(\d+)/i.exec(item.fileName || "")?.[1] || 0);
+if (!matchedHSlot && !semTag && isDirectImageFiles) {
+const pNum = Number(/(?:slide|page|第)\s*0*(\d+)/i.exec(item.fileName || "")?.[1] || 0);
 if (pNum >= 2) {
 matchedHSlot = hSlots.find(s => s.expectedSlideNum === pNum && !usedHSlotIds.has(s.slotId)) || null;
 }
-if (!matchedHSlot && isDirectImageFiles && !pNum) {
+if (!matchedHSlot && !pNum) {
 matchedHSlot = hSlots.find(s => !usedHSlotIds.has(s.slotId)) || null;
 }
 }
 
 if (matchedHSlot) usedHSlotIds.add(matchedHSlot.slotId);
 
+let newSlideToken = "";
+if (!isDirectImageFiles && !matchedHSlot) {
+newSlideToken = item.slideKind === "practice"
+? "__NEW_PRACTICE__"
+: `__NEW_CARD__:${item.secKey || "cognitiveSection"}`;
+}
+
+let hasTextChange = false;
+if (!isDirectImageFiles) {
+if (!matchedHSlot) {
+hasTextChange = true;
+} else if (item.slideKind === "practice" && item.parsedPractice) {
+hasTextChange = hasPracticeSlideTextDiff(item.parsedPractice, matchedHSlot.refObj);
+} else if (item.parsedCard) {
+hasTextChange = hasCardSlideTextDiff(item.parsedCard, matchedHSlot.refObj);
+}
+}
+
+let hasImageChange = Boolean(item.jpegDataUrl);
+if (!isDirectImageFiles && matchedHSlot) {
+if (!item.jpegDataUrl) {
+hasImageChange = Boolean(matchedHSlot.curVisual?.dataUrl || validDriveId(matchedHSlot.curVisual?.driveId));
+} else {
+const oldPreviewUrl = resolveExistingVisualPreviewDataUrlSync(matchedHSlot.curVisual);
+if (oldPreviewUrl) {
+const [sigOld, sigNew] = await Promise.all([
+computeTinyVisualRgbSignature(oldPreviewUrl),
+computeTinyVisualRgbSignature(item.jpegDataUrl)
+]);
+if (sigOld && sigNew && areVisualSignaturesSamePicture(sigOld, sigNew)) {
+hasImageChange = false;
+}
+}
+}
+}
+
+const titleDigest = isDirectImageFiles
+? item.fileName
+: (item.slideKind === "practice"
+? (item.parsedPractice?.question || item.fullText)
+: (item.parsedCard?.heading || item.fullText));
+
 proposals.push({
 idx,
+slideNum: item.slideNum || (idx + 1),
+slideKind: isDirectImageFiles ? (matchedHSlot?.kind || "card") : (item.slideKind || "card"),
+secKey: item.secKey || matchedHSlot?.secKey || "cognitiveSection",
 rawMatchText,
 sourceLabel: isDirectImageFiles
 ? `圖片檔：${item.fileName}`
-: `簡報第 ${item.slideNum} 頁${item.fullText ? `｜${item.fullText.slice(0, 34)}${item.fullText.length > 34 ? "…" : ""}` : ""}`,
-jpegDataUrl: item.jpegDataUrl,
-selectedHandoutSlotId: matchedHSlot ? matchedHSlot.slotId : "",
+: `簡報第 ${item.slideNum} 頁｜${String(titleDigest || "").slice(0, 36)}${String(titleDigest || "").length > 36 ? "…" : ""}`,
+jpegDataUrl: item.jpegDataUrl || "",
+parsedCover: null,
+parsedCard: item.parsedCard || null,
+parsedPractice: item.parsedPractice || null,
+selectedHandoutSlotId: matchedHSlot ? matchedHSlot.slotId : newSlideToken,
 selectedQuestionSlotIds: [],
+hasTextChange,
+hasImageChange,
+isNewSlide: Boolean(newSlideToken),
 checked: true
 });
 }
 
 assignQuizQuestionsAcrossProposals(proposals, catalog);
 for (const p of proposals) {
+if (isDirectImageFiles) {
 p.checked = Boolean(p.selectedHandoutSlotId || p.selectedQuestionSlotIds.length);
+} else {
+p.checked = true;
+}
 }
 return proposals;
 }
 
 function updatePptxSyncSummaryBadgeUI() {
+const wantText = Boolean(!activePptxIsDirectImageMode && $("pptxSyncTextAndStructureCheck")?.checked);
 const checked = activePptxSyncProposals.filter(p => p.checked && (p.selectedHandoutSlotId || p.selectedQuestionSlotIds.length));
+const textModCnt = checked.filter(p => p.hasTextChange || p.isNewSlide).length;
+const imgModCnt = checked.filter(p => p.hasImageChange && p.jpegDataUrl).length;
 if ($("pptxImgSyncCountBadge")) {
-$("pptxImgSyncCountBadge").textContent = `已勾選 ${checked.length} / ${activePptxSyncProposals.length} 張高清圖片準備回填`;
+$("pptxImgSyncCountBadge").textContent = activePptxIsDirectImageMode
+? `已勾選 ${checked.length} / ${activePptxSyncProposals.length} 張高清圖片準備回填`
+: `已勾選 ${checked.length} 頁簡報（文字/新頁異動 ${textModCnt} 頁・新換圖片 ${imgModCnt} 頁）`;
 }
 if ($("pptxImgSyncSelectAllCheck")) {
 $("pptxImgSyncSelectAllCheck").checked = activePptxSyncProposals.length > 0 && checked.length === activePptxSyncProposals.length;
@@ -25737,8 +26169,10 @@ const btn = $("pptxImgSyncApplyBtn");
 if (btn) {
 btn.disabled = pptxSyncBusy || checked.length === 0;
 btn.textContent = checked.length > 0
-? `✅ 確認回填 ${checked.length} 張高清新圖片至講義與評量題庫`
-: "✅ 請先選取含圖片的 .pptx 或勾選回填目標";
+? (wantText
+? `✅ 確認更新原簡報與講義（套用 ${checked.length} 頁內容與最新配圖）`
+: `✅ 確認回填高清新圖片至講義與評量題庫（共 ${checked.length} 項）`)
+: "✅ 請先選取修改後的 .pptx 或勾選回填目標";
 }
 }
 
@@ -25755,50 +26189,110 @@ return;
 bar?.classList.remove("hidden");
 const hSlots = activePptxSyncContext.handoutSlots || [];
 const qSlots = activePptxSyncContext.questionSlots || [];
+const wantText = Boolean(!activePptxIsDirectImageMode && $("pptxSyncTextAndStructureCheck")?.checked);
 
 box.innerHTML = activePptxSyncProposals.map((p, idx) => {
+if (p.slideKind === "cover") {
+const cov = p.parsedCover || {};
+const badgeHtml = p.hasTextChange
+? `<span style="font-size:11.5px;font-weight:900;background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;padding:2px 9px;border-radius:999px">✏️ 封面文字已修改</span>`
+: `<span style="font-size:11.5px;font-weight:800;background:#f1f5f9;color:#64748b;padding:2px 9px;border-radius:999px">✓ 封面文字一致</span>`;
+return `
+  <div style="background:#faf5ff;border:1.5px solid ${p.checked ? "#8b5cf6" : "#e2e8f0"};border-radius:14px;padding:11px 14px;display:grid;gap:6px;opacity:${p.checked ? "1" : "0.66"}">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <label style="display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:900;color:#2e1065;margin:0;cursor:pointer">
+        <input type="checkbox" data-pptx-sync-chk="${idx}" ${p.checked ? "checked" : ""} style="width:auto;margin:0">
+        <span>#${idx + 1}｜${esc(p.sourceLabel)}</span>
+      </label>
+      ${badgeHtml}
+    </div>
+    <div style="font-size:12.5px;color:#334155;line-height:1.5;background:#fff;border:1px solid #ddd6fe;border-radius:9px;padding:7px 10px">
+      <div><b>單元標題：</b>${esc(cov.unitTitle || "（未填）")}</div>
+      ${cov.storyIntro ? `<div><b>情境導讀：</b>${esc(cov.storyIntro.slice(0, 95))}${cov.storyIntro.length > 95 ? "…" : ""}</div>` : ""}
+      ${Array.isArray(cov.learningGoals) && cov.learningGoals.length ? `<div><b>學習重點：</b>${esc(cov.learningGoals.join(" ／ "))}</div>` : ""}
+    </div>
+  </div>`;
+}
+
 const curHSlot = hSlots.find(s => s.slotId === p.selectedHandoutSlotId) || null;
 const curQSlot = qSlots.find(q => p.selectedQuestionSlotIds.includes(q.qSlotId)) || null;
 const oldVis = curHSlot?.curVisual || curQSlot?.curVisual || null;
-const oldHdMem = oldVis?.hdKey ? readHdVisualSync(oldVis.hdKey) : "";
+const oldPreviewData = resolveExistingVisualPreviewDataUrlSync(oldVis);
 const oldDriveId = validDriveId(oldVis?.driveId || "");
-const oldCached = (!oldHdMem && !oldVis?.dataUrl && oldDriveId && typeof readLocalDriveImgCache === "function") ? readLocalDriveImgCache(oldDriveId) : "";
-const oldSrc = oldHdMem || oldVis?.dataUrl || oldCached || (oldDriveId ? driveImageThumbnailUrl(oldDriveId, 480) : "");
+const oldSrc = oldPreviewData || (oldDriveId ? driveImageThumbnailUrl(oldDriveId, 480) : "");
 
-const hOptionsHtml = `<option value="">（不回填至講義／投影片）</option>` +
+const newSlotOptions = !activePptxIsDirectImageMode ? (
+`<option value="__NEW_CARD__:cognitiveSection" ${p.selectedHandoutSlotId === "__NEW_CARD__:cognitiveSection" ? "selected" : ""}>🆕 新增為【🧠 認知概念】重點卡</option>` +
+`<option value="__NEW_CARD__:skillSection" ${p.selectedHandoutSlotId === "__NEW_CARD__:skillSection" ? "selected" : ""}>🆕 新增為【🛠️ 技能步驟】重點卡</option>` +
+`<option value="__NEW_CARD__:affectiveSection" ${p.selectedHandoutSlotId === "__NEW_CARD__:affectiveSection" ? "selected" : ""}>🆕 新增為【❤️ 情意態度】重點卡</option>` +
+`<option value="__NEW_PRACTICE__" ${p.selectedHandoutSlotId === "__NEW_PRACTICE__" ? "selected" : ""}>🆕 新增為【❓ 隨堂互動問答】頁</option>`
+) : "";
+
+const hOptionsHtml = `<option value="">（不寫入此頁至投影片／講義）</option>` +
+newSlotOptions +
 hSlots.map(s => `<option value="${esc(s.slotId)}" ${s.slotId === p.selectedHandoutSlotId ? "selected" : ""}>${esc(s.label)}</option>`).join("");
 
 const primaryQId = p.selectedQuestionSlotIds[0] || "";
 const extraQCnt = Math.max(0, p.selectedQuestionSlotIds.length - 1);
-const qOptionsHtml = `<option value="">（不回填至評量題目・僅更新講義圖卡）</option>` +
+const qOptionsHtml = `<option value="">（不回填至評量題目・僅更新投影片與講義）</option>` +
 qSlots.map(q => `<option value="${esc(q.qSlotId)}" ${q.qSlotId === primaryQId ? "selected" : ""}>${esc(q.label)}</option>`).join("");
 
+const statusTags = [];
+if (p.isNewSlide) statusTags.push(`<span style="font-size:11.5px;font-weight:900;background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;padding:2px 8px;border-radius:999px">🆕 新增投影片頁</span>`);
+else if (p.hasTextChange) statusTags.push(`<span style="font-size:11.5px;font-weight:900;background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;padding:2px 8px;border-radius:999px">✏️ 文字已修改</span>`);
+if (p.hasImageChange && p.jpegDataUrl) statusTags.push(`<span style="font-size:11.5px;font-weight:900;background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 8px;border-radius:999px">🖼️ 新換配圖</span>`);
+else if (!p.jpegDataUrl && !activePptxIsDirectImageMode) statusTags.push(`<span style="font-size:11.5px;font-weight:800;background:#f1f5f9;color:#64748b;padding:2px 8px;border-radius:999px">📄 純文字頁</span>`);
+else if (!p.hasImageChange && p.jpegDataUrl) statusTags.push(`<span style="font-size:11.5px;font-weight:800;background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:999px">✓ 沿用原圖（免重傳）</span>`);
+if (extraQCnt > 0) statusTags.push(`<span style="font-size:11.5px;font-weight:900;background:#ecfdf5;color:#047857;padding:2px 8px;border-radius:999px">🔗 關聯 ${p.selectedQuestionSlotIds.length} 題</span>`);
+
+let textPreviewHtml = "";
+if (wantText && (p.hasTextChange || p.isNewSlide)) {
+if (p.slideKind === "practice" && p.parsedPractice) {
+textPreviewHtml = `<div style="font-size:12px;line-height:1.45;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:6px 9px;color:#14532d">
+  <div><b>❓ 修改後問題：</b>${esc(p.parsedPractice.question || "（空白）")}</div>
+  <div><b>✓ 正確答案：</b>${esc(p.parsedPractice.answer || "（空白）")}${p.parsedPractice.explanation ? ` ｜ <b>說明：</b>${esc(p.parsedPractice.explanation.slice(0, 55))}${p.parsedPractice.explanation.length > 55 ? "…" : ""}` : ""}</div>
+</div>`;
+} else if (p.parsedCard) {
+const bulStr = (p.parsedCard.bullets || []).join("；");
+textPreviewHtml = `<div style="font-size:12px;line-height:1.45;background:#faf5ff;border:1px solid #d8b4fe;border-radius:8px;padding:6px 9px;color:#3b0764">
+  <div><b>📌 修改後標題：</b>${esc(p.parsedCard.heading)}</div>
+  ${bulStr ? `<div><b>• 條列重點：</b>${esc(bulStr.slice(0, 95))}${bulStr.length > 95 ? "…" : ""}</div>` : ""}
+  ${(p.parsedCard.examCue || p.parsedCard.tip) ? `<div>${p.parsedCard.examCue ? `<b>🎯 考點：</b>${esc(p.parsedCard.examCue.slice(0, 48))} ` : ""}${p.parsedCard.tip ? `<b>💡 口訣：</b>${esc(p.parsedCard.tip.slice(0, 48))}` : ""}</div>` : ""}
+</div>`;
+}
+}
+
+const mediaColHtml = p.jpegDataUrl
+? `<div style="display:flex;align-items:center;gap:8px;justify-content:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px">
+    ${(oldSrc && p.hasImageChange) ? `
+      <div style="text-align:center;flex:1;min-width:0">
+        <div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px">原圖</div>
+        <img src="${esc(oldSrc)}" referrerpolicy="no-referrer" alt="原圖" style="max-width:100%;height:74px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid #cbd5e1">
+      </div>
+      <span style="font-size:16px;font-weight:900;color:#6d28d9">➔</span>
+    ` : ""}
+    <div style="text-align:center;flex:1.25;min-width:0">
+      <div style="font-size:11px;font-weight:900;color:${p.hasImageChange ? "#166534" : "#475569"};margin-bottom:3px">${p.hasImageChange ? "✨ 新換高清圖 (HD)" : "🖼️ 本頁配圖"}</div>
+      <img src="${esc(p.jpegDataUrl)}" alt="投影片配圖預覽" style="max-width:100%;height:88px;object-fit:contain;border-radius:6px;background:#fff;border:1.5px solid ${p.hasImageChange ? "#4ade80" : "#cbd5e1"}">
+    </div>
+  </div>`
+: `<div style="display:flex;align-items:center;justify-content:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:12px;color:#64748b;font-size:12px;font-weight:800;text-align:center;min-height:86px">📄 本頁無嵌入圖片<br>（將同步更新文字與頁序）</div>`;
+
 return `
-  <div style="background:#fff;border:1.5px solid ${p.checked ? "#818cf8" : "#e2e8f0"};border-radius:14px;padding:12px 14px;display:grid;gap:10px;opacity:${p.checked ? "1" : "0.66"}">
+  <div style="background:#fff;border:1.5px solid ${p.checked ? (p.hasTextChange || p.hasImageChange || p.isNewSlide ? "#7c3aed" : "#cbd5e1") : "#e2e8f0"};border-radius:14px;padding:12px 14px;display:grid;gap:9px;opacity:${p.checked ? "1" : "0.66"}">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <label style="display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:900;color:#1e1b4b;margin:0;cursor:pointer">
         <input type="checkbox" data-pptx-sync-chk="${idx}" ${p.checked ? "checked" : ""} style="width:auto;margin:0">
         <span>#${idx + 1}｜${esc(p.sourceLabel)}</span>
       </label>
-      ${extraQCnt > 0 ? `<span style="font-size:11.5px;font-weight:900;background:#dcfce7;color:#166534;padding:2px 9px;border-radius:999px">🔗 同時關聯 ${p.selectedQuestionSlotIds.length} 道同概念題目</span>` : ""}
+      <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">${statusTags.join("")}</div>
     </div>
-    <div style="display:grid;grid-template-columns:minmax(220px,310px) 1fr;gap:14px;align-items:center">
-      <div style="display:flex;align-items:center;gap:8px;justify-content:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px">
-        ${oldSrc ? `
-          <div style="text-align:center;flex:1;min-width:0">
-            <div style="font-size:11px;font-weight:800;color:#64748b;margin-bottom:3px">原圖</div>
-            <img src="${esc(oldSrc)}" referrerpolicy="no-referrer" alt="原圖" style="max-width:100%;height:78px;object-fit:contain;border-radius:6px;background:#fff;border:1px solid #cbd5e1">
-          </div>
-          <span style="font-size:16px;font-weight:900;color:#6d28d9">➔</span>
-        ` : ""}
-        <div style="text-align:center;flex:1.25;min-width:0">
-          <div style="font-size:11px;font-weight:900;color:#166534;margin-bottom:3px">✨ 高清擷取新圖 (HD)</div>
-          <img src="${esc(p.jpegDataUrl)}" alt="新圖預覽" style="max-width:100%;height:94px;object-fit:contain;border-radius:6px;background:#fff;border:1.5px solid #4ade80">
-        </div>
-      </div>
-      <div style="display:grid;gap:8px;min-width:0">
+    <div style="display:grid;grid-template-columns:minmax(200px,290px) 1fr;gap:14px;align-items:center">
+      ${mediaColHtml}
+      <div style="display:grid;gap:7px;min-width:0">
+        ${textPreviewHtml}
         <div style="display:grid;gap:3px">
-          <label style="font-size:12px;font-weight:900;color:#4c1d95;margin:0">📖 對應講義圖卡 ／ 投影片隨堂問答頁：</label>
+          <label style="font-size:12px;font-weight:900;color:#4c1d95;margin:0">📖 對應投影片 ／ 講義圖卡位置：</label>
           <select data-pptx-sync-hslot="${idx}" style="margin:0;padding:6px 10px;font-size:12.5px;font-weight:800">${hOptionsHtml}</select>
         </div>
         <div style="display:grid;gap:3px">
@@ -25821,20 +26315,42 @@ updatePptxSyncSummaryBadgeUI();
 try {
 const pptxFile = files.find(f => /\.pptx$/i.test(f.name) || /presentationml\.presentation/i.test(f.type || ""));
 if (pptxFile) {
-setPptxSyncStatus(`⏳ 正在以高解析度（1440px HD）解析簡報「${pptxFile.name}」內各頁投影片與圖片…`);
-const extractedSlides = await parsePptxSlidesAndPrimaryImages(pptxFile);
+activePptxIsDirectImageMode = false;
+activeUploadedPptxFile = pptxFile;
+$("pptxSyncTextWrapLabel")?.classList.remove("hidden");
+$("pptxSyncPruneWrapLabel")?.classList.remove("hidden");
+$("pptxSyncQuizTextWrapLabel")?.classList.remove("hidden");
+$("pptxBackupDriveWrapLabel")?.classList.remove("hidden");
+setPptxSyncStatus(`⏳ 正在完整解析簡報「${pptxFile.name}」的文字修改、投影片頁序與 1440px 高清配圖…`);
+const extractedSlides = await parsePptxSlidesFullContent(pptxFile);
 if (!extractedSlides.length) {
 activePptxSyncProposals = [];
 renderPptxSyncProposalsUI();
-setPptxSyncStatus(`⚠️ 在「${pptxFile.name}」中未偵測到任何投影片圖片，請確認已在簡報內貼上圖片並存檔為 .pptx。`, "err");
+setPptxSyncStatus(`⚠️ 在「${pptxFile.name}」中未讀取到有效的投影片文字或圖片內容，請確認檔案已儲存為標準 .pptx。`, "err");
 return;
 }
-activePptxSyncProposals = alignExtractedSlidesToCatalog(extractedSlides, activePptxSyncContext, false);
+activePptxSyncProposals = await alignExtractedSlidesToCatalog(extractedSlides, activePptxSyncContext, false);
+const origTotalSlots = (activePptxSyncContext.handoutSlots || []).length;
+const nonCoverUploaded = activePptxSyncProposals.filter(p => p.slideKind !== "cover").length;
+if ($("pptxSyncPruneDeletedCheck")) {
+// 若上傳的是完整簡報（頁數達原簡報 50% 以上且有刪減頁數），自動開啟「同步移除已刪舊頁」以完整反映刪頁結果
+const matchedExistingCnt = new Set(activePptxSyncProposals.map(p => p.selectedHandoutSlotId).filter(id => id && !id.startsWith("__"))).size;
+const looksLikeFullDeckWithDeletions = origTotalSlots > 0 && nonCoverUploaded >= Math.max(1, Math.floor(origTotalSlots * 0.5)) && matchedExistingCnt < origTotalSlots;
+$("pptxSyncPruneDeletedCheck").checked = looksLikeFullDeckWithDeletions;
+}
 renderPptxSyncProposalsUI();
-const hMatchedCnt = activePptxSyncProposals.filter(p => p.selectedHandoutSlotId).length;
+const textModCnt = activePptxSyncProposals.filter(p => p.hasTextChange || p.isNewSlide).length;
+const imgModCnt = activePptxSyncProposals.filter(p => p.hasImageChange && p.jpegDataUrl).length;
 const qMatchedCnt = activePptxSyncProposals.filter(p => p.selectedQuestionSlotIds.length > 0).length;
-setPptxSyncStatus(`✨ 已從「${pptxFile.name}」擷取 ${extractedSlides.length} 張高清教學圖片（精準對齊 ${hMatchedCnt} 頁講義／投影片與 ${qMatchedCnt} 道評量題目）！請確認下方預覽後點擊綠色按鈕回填。`, "ok");
+setPptxSyncStatus(`✨ 已解析「${pptxFile.name}」共 ${extractedSlides.length} 頁投影片（偵測到文字/新頁異動 ${textModCnt} 頁、新換配圖 ${imgModCnt} 頁、對應評量題 ${qMatchedCnt} 題）！確認下方預覽後點擊綠色按鈕即可更新原簡報。`, "ok");
 } else {
+activePptxIsDirectImageMode = true;
+activeUploadedPptxFile = null;
+activeUploadedPptxParsedCover = null;
+$("pptxSyncTextWrapLabel")?.classList.add("hidden");
+$("pptxSyncPruneWrapLabel")?.classList.add("hidden");
+$("pptxSyncQuizTextWrapLabel")?.classList.add("hidden");
+$("pptxBackupDriveWrapLabel")?.classList.add("hidden");
 const imgFiles = files.filter(f => (f.type && f.type.startsWith("image/")) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
 if (!imgFiles.length) {
 setPptxSyncStatus("請選擇標準 PowerPoint (.pptx) 簡報檔，或選擇圖片檔（JPG / PNG / WebP）。", "err");
@@ -25848,11 +26364,11 @@ const buf = new Uint8Array(await f.arrayBuffer());
 const jpegDataUrl = await bytesToNormalizedJpegDataUrl(buf, f.type || guessMimeFromExt(f.name), 1440, 0.90);
 if (jpegDataUrl) extractedImgs.push({ fileName: f.name, jpegDataUrl, fullText: f.name });
 }
-activePptxSyncProposals = alignExtractedSlidesToCatalog(extractedImgs, activePptxSyncContext, true);
+activePptxSyncProposals = await alignExtractedSlidesToCatalog(extractedImgs, activePptxSyncContext, true);
 renderPptxSyncProposalsUI();
 const hMatchedCnt = activePptxSyncProposals.filter(p => p.selectedHandoutSlotId).length;
 const qMatchedCnt = activePptxSyncProposals.filter(p => p.selectedQuestionSlotIds.length > 0).length;
-setPptxSyncStatus(`✨ 已載入 ${extractedImgs.length} 張高清新圖片（依向度／題號精準對齊 ${hMatchedCnt} 處講義／投影片與 ${qMatchedCnt} 道評量題）！確認無誤後即可一鍵回填。`, "ok");
+setPptxSyncStatus(`✨ 已載入 ${extractedImgs.length} 張高清新圖片（依向度／題號精準對齊 ${hMatchedCnt} 處投影片／講義與 ${qMatchedCnt} 道評量題）！確認無誤後即可一鍵回填。`, "ok");
 }
 } catch (err) {
 setPptxSyncStatus("解析檔案失敗：" + (err?.message || err), "err");
@@ -25867,13 +26383,18 @@ async function applyPptxExtractedImagesToPlatform() {
 if (!currentUser || !activePptxSyncContext || pptxSyncBusy) return;
 const wantHandout = Boolean($("pptxSyncToHandoutCheck")?.checked);
 const wantQuizzes = Boolean($("pptxSyncToQuizzesCheck")?.checked);
+const wantTextAndOrder = Boolean(!activePptxIsDirectImageMode && wantHandout && $("pptxSyncTextAndStructureCheck")?.checked);
+const wantPruneDeleted = Boolean(wantTextAndOrder && $("pptxSyncPruneDeletedCheck")?.checked);
+const wantQuizTextSync = Boolean(!activePptxIsDirectImageMode && $("pptxSyncQuizTextCheck")?.checked);
+const wantDriveBackupPptx = Boolean(!activePptxIsDirectImageMode && activeUploadedPptxFile && $("pptxBackupRawToDriveCheck")?.checked);
+
 if (!wantHandout && !wantQuizzes) {
-setPptxSyncStatus("請至少勾選「更新單元講義＆投影片」或「同步回填評量題庫」其中一項。", "err");
+setPptxSyncStatus("請至少勾選「更新原線上投影片＆單元講義」或「同步評量題庫配圖」其中一項。", "err");
 return;
 }
-const chosen = activePptxSyncProposals.filter(p => p.checked && p.jpegDataUrl && (
+const chosen = activePptxSyncProposals.filter(p => p.checked && (
 (wantHandout && p.selectedHandoutSlotId) ||
-(wantQuizzes && p.selectedQuestionSlotIds.length > 0)
+(wantQuizzes && p.selectedQuestionSlotIds.length > 0 && (p.jpegDataUrl || (wantQuizTextSync && p.parsedPractice?.question)))
 ));
 if (!chosen.length) return;
 
@@ -25881,7 +26402,7 @@ pptxSyncBusy = true;
 const applyBtn = $("pptxImgSyncApplyBtn");
 if (applyBtn) {
 applyBtn.disabled = true;
-applyBtn.textContent = "⏳ 正在寫入高清原圖快取並同步雲端講義與評量題庫…";
+applyBtn.textContent = "⏳ 正在將修改後的簡報文字、頁序與高清配圖同步回平台…";
 }
 
 try {
@@ -25894,7 +26415,7 @@ const driveReadyNow = typeof isDriveReady === "function" && isDriveReady() && Bo
 
 const driveUploadMemo = new Map();
 const resolveDriveIdIfConnected = async dataUrl => {
-if (!driveReadyNow) return "";
+if (!driveReadyNow || !dataUrl) return "";
 const key = fastB64Key(dataUrl);
 if (driveUploadMemo.has(key)) return driveUploadMemo.get(key);
 try {
@@ -25907,39 +26428,198 @@ return id;
 return "";
 };
 
-let updatedHandoutCount = 0;
+let updatedHandoutImgCount = 0;
+let updatedHandoutTextCount = 0;
+let addedSlideCount = 0;
+let removedSlideCount = 0;
 let updatedQuestionCount = 0;
+let updatedQuestionTextCount = 0;
 const dirtyQuizzesById = new Map();
+
+const orderedChosenCardsBySec = {
+cognitiveSection: [],
+skillSection: [],
+affectiveSection: []
+};
+const orderedChosenPractices = [];
+const touchedOriginalObjects = new Set();
 
 for (let i = 0; i < chosen.length; i++) {
 const p = chosen[i];
-setPptxSyncStatus(`⏳ 正在寫入第 ${i + 1} / ${chosen.length} 張高清圖片（已存入本機高清倉庫${driveReadyNow ? "＋Google Drive 原圖" : ""}）…`);
-const hdVaultKey = await storeHdVisualInVault(p.jpegDataUrl);
-const uploadedDriveId = await resolveDriveIdIfConnected(p.jpegDataUrl);
 
-let appliedHandoutSlot = null;
-if (wantHandout && p.selectedHandoutSlotId && hSlotById.has(p.selectedHandoutSlotId)) {
-const hs = hSlotById.get(p.selectedHandoutSlotId);
-if (hs?.refObj) {
-appliedHandoutSlot = hs;
-hs.refObj.visual = {
+// 1) 封面導讀頁更新
+if (p.slideKind === "cover" && p.selectedHandoutSlotId === "__COVER__") {
+if (wantTextAndOrder && p.parsedCover && handout) {
+if (p.parsedCover.unitTitle) handout.unitTitle = p.parsedCover.unitTitle;
+handout.unitPreface = handout.unitPreface || {};
+if (p.parsedCover.storyIntro) handout.unitPreface.storyIntro = p.parsedCover.storyIntro;
+if (Array.isArray(p.parsedCover.learningGoals) && p.parsedCover.learningGoals.length) {
+handout.unitPreface.learningGoals = p.parsedCover.learningGoals;
+}
+if (p.hasTextChange) updatedHandoutTextCount++;
+}
+continue;
+}
+
+const hs = (p.selectedHandoutSlotId && !p.selectedHandoutSlotId.startsWith("__"))
+? (hSlotById.get(p.selectedHandoutSlotId) || null)
+: null;
+
+// 2) 僅在圖片確實換新（或目標原本缺圖）時才上傳圖片至 Google Drive，避免 70 頁簡報重複上傳未變動的舊圖！
+let hdVaultKey = "";
+let uploadedDriveId = "";
+const existingSlotDriveId = validDriveId(hs?.curVisual?.driveId || "");
+const needProcessHandoutImg = Boolean(
+wantHandout && p.jpegDataUrl && (
+activePptxIsDirectImageMode ||
+p.isNewSlide ||
+p.hasImageChange ||
+(!existingSlotDriveId && !hs?.curVisual?.dataUrl)
+)
+);
+const needProcessQuizImg = Boolean(
+wantQuizzes && p.jpegDataUrl && p.selectedQuestionSlotIds.length > 0 && (
+activePptxIsDirectImageMode ||
+p.hasImageChange ||
+p.selectedQuestionSlotIds.some(qid => {
+const qInfo = qSlotById.get(qid);
+return qInfo && !qInfo.curVisual;
+})
+)
+);
+
+if (p.jpegDataUrl && (needProcessHandoutImg || needProcessQuizImg)) {
+setPptxSyncStatus(`⏳ 正在寫入第 ${i + 1} / ${chosen.length} 頁新換高清圖片（存入本機高清倉庫${driveReadyNow ? "＋Google Drive 原圖" : ""}）…`);
+hdVaultKey = await storeHdVisualInVault(p.jpegDataUrl);
+uploadedDriveId = await resolveDriveIdIfConnected(p.jpegDataUrl);
+} else if (!needProcessHandoutImg && hs?.curVisual) {
+uploadedDriveId = existingSlotDriveId;
+hdVaultKey = hs.curVisual.hdKey || "";
+}
+
+// 3) 更新或新增講義／投影片圖卡與隨堂問答
+let targetHandoutObj = hs?.refObj || null;
+let targetSlotKind = hs?.kind || "";
+let targetCardSecKey = hs?.secKey || p.secKey || "cognitiveSection";
+
+if (wantHandout && p.selectedHandoutSlotId) {
+if (wantTextAndOrder && p.selectedHandoutSlotId.startsWith("__NEW_CARD__:")) {
+targetCardSecKey = p.selectedHandoutSlotId.split(":")[1] || "cognitiveSection";
+targetSlotKind = "card";
+targetHandoutObj = {
+heading: p.parsedCard?.heading || `重點整理`,
+summary: p.parsedCard?.summary || "",
+examCue: p.parsedCard?.examCue || "",
+tip: p.parsedCard?.tip || ""
+};
+addedSlideCount++;
+updatedHandoutTextCount++;
+} else if (wantTextAndOrder && p.selectedHandoutSlotId === "__NEW_PRACTICE__") {
+targetSlotKind = "practice";
+targetHandoutObj = {
+question: p.parsedPractice?.question || p.parsedCard?.heading || "隨堂檢核問題",
+answer: p.parsedPractice?.answer || "",
+explanation: p.parsedPractice?.explanation || p.parsedCard?.summary || ""
+};
+addedSlideCount++;
+updatedHandoutTextCount++;
+} else if (targetHandoutObj) {
+touchedOriginalObjects.add(targetHandoutObj);
+if (wantTextAndOrder) {
+if (targetSlotKind === "card") {
+const srcCard = p.parsedCard || (p.parsedPractice ? {
+heading: p.parsedPractice.question,
+summary: p.parsedPractice.explanation,
+examCue: p.parsedPractice.answer,
+tip: ""
+} : null);
+if (srcCard) {
+if (p.hasTextChange) updatedHandoutTextCount++;
+if (srcCard.heading) targetHandoutObj.heading = srcCard.heading;
+targetHandoutObj.summary = srcCard.summary || "";
+targetHandoutObj.examCue = srcCard.examCue || "";
+targetHandoutObj.tip = srcCard.tip || "";
+}
+if (["cognitiveSection", "skillSection", "affectiveSection"].includes(p.secKey)) {
+targetCardSecKey = p.secKey;
+}
+} else if (targetSlotKind === "practice") {
+const srcPrac = p.parsedPractice || (p.parsedCard ? {
+question: p.parsedCard.heading,
+answer: p.parsedCard.examCue,
+explanation: p.parsedCard.summary
+} : null);
+if (srcPrac) {
+if (p.hasTextChange) updatedHandoutTextCount++;
+if (srcPrac.question) targetHandoutObj.question = srcPrac.question;
+targetHandoutObj.answer = srcPrac.answer || "";
+targetHandoutObj.explanation = srcPrac.explanation || "";
+}
+}
+}
+}
+
+if (targetHandoutObj) {
+if (p.jpegDataUrl && needProcessHandoutImg) {
+targetHandoutObj.visual = {
 dataUrl: p.jpegDataUrl,
 driveId: uploadedDriveId || "",
 ...(hdVaultKey ? { hdKey: hdVaultKey } : {}),
 fromPptxSync: true,
-...(hs.kind === "card" ? { fromPptxCard: true } : {}),
-caption: hs.headingText || "教學簡報高清配圖",
+...(targetSlotKind === "card" ? { fromPptxCard: true } : {}),
+caption: (targetSlotKind === "card" ? targetHandoutObj.heading : targetHandoutObj.question) || "教學簡報高清配圖",
 isAutoDiagram: false
 };
-delete hs.refObj._noAutoImg;
-updatedHandoutCount++;
+delete targetHandoutObj._noAutoImg;
+updatedHandoutImgCount++;
+} else if (!p.jpegDataUrl && wantTextAndOrder && !activePptxIsDirectImageMode) {
+// 若使用者在 PPT 刻意刪除了該頁圖片：隨堂問答移除圖片框；重點圖卡重繪最新文字資訊圖卡
+if (targetSlotKind === "practice") {
+if (targetHandoutObj.visual) {
+delete targetHandoutObj.visual;
+updatedHandoutImgCount++;
+}
+} else if (targetSlotKind === "card" && (p.hasImageChange || p.hasTextChange || targetHandoutObj.visual?.isAutoDiagram)) {
+const diag = renderEducationalInfographicCardJpeg({
+heading: targetHandoutObj.heading,
+summary: targetHandoutObj.summary,
+examCue: targetHandoutObj.examCue,
+tip: targetHandoutObj.tip,
+secKey: targetCardSecKey,
+cardIndex: orderedChosenCardsBySec[targetCardSecKey]?.length || 0
+});
+if (diag) {
+targetHandoutObj.visual = { dataUrl: diag, driveId: "", caption: targetHandoutObj.heading, isAutoDiagram: true };
+}
 }
 }
 
+if (wantTextAndOrder) {
+if (targetSlotKind === "card" && orderedChosenCardsBySec[targetCardSecKey]) {
+if (!orderedChosenCardsBySec[targetCardSecKey].includes(targetHandoutObj)) {
+orderedChosenCardsBySec[targetCardSecKey].push(targetHandoutObj);
+}
+} else if (targetSlotKind === "practice") {
+if (!orderedChosenPractices.includes(targetHandoutObj)) {
+orderedChosenPractices.push(targetHandoutObj);
+}
+}
+}
+}
+}
+
+// 4) 同步回填評量題庫配圖（與選配的隨堂問答題幹文字修改）
 if (wantQuizzes && p.selectedQuestionSlotIds.length) {
 for (const qIdKey of p.selectedQuestionSlotIds) {
 const qsInfo = qSlotById.get(qIdKey);
 if (!qsInfo) continue;
+const shouldUpdQImg = Boolean(p.jpegDataUrl && (needProcessQuizImg || !qsInfo.curVisual));
+const newQStemText = (wantQuizTextSync && p.parsedPractice?.question)
+? String(p.parsedPractice.question).replace(/^【先備暖身】\s*/, "").trim()
+: "";
+const shouldUpdQText = Boolean(newQStemText && newQStemText !== qsInfo.stem);
+if (!shouldUpdQImg && !shouldUpdQText) continue;
+
 let qzEntry = dirtyQuizzesById.get(qsInfo.quizId);
 if (!qzEntry) {
 const quizItem = activePptxSyncContext.unitQuizzes.find(u => u.id === qsInfo.quizId);
@@ -25949,11 +26629,14 @@ dirtyQuizzesById.set(qsInfo.quizId, qzEntry);
 }
 const targetQ = qzEntry.questions?.[qsInfo.qIdx];
 if (!targetQ) continue;
+
+if (shouldUpdQImg) {
 let qWrittenSig = "";
-if (uploadedDriveId) {
-targetQ.imageDriveId = uploadedDriveId;
+const effDriveId = uploadedDriveId || validDriveId(targetHandoutObj?.visual?.driveId || "");
+if (effDriveId) {
+targetQ.imageDriveId = effDriveId;
 targetQ.imageBase64 = "";
-qWrittenSig = uploadedDriveId;
+qWrittenSig = effDriveId;
 } else {
 const qCount = Array.isArray(qzEntry.questions) ? qzEntry.questions.length : 5;
 const hiInlineDim = qCount >= 12 ? 680 : qCount >= 8 ? 780 : 880;
@@ -25965,16 +26648,100 @@ if (qWrittenSig && hdVaultKey) {
 AiEPVault.setText("aiep_qsig_hd:" + qWrittenSig, hdVaultKey).catch(() => {});
 }
 }
-if (qWrittenSig && appliedHandoutSlot?.refObj?.visual) {
-appliedHandoutSlot.refObj.visual.syncedQuizImgKey = qWrittenSig;
+if (qWrittenSig && targetHandoutObj?.visual) {
+targetHandoutObj.visual.syncedQuizImgKey = qWrittenSig;
 }
 updatedQuestionCount++;
+}
+
+if (shouldUpdQText) {
+const qMode = parseQuestionModeFromObj(targetQ, qzEntry);
+const tIdx = parseQuestionTraceChoiceIdx(targetQ);
+const hIdx = parseQuestionHomeworkKeyIdx(targetQ);
+targetQ.text = encodeQuestionModeInText(newQStemText, {
+...qMode,
+...(tIdx >= 0 ? { traceChoiceIdx: tIdx } : {}),
+...(hIdx >= 0 ? { hwKeyIdx: hIdx } : {})
+});
+updatedQuestionTextCount++;
+}
 }
 }
 }
 
-if (wantHandout && updatedHandoutCount > 0 && handout) {
-setPptxSyncStatus("☁️ 正在儲存更新後的單元講義與投影片配圖（保留原始講義內文與全部高清圖）…");
+// 5) 依上傳的 PPT 頁序重組三向度圖卡與隨堂問答（並可選移除已在 PPT 刪除的舊頁）
+let structureReordered = false;
+if (wantHandout && wantTextAndOrder && handout) {
+const secMeta = [
+{ key: "cognitiveSection", defaultTitle: "一、認知概念重點整理" },
+{ key: "skillSection", defaultTitle: "二、技能操作步驟拆解" },
+{ key: "affectiveSection", defaultTitle: "三、情意態度與安全守則" }
+];
+for (const sm of secMeta) {
+const prevArr = Array.isArray(handout[sm.key]?.cards) ? handout[sm.key].cards : [];
+const untoughed = [];
+for (const oldC of prevArr) {
+if (!touchedOriginalObjects.has(oldC)) {
+if (wantPruneDeleted) removedSlideCount++;
+else untoughed.push(oldC);
+}
+}
+const nextCards = [...orderedChosenCardsBySec[sm.key], ...untoughed];
+if (nextCards.length > 0 || handout[sm.key]) {
+handout[sm.key] = handout[sm.key] || { title: sm.defaultTitle, intro: "", cards: [] };
+if (prevArr.length !== nextCards.length || prevArr.some((c, idx) => c !== nextCards[idx])) {
+structureReordered = true;
+}
+handout[sm.key].cards = nextCards;
+}
+}
+
+const prevPrac = Array.isArray(handout.practiceItems) ? handout.practiceItems : [];
+const untoughedPrac = [];
+for (const oldP of prevPrac) {
+if (!touchedOriginalObjects.has(oldP)) {
+if (wantPruneDeleted) removedSlideCount++;
+else untoughedPrac.push(oldP);
+}
+}
+const nextPrac = [...orderedChosenPractices, ...untoughedPrac];
+if (prevPrac.length !== nextPrac.length || prevPrac.some((pItem, idx) => pItem !== nextPrac[idx])) {
+structureReordered = true;
+}
+handout.practiceItems = nextPrac;
+
+// 清除舊的標準版改寫快照，避免之後點選難易度切換時把剛從 PPT 修訂好的新文字蓋回舊版
+delete handout._origStandardSnapshot;
+}
+
+// 6) 若已連結 Google 雲端硬碟且勾選備份原 .pptx，同步上傳／覆蓋原 .pptx 至雲端硬碟
+let backedUpDrivePptxId = "";
+if (wantDriveBackupPptx && driveReadyNow && handout) {
+setPptxSyncStatus("☁️ 正在將修改後的 .pptx 簡報原檔備份更新至 Google 雲端硬碟…");
+backedUpDrivePptxId = await uploadPptxBlobToGoogleDrive(
+activeUploadedPptxFile,
+activeUploadedPptxFile.name,
+handout.drivePptxId || ""
+);
+if (backedUpDrivePptxId) {
+handout.drivePptxId = backedUpDrivePptxId;
+}
+}
+
+const handoutNeedsCloudSave = Boolean(
+wantHandout && handout && (
+updatedHandoutImgCount > 0 ||
+updatedHandoutTextCount > 0 ||
+addedSlideCount > 0 ||
+removedSlideCount > 0 ||
+structureReordered ||
+backedUpDrivePptxId ||
+!handout.cloudDocId
+)
+);
+
+if (handoutNeedsCloudSave) {
+setPptxSyncStatus("☁️ 正在儲存更新後的線上教學投影片與單元講義至雲端…");
 await saveUnitHandoutToCloud({
 handout,
 user,
@@ -25997,7 +26764,7 @@ renderActiveTeachingSlide();
 
 let syncedHwRooms = 0;
 for (const [quizId, qzPayload] of dirtyQuizzesById.entries()) {
-setPptxSyncStatus(`☁️ 正在更新雲端評量題庫「${cleanQuizTitleText(qzPayload.title || "")}」高清題目配圖…`);
+setPptxSyncStatus(`☁️ 正在同步雲端評量題庫「${cleanQuizTitleText(qzPayload.title || "")}」…`);
 if (Array.isArray(qzPayload.questions)) {
 const quizTiers = [
 { dim: 720, q: 0.80 },
@@ -26045,6 +26812,9 @@ qzPayload.questions.forEach((sq, qi) => {
 if (questions[qi]) {
 questions[qi].imageDriveId = validDriveId(sq.imageDriveId);
 questions[qi].imageBase64 = validDriveId(sq.imageDriveId) ? "" : (sq.imageBase64 || "");
+if (wantQuizTextSync && sq.text) {
+questions[qi].text = stripQuestionModeTag(sq.text);
+}
 }
 });
 renderQuestions();
@@ -26053,13 +26823,28 @@ scheduleDraftSave();
 }
 
 activePptxSyncContext = buildUnitSyncCatalogFromHandout(handout);
+if (activeUploadedPptxFile && !activePptxIsDirectImageMode) {
+const refreshedSlides = await parsePptxSlidesFullContent(activeUploadedPptxFile);
+activePptxSyncProposals = await alignExtractedSlidesToCatalog(refreshedSlides, activePptxSyncContext, false);
+}
 renderPptxSyncProposalsUI();
 
-const okMsg = `🎉 高清圖片回填完成！已完整更新單元講義／投影片 ${updatedHandoutCount} 處、雲端評量題庫 ${dirtyQuizzesById.size} 份（共 ${updatedQuestionCount} 道題目配圖${syncedHwRooms ? `，並同步更新 ${syncedHwRooms} 間 24H 作業房` : ""}）！`;
+const summaryParts = [];
+if (updatedHandoutTextCount > 0) summaryParts.push(`修改文字 ${updatedHandoutTextCount} 頁`);
+if (addedSlideCount > 0) summaryParts.push(`新增投影片 ${addedSlideCount} 頁`);
+if (removedSlideCount > 0) summaryParts.push(`移除已刪舊頁 ${removedSlideCount} 頁`);
+else if (structureReordered) summaryParts.push(`已更新投影片頁序`);
+if (updatedHandoutImgCount > 0) summaryParts.push(`更新簡報/講義配圖 ${updatedHandoutImgCount} 處`);
+if (dirtyQuizzesById.size > 0) summaryParts.push(`同步評量題庫 ${dirtyQuizzesById.size} 份（配圖 ${updatedQuestionCount} 題${updatedQuestionTextCount ? `・題幹文字 ${updatedQuestionTextCount} 題` : ""}${syncedHwRooms ? `・作業房 ${syncedHwRooms} 間` : ""}）`);
+if (backedUpDrivePptxId) summaryParts.push(`已備份原 .pptx 至 Google 雲端硬碟`);
+
+const okMsg = summaryParts.length
+? `🎉 原簡報與教材更新完成！本次共執行：${summaryParts.join("、")}。現在開啟「🖥️ 教學投影片」或按「📊 下載 PPTX」即為最新修改版！`
+: `✅ 檢查與同步完成！這份簡報的文字與圖片已與平台目前內容完全一致。`;
 setPptxSyncStatus(okMsg, "ok");
 setStatus("editorStatus", okMsg, "ok");
 } catch (err) {
-setPptxSyncStatus("回填圖片時發生錯誤：" + (err?.message || err), "err");
+setPptxSyncStatus("更新簡報與教材時發生錯誤：" + (err?.message || err), "err");
 } finally {
 pptxSyncBusy = false;
 updatePptxSyncSummaryBadgeUI();
@@ -26068,19 +26853,27 @@ updatePptxSyncSummaryBadgeUI();
 
 async function openPptxImageSyncModalForHandout(handout) {
 if (!currentUser || !handout) {
-setStatus("editorStatus", "請先開啟或選取一個單元的講義／投影片再匯入 PPTX 新圖。", "err");
+setStatus("editorStatus", "請先開啟或選取一個單元的講義／投影片再匯入修改後的 PPTX。", "err");
 return;
 }
 await hydrateHandoutHdVisualsInPlace(handout, handout.cloudDocId || "");
 activePptxSyncContext = buildUnitSyncCatalogFromHandout(handout);
 activePptxSyncProposals = [];
+activeUploadedPptxFile = null;
+activeUploadedPptxParsedCover = null;
+activePptxIsDirectImageMode = false;
+$("pptxSyncTextWrapLabel")?.classList.remove("hidden");
+$("pptxSyncPruneWrapLabel")?.classList.remove("hidden");
+$("pptxSyncQuizTextWrapLabel")?.classList.remove("hidden");
+$("pptxBackupDriveWrapLabel")?.classList.remove("hidden");
+if ($("pptxSyncPruneDeletedCheck")) $("pptxSyncPruneDeletedCheck").checked = false;
 if ($("pptxImgSyncUnitBadge")) {
 const uTxt = activePptxSyncContext.unitLabel ? `・${activePptxSyncContext.unitLabel}` : "";
-const lockTag = handout.cloudDocId ? "🔒 已鎖定原講義內文" : "🆕 套用後建立單元講義";
-$("pptxImgSyncUnitBadge").textContent = `📚 ${activePptxSyncContext.subjName}${uTxt}（${lockTag}｜${activePptxSyncContext.handoutSlots.length} 頁圖卡/問答・${activePptxSyncContext.questionSlots.length} 道評量題）`;
+const modeTag = handout.cloudDocId ? "✏️ 支援修改原簡報文字／頁序／配圖" : "🆕 套用後建立單元簡報與講義";
+$("pptxImgSyncUnitBadge").textContent = `📚 ${activePptxSyncContext.subjName}${uTxt}（${modeTag}｜目前 ${activePptxSyncContext.handoutSlots.length} 頁圖卡/問答・${activePptxSyncContext.questionSlots.length} 道評量題）`;
 }
 renderPptxSyncProposalsUI();
-setPptxSyncStatus("請點擊上方「📂 選擇 .pptx 簡報」或直接將 .pptx 簡報／全選編碼圖片檔拖入上方虛線框。");
+setPptxSyncStatus("請點擊上方「📂 選擇修改後的 .pptx 簡報」或直接將修改好的 .pptx 簡報／圖片檔拖入上方虛線框。");
 $("pptxImgSyncModal")?.classList.remove("hidden");
 }
 
@@ -26102,6 +26895,8 @@ if (docSnap) {
 const unp = unpackQuizDocWithEmbeddedIepMeta(docSnap.data(), loadLocalQuizIepMeta(hdId));
 if (unp?.handoutData) {
 unp.handoutData.cloudDocId = hdId;
+if (unp.driveDocxId && !unp.handoutData.driveDocxId) unp.handoutData.driveDocxId = unp.driveDocxId;
+if (unp.drivePptxId && !unp.handoutData.drivePptxId) unp.handoutData.drivePptxId = unp.drivePptxId;
 await openPptxImageSyncModalForHandout(unp.handoutData);
 return;
 }
@@ -26118,7 +26913,11 @@ const docSubj = String(d.subjectName || d.handoutData?.subjectName || "").trim()
 if (docSubj !== targetSubj) continue;
 if (inf.isHandout) {
 const hdObj = localHandoutMemoryMap.get(doc.id) || d.handoutData;
-if (hdObj) subjHandoutCandidates.push({ id: doc.id, d, hdObj });
+if (hdObj) {
+if (d.driveDocxId && !hdObj.driveDocxId) hdObj.driveDocxId = d.driveDocxId;
+if (d.drivePptxId && !hdObj.drivePptxId) hdObj.drivePptxId = d.drivePptxId;
+subjHandoutCandidates.push({ id: doc.id, d, hdObj });
+}
 continue;
 }
 const qU = d.unitName || window._inferredUnitNameByQuizId?.get?.(doc.id) || "";
@@ -26227,6 +27026,9 @@ if (e.dataTransfer?.files?.length) handlePptxOrImagesSelected(e.dataTransfer.fil
 });
 }
 $("pptxImgSyncApplyBtn")?.addEventListener("click", applyPptxExtractedImagesToPlatform);
+$("pptxSyncTextAndStructureCheck")?.addEventListener("change", () => {
+renderPptxSyncProposalsUI();
+});
 $("pptxImgSyncSelectAllCheck")?.addEventListener("change", e => {
 const chk = Boolean(e.target.checked);
 for (const p of activePptxSyncProposals) p.checked = chk;
@@ -26248,7 +27050,8 @@ const idx = Number(hSel.dataset.pptxSyncHslot);
 const p = activePptxSyncProposals[idx];
 if (p) {
 p.selectedHandoutSlotId = hSel.value;
-if (hSel.value) {
+p.isNewSlide = Boolean(hSel.value && hSel.value.startsWith("__NEW_"));
+if (hSel.value && !p.isNewSlide) {
 const hs = activePptxSyncContext.handoutSlots.find(s => s.slotId === hSel.value);
 if (hs?.kind === "practice") {
 const autoQs = findMatchingQuizQuestionIdsForSlot(hs, p.rawMatchText || "", activePptxSyncContext);
