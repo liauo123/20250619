@@ -4,7 +4,7 @@
   "description": "全螢幕互動搶答、語音作答、手寫與畫布評量、24H 回家作業練習",
   "start_url": "./play.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "minimal-ui",
   "orientation": "any",
   "background_color": "#f2f4f8",
   "theme_color": "#46178f",

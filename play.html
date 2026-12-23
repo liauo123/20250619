@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#46178f">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="AiEP搶答器">
-<link rel="manifest" href="./play-manifest.json">
+<script>
+(() => {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!isIOS) {
+    const ml = document.createElement("link");
+    ml.rel = "manifest";
+    ml.href = "./play-manifest.json";
+    document.head.appendChild(ml);
+  }
+})();
+</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231368ce'/%3E%3Cstop offset='100%25' stop-color='%2346178f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Crect x='86' y='86' width='156' height='156' rx='32' fill='%23e21b3c'/%3E%3Crect x='270' y='86' width='156' height='156' rx='32' fill='%231368ce' stroke='%23ffffff' stroke-width='10'/%3E%3Crect x='86' y='270' width='156' height='156' rx='32' fill='%23d89e00'/%3E%3Crect x='270' y='270' width='156' height='156' rx='32' fill='%2326890c'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231368ce'/%3E%3Cstop offset='100%25' stop-color='%2346178f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Crect x='86' y='86' width='156' height='156' rx='32' fill='%23e21b3c'/%3E%3Crect x='270' y='86' width='156' height='156' rx='32' fill='%231368ce' stroke='%23ffffff' stroke-width='10'/%3E%3Crect x='86' y='270' width='156' height='156' rx='32' fill='%23d89e00'/%3E%3Crect x='270' y='270' width='156' height='156' rx='32' fill='%2326890c'/%3E%3C/svg%3E">
 <title>AiEP平台｜學生搶答器</title>
@@ -61,9 +70,16 @@
 <div class="wrap">
 <section id="joinView" class="card">
 <div id="hwWelcomeBanner" class="hidden" style="background:linear-gradient(90deg,#0f766e,#46178f);color:#fff;padding:10px 14px;border-radius:13px;margin-bottom:10px;text-align:center;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(15,118,110,.2)"></div>
+<div id="iosStandaloneJoinWarnBox" class="hidden" style="background:#fffbeb;border:2px solid #f59e0b;color:#92400e;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13px;font-weight:800;line-height:1.5;text-align:left">
+<div>⚠️ <b>偵測到 iPad「主畫面全螢幕捷徑」模式</b>：Apple 系統在此模式下會封鎖語音麥克風。若本堂課有語音題，請改開 <b>Safari 瀏覽器</b>作答（建議回桌面長按刪除此舊捷徑）。</div>
+<div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<button id="copySafariUrlJoinBtn" type="button" style="background:#d97706;color:#fff;border:0;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:900">📋 複製網址（改開 Safari 貼上）</button>
+<span id="copySafariUrlJoinHint" style="font-size:12px;color:#15803d;font-weight:900"></span>
+</div>
+</div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
 <div id="joinTopHint" style="flex:1;text-align:center;color:var(--muted);font-size:13px">輸入大螢幕上的 6 位數字（或回家作業代碼）</div>
-<button id="pwaInstallAppBtn" type="button" class="hidden" style="background:#ede9fe;color:var(--purple);border:1.5px solid #c4b5fd;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:900;white-space:nowrap" title="安裝至平板主畫面，全螢幕作答免網址列干擾">📲 安裝全螢幕</button>
+<button id="pwaInstallAppBtn" type="button" class="hidden" style="background:#ede9fe;color:var(--purple);border:1.5px solid #c4b5fd;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:900;white-space:nowrap" title="安裝至裝置主畫面（Android／電腦適用）">📲 安裝全螢幕</button>
 </div>
 <div class="pinRowWrap">
 <input id="pinInput" type="tel" aria-label="房號" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數房間 PIN 碼">
@@ -134,6 +150,13 @@
 </div>
 <p id="voiceAnswerStatus" style="font-size:15.5px;margin:0">請直接說出「答案的文字內容」。</p>
 <div id="voiceFallbackNotice" class="voiceFallbackNotice hidden"></div>
+<div id="iosStandaloneVoiceRescueBar" class="hwSelfRescueBar hidden" style="flex-direction:column;align-items:center;background:#fffbeb;border:2px solid #f59e0b;border-radius:12px;padding:9px 12px;margin-top:6px">
+<div style="font-size:13px;font-weight:900;color:#92400e;line-height:1.45">⚠️ iPad「主畫面全螢幕圖示」無法開啟語音麥克風！請複製本房網址改用 <b>Safari</b> 開啟，或請老師從大螢幕為你切換點選／手寫模式：</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center">
+<button id="copySafariUrlVoiceBtn" type="button" style="background:#d97706;color:#fff;border:0;border-radius:999px;padding:7px 15px;font-size:13.5px;font-weight:900">📋 複製本房網址（改開 Safari 貼上）</button>
+<span id="copySafariUrlVoiceHint" style="font-size:12.5px;color:#15803d;font-weight:900"></span>
+</div>
+</div>
 <div id="hwVoiceSelfRescueBar" class="hwSelfRescueBar hidden">
 <button id="hwFallbackChoiceBtn" type="button" class="hwSelfRescueBtn">👆 改用點選選項作答</button>
 <button id="hwFallbackHwBtn" type="button" class="hwSelfRescueBtn">✍️ 改用手寫板作答</button>
@@ -746,6 +769,10 @@ if (!aiepMemDriveImgCache.has(pair[0])) rememberDriveImgInMemPool(pair[0], pair[
 
 // Register Smart Split-Strategy Service Worker & PWA Install Controller
 let aiepDeferredInstallPrompt = null;
+function isIosDevice() {
+const ua = navigator.userAgent || "";
+return Boolean(/iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+}
 function isRunningStandalonePwa() {
 try {
 return Boolean(
@@ -757,22 +784,61 @@ window.navigator?.standalone === true
 return false;
 }
 }
+function isIosStandaloneWebApp() {
+return Boolean(isIosDevice() && isRunningStandalonePwa());
+}
 function isIosSafariInstallable() {
-const ua = navigator.userAgent || "";
-const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const isCriOSOrFxiOS = /CriOS|FxiOS|EdgiOS|Line\/|FBAN|FBAV/i.test(ua);
-return Boolean(isIOS && !isCriOSOrFxiOS && !isRunningStandalonePwa());
+// iOS/iPadOS standalone WebClips block webkitSpeechRecognition; disable standalone install prompt on iPad/iPhone.
+return false;
+}
+async function copyCurrentRoomUrlForSafari(hintElId) {
+const urlObj = new URL(location.href);
+const activePin = roomRef?.id || document.getElementById("pinInput")?.value?.trim() || "";
+if (/^\d{6}$/.test(activePin)) urlObj.searchParams.set("pin", activePin);
+const targetUrl = urlObj.href;
+let copied = false;
+try {
+if (navigator.clipboard?.writeText) {
+await navigator.clipboard.writeText(targetUrl);
+copied = true;
+}
+} catch {}
+if (!copied) {
+try {
+const ta = document.createElement("textarea");
+ta.value = targetUrl;
+ta.style.cssText = "position:fixed;left:-9999px;top:0";
+document.body.appendChild(ta);
+ta.focus();
+ta.select();
+copied = document.execCommand("copy");
+ta.remove();
+} catch {}
+}
+const hintEl = document.getElementById(hintElId);
+if (hintEl) {
+hintEl.textContent = copied
+? "✅ 已複製！請回主畫面打開 Safari，在網址列貼上前往。"
+: ("請在 Safari 輸入：" + targetUrl);
+}
 }
 function syncPwaInstallButtonVisibility() {
+const joinWarn = document.getElementById("iosStandaloneJoinWarnBox");
+if (joinWarn) joinWarn.classList.toggle("hidden", !isIosStandaloneWebApp());
 const btn = document.getElementById("pwaInstallAppBtn");
 if (!btn) return;
-if (isRunningStandalonePwa()) {
+if (isRunningStandalonePwa() || isIosDevice()) {
 btn.classList.add("hidden");
 return;
 }
-const canInstall = Boolean(aiepDeferredInstallPrompt || isIosSafariInstallable());
+const canInstall = Boolean(aiepDeferredInstallPrompt);
 btn.classList.toggle("hidden", !canInstall);
 }
+document.addEventListener("DOMContentLoaded", () => {
+syncPwaInstallButtonVisibility();
+document.getElementById("copySafariUrlJoinBtn")?.addEventListener("click", () => copyCurrentRoomUrlForSafari("copySafariUrlJoinHint"));
+document.getElementById("copySafariUrlVoiceBtn")?.addEventListener("click", () => copyCurrentRoomUrlForSafari("copySafariUrlVoiceHint"));
+});
 function showIosAddToHomeGuide() {
 let dlg = document.getElementById("aiepIosPwaGuideModal");
 if (!dlg) {
@@ -1777,11 +1843,27 @@ syncHandwritingSelectionUI(curQ);
 let hwActivePointerId = null;
 let hwGuardTimer = null;
 let lastSyncedVvh = 0;
+let desiredFitLockArgs = { fitActive: false, hwActive: false, canvasActive: false, canvasTrace: false };
+function isPinchZoomedIn() {
+const sc = Number(window.visualViewport?.scale || 1);
+return Number.isFinite(sc) && sc > 1.03;
+}
 function syncVisualViewportHeight() {
-const h = Math.round(window.visualViewport?.height || window.innerHeight || 0);
+const zoomed = isPinchZoomedIn();
+const rawH = zoomed
+? (window.innerHeight || document.documentElement.clientHeight || 0)
+: (window.visualViewport?.height || window.innerHeight || 0);
+const h = Math.round(rawH);
 if (h > 0 && h !== lastSyncedVvh) {
 lastSyncedVvh = h;
 document.documentElement.style.setProperty("--vvh", h + "px");
+}
+if (desiredFitLockArgs.fitActive) {
+const shouldLockOverflow = !zoomed;
+document.documentElement.classList.toggle("playFitLock", shouldLockOverflow);
+document.body.classList.toggle("playFitLock", shouldLockOverflow);
+const wrapEl = document.querySelector(".wrap");
+wrapEl?.classList.toggle("playFitActive", shouldLockOverflow);
 }
 }
 function fitHandwritingCanvas() {
@@ -1822,10 +1904,12 @@ const fitOn = Boolean(fitActive);
 const hwOn = Boolean(fitOn && hwActive);
 const cvOn = Boolean(fitOn && canvasActive);
 const cvTraceOn = Boolean(cvOn && canvasTrace);
-document.documentElement.classList.toggle("playFitLock", fitOn);
-document.body.classList.toggle("playFitLock", fitOn);
+desiredFitLockArgs = { fitActive: fitOn, hwActive: hwOn, canvasActive: cvOn, canvasTrace: cvTraceOn };
+const effectiveLock = Boolean(fitOn && !isPinchZoomedIn());
+document.documentElement.classList.toggle("playFitLock", effectiveLock);
+document.body.classList.toggle("playFitLock", effectiveLock);
 const wrapEl = document.querySelector(".wrap");
-wrapEl?.classList.toggle("playFitActive", fitOn);
+wrapEl?.classList.toggle("playFitActive", effectiveLock);
 wrapEl?.classList.toggle("hwModeActive", hwOn);
 wrapEl?.classList.toggle("canvasModeActive", cvOn);
 wrapEl?.classList.toggle("canvasTraceActive", cvTraceOn);
@@ -2884,7 +2968,8 @@ window.addEventListener("pagehide", () => { releaseStudentScreenWakeLock(); });
 window.addEventListener("beforeunload", () => { releaseStudentScreenWakeLock(); });
 async function prewarmStudentMediaPermissions({ wantMic = false, wantCam = false } = {}) {
 if (!navigator.mediaDevices?.getUserMedia) return;
-const needM = Boolean(wantMic && !prewarmedMicGranted);
+// On iPad/iPhone WebKit, calling getUserMedia({audio:true}) clashes with webkitSpeechRecognition AVAudioSession.
+const needM = Boolean(wantMic && !prewarmedMicGranted && !isIosDevice());
 const needC = Boolean(wantCam && !prewarmedCamGranted && !(photoStream && photoStream.active));
 if (!needM && !needC) return;
 try {
@@ -4334,10 +4419,15 @@ const isEnVoiceQ = detectQuestionSpeechLocale(question) === "en-US";
 $("voicePanelTitle").textContent = isEnVoiceQ
 ? (qMode.fuzzyVoice ? "🎙 英語語音辨識（en-US・特教發音容錯）" : "🎙 英語語音辨識作答 (en-US)")
 : (qMode.fuzzyVoice ? "🎙 語音辨識作答（特教模糊容錯）" : "🎙 語音辨識作答");
-const supported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+const iosStandaloneBlocked = isIosStandaloneWebApp();
+const supported = Boolean((window.SpeechRecognition || window.webkitSpeechRecognition) && !iosStandaloneBlocked);
 $("startVoiceBtn").disabled = !supported || !answerReady;
+$("iosStandaloneVoiceRescueBar")?.classList.toggle("hidden", !iosStandaloneBlocked);
 $("hwVoiceSelfRescueBar")?.classList.toggle("hidden", !(isHomeworkSession && !supported));
-if (!supported) {
+if (iosStandaloneBlocked) {
+reportStudentMicIssue(true);
+$("voiceAnswerStatus").textContent = "⚠️ iPad「主畫面全螢幕模式」不支援網頁語音收音！" + (vFallback ? "請直接使用下方備援作答！" : "請點下方按鈕複製網址改開 Safari，或請老師在大螢幕幫你切換為點選／手寫模式。");
+} else if (!supported) {
 reportStudentMicIssue(true);
 const isInApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent || "");
 $("voiceAnswerStatus").textContent = (isInApp
@@ -5677,7 +5767,7 @@ if (remoteNarrationCompletedKey !== rKey && remoteNarrationFailedKey !== rKey &&
 }
 startVoiceAnswer(false);
 }
-$("startVoiceBtn").onclick = async () => {
+$("startVoiceBtn").onclick = () => {
 if (voiceRecognition) {
 voiceRelistenCount = 99;
 stopVoiceRecognition(false);
@@ -5690,14 +5780,7 @@ voiceRestartTimer = null;
 voiceRelistenCount = 0;
 voiceCustomStatus = "";
 $("startVoiceBtn").classList.remove("needsManualTap");
-if (!prewarmedMicGranted && navigator.mediaDevices?.getUserMedia) {
-try {
-const ms = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-prewarmedMicGranted = true;
-ms.getTracks().forEach(t => t.stop());
-reportStudentMicIssue(false);
-} catch {}
-}
+// Execute SpeechRecognition.start() synchronously within the tap gesture (critical for iPad Safari!)
 startVoiceAnswer(true);
 }
 };
@@ -5871,10 +5954,20 @@ submitRecognizedChoice(pendingInterimChoice);
 return;
 }
 if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+if (isIosStandaloneWebApp()) {
+$("iosStandaloneVoiceRescueBar")?.classList.remove("hidden");
+promptManualTap("⚠️ iPad「主畫面全螢幕圖示」被系統封鎖語音麥克風！請點下方按鈕複製網址改開 Safari 作答，或請老師切換點選／手寫。", true);
+return;
+}
+const deniedMsg = isIosDevice()
+? "⚠️ iPad 語音權限未開啟：請點 Safari 網址列左側「大小／AA（或設定圖示）➔ 網站設定 ➔ 麥克風設為允許」，並確認 iPad「設定 ➔ 一般 ➔ 鍵盤 ➔ 啟用聽寫」已開啟後再點上方按鈕。"
+: isRunningStandalonePwa()
+? "⚠️ 全螢幕模式麥克風權限未開啟：請點右上角「⋮ ➔ 在瀏覽器中開啟」允許麥克風，或回桌面長按搶答器圖示開啟麥克風權限。"
+: "⚠️ 麥克風權限被拒絕！請點網址列左側「鎖頭／設定」允許麥克風權限後，再點上方按鈕。";
 promptManualTap(
 fromUserTap
-? "⚠️ 麥克風權限被拒絕！請點網址列左側「鎖頭／設定」允許麥克風權限後，再點上方按鈕。"
-: "👆 老師已為你開啟語音作答，請點一下上方綠色「🎙 點此開始說答案」按鈕啟動麥克風！",
+? deniedMsg
+: "👆 請點一下上方綠色「🎙 點此開始說答案」按鈕以啟動麥克風！",
 Boolean(fromUserTap)
 );
 return;
