@@ -113,6 +113,7 @@
 <option value="voice_fuzzy">🎤 模糊語音容錯</option>
 <option value="hw">✏️ 手寫輸入作答</option>
 <option value="hw_trace">✏️ 手寫(淺色底字)</option>
+<option value="canvas_dashed">✍️ 描圖繪圖(淺色虛線)</option>
 </select>
 <span id="playScore" class="scorePill">0 分</span>
 </div>
@@ -185,6 +186,7 @@
 <span id="canvasPanelTitle" style="font-size:16px;font-weight:900;color:var(--purple)">🎨 畫布繪圖評量</span>
 <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
 <button id="canvasReadPromptBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#ede9fe;color:var(--purple);border-color:#c4b5fd">🔊 唸題目</button>
+<button id="drawToggleDashedDetailBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#faf5ff;color:#5b21b6;border-color:#c4b5fd" title="切換圖片轉換虛線的精簡程度">✨ 線稿：標準</button>
 <button id="drawToggleTraceOpacityBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px">👁️ 底圖：淺色</button>
 <span id="canvasPeerBadge" class="photoPeerBadge ok">🟢 官方雲端傳圖就緒</span>
 </div>
@@ -376,7 +378,7 @@ let photoSubmitting = false;
 let actionSelfSubmitting = false;
 let padSubmitting = false;
 let localHwVoiceFallback = "";
-const VALID_STUDENT_MODES = ["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace"];
+const VALID_STUDENT_MODES = ["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace", "canvas_dashed"];
 function isChoiceLikeStudentMode(modeCode) {
 return modeCode === "choice" || modeCode === "choice3" || modeCode === "choice2" || modeCode === "choice1";
 }
@@ -390,6 +392,7 @@ if (c === "choice_2" || c === "2選1") return "choice2";
 if (c === "choice_1" || c === "1選1") return "choice1";
 if (c === "handwriting") return "hw";
 if (c === "handwriting_trace" || c === "trace") return "hw_trace";
+if (c === "canvas_dashed" || c === "dashed" || c === "描圖繪圖" || c === "描圖") return "canvas_dashed";
 if (c === "fuzzy") return "voice_fuzzy";
 return "";
 }
@@ -527,6 +530,7 @@ const QMODE_CODE_TO_NAME = {
 "\u200C": "handwriting",
 "\u200C\u200C": "photo",
 "\u200C\u200C\u200B": "action",
+"\u200C\u200C\u200C\u200B\u200B": "canvas_dashed",
 "\u200C\u200C\u200C\u200B": "canvas_trace",
 "\u200C\u200C\u200C": "canvas",
 "\u200B": "choice"
@@ -540,7 +544,9 @@ if (v) return fz ? "voice_fuzzy" : "voice";
 if (obj.handwritingInput || obj.handwritingTrace) return obj.handwritingTrace ? "handwriting_trace" : "handwriting";
 if (obj.photoCapture) return "photo";
 if (obj.actionEval) return "action";
-if (obj.canvasDraw || obj.canvasTrace) return obj.canvasTrace ? "canvas_trace" : "canvas";
+if (obj.canvasDraw || obj.canvasTrace || obj.canvasDashed) {
+return obj.canvasDashed ? "canvas_dashed" : obj.canvasTrace ? "canvas_trace" : "canvas";
+}
 return "choice";
 }
 function buildQuestionModeState(mode, cleanText, goalSlot, explicit) {
@@ -552,8 +558,9 @@ handwritingInput: mode === "handwriting" || mode === "handwriting_trace",
 handwritingTrace: mode === "handwriting_trace",
 photoCapture: mode === "photo",
 actionEval: mode === "action",
-canvasDraw: mode === "canvas" || mode === "canvas_trace",
-canvasTrace: mode === "canvas_trace",
+canvasDraw: mode === "canvas" || mode === "canvas_trace" || mode === "canvas_dashed",
+canvasTrace: mode === "canvas_trace" || mode === "canvas_dashed",
+canvasDashed: mode === "canvas_dashed",
 goalSlot,
 mode,
 explicit
@@ -581,7 +588,7 @@ const goalSlot = parseQuestionGoalSlotFromObj(q);
 if (match) {
 return buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
 }
-if (q && ["voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace"].some(k => typeof q[k] === "boolean")) {
+if (q && ["voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace", "canvasDashed"].some(k => typeof q[k] === "boolean")) {
 return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goalSlot, true);
 }
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
@@ -1121,6 +1128,13 @@ const opts = Array.isArray(qObj.options) ? qObj.options : [];
 const optImgs = Array.isArray(qObj.optionImageDriveIds) ? qObj.optionImageDriveIds : [];
 const textOptCnt = [0, 1, 2, 3].filter(i => String(opts[i] || "").trim().length > 0).length;
 const totalValidOptCnt = [0, 1, 2, 3].filter(i => Boolean(String(opts[i] || "").trim() || mediaId(optImgs[i]))).length;
+const hasQRefImg = Boolean(mediaId(qObj.imageDriveId) || qObj.imageBase64);
+if (stuMode === "canvas_dashed") {
+if (base.canvasDraw || hasQRefImg) {
+return buildQuestionModeState("canvas_dashed", base.cleanText, base.goalSlot, true);
+}
+return base;
+}
 if (base.photoCapture || base.canvasDraw) {
 const minOptNeeded = stuMode === "choice1" ? 1 : 2;
 if (isChoiceLikeStudentMode(stuMode) && totalValidOptCnt >= minOptNeeded) {
@@ -2380,7 +2394,9 @@ const mode = qMode || parseQuestionModeFromObj(question, room);
 const clean = String(mode.cleanText || stripQuestionModeTag(question?.text || "")).trim();
 if (mode.canvasDraw) {
 if (!clean || /^[\s.,，。！？!?：:；;\-_~]+$/.test(clean)) {
-return mode.canvasTrace
+return mode.canvasDashed
+? "描圖繪圖：請沿著畫布上的淺色虛線，描繪出完整的圖形。"
+: mode.canvasTrace
 ? "畫布評量：請在淺色基準底圖上描繪、塗色或圈出正確目標。"
 : "畫布評量：請對照題目圖片，在畫布上畫出相同的圖案。";
 }
@@ -3023,6 +3039,7 @@ voice: "v",
 voice_fuzzy: "f",
 hw: "h",
 hw_trace: "t",
+canvas_dashed: "g",
 default: "d"
 };
 const ROOM_SHORT_TO_MODE = {
@@ -3034,6 +3051,7 @@ v: "voice",
 f: "voice_fuzzy",
 h: "hw",
 t: "hw_trace",
+g: "canvas_dashed",
 d: "default"
 };
 
@@ -4011,7 +4029,8 @@ choice1: "🎛️ 你的專屬作答方式：👆 1選1 點選作答",
 voice: "🎛️ 你的專屬作答方式：🎤 語音辨識作答",
 voice_fuzzy: "🎛️ 你的專屬作答方式：🎤 語音辨識（特教模糊容錯）",
 hw: "🎛️ 你的專屬作答方式：✏️ 手寫輸入作答",
-hw_trace: "🎛️ 你的專屬作答方式：✏️ 手寫輸入（淺色底字提示）"
+hw_trace: "🎛️ 你的專屬作答方式：✏️ 手寫輸入（淺色底字提示）",
+canvas_dashed: "🎛️ 你的專屬作答方式：✍️ 描圖繪圖（淺色虛線引導）"
 };
 const showLob = Boolean(lobOverride && lobLabels[lobOverride]);
 lobModePill.classList.toggle("hidden", !showLob);
@@ -4163,7 +4182,8 @@ choice1: "👆 個別模式：1選1",
 voice: "🎤 個別模式：語音",
 voice_fuzzy: "🎤 個別模式：模糊語音",
 hw: "✏️ 個別模式：手寫",
-hw_trace: "✏️ 個別模式：手寫(底字)"
+hw_trace: "✏️ 個別模式：手寫(底字)",
+canvas_dashed: "✍️ 個別模式：描圖繪圖"
 };
 const showHudPill = Boolean(!isHomeworkSession && activeStuOverride && badgeLabels[activeStuOverride]);
 modeBadgeEl.classList.toggle("hidden", !showHudPill);
@@ -4323,7 +4343,7 @@ $("actionEvalStudentMsg").textContent = isHomeworkSession
 : "請觀看大螢幕的示範影片進行實作操作，本題由老師將拍攝的操作影片匯入主持端統一評量計分！";
 }
 $("countdownSubText").textContent = isCanvasMode
-? "倒數結束後開啟畫布作畫比對"
+? (qMode.canvasDashed ? "倒數結束後開啟淺色虛線描圖畫布" : "倒數結束後開啟畫布作畫比對")
 : isPhotoMode
 ? "倒數結束後開啟相機拍照作答"
 : isVoiceMode
@@ -4333,7 +4353,7 @@ $("countdownSubText").textContent = isCanvasMode
 : "倒數結束後顯示選項";
 if (waitingForNarration) {
 $("submittedMessage").textContent = isCanvasMode
-? "題目念完後將倒數 3 秒並開啟畫布作畫比對"
+? (qMode.canvasDashed ? "題目念完後將倒數 3 秒並開啟淺色虛線描圖畫布" : "題目念完後將倒數 3 秒並開啟畫布作畫比對")
 : isPhotoMode
 ? "題目念完後將倒數 3 秒並開啟相機拍照比對"
 : isVoiceMode
@@ -6540,9 +6560,349 @@ let drawEraserOn = false;
 let drawActiveQuestionKey = "";
 let drawTraceOpacityIdx = 0;
 const DRAW_TRACE_OPACITIES = [0.28, 0.50, 0.12];
+const DRAW_DASHED_OPACITIES = [0.48, 0.78, 0.24];
 const DRAW_TRACE_LABELS = ["👁️ 底圖：淺色", "👁️ 底圖：清晰", "👁️ 底圖：極淡"];
+const DRAW_DASHED_LABELS = ["👁️ 虛線：淺色", "👁️ 虛線：清晰", "👁️ 虛線：極淡"];
+let drawDashedDetailMode = "standard";
+const dashedLineArtCache = new Map();
+let activeDashedUnderlayCanvas = null;
+let activeDashedUnderlaySig = "";
 let drawTraceCorsImg = null;
 let drawTraceCorsKey = "";
+
+function buildDashedLineArtFromImageElement(imgEl, detailMode = "standard") {
+if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return null;
+const GW = 360, GH = 270;
+const srcC = document.createElement("canvas");
+srcC.width = GW;
+srcC.height = GH;
+const sCtx = srcC.getContext("2d");
+sCtx.fillStyle = "#ffffff";
+sCtx.fillRect(0, 0, GW, GH);
+const iw = imgEl.naturalWidth, ih = imgEl.naturalHeight;
+const pad = 4;
+const scale = Math.min((GW - pad * 2) / iw, (GH - pad * 2) / ih);
+const dw = Math.max(4, Math.round(iw * scale));
+const dh = Math.max(4, Math.round(ih * scale));
+const rx0 = Math.round((GW - dw) / 2);
+const ry0 = Math.round((GH - dh) / 2);
+const rx1 = Math.min(GW - 1, rx0 + dw - 1);
+const ry1 = Math.min(GH - 1, ry0 + dh - 1);
+sCtx.drawImage(imgEl, rx0, ry0, dw, dh);
+let rgba;
+try {
+rgba = sCtx.getImageData(0, 0, GW, GH).data;
+} catch {
+return null;
+}
+
+const totalImgPx = Math.max(1, dw * dh);
+const lum = new Float32Array(GW * GH);
+const chroma = new Uint8Array(GW * GH);
+let nearWhiteCnt = 0;
+let borderSum = 0, borderSq = 0, borderN = 0;
+
+for (let y = ry0; y <= ry1; y++) {
+for (let x = rx0; x <= rx1; x++) {
+const i = y * GW + x;
+const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+const l = 0.299 * r + 0.587 * g + 0.114 * b;
+const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+const ch = mx - mn;
+lum[i] = l;
+chroma[i] = ch;
+if (l > 234 && ch < 26) nearWhiteCnt++;
+if (x === rx0 || x === rx1 || y === ry0 || y === ry1) {
+borderSum += l;
+borderSq += l * l;
+borderN++;
+}
+}
+}
+
+const nearWhiteRatio = nearWhiteCnt / totalImgPx;
+const borderMean = borderN ? (borderSum / borderN) : 255;
+const borderStd = borderN ? Math.sqrt(Math.max(0, borderSq / borderN - borderMean * borderMean)) : 0;
+const isCleanHandDrawnOrLineArt = (nearWhiteRatio >= 0.68 && borderMean > 228 && borderStd < 30);
+
+const skel = new Uint8Array(GW * GH);
+
+if (isCleanHandDrawnOrLineArt) {
+const fg = new Uint8Array(GW * GH);
+for (let y = ry0; y <= ry1; y++) {
+for (let x = rx0; x <= rx1; x++) {
+const i = y * GW + x;
+if (lum[i] < 224 || chroma[i] > 30) fg[i] = 1;
+}
+}
+for (let y = Math.max(3, ry0); y <= Math.min(GH - 4, ry1); y++) {
+for (let x = Math.max(3, rx0); x <= Math.min(GW - 4, rx1); x++) {
+const i = y * GW + x;
+if (!fg[i]) continue;
+const deepSolid = fg[i - 3] && fg[i + 3] && fg[i - 3 * GW] && fg[i + 3 * GW] &&
+fg[i - 2 * GW - 2] && fg[i - 2 * GW + 2] && fg[i + 2 * GW - 2] && fg[i + 2 * GW + 2];
+if (!deepSolid) skel[i] = 1;
+}
+}
+const toClear = [];
+for (let iter = 0; iter < 7; iter++) {
+let changed = false;
+for (let step = 0; step < 2; step++) {
+toClear.length = 0;
+for (let y = Math.max(1, ry0); y <= Math.min(GH - 2, ry1); y++) {
+for (let x = Math.max(1, rx0); x <= Math.min(GW - 2, rx1); x++) {
+const i = y * GW + x;
+if (!skel[i]) continue;
+const p2 = skel[i - GW], p3 = skel[i - GW + 1], p4 = skel[i + 1], p5 = skel[i + GW + 1];
+const p6 = skel[i + GW], p7 = skel[i + GW - 1], p8 = skel[i - 1], p9 = skel[i - GW - 1];
+const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+if (B < 2 || B > 6) continue;
+const A = (!p2 && p3 ? 1 : 0) + (!p3 && p4 ? 1 : 0) + (!p4 && p5 ? 1 : 0) + (!p5 && p6 ? 1 : 0) +
+(!p6 && p7 ? 1 : 0) + (!p7 && p8 ? 1 : 0) + (!p8 && p9 ? 1 : 0) + (!p9 && p2 ? 1 : 0);
+if (A !== 1) continue;
+if (step === 0) {
+if (p2 * p4 * p6 !== 0 || p4 * p6 * p8 !== 0) continue;
+} else {
+if (p2 * p4 * p8 !== 0 || p2 * p6 * p8 !== 0) continue;
+}
+toClear.push(i);
+}
+}
+if (toClear.length) {
+changed = true;
+for (let k = 0; k < toClear.length; k++) skel[toClear[k]] = 0;
+}
+}
+if (!changed) break;
+}
+} else {
+const blur = new Float32Array(GW * GH);
+for (let y = Math.max(1, ry0); y <= Math.min(GH - 2, ry1); y++) {
+for (let x = Math.max(1, rx0); x <= Math.min(GW - 2, rx1); x++) {
+const i = y * GW + x;
+blur[i] = (
+lum[i - GW - 1] + 2 * lum[i - GW] + lum[i - GW + 1] +
+2 * lum[i - 1] + 4 * lum[i] + 2 * lum[i + 1] +
+lum[i + GW - 1] + 2 * lum[i + GW] + lum[i + GW + 1]
+) * 0.0625;
+}
+}
+const mag = new Float32Array(GW * GH);
+const dir = new Uint8Array(GW * GH);
+let magSum = 0, magSq = 0, magCnt = 0;
+const xStart = Math.max(2, rx0 + 2), xEnd = Math.min(GW - 3, rx1 - 2);
+const yStart = Math.max(2, ry0 + 2), yEnd = Math.min(GH - 3, ry1 - 2);
+
+for (let y = yStart; y <= yEnd; y++) {
+for (let x = xStart; x <= xEnd; x++) {
+const i = y * GW + x;
+const gx = -blur[i - GW - 1] + blur[i - GW + 1] - 2 * blur[i - 1] + 2 * blur[i + 1] - blur[i + GW - 1] + blur[i + GW + 1];
+const gy = -blur[i - GW - 1] - 2 * blur[i - GW] - blur[i - GW + 1] + blur[i + GW - 1] + 2 * blur[i + GW] + blur[i + GW + 1];
+const m = Math.hypot(gx, gy);
+mag[i] = m;
+if (m > 8) {
+magSum += m;
+magSq += m * m;
+magCnt++;
+}
+const absGx = Math.abs(gx), absGy = Math.abs(gy);
+if (absGy <= absGx * 0.4142) dir[i] = 0;
+else if (absGx <= absGy * 0.4142) dir[i] = 2;
+else dir[i] = (gx * gy > 0) ? 1 : 3;
+}
+}
+
+const meanM = magCnt ? (magSum / magCnt) : 24;
+const stdM = magCnt ? Math.sqrt(Math.max(0, magSq / magCnt - meanM * meanM)) : 18;
+const highTh = detailMode === "clean"
+? Math.max(58, meanM + 1.45 * stdM)
+: Math.max(36, meanM + 0.78 * stdM);
+const lowTh = highTh * 0.54;
+
+const nms = new Uint8Array(GW * GH);
+const queue = [];
+for (let y = yStart; y <= yEnd; y++) {
+for (let x = xStart; x <= xEnd; x++) {
+const i = y * GW + x;
+const m = mag[i];
+if (m < lowTh) continue;
+const d = dir[i];
+let m1 = 0, m2 = 0;
+if (d === 0) { m1 = mag[i - 1]; m2 = mag[i + 1]; }
+else if (d === 2) { m1 = mag[i - GW]; m2 = mag[i + GW]; }
+else if (d === 1) { m1 = mag[i - GW - 1]; m2 = mag[i + GW + 1]; }
+else { m1 = mag[i - GW + 1]; m2 = mag[i + GW - 1]; }
+if (m >= m1 && m >= m2) {
+if (m >= highTh) {
+nms[i] = 2;
+skel[i] = 1;
+queue.push(i);
+} else {
+nms[i] = 1;
+}
+}
+}
+}
+while (queue.length) {
+const cur = queue.pop();
+const cx = cur % GW, cy = (cur / GW) | 0;
+for (let dy = -1; dy <= 1; dy++) {
+for (let dx = -1; dx <= 1; dx++) {
+if (dx === 0 && dy === 0) continue;
+const ni = (cy + dy) * GW + (cx + dx);
+if (nms[ni] === 1) {
+nms[ni] = 2;
+skel[ni] = 1;
+queue.push(ni);
+}
+}
+}
+}
+}
+
+const visited = new Uint8Array(GW * GH);
+const dirs8 = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
+const traceHalfChain = (sx, sy) => {
+const pts = [];
+let cx = sx, cy = sy;
+let prevDx = 0, prevDy = 0;
+while (true) {
+let bestNx = -1, bestNy = -1, bestScore = -99;
+for (let d = 0; d < 8; d++) {
+const dx = dirs8[d][0], dy = dirs8[d][1];
+const nx = cx + dx, ny = cy + dy;
+if (nx < 0 || nx >= GW || ny < 0 || ny >= GH) continue;
+const ni = ny * GW + nx;
+if (!skel[ni] || visited[ni]) continue;
+const align = (prevDx || prevDy) ? (dx * prevDx + dy * prevDy) : 0;
+const orthBonus = (dx === 0 || dy === 0) ? 0.15 : 0;
+const sc = align + orthBonus;
+if (sc > bestScore) {
+bestScore = sc;
+bestNx = nx;
+bestNy = ny;
+}
+}
+if (bestNx < 0) break;
+visited[bestNy * GW + bestNx] = 1;
+prevDx = bestNx - cx;
+prevDy = bestNy - cy;
+cx = bestNx;
+cy = bestNy;
+pts.push([cx, cy]);
+}
+return pts;
+};
+
+const minChainLen = isCleanHandDrawnOrLineArt ? 2 : (detailMode === "clean" ? 13 : 6);
+const outCanvas = document.createElement("canvas");
+outCanvas.width = 720;
+outCanvas.height = 540;
+const oCtx = outCanvas.getContext("2d");
+oCtx.clearRect(0, 0, 720, 540);
+oCtx.strokeStyle = "#6d28d9";
+oCtx.fillStyle = "#6d28d9";
+oCtx.lineWidth = isCleanHandDrawnOrLineArt ? 4.0 : 3.2;
+oCtx.lineCap = "round";
+oCtx.lineJoin = "round";
+oCtx.setLineDash([12, 9]);
+
+for (let y = ry0; y <= ry1; y++) {
+for (let x = rx0; x <= rx1; x++) {
+const i = y * GW + x;
+if (!skel[i] || visited[i]) continue;
+visited[i] = 1;
+const branchA = traceHalfChain(x, y);
+const branchB = traceHalfChain(x, y);
+branchB.reverse();
+const chain = [...branchB, [x, y], ...branchA];
+if (chain.length < minChainLen) {
+if (isCleanHandDrawnOrLineArt && chain.length >= 1) {
+oCtx.beginPath();
+oCtx.arc(x * 2 + 1, y * 2 + 1, 2.5, 0, Math.PI * 2);
+oCtx.fill();
+}
+continue;
+}
+oCtx.beginPath();
+for (let k = 0; k < chain.length; k++) {
+let px = chain[k][0], py = chain[k][1];
+if (k > 0 && k < chain.length - 1) {
+px = 0.25 * chain[k - 1][0] + 0.5 * px + 0.25 * chain[k + 1][0];
+py = 0.25 * chain[k - 1][1] + 0.5 * py + 0.25 * chain[k + 1][1];
+}
+const sx = px * 2 + 1, sy = py * 2 + 1;
+if (k === 0) oCtx.moveTo(sx, sy);
+else oCtx.lineTo(sx, sy);
+}
+oCtx.stroke();
+}
+}
+
+const dataUrl = outCanvas.toDataURL("image/png");
+return { canvas: outCanvas, dataUrl };
+}
+
+function applyActiveUnderlayToDom(question, qMode) {
+const underlayEl = $("drawEvalUnderlayImg");
+if (!underlayEl) return;
+const isTrace = Boolean(qMode?.canvasTrace);
+const isDashed = Boolean(qMode?.canvasDashed);
+if (!isTrace) {
+underlayEl.classList.add("hidden");
+underlayEl.style.filter = "";
+return;
+}
+const opacities = isDashed ? DRAW_DASHED_OPACITIES : DRAW_TRACE_OPACITIES;
+const labels = isDashed ? DRAW_DASHED_LABELS : DRAW_TRACE_LABELS;
+underlayEl.style.opacity = String(opacities[drawTraceOpacityIdx]);
+if ($("drawToggleTraceOpacityBtn")) {
+$("drawToggleTraceOpacityBtn").textContent = labels[drawTraceOpacityIdx];
+}
+const dId = mediaId(question?.imageDriveId);
+const b64 = question?.imageBase64 || "";
+const hasRef = Boolean(dId || b64);
+if (!hasRef) {
+underlayEl.classList.add("hidden");
+underlayEl.removeAttribute("src");
+activeDashedUnderlayCanvas = null;
+activeDashedUnderlaySig = "";
+return;
+}
+if (isDashed) {
+const imgSig = dId || fastB64Key(b64);
+const cacheSig = `${imgSig}:${drawDashedDetailMode}`;
+if (dashedLineArtCache.has(cacheSig)) {
+const hit = dashedLineArtCache.get(cacheSig);
+activeDashedUnderlayCanvas = hit.canvas;
+activeDashedUnderlaySig = cacheSig;
+underlayEl.style.filter = "";
+if (underlayEl.getAttribute("src") !== hit.dataUrl) underlayEl.src = hit.dataUrl;
+underlayEl.classList.remove("hidden");
+return;
+}
+if (drawTraceCorsImg && drawTraceCorsImg.naturalWidth > 0) {
+const built = buildDashedLineArtFromImageElement(drawTraceCorsImg, drawDashedDetailMode);
+if (built) {
+if (dashedLineArtCache.size > 32) dashedLineArtCache.clear();
+dashedLineArtCache.set(cacheSig, built);
+activeDashedUnderlayCanvas = built.canvas;
+activeDashedUnderlaySig = cacheSig;
+underlayEl.style.filter = "";
+underlayEl.src = built.dataUrl;
+underlayEl.classList.remove("hidden");
+return;
+}
+}
+activeDashedUnderlayCanvas = null;
+activeDashedUnderlaySig = "";
+underlayEl.style.filter = "grayscale(1) contrast(1.65) brightness(1.08)";
+setSmartDriveImg(underlayEl, dId, b64, 800);
+return;
+}
+underlayEl.style.filter = "";
+setSmartDriveImg(underlayEl, dId, b64, 800);
+}
 const drawStrokeLayerCanvas = document.createElement("canvas");
 drawStrokeLayerCanvas.width = 720;
 drawStrokeLayerCanvas.height = 540;
@@ -6603,7 +6963,13 @@ const im = new Image();
 if (!urls[idx].startsWith("data:")) im.crossOrigin = "anonymous";
 im.onload = () => {
 if (drawTraceCorsKey !== qKey) return;
-if (im.naturalWidth > 0) { drawTraceCorsImg = im; if (dId && !urls[idx].startsWith("data:")) cacheLoadedCorsDriveImageToVault(dId, im); }
+if (im.naturalWidth > 0) {
+drawTraceCorsImg = im;
+if (dId && !urls[idx].startsWith("data:")) cacheLoadedCorsDriveImageToVault(dId, im);
+const curQ = currentActiveQuestionObj();
+const curM = curQ ? getEffectiveQuestionMode(curQ) : null;
+if (curM?.canvasDashed) applyActiveUnderlayToDom(curQ, curM);
+}
 else { idx++; tryNext(); }
 };
 im.onerror = () => { idx++; tryNext(); };
@@ -6617,23 +6983,24 @@ if (!isHomeworkSession) watchStudentPhotoDocForQuestion(index);
 const imgSig = mediaId(question?.imageDriveId) || fastB64Key(question?.imageBase64 || "");
 const key = (roomRef?.id || "") + ":" + (isHomeworkSession ? hwRound : 0) + ":" + index + ":" + imgSig;
 const isTrace = Boolean(qMode?.canvasTrace);
+const isDashed = Boolean(qMode?.canvasDashed);
+const hasRefImgNow = Boolean(mediaId(question?.imageDriveId) || question?.imageBase64);
 const isRemOrHw = Boolean(room?.playMode === "remote" || isHomeworkSession);
-$("canvasPanelTitle").textContent = isTrace ? "🖼️ 畫布描繪／圈選" : "🎨 畫布繪圖評量";
+$("canvasPanelTitle").textContent = isDashed ? "✍️ 描圖繪圖（淺色虛線引導）" : isTrace ? "🖼️ 畫布描繪／圈選" : "🎨 畫布繪圖評量";
 $("drawBoardStage")?.classList.toggle("hasGrid", !isTrace);
-$("drawToggleTraceOpacityBtn")?.classList.toggle("hidden", !isTrace);
+$("drawToggleTraceOpacityBtn")?.classList.toggle("hidden", !(isTrace && hasRefImgNow));
+$("drawToggleDashedDetailBtn")?.classList.toggle("hidden", !(isDashed && hasRefImgNow));
+if ($("drawToggleDashedDetailBtn")) {
+$("drawToggleDashedDetailBtn").textContent = drawDashedDetailMode === "clean" ? "✨ 線稿：精簡輪廓" : "✨ 線稿：標準";
+}
 $("canvasReadPromptBtn")?.classList.toggle("hidden", !(isRemOrHw && window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined"));
 loadCorsUnderlayForExport(key, question);
-const underlayEl = $("drawEvalUnderlayImg");
-if (isTrace && underlayEl) {
-const dId = mediaId(question?.imageDriveId);
-const b64 = question?.imageBase64 || "";
-setSmartDriveImg(underlayEl, dId, b64, 800);
-underlayEl.style.opacity = String(DRAW_TRACE_OPACITIES[drawTraceOpacityIdx]);
-} else if (underlayEl) {
-underlayEl.classList.add("hidden");
-}
-if (drawActiveQuestionKey !== key) {
-drawActiveQuestionKey = key;
+applyActiveUnderlayToDom(question, qMode);
+const modeVariantKey = `${key}:${isDashed ? "dashed" : isTrace ? "trace" : "free"}`;
+if (drawActiveQuestionKey !== modeVariantKey) {
+const sameQuestionImg = drawActiveQuestionKey && drawActiveQuestionKey.startsWith(key + ":");
+drawActiveQuestionKey = modeVariantKey;
+if (!sameQuestionImg) {
 hwCanvasRetryCount = 0;
 photoAwaitingVerify = false;
 photoAttemptCounter = 0;
@@ -6643,25 +7010,37 @@ drawCurrentStroke = null;
 drawActivePointerId = null;
 redrawDrawEvalCanvas();
 $("submitCanvasDrawBtn").disabled = false;
-$("submitCanvasDrawBtn").textContent = "🎨 送出畫布作品比對";
+$("submitCanvasDrawBtn").textContent = isDashed ? "✍️ 送出描圖作品比對" : "🎨 送出畫布作品比對";
 $("hwCanvasForceSubmitBtn")?.classList.add("hidden");
+}
 if (isHomeworkSession) updateStudentPeerBadge(false, "🟢 作業本機圖形辨識就緒");
 setCanvasVerifyBanner(
-isTrace
+isDashed
+? (hasRefImgNow
+? "請沿著畫布上的「淺色虛線」完整描繪出圖形線條後按送出！"
+: "⏳ 請等待老師在大螢幕手繪出題，畫布將自動產生淺色虛線供你描繪！")
+: isTrace
 ? "請直接在淺色基準底圖上描邊、塗色或圈出目標後按送出！"
 : "請對照題目圖在畫布作畫，未通過會保留筆跡供直接修改！"
 );
 }
 requestAnimationFrame(fitEvalDrawCanvas);
 }
-function exportCompositeDrawEvalJpeg(isTrace) {
+function exportCompositeDrawEvalJpeg(isTrace, isDashed = false) {
 const out = document.createElement("canvas");
 out.width = 720;
 out.height = 540;
 const ctx = out.getContext("2d");
 ctx.fillStyle = "#ffffff";
 ctx.fillRect(0, 0, 720, 540);
-if (isTrace && drawTraceCorsImg && drawTraceCorsImg.naturalWidth > 0) {
+if (isDashed && activeDashedUnderlayCanvas) {
+try {
+ctx.save();
+ctx.globalAlpha = 0.36;
+ctx.drawImage(activeDashedUnderlayCanvas, 0, 0, 720, 540);
+ctx.restore();
+} catch {}
+} else if (isTrace && drawTraceCorsImg && drawTraceCorsImg.naturalWidth > 0) {
 try {
 const iw = drawTraceCorsImg.naturalWidth, ih = drawTraceCorsImg.naturalHeight;
 const pad = 8;
@@ -6763,10 +7142,24 @@ redrawDrawEvalCanvas();
 };
 $("drawToggleTraceOpacityBtn").onclick = () => {
 drawTraceOpacityIdx = (drawTraceOpacityIdx + 1) % DRAW_TRACE_OPACITIES.length;
+const curQ = currentActiveQuestionObj();
+const curM = curQ ? getEffectiveQuestionMode(curQ) : null;
+const isDashed = Boolean(curM?.canvasDashed);
+const opacities = isDashed ? DRAW_DASHED_OPACITIES : DRAW_TRACE_OPACITIES;
+const labels = isDashed ? DRAW_DASHED_LABELS : DRAW_TRACE_LABELS;
 const img = $("drawEvalUnderlayImg");
-if (img) img.style.opacity = String(DRAW_TRACE_OPACITIES[drawTraceOpacityIdx]);
-$("drawToggleTraceOpacityBtn").textContent = DRAW_TRACE_LABELS[drawTraceOpacityIdx];
+if (img) img.style.opacity = String(opacities[drawTraceOpacityIdx]);
+$("drawToggleTraceOpacityBtn").textContent = labels[drawTraceOpacityIdx];
 };
+$("drawToggleDashedDetailBtn")?.addEventListener("click", () => {
+drawDashedDetailMode = drawDashedDetailMode === "standard" ? "clean" : "standard";
+if ($("drawToggleDashedDetailBtn")) {
+$("drawToggleDashedDetailBtn").textContent = drawDashedDetailMode === "clean" ? "✨ 線稿：精簡輪廓" : "✨ 線稿：標準";
+}
+const curQ = currentActiveQuestionObj();
+const curM = curQ ? getEffectiveQuestionMode(curQ) : null;
+if (curQ && curM?.canvasDashed) applyActiveUnderlayToDom(curQ, curM);
+});
 async function evaluateHomeworkCanvasDrawingLocal(question, isTrace) {
 const GW = 120, GH = 90;
 // 1) 將學生實際可見筆跡（已扣除橡皮擦擦除部分）渲染至 720x540 圖層再縮採樣至 120x90
@@ -6816,7 +7209,7 @@ await new Promise(r => setTimeout(r, 100));
 // 嘗試由基準圖或頁面上已顯示的題目圖片讀取像素
 let refImgEl = (drawTraceCorsImg && drawTraceCorsImg.naturalWidth > 0) ? drawTraceCorsImg : null;
 if (!refImgEl) {
-const domImg = isTrace ? $("drawEvalUnderlayImg") : $("studentQuestionImg");
+const domImg = $("studentQuestionImg");
 if (domImg && domImg.complete && domImg.naturalWidth > 0) refImgEl = domImg;
 }
 
@@ -7099,7 +7492,7 @@ return;
 $("hwCanvasForceSubmitBtn")?.classList.add("hidden");
 setCanvasVerifyBanner(`✅ 辨識通過！${checkRes.reason}`);
 }
-const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace));
+const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace), Boolean(qMode.canvasDashed));
 await dispatchStudentPhotoForVerification(jpegUrl, true);
 };
 $("hwCanvasForceSubmitBtn").onclick = async () => {
@@ -7108,7 +7501,7 @@ unlockAudio();
 if (!drawEvalStrokes.some(s => !s.eraser && s.points?.length)) return;
 $("hwCanvasForceSubmitBtn").classList.add("hidden");
 const qMode = getEffectiveQuestionMode();
-const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace));
+const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace), Boolean(qMode.canvasDashed));
 await dispatchStudentPhotoForVerification(jpegUrl, true);
 };
 })();

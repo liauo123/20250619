@@ -659,7 +659,7 @@ let soundEnabled = true;
 let pendingCreatePracticeFlag = null;
 let activeSessionPracticeOnly = false;
 let userExplicitScoringPref = null;
-const VALID_STUDENT_MODES = ["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace"];
+const VALID_STUDENT_MODES = ["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace", "canvas_dashed"];
 function isChoiceLikeStudentMode(modeCode) {
 return modeCode === "choice" || modeCode === "choice3" || modeCode === "choice2" || modeCode === "choice1";
 }
@@ -673,6 +673,7 @@ if (c === "choice_2" || c === "2選1") return "choice2";
 if (c === "choice_1" || c === "1選1") return "choice1";
 if (c === "handwriting") return "hw";
 if (c === "handwriting_trace" || c === "trace") return "hw_trace";
+if (c === "canvas_dashed" || c === "dashed" || c === "描圖繪圖" || c === "描圖") return "canvas_dashed";
 if (c === "fuzzy") return "voice_fuzzy";
 return "";
 }
@@ -1022,6 +1023,7 @@ const QMODE_CODE_TO_NAME = {
 "\u200C": "handwriting",
 "\u200C\u200C": "photo",
 "\u200C\u200C\u200B": "action",
+"\u200C\u200C\u200C\u200B\u200B": "canvas_dashed",
 "\u200C\u200C\u200C\u200B": "canvas_trace",
 "\u200C\u200C\u200C": "canvas",
 "\u200B": "choice"
@@ -1035,7 +1037,9 @@ if (v) return fz ? "voice_fuzzy" : "voice";
 if (obj.handwritingInput || obj.handwritingTrace) return obj.handwritingTrace ? "handwriting_trace" : "handwriting";
 if (obj.photoCapture) return "photo";
 if (obj.actionEval) return "action";
-if (obj.canvasDraw || obj.canvasTrace) return obj.canvasTrace ? "canvas_trace" : "canvas";
+if (obj.canvasDraw || obj.canvasTrace || obj.canvasDashed) {
+return obj.canvasDashed ? "canvas_dashed" : obj.canvasTrace ? "canvas_trace" : "canvas";
+}
 return "choice";
 }
 function buildQuestionModeState(mode, cleanText, goalSlot, explicit) {
@@ -1047,8 +1051,9 @@ handwritingInput: mode === "handwriting" || mode === "handwriting_trace",
 handwritingTrace: mode === "handwriting_trace",
 photoCapture: mode === "photo",
 actionEval: mode === "action",
-canvasDraw: mode === "canvas" || mode === "canvas_trace",
-canvasTrace: mode === "canvas_trace",
+canvasDraw: mode === "canvas" || mode === "canvas_trace" || mode === "canvas_dashed",
+canvasTrace: mode === "canvas_trace" || mode === "canvas_dashed",
+canvasDashed: mode === "canvas_dashed",
 goalSlot,
 mode,
 explicit
@@ -1076,7 +1081,7 @@ const goalSlot = parseQuestionGoalSlotFromObj(q);
 if (match) {
 return buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
 }
-if (q && ["voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace"].some(k => typeof q[k] === "boolean")) {
+if (q && ["voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace", "canvasDashed"].some(k => typeof q[k] === "boolean")) {
 return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goalSlot, true);
 }
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
@@ -1515,6 +1520,7 @@ if (only === "handwriting_trace") return "・手寫輸入(淺色底字提示)";
 if (only === "handwriting") return "・手寫輸入";
 if (only === "photo") return "・拍照實作";
 if (only === "action") return "・動作評量";
+if (only === "canvas_dashed") return "・描圖繪圖(淺色虛線)";
 if (only === "canvas_trace") return "・畫布評量(淺色基準底圖)";
 if (only === "canvas") return "・畫布評量";
 return "";
@@ -1527,6 +1533,7 @@ if (modes.has("handwriting_trace")) names.push("手寫(底字)");
 if (modes.has("handwriting")) names.push("手寫");
 if (modes.has("photo")) names.push("拍照");
 if (modes.has("action")) names.push("動作評量");
+if (modes.has("canvas_dashed")) names.push("描圖繪圖");
 if (modes.has("canvas_trace")) names.push("畫布(底圖)");
 if (modes.has("canvas")) names.push("畫布");
 return `・單題混合(${names.join("/")})`;
@@ -1543,6 +1550,7 @@ voice: "v",
 voice_fuzzy: "f",
 hw: "h",
 hw_trace: "t",
+canvas_dashed: "g",
 default: "d"
 };
 const ROOM_SHORT_TO_MODE = {
@@ -1554,6 +1562,7 @@ v: "voice",
 f: "voice_fuzzy",
 h: "hw",
 t: "hw_trace",
+g: "canvas_dashed",
 d: "default"
 };
 
@@ -2560,7 +2569,8 @@ for (const [val, text] of [
 ["voice", "🎤 語音回答"],
 ["voice_fuzzy", "🎤 模糊語音"],
 ["hw", "✏️ 手寫輸入"],
-["hw_trace", "✏️ 手寫(底字)"]
+["hw_trace", "✏️ 手寫(底字)"],
+["canvas_dashed", "✍️ 描圖繪圖(虛線)"]
 ]) {
 const opt = document.createElement("option");
 opt.value = val;
@@ -3072,10 +3082,12 @@ for (const p of onlineList) {
 const ov = resolveHostEffectiveStudentMode(p);
 const effKey = (ov === "voice" || ov === "voice_fuzzy") ? "voice"
 : (ov === "hw" || ov === "hw_trace") ? "hw"
+: ov === "canvas_dashed" ? "canvas"
 : isChoiceLikeStudentMode(ov) ? "choice"
 : baseKey;
-if (effKey !== baseKey || ov === "hw_trace" || ov === "voice_fuzzy" || ov === "choice3" || ov === "choice2" || ov === "choice1") hasCustomDiff = true;
-if (ov === "hw_trace" || (!ov && qMode.handwritingTrace)) seenLabels.add("✏️描紅");
+if (effKey !== baseKey || ov === "hw_trace" || ov === "voice_fuzzy" || ov === "canvas_dashed" || ov === "choice3" || ov === "choice2" || ov === "choice1") hasCustomDiff = true;
+if (ov === "canvas_dashed" || (!ov && qMode.canvasDashed)) seenLabels.add("✍️描圖");
+else if (ov === "hw_trace" || (!ov && qMode.handwritingTrace)) seenLabels.add("✏️描紅");
 else if (effKey === "hw") seenLabels.add("✏️手寫");
 else if (ov === "voice_fuzzy" || (!ov && qMode.fuzzyVoice)) seenLabels.add("🎤模糊語音");
 else if (effKey === "voice") seenLabels.add("🎤語音");
@@ -3096,7 +3108,9 @@ const mixedHint = describeActiveMixedStudentModesHint(qMode);
 const basePrompt = qMode.actionEval
 ? "🏃 動作評量模式：請老師依學生座號匯入拍攝好的操作動作影片，一起進行 AI 比對評量並寫入紀錄。"
 : qMode.canvasDraw
-? (qMode.canvasTrace
+? (qMode.canvasDashed
+? "✍️ 不限時作答，請學生沿著畫布自動產生的「淺色虛線線條圖」描繪送出（老師亦可隨時點上方『手繪出題』即時畫圖轉虛線同步給學生）！"
+: qMode.canvasTrace
 ? "🖼️ 不限時作答，請學生在手機淺色基準底圖上描繪、連線或圈出目標送出（未通過保留筆跡可直接補畫）。"
 : "🎨 不限時作答，請學生對照基準圖在手機畫布畫出圖案送出（未通過保留筆跡可直接補畫）。")
 : qMode.photoCapture
@@ -4279,10 +4293,11 @@ return "";
 function parseInlineModeSuffixFromRosterName(rawNameStr) {
 let s = String(rawNameStr || "").trim();
 let parsedMode = "";
-const m = /[\s(（【\[/｜|]+(4選1|四選一|3選1|三選一|2選1|二選一|兩選一|1選1|一選一|無錯學習|無錯點選|單一選項|四色點選|點選|指認|模糊語音|語音容錯|語音|口語|手寫底字|淺色底字|手寫描紅|描紅|底字|手寫|書寫|choice4|choice3|choice2|choice1|choice|voice_fuzzy|voice|hw_trace|hw)[)）】\]]*$/i.exec(s);
+const m = /[\s(（【\[/｜|]+(描圖繪圖|虛線描圖|描圖|4選1|四選一|3選1|三選一|2選1|二選一|兩選一|1選1|一選一|無錯學習|無錯點選|單一選項|四色點選|點選|指認|模糊語音|語音容錯|語音|口語|手寫底字|淺色底字|手寫描紅|描紅|底字|手寫|書寫|canvas_dashed|choice4|choice3|choice2|choice1|choice|voice_fuzzy|voice|hw_trace|hw)[)）】\]]*$/i.exec(s);
 if (m) {
 const kw = m[1].toLowerCase();
-if (/1選1|一選一|無錯|單一|choice1/.test(kw)) parsedMode = "choice1";
+if (/描圖|虛線|canvas_dashed/.test(kw)) parsedMode = "canvas_dashed";
+else if (/1選1|一選一|無錯|單一|choice1/.test(kw)) parsedMode = "choice1";
 else if (/2選1|二選一|兩選一|choice2/.test(kw)) parsedMode = "choice2";
 else if (/3選1|三選一|choice3/.test(kw)) parsedMode = "choice3";
 else if (/4選1|四選一|點選|指認|choice/.test(kw)) parsedMode = "choice";
@@ -4330,7 +4345,7 @@ if (!Number.isInteger(sn) || sn < 1 || sn > 60) continue;
 const mv = String(v || "").trim().toLowerCase();
 if (mv === "default" || mv === "") {
 delete merged[String(sn)];
-} else if (["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace"].includes(mv)) {
+} else if (["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace", "canvas_dashed"].includes(mv)) {
 merged[String(sn)] = mv;
 }
 }
@@ -5125,7 +5140,7 @@ return changed;
 }
 
 function extractStudentModeCodeFromPlayerObj(pObj, classGroup = "") {
-const validList = ["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace"];
+const validList = ["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace", "canvas_dashed"];
 const rawSt = String(pObj?.onlineStatus || "");
 if (rawSt) {
 const tkList = rawSt.split("|").map(s => s.trim());
@@ -5177,11 +5192,16 @@ mSet.add("A");
 if (stuMode === "hw_trace") assisted = true;
 } else {
 mSet.add("D");
-if (basePm.canvasTrace) assisted = true;
+if (basePm.canvasTrace || basePm.canvasDashed || stuMode === "canvas_dashed") assisted = true;
 }
 continue;
 }
-if (stuMode && !((stuMode === "voice" || stuMode === "voice_fuzzy" || stuMode === "hw" || stuMode === "hw_trace") && !hasTextOpt)) {
+if (stuMode === "canvas_dashed" && Boolean(q?.imageDriveId || q?.imageBase64 || basePm.canvasDraw)) {
+mSet.add("D");
+assisted = true;
+continue;
+}
+if (stuMode && stuMode !== "canvas_dashed" && !((stuMode === "voice" || stuMode === "voice_fuzzy" || stuMode === "hw" || stuMode === "hw_trace") && !hasTextOpt)) {
 if (stuMode === "hw" || stuMode === "hw_trace") {
 mSet.add("A");
 if (stuMode === "hw_trace") assisted = true;
@@ -7168,7 +7188,7 @@ if (!stuB64) {
 return { status: "retry", approved: false, feedback: isCanvasQ ? "畫布作品讀取失敗，請再按一次送出！" : "照片讀取失敗，請再拍一張！" };
 }
 const qClean = qMode.cleanText;
-const defaultPlaceholders = ["符合題目基準照片之目標物", "繪出符合題目基準圖片之圖案", "於基準底圖正確描繪或圈選標示目標", "繪出符合教師即時手繪或題目指示之圖案"];
+const defaultPlaceholders = ["符合題目基準照片之目標物", "繪出符合題目基準圖片之圖案", "於基準底圖正確描繪或圈選標示目標", "沿著淺色虛線正確描繪出目標圖形線條", "繪出符合教師即時手繪或題目指示之圖案"];
 const cleanTarget = (correctOptText && !defaultPlaceholders.includes(correctOptText))
 ? correctOptText
 : "";
@@ -7361,9 +7381,10 @@ return m.photoCapture || m.canvasDraw;
 });
 const isCanvasCurQ = Boolean(qMode.canvasDraw);
 const qMap = photoWallByQ.get(qIdx);
+const anyStuDashed = Array.isArray(players) && players.some(p => resolveHostEffectiveStudentMode(p) === "canvas_dashed");
 const shouldShow = Boolean(
 ["question", "grading", "reveal"].includes(room.status) &&
-(isRemote ? (anyPhotoModeInQuiz || hasAnyPhotoInRoom) : (qMode.photoCapture || qMode.canvasDraw || (qMap && qMap.size > 0)))
+(isRemote ? (anyPhotoModeInQuiz || hasAnyPhotoInRoom || anyStuDashed) : (qMode.photoCapture || qMode.canvasDraw || anyStuDashed || (qMap && qMap.size > 0)))
 );
 panel.classList.toggle("hidden", !shouldShow);
 if (!shouldShow) return;
@@ -9796,6 +9817,7 @@ if (!stuMergedMethod && stu?.seatNumber) {
 const seatDefMd = (typeof lookupLocalSeatDefaultMode === "function") ? lookupLocalSeatDefaultMode(stu.seatNumber, classGroup) : "";
 if (seatDefMd === "hw" || seatDefMd === "hw_trace") stuMergedMethod = "A";
 else if (seatDefMd === "voice" || seatDefMd === "voice_fuzzy") stuMergedMethod = "B";
+else if (seatDefMd === "canvas_dashed") stuMergedMethod = "D";
 else if (["choice", "choice3", "choice2", "choice1"].includes(seatDefMd)) stuMergedMethod = "C";
 }
 const effectiveRowMethodCode = stuMergedMethod || gDef.methodCode || "C";
@@ -9806,10 +9828,10 @@ const stuHasHighSupportChoice1 = attempts.length > 0
 ? attempts.some(a => a?.studentMode === "choice1")
 : (stuSeatDefMode === "choice1");
 const stuHasAssistedAttempt = (attempts.some(a => typeof a?.fuzzySupport === "boolean" || Boolean(a?.studentMode)))
-? attempts.some(a => a?.fuzzySupport === true || ["choice3", "choice2", "choice1", "hw_trace", "voice_fuzzy"].includes(a?.studentMode))
+? attempts.some(a => a?.fuzzySupport === true || ["choice3", "choice2", "choice1", "hw_trace", "voice_fuzzy", "canvas_dashed"].includes(a?.studentMode))
 : (() => {
 if (stuSeatDefMode) {
-if (["hw_trace", "voice_fuzzy", "choice3", "choice2", "choice1"].includes(stuSeatDefMode)) return true;
+if (["hw_trace", "voice_fuzzy", "choice3", "choice2", "choice1", "canvas_dashed"].includes(stuSeatDefMode)) return true;
 if (["choice", "voice", "hw"].includes(stuSeatDefMode)) return false;
 }
 return Boolean(gDef.fuzzySupport);
@@ -10194,7 +10216,8 @@ function syncHostStageImageAndDrawControls(question, qMode) {
 applyHostStageImgHeight(hostStageImgHeightPx, false);
 const hasImg = Boolean(mediaId(question?.imageDriveId) || (typeof question?.imageBase64 === "string" && question.imageBase64.startsWith("data:image/"))) &&
 !(qMode?.actionEval && mediaId(question?.videoDriveId));
-const isCanvasQ = Boolean(qMode?.canvasDraw);
+const anyPlayerCanvasDashed = Array.isArray(players) && players.some(p => resolveHostEffectiveStudentMode(p) === "canvas_dashed");
+const isCanvasQ = Boolean(qMode?.canvasDraw || anyPlayerCanvasDashed);
 const showBar = Boolean(hasImg || isCanvasQ);
 $("stageImgCtrlBar")?.classList.toggle("hidden", !showBar);
 $("stageImgResizeGroup")?.classList.toggle("hidden", !hasImg);
@@ -10287,7 +10310,7 @@ if (btn) { btn.disabled = true; btn.textContent = "⏳ 正在同步題目圖至�
 try {
 const jpegUrl = redrawHostLiveDrawCanvas(true);
 const qMode = parseQuestionModeFromObj(curQ, room);
-const typedPrompt = $("hostLiveDrawPromptInput")?.value?.trim() || qMode.cleanText || (qMode.canvasTrace ? "請在淺色基準底圖上描繪或圈出正確目標" : "請對照老師畫的圖形，在畫布上畫出相同圖案");
+const typedPrompt = $("hostLiveDrawPromptInput")?.value?.trim() || qMode.cleanText || (qMode.canvasDashed ? "請沿著畫布上的淺色虛線描繪出老師畫的圖形" : qMode.canvasTrace ? "請在淺色基準底圖上描繪或圈出正確目標" : "請對照老師畫的圖形，在畫布上畫出相同圖案");
 const curTraceIdx = (Array.isArray(correctIndexes) && Number.isInteger(Number(correctIndexes[qIdx]))) ? Number(correctIndexes[qIdx]) : -1;
 const encodedText = encodeQuestionModeInText(typedPrompt, { ...qMode, traceChoiceIdx: curTraceIdx });
 const updatedQuestions = room.questions.map((qItem, idx) => idx === qIdx ? {
