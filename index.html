@@ -800,7 +800,8 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <div class="tDrawToolbar">
 <div id="tDrawColorGroup" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
 <button type="button" class="tDrawColorBtn active" data-color="#1e293b" style="background:#1e293b" title="黑色"></button>
-<button type="button" class="tDrawColorBtn" data-color="#e21b3c" style="background:#e21b3c" title="紅色"></button>
+<button type="button" class="tDrawColorBtn" data-color="#e21b3c" style="background:#e21b3c" title="實心紅色"></button>
+<button type="button" class="tDrawColorBtn" data-color="rgba(255,23,68,0.38)" style="background:linear-gradient(135deg,#ff1744 0%,#ff1744 46%,rgba(255,23,68,0.34) 47%,rgba(255,23,68,0.34) 100%),repeating-conic-gradient(#cbd5e1 0% 25%,#ffffff 0% 50%) 50%/8px 8px;box-shadow:0 0 0 1.5px #fb7185" title="🖍️ 半透明螢光紅（標註重點・不遮蓋底圖）" aria-label="半透明螢光紅"></button>
 <button type="button" class="tDrawColorBtn" data-color="#1368ce" style="background:#1368ce" title="藍色"></button>
 <button type="button" class="tDrawColorBtn" data-color="#16a34a" style="background:#16a34a" title="綠色"></button>
 <button type="button" class="tDrawColorBtn" data-color="#d97706" style="background:#d97706" title="橘色"></button>
@@ -1215,7 +1216,8 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <button id="slideFontLargerBtn" type="button" class="slideToolBtn" title="放大投影片字級">A+</button>
 <button id="slidePenToggleBtn" type="button" class="slideToolBtn" title="開啟或關閉螢幕畫筆圈選重點（快捷鍵：P）">🖍️ 畫筆</button>
 <div id="slidePenPaletteGroup" class="hidden" style="display:inline-flex;align-items:center;gap:5px;padding:0 4px">
-<button type="button" class="slideColorDot active" data-pen-color="#ef4444" data-pen-width="5" style="background:#ef4444" title="紅筆"></button>
+<button type="button" class="slideColorDot active" data-pen-color="#ef4444" data-pen-width="5" style="background:#ef4444" title="實心紅筆"></button>
+<button type="button" class="slideColorDot" data-pen-color="rgba(255,23,68,0.40)" data-pen-width="22" style="background:linear-gradient(135deg,#ff1744 0%,#ff1744 46%,rgba(255,23,68,0.34) 47%,rgba(255,23,68,0.34) 100%),repeating-conic-gradient(#cbd5e1 0% 25%,#ffffff 0% 50%) 50%/8px 8px;box-shadow:0 0 0 1.5px #fb7185" title="🖍️ 半透明螢光紅標記筆（標註重點）"></button>
 <button type="button" class="slideColorDot" data-pen-color="rgba(250,204,21,0.52)" data-pen-width="22" style="background:#facc15" title="螢光黃標記筆"></button>
 <button type="button" class="slideColorDot" data-pen-color="#2563eb" data-pen-width="5" style="background:#2563eb" title="藍筆"></button>
 <button type="button" class="slideColorDot" data-pen-color="#16a34a" data-pen-width="5" style="background:#16a34a" title="綠筆"></button>
@@ -22797,170 +22799,239 @@ tDrawInkLayer.width = 720;
 tDrawInkLayer.height = 540;
 
 
-function parseHexToRgbTuple(hexStr) {
-const h = String(hexStr || "#1e293b").replace(/^#/, "").trim();
+function isHighlighterRgbaColor(colorStr) {
+return /^rgba\(/i.test(String(colorStr || "").trim());
+}
+
+function resolveEffectiveStrokeWidth(toolName, baseSize, colorStr) {
+if (toolName === "eraser") return Math.max(22, baseSize * 2.2);
+if (isHighlighterRgbaColor(colorStr)) {
+return toolName === "pen"
+? Math.max(12, Math.round(baseSize * 2.35))
+: Math.max(8, Math.round(baseSize * 1.45));
+}
+return baseSize;
+}
+
+function parseHexToRgbTuple(colorStr) {
+const s = String(colorStr || "#1e293b").trim();
+const rgbaMatch = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)/i.exec(s);
+if (rgbaMatch) {
+const r = Math.max(0, Math.min(255, Number(rgbaMatch[1]) || 0));
+const g = Math.max(0, Math.min(255, Number(rgbaMatch[2]) || 0));
+const b = Math.max(0, Math.min(255, Number(rgbaMatch[3]) || 0));
+const aRaw = rgbaMatch[4] !== undefined ? Number(rgbaMatch[4]) : 1;
+const aByte = Math.max(1, Math.min(255, Math.round((Number.isFinite(aRaw) ? aRaw : 1) * 255)));
+return [r, g, b, aByte];
+}
+const h = s.replace(/^#/, "");
 if (h.length === 3) {
-return [parseInt(h[0] + h[0], 16) || 0, parseInt(h[1] + h[1], 16) || 0, parseInt(h[2] + h[2], 16) || 0];
+return [parseInt(h[0] + h[0], 16) || 0, parseInt(h[1] + h[1], 16) || 0, parseInt(h[2] + h[2], 16) || 0, 255];
 }
 return [
 parseInt(h.slice(0, 2), 16) || 0,
 parseInt(h.slice(2, 4), 16) || 0,
-parseInt(h.slice(4, 6), 16) || 0
+parseInt(h.slice(4, 6), 16) || 0,
+255
 ];
 }
 
 function createGapClosingFloodFillCanvas(sourceInkCanvas, clickX, clickY, hexColor, optionalBgImg = null) {
 const W = 720, H = 540;
-const GW = 360, GH = 270;
-const sx = Math.max(0, Math.min(GW - 1, Math.round(clickX * (GW / W))));
-const sy = Math.max(0, Math.min(GH - 1, Math.round(clickY * (GH / H))));
-const [fillR, fillG, fillB] = parseHexToRgbTuple(hexColor);
+const sx = Math.max(0, Math.min(W - 1, Math.round(clickX)));
+const sy = Math.max(0, Math.min(H - 1, Math.round(clickY)));
+const [fillR, fillG, fillB, fillA] = parseHexToRgbTuple(hexColor);
+const isTranslucentFill = fillA < 250;
 
-const sampleC = document.createElement("canvas");
-sampleC.width = GW;
-sampleC.height = GH;
-const sCtx = sampleC.getContext("2d");
-sCtx.clearRect(0, 0, GW, GH);
-if (optionalBgImg && optionalBgImg.naturalWidth > 0) {
-const iw = optionalBgImg.naturalWidth, ih = optionalBgImg.naturalHeight;
-const pad = 5;
-const sc = Math.min((GW - pad * 2) / iw, (GH - pad * 2) / ih);
-const dw = Math.round(iw * sc), dh = Math.round(ih * sc);
-sCtx.drawImage(optionalBgImg, Math.round((GW - dw) / 2), Math.round((GH - dh) / 2), dw, dh);
-}
+const inkSampleC = document.createElement("canvas");
+inkSampleC.width = W;
+inkSampleC.height = H;
+const inkSampleCtx = inkSampleC.getContext("2d");
+inkSampleCtx.clearRect(0, 0, W, H);
 if (sourceInkCanvas) {
-sCtx.drawImage(sourceInkCanvas, 0, 0, GW, GH);
+inkSampleCtx.drawImage(sourceInkCanvas, 0, 0, W, H);
 }
-let rgba;
+let inkRgba;
 try {
-rgba = sCtx.getImageData(0, 0, GW, GH).data;
+inkRgba = inkSampleCtx.getImageData(0, 0, W, H).data;
 } catch {
 return null;
 }
 
-const total = GW * GH;
-const seedIdx = sy * GW + sx;
-const seedA = rgba[seedIdx * 4 + 3];
-const seedR = rgba[seedIdx * 4], seedG = rgba[seedIdx * 4 + 1], seedB = rgba[seedIdx * 4 + 2];
-const seedIsOpaqueNonWhite = seedA > 48 && !(optionalBgImg && seedR > 235 && seedG > 235 && seedB > 235);
+let bgRgba = null;
+if (optionalBgImg && optionalBgImg.naturalWidth > 0) {
+try {
+const bgC = document.createElement("canvas");
+bgC.width = W;
+bgC.height = H;
+const bgCtx = bgC.getContext("2d");
+bgCtx.fillStyle = "#ffffff";
+bgCtx.fillRect(0, 0, W, H);
+const iw = optionalBgImg.naturalWidth, ih = optionalBgImg.naturalHeight;
+const pad = 8;
+const sc = Math.min((W - pad * 2) / iw, (H - pad * 2) / ih);
+const dw = Math.round(iw * sc), dh = Math.round(ih * sc);
+bgCtx.drawImage(optionalBgImg, Math.round((W - dw) / 2), Math.round((H - dh) / 2), dw, dh);
+bgRgba = bgCtx.getImageData(0, 0, W, H).data;
+} catch {
+bgRgba = null;
+}
+}
 
-// 若直接點擊在已填色或既有色塊上：同色塊替換填色
+const total = W * H;
+const seedIdx = sy * W + sx;
+const seedInkA = inkRgba[seedIdx * 4 + 3];
+const seedR = seedInkA > 32 ? inkRgba[seedIdx * 4] : (bgRgba ? bgRgba[seedIdx * 4] : 0);
+const seedG = seedInkA > 32 ? inkRgba[seedIdx * 4 + 1] : (bgRgba ? bgRgba[seedIdx * 4 + 1] : 0);
+const seedB = seedInkA > 32 ? inkRgba[seedIdx * 4 + 2] : (bgRgba ? bgRgba[seedIdx * 4 + 2] : 0);
+const seedA = seedInkA > 32 ? seedInkA : (bgRgba ? bgRgba[seedIdx * 4 + 3] : 0);
+const seedIsOpaqueNonWhite = seedInkA > 64 || Boolean(bgRgba && (seedR < 232 || seedG < 232 || seedB < 232));
+
+// 情況一：直接點擊在已填色或既有色塊上 -> 1:1 全解析度無鋸齒換色（含邊界抗鋸齒平滑過渡）
 if (seedIsOpaqueNonWhite) {
-if (Math.abs(seedR - fillR) + Math.abs(seedG - fillG) + Math.abs(seedB - fillB) <= 12) return null;
+if (Math.abs(seedR - fillR) + Math.abs(seedG - fillG) + Math.abs(seedB - fillB) <= 12 && Math.abs(seedA - fillA) <= 15) {
+return null;
+}
+const srcArr = seedInkA > 64 ? inkRgba : bgRgba;
 const visited = new Uint8Array(total);
 const q = new Int32Array(total);
 let head = 0, tail = 0;
 visited[seedIdx] = 1;
 q[tail++] = seedIdx;
+const fringeList = [];
+
 while (head < tail) {
 const cur = q[head++];
-const cx = cur % GW, cy = (cur / GW) | 0;
-const nbs = [];
-if (cx > 0) nbs.push(cur - 1);
-if (cx < GW - 1) nbs.push(cur + 1);
-if (cy > 0) nbs.push(cur - GW);
-if (cy < GH - 1) nbs.push(cur + GW);
-for (let k = 0; k < nbs.length; k++) {
-const ni = nbs[k];
+const cx = cur % W, cy = (cur / W) | 0;
+for (let d = 0; d < 4; d++) {
+const nx = d === 0 ? cx - 1 : d === 1 ? cx + 1 : cx;
+const ny = d === 2 ? cy - 1 : d === 3 ? cy + 1 : cy;
+if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+const ni = ny * W + nx;
 if (visited[ni]) continue;
-const na = rgba[ni * 4 + 3];
-if (na <= 40) continue;
-const diff = Math.abs(rgba[ni * 4] - seedR) + Math.abs(rgba[ni * 4 + 1] - seedG) + Math.abs(rgba[ni * 4 + 2] - seedB);
-if (diff <= 54) {
+const na = srcArr[ni * 4 + 3];
+if (na <= 32) continue;
+const diff = Math.abs(srcArr[ni * 4] - seedR) + Math.abs(srcArr[ni * 4 + 1] - seedG) + Math.abs(srcArr[ni * 4 + 2] - seedB);
+if (diff <= 68) {
 visited[ni] = 1;
 q[tail++] = ni;
+} else if (diff <= 245) {
+visited[ni] = 2;
+fringeList.push(ni);
 }
 }
 }
-if (tail < 3) return null;
-const maskSmall = document.createElement("canvas");
-maskSmall.width = GW; maskSmall.height = GH;
-const mCtx = maskSmall.getContext("2d");
-const imgData = mCtx.createImageData(GW, GH);
+if (tail < 6) return null;
+
+const outC = document.createElement("canvas");
+outC.width = W;
+outC.height = H;
+const oCtx = outC.getContext("2d");
+const imgData = oCtx.createImageData(W, H);
 const outD = imgData.data;
-for (let i = 0; i < total; i++) {
-if (!visited[i]) continue;
+for (let k = 0; k < tail; k++) {
+const i = q[k];
 outD[i * 4] = fillR;
 outD[i * 4 + 1] = fillG;
 outD[i * 4 + 2] = fillB;
-outD[i * 4 + 3] = 255;
+outD[i * 4 + 3] = fillA;
 }
-mCtx.putImageData(imgData, 0, 0);
-const outC = document.createElement("canvas");
-outC.width = W; outC.height = H;
-const oCtx = outC.getContext("2d");
-oCtx.drawImage(maskSmall, 0, 0, W, H);
+if (!isTranslucentFill) {
+for (let k = 0; k < fringeList.length; k++) {
+const i = fringeList[k];
+const r0 = srcArr[i * 4], g0 = srcArr[i * 4 + 1], b0 = srcArr[i * 4 + 2], a0 = srcArr[i * 4 + 3];
+const diff = Math.abs(r0 - seedR) + Math.abs(g0 - seedG) + Math.abs(b0 - seedB);
+const w = Math.max(0.22, Math.min(0.88, 1 - diff / 260));
+outD[i * 4] = Math.round(fillR * w + r0 * (1 - w));
+outD[i * 4 + 1] = Math.round(fillG * w + g0 * (1 - w));
+outD[i * 4 + 2] = Math.round(fillB * w + b0 * (1 - w));
+outD[i * 4 + 3] = Math.max(a0, 255);
+}
+}
+oCtx.putImageData(imgData, 0, 0);
 return outC;
 }
 
-// 方案 A：僅以實際繪製的線條／色塊為邊界（不依賴淺色虛線底圖），並自動補合未封閉的線條缺口
+// 情況二：點擊在線條圍出的空白區 -> 720x540 1:1 全解析度補縫 + 線條內緣抗鋸齒無縫貼合
+// 門檻設為 alpha > 96，讓線條內側 alpha <= 96 的柔邊半透明區直接納入填色並以 Porter-Duff 疊色，徹底消除鋸齒白邊
 const wall = new Uint8Array(total);
-const hardCoreWall = new Uint8Array(total);
 let inkWallCnt = 0;
 for (let i = 0; i < total; i++) {
-const a = rgba[i * 4 + 3];
-if (!optionalBgImg) {
-if (a > 36) {
+const ia = inkRgba[i * 4 + 3];
+if (ia > 96) {
 wall[i] = 1;
 inkWallCnt++;
-if (a > 175) hardCoreWall[i] = 1;
+} else if (bgRgba) {
+const br = bgRgba[i * 4], bg = bgRgba[i * 4 + 1], bb = bgRgba[i * 4 + 2], ba = bgRgba[i * 4 + 3];
+if (ba > 64 && (br < 224 || bg < 224 || bb < 224)) {
+wall[i] = 1;
+inkWallCnt++;
+}
+}
+}
+
+// 雙趟 3-4 Chamfer 距離場（O(W*H) 極速支援任意缺口半徑查詢）
+const INF = 999999;
+const dist = new Int32Array(total);
+if (inkWallCnt > 0) {
+for (let i = 0; i < total; i++) dist[i] = wall[i] ? 0 : INF;
+for (let y = 0; y < H; y++) {
+const row = y * W;
+for (let x = 0; x < W; x++) {
+const i = row + x;
+let d = dist[i];
+if (d === 0) continue;
+if (y > 0) {
+const up = i - W;
+if (dist[up] + 3 < d) d = dist[up] + 3;
+if (x > 0 && dist[up - 1] + 4 < d) d = dist[up - 1] + 4;
+if (x < W - 1 && dist[up + 1] + 4 < d) d = dist[up + 1] + 4;
+}
+if (x > 0 && dist[i - 1] + 3 < d) d = dist[i - 1] + 3;
+dist[i] = d;
+}
+}
+for (let y = H - 1; y >= 0; y--) {
+const row = y * W;
+for (let x = W - 1; x >= 0; x--) {
+const i = row + x;
+let d = dist[i];
+if (y < H - 1) {
+const dn = i + W;
+if (dist[dn] + 3 < d) d = dist[dn] + 3;
+if (x < W - 1 && dist[dn + 1] + 4 < d) d = dist[dn + 1] + 4;
+if (x > 0 && dist[dn - 1] + 4 < d) d = dist[dn - 1] + 4;
+}
+if (x < W - 1 && dist[i + 1] + 3 < d) d = dist[i + 1] + 3;
+dist[i] = d;
+}
 }
 } else {
-const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
-const isLine = a > 48 && (r < 228 || g < 228 || b < 228);
-if (isLine) {
-wall[i] = 1;
-inkWallCnt++;
-if (r < 180 || g < 180 || b < 180) hardCoreWall[i] = 1;
-}
-}
+dist.fill(INF);
 }
 
 const runWithGapRadius = gapR => {
-const closedWall = new Uint8Array(total);
-if (gapR <= 0 || inkWallCnt === 0) {
-closedWall.set(wall);
-} else {
-const rSq = gapR * gapR;
-const offsets = [];
-for (let dy = -gapR; dy <= gapR; dy++) {
-for (let dx = -gapR; dx <= gapR; dx++) {
-if (dx * dx + dy * dy <= rSq) offsets.push([dx, dy]);
-}
-}
-for (let y = 0; y < GH; y++) {
-const row = y * GW;
-for (let x = 0; x < GW; x++) {
-if (!wall[row + x]) continue;
-for (let k = 0; k < offsets.length; k++) {
-const nx = x + offsets[k][0], ny = y + offsets[k][1];
-if (nx >= 0 && nx < GW && ny >= 0 && ny < GH) {
-closedWall[ny * GW + nx] = 1;
-}
-}
-}
-}
-}
+const closedTh = gapR * 3;
+const isClosedWall = idx => gapR > 0 ? (dist[idx] <= closedTh) : (wall[idx] === 1);
 
 let startIdx = seedIdx;
-if (closedWall[startIdx]) {
+if (isClosedWall(startIdx)) {
 let foundSeed = -1;
-const maxSearch = gapR + 2;
+const maxSearch = gapR + 4;
 for (let rad = 1; rad <= maxSearch && foundSeed < 0; rad++) {
 for (let dy = -rad; dy <= rad && foundSeed < 0; dy++) {
 for (let dx = -rad; dx <= rad && foundSeed < 0; dx++) {
 if (Math.abs(dx) !== rad && Math.abs(dy) !== rad) continue;
 const nx = sx + dx, ny = sy + dy;
-if (nx < 0 || nx >= GW || ny < 0 || ny >= GH) continue;
-const cand = ny * GW + nx;
-if (closedWall[cand]) continue;
-// 確認從點擊處到新種子點之間沒有跨越真實線條
+if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+const cand = ny * W + nx;
+if (isClosedWall(cand)) continue;
 let crossedRealWall = false;
 const steps = Math.max(Math.abs(dx), Math.abs(dy));
 for (let s = 1; s <= steps; s++) {
 const ix = Math.round(sx + (dx * s) / steps);
 const iy = Math.round(sy + (dy * s) / steps);
-if (wall[iy * GW + ix]) { crossedRealWall = true; break; }
+if (wall[iy * W + ix]) { crossedRealWall = true; break; }
 }
 if (!crossedRealWall) foundSeed = cand;
 }
@@ -22979,44 +23050,42 @@ let touchTop = 0, touchBot = 0, touchLeft = 0, touchRight = 0;
 
 while (head < tail) {
 const cur = q[head++];
-const cx = cur % GW, cy = (cur / GW) | 0;
+const cx = cur % W, cy = (cur / W) | 0;
 if (cy === 0) touchTop = 1;
-if (cy === GH - 1) touchBot = 1;
+if (cy === H - 1) touchBot = 1;
 if (cx === 0) touchLeft = 1;
-if (cx === GW - 1) touchRight = 1;
-if (cx > 0 && !region[cur - 1] && !closedWall[cur - 1]) { region[cur - 1] = 1; q[tail++] = cur - 1; }
-if (cx < GW - 1 && !region[cur + 1] && !closedWall[cur + 1]) { region[cur + 1] = 1; q[tail++] = cur + 1; }
-if (cy > 0 && !region[cur - GW] && !closedWall[cur - GW]) { region[cur - GW] = 1; q[tail++] = cur - GW; }
-if (cy < GH - 1 && !region[cur + GW] && !closedWall[cur + GW]) { region[cur + GW] = 1; q[tail++] = cur + GW; }
+if (cx === W - 1) touchRight = 1;
+if (cx > 0 && !region[cur - 1] && !isClosedWall(cur - 1)) { region[cur - 1] = 1; q[tail++] = cur - 1; }
+if (cx < W - 1 && !region[cur + 1] && !isClosedWall(cur + 1)) { region[cur + 1] = 1; q[tail++] = cur + 1; }
+if (cy > 0 && !region[cur - W] && !isClosedWall(cur - W)) { region[cur - W] = 1; q[tail++] = cur - W; }
+if (cy < H - 1 && !region[cur + W] && !isClosedWall(cur + W)) { region[cur + W] = 1; q[tail++] = cur + W; }
 }
 
 const coreArea = tail;
 const bordersTouched = touchTop + touchBot + touchLeft + touchRight;
 
-// 將核心填色區向外回推 gapR + 1 層以緊貼真實筆跡邊緣（不留白邊且不溢過封口）
+// 向外回推 gapR + 1 層以抵達全部非牆壁角落與線條半透明內緣（8 鄰域推進消除斜角鋸齒）
 if (gapR > 0) {
 let frontierStart = 0, frontierEnd = tail;
-for (let step = 0; step < gapR + 1; step++) {
+for (let step = 0; step <= gapR; step++) {
 const nextStart = frontierEnd;
 for (let idx = frontierStart; idx < frontierEnd; idx++) {
 const cur = q[idx];
-const cx = cur % GW, cy = (cur / GW) | 0;
+const cx = cur % W, cy = (cur / W) | 0;
 const tryExpand = ni => {
-if (region[ni]) return;
-if (step < gapR ? wall[ni] : hardCoreWall[ni]) return;
+if (region[ni] || wall[ni]) return;
 region[ni] = 1;
 q[tail++] = ni;
 };
 if (cx > 0) tryExpand(cur - 1);
-if (cx < GW - 1) tryExpand(cur + 1);
-if (cy > 0) tryExpand(cur - GW);
-if (cy < GH - 1) tryExpand(cur + GW);
-const isDiagStep = step < gapR;
-if (isDiagStep) {
-if (cx > 0 && cy > 0) tryExpand(cur - GW - 1);
-if (cx < GW - 1 && cy > 0) tryExpand(cur - GW + 1);
-if (cx > 0 && cy < GH - 1) tryExpand(cur + GW - 1);
-if (cx < GW - 1 && cy < GH - 1) tryExpand(cur + GW + 1);
+if (cx < W - 1) tryExpand(cur + 1);
+if (cy > 0) tryExpand(cur - W);
+if (cy < H - 1) tryExpand(cur + W);
+if (step < gapR) {
+if (cx > 0 && cy > 0) tryExpand(cur - W - 1);
+if (cx < W - 1 && cy > 0) tryExpand(cur - W + 1);
+if (cx > 0 && cy < H - 1) tryExpand(cur + W - 1);
+if (cx < W - 1 && cy < H - 1) tryExpand(cur + W + 1);
 }
 }
 frontierStart = nextStart;
@@ -23024,45 +23093,122 @@ frontierEnd = tail;
 if (frontierStart >= frontierEnd) break;
 }
 }
+
+// 針對實心色填色：向線條內側核心安全滲透 2px（嚴格檢查不接觸外部空白區，絕不溢出線外），徹底消滅線條與色塊交界白縫
+if (!isTranslucentFill && inkWallCnt > 0) {
+let bleedFrontier = [];
+for (let k = 0; k < tail; k++) {
+const cur = q[k];
+const cx = cur % W, cy = (cur / W) | 0;
+if ((cx > 0 && wall[cur - 1] && !region[cur - 1]) ||
+    (cx < W - 1 && wall[cur + 1] && !region[cur + 1]) ||
+    (cy > 0 && wall[cur - W] && !region[cur - W]) ||
+    (cy < H - 1 && wall[cur + W] && !region[cur + W])) {
+bleedFrontier.push(cur);
+}
+}
+for (let bStep = 0; bStep < 2 && bleedFrontier.length > 0; bStep++) {
+const nextBleed = [];
+for (let k = 0; k < bleedFrontier.length; k++) {
+const cur = bleedFrontier[k];
+const cx = cur % W, cy = (cur / W) | 0;
+for (let dy = -1; dy <= 1; dy++) {
+const ny = cy + dy;
+if (ny <= 0 || ny >= H - 1) continue;
+for (let dx = -1; dx <= 1; dx++) {
+if (dx === 0 && dy === 0) continue;
+const nx = cx + dx;
+if (nx <= 0 || nx >= W - 1) continue;
+const ni = ny * W + nx;
+if (region[ni] || !wall[ni]) continue;
+const u = ni - W, d = ni + W, l = ni - 1, r = ni + 1;
+if ((!wall[u] && !region[u]) || (!wall[d] && !region[d]) || (!wall[l] && !region[l]) || (!wall[r] && !region[r])) {
+continue;
+}
+region[ni] = 1;
+nextBleed.push(ni);
+}
+}
+}
+bleedFrontier = nextBleed;
+}
+}
+
 return { region, totalFilled: tail, coreArea, bordersTouched };
 };
 
-// 先以 R=6（對應 720x540 畫布約 24px 補縫寬度）填色；若溢出外框則自動嘗試 R=10（約 40px 補縫寬度）；若狹窄角落則退回 R=2
-let res = inkWallCnt > 0 ? runWithGapRadius(6) : runWithGapRadius(0);
+// 720x540 全解析度下：R=13（自動封合 ~26px 未密合缺口）-> 若觸邊則嘗試 R=21（封合 ~42px 缺口）-> 若極窄尖角則退回 R=4
+let res = inkWallCnt > 0 ? runWithGapRadius(13) : runWithGapRadius(0);
 if (inkWallCnt > 0) {
-if (!res || res.totalFilled < 3) {
-res = runWithGapRadius(2) || runWithGapRadius(0);
+if (!res || res.totalFilled < 8) {
+res = runWithGapRadius(4) || runWithGapRadius(0);
 } else if (res.bordersTouched >= 2 || res.coreArea > total * 0.72) {
-const tighter = runWithGapRadius(10);
-if (tighter && tighter.totalFilled >= 6 && tighter.bordersTouched < res.bordersTouched) {
+const tighter = runWithGapRadius(21);
+if (tighter && tighter.totalFilled >= 16 && tighter.bordersTouched < res.bordersTouched) {
 res = tighter;
 }
 }
 }
-if (!res || res.totalFilled < 2) return null;
-
-const maskSmall = document.createElement("canvas");
-maskSmall.width = GW;
-maskSmall.height = GH;
-const mCtx = maskSmall.getContext("2d");
-const imgData = mCtx.createImageData(GW, GH);
-const outD = imgData.data;
-const reg = res.region;
-for (let i = 0; i < total; i++) {
-if (!reg[i]) continue;
-outD[i * 4] = fillR;
-outD[i * 4 + 1] = fillG;
-outD[i * 4 + 2] = fillB;
-outD[i * 4 + 3] = 255;
-}
-mCtx.putImageData(imgData, 0, 0);
+if (!res || res.totalFilled < 4) return null;
 
 const fullC = document.createElement("canvas");
 fullC.width = W;
 fullC.height = H;
 const fCtx = fullC.getContext("2d");
-fCtx.imageSmoothingEnabled = true;
-fCtx.drawImage(maskSmall, 0, 0, W, H);
+const imgData = fCtx.createImageData(W, H);
+const outD = imgData.data;
+const reg = res.region;
+
+for (let i = 0; i < total; i++) {
+if (!reg[i]) continue;
+const ia = inkRgba[i * 4 + 3];
+if (isTranslucentFill) {
+const effA = ia > 0 ? Math.max(0, Math.round(fillA * (1 - ia / 270))) : fillA;
+if (effA <= 0) continue;
+outD[i * 4] = fillR;
+outD[i * 4 + 1] = fillG;
+outD[i * 4 + 2] = fillB;
+outD[i * 4 + 3] = effA;
+continue;
+}
+if (ia >= 252) {
+outD[i * 4] = inkRgba[i * 4];
+outD[i * 4 + 1] = inkRgba[i * 4 + 1];
+outD[i * 4 + 2] = inkRgba[i * 4 + 2];
+outD[i * 4 + 3] = 255;
+} else if (ia > 0) {
+// Porter-Duff 將原有線條柔邊像素無縫疊於填色之上（保有圓滑抗鋸齒外框、0 白縫）
+const sa = ia / 255;
+const inv = 1 - sa;
+outD[i * 4] = Math.round(inkRgba[i * 4] * sa + fillR * inv);
+outD[i * 4 + 1] = Math.round(inkRgba[i * 4 + 1] * sa + fillG * inv);
+outD[i * 4 + 2] = Math.round(inkRgba[i * 4 + 2] * sa + fillB * inv);
+outD[i * 4 + 3] = 255;
+} else if (bgRgba) {
+const br = bgRgba[i * 4], bg = bgRgba[i * 4 + 1], bb = bgRgba[i * 4 + 2];
+const lum = 0.299 * br + 0.587 * bg + 0.114 * bb;
+if (lum < 242) {
+const la = Math.max(0, Math.min(1, (242 - lum) / 185));
+const inv = 1 - la;
+outD[i * 4] = Math.round(br * la + fillR * inv);
+outD[i * 4 + 1] = Math.round(bg * la + fillG * inv);
+outD[i * 4 + 2] = Math.round(bb * la + fillB * inv);
+outD[i * 4 + 3] = 255;
+} else {
+outD[i * 4] = fillR;
+outD[i * 4 + 1] = fillG;
+outD[i * 4 + 2] = fillB;
+outD[i * 4 + 3] = 255;
+}
+} else {
+outD[i * 4] = fillR;
+outD[i * 4 + 1] = fillG;
+outD[i * 4 + 2] = fillB;
+outD[i * 4 + 3] = 255;
+}
+}
+
+fCtx.putImageData(imgData, 0, 0);
 return fullC;
 }
 
@@ -23285,7 +23431,7 @@ redrawTeacherDrawCanvas(false);
 }
 return;
 }
-const sz = tDrawTool === "eraser" ? Math.max(22, tDrawSize * 2.2) : tDrawSize;
+const sz = resolveEffectiveStrokeWidth(tDrawTool, tDrawSize, tDrawColor);
 if (tDrawTool === "pen" || tDrawTool === "eraser") {
 tDrawActiveItem = { tool: tDrawTool, color: tDrawColor, size: sz, points: [pt] };
 } else {
