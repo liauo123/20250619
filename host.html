@@ -193,7 +193,10 @@
 </div>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
 <label for="hostLiveDrawPromptInput" style="font-size:13px;font-weight:900;color:#4c1d95;white-space:nowrap">📝 題目指令：</label>
-<input id="hostLiveDrawPromptInput" type="text" placeholder="可即時修改題目文字（例：請在畫布畫出跟老師一樣的圖形）" style="flex:1;min-width:200px;margin:0;padding:6px 10px;font-size:14px;font-weight:800;border-radius:9px;border:1.5px solid #c4b5fd">
+<input id="hostLiveDrawPromptInput" type="text" placeholder="可即時修改題目文字（例：請在畫布畫出跟老師一樣的圖形）" style="flex:1;min-width:190px;margin:0;padding:6px 10px;font-size:14px;font-weight:800;border-radius:9px;border:1.5px solid #c4b5fd">
+<label style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:#fff;border:1.5px solid #a78bfa;font-size:12.5px;font-weight:900;color:#4c1d95;cursor:pointer;user-select:none" title="勾選後教師與學生畫布皆顯示清晰的題目原來圖形當底圖"><input id="hDrawModeFullBgCheck" type="checkbox" style="width:15px;height:15px;margin:0;accent-color:#46178f"> 🖼️ 底圖</label>
+<label style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:#fff;border:1.5px solid #c4b5fd;font-size:12.5px;font-weight:900;color:#5b21b6;cursor:pointer;user-select:none" title="勾選後教師與學生畫布皆顯示半透明淺色底圖"><input id="hDrawModeLightTraceCheck" type="checkbox" style="width:15px;height:15px;margin:0;accent-color:#46178f"> 🖼️ 淺色底圖</label>
+<button id="hDrawToggleBaseImgBtn" type="button" class="hDrawToolBtn hidden" title="切換是否在畫布保留本題原始底圖">🖼️ 原底圖：保留</button>
 </div>
 <div class="hostLiveDrawTools">
 <div id="hDrawColorGroup" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
@@ -1030,6 +1033,7 @@ const QMODE_CODE_TO_NAME = {
 "\u200C\u200C": "photo",
 "\u200C\u200C\u200B": "action",
 "\u200C\u200C\u200C\u200B\u200B": "canvas_dashed",
+"\u200C\u200C\u200C\u200C": "canvas_bg",
 "\u200C\u200C\u200C\u200B": "canvas_trace",
 "\u200C\u200C\u200C": "canvas",
 "\u200B": "choice"
@@ -1043,8 +1047,8 @@ if (v) return fz ? "voice_fuzzy" : "voice";
 if (obj.handwritingInput || obj.handwritingTrace) return obj.handwritingTrace ? "handwriting_trace" : "handwriting";
 if (obj.photoCapture) return "photo";
 if (obj.actionEval) return "action";
-if (obj.canvasDraw || obj.canvasTrace || obj.canvasDashed) {
-return obj.canvasDashed ? "canvas_dashed" : obj.canvasTrace ? "canvas_trace" : "canvas";
+if (obj.canvasDraw || obj.canvasTrace || obj.canvasDashed || obj.canvasFullBg) {
+return obj.canvasDashed ? "canvas_dashed" : obj.canvasFullBg ? "canvas_bg" : obj.canvasTrace ? "canvas_trace" : "canvas";
 }
 return "choice";
 }
@@ -1057,9 +1061,10 @@ handwritingInput: mode === "handwriting" || mode === "handwriting_trace",
 handwritingTrace: mode === "handwriting_trace",
 photoCapture: mode === "photo",
 actionEval: mode === "action",
-canvasDraw: mode === "canvas" || mode === "canvas_trace" || mode === "canvas_dashed",
-canvasTrace: mode === "canvas_trace" || mode === "canvas_dashed",
+canvasDraw: mode === "canvas" || mode === "canvas_trace" || mode === "canvas_dashed" || mode === "canvas_bg",
+canvasTrace: mode === "canvas_trace" || mode === "canvas_dashed" || mode === "canvas_bg",
 canvasDashed: mode === "canvas_dashed",
+canvasFullBg: mode === "canvas_bg",
 goalSlot,
 mode,
 explicit
@@ -1087,7 +1092,7 @@ const goalSlot = parseQuestionGoalSlotFromObj(q);
 if (match) {
 return buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
 }
-if (q && ["voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace", "canvasDashed"].some(k => typeof q[k] === "boolean")) {
+if (q && ["voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace", "canvasDashed", "canvasFullBg"].some(k => typeof q[k] === "boolean")) {
 return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goalSlot, true);
 }
 return buildQuestionModeState(resolveModeNameFromFlags(fallbackRoomOrQuiz, true), cleanText, goalSlot, false);
@@ -1527,6 +1532,7 @@ if (only === "handwriting") return "・手寫輸入";
 if (only === "photo") return "・拍照實作";
 if (only === "action") return "・動作評量";
 if (only === "canvas_dashed") return "・描圖繪圖(淺色虛線)";
+if (only === "canvas_bg") return "・畫布評量(原圖底圖)";
 if (only === "canvas_trace") return "・畫布評量(淺色基準底圖)";
 if (only === "canvas") return "・畫布評量";
 return "";
@@ -1540,7 +1546,8 @@ if (modes.has("handwriting")) names.push("手寫");
 if (modes.has("photo")) names.push("拍照");
 if (modes.has("action")) names.push("動作評量");
 if (modes.has("canvas_dashed")) names.push("描圖繪圖");
-if (modes.has("canvas_trace")) names.push("畫布(底圖)");
+if (modes.has("canvas_bg")) names.push("畫布(原圖底圖)");
+if (modes.has("canvas_trace")) names.push("畫布(淺色底圖)");
 if (modes.has("canvas")) names.push("畫布");
 return `・單題混合(${names.join("/")})`;
 }
@@ -2374,6 +2381,9 @@ virtualActionPlayersMap.clear();
 activeAnswersMap.clear();
 if (typeof clearHostActionEvalMemory === "function") clearHostActionEvalMemory();
 verifiedPhotoPassByQ.clear();
+if (typeof hDrawOriginalQMediaByKey !== "undefined") hDrawOriginalQMediaByKey.clear();
+hDrawBaseBgLoadedKey = "";
+hDrawBaseBgImg = null;
 lobbyChipByUid.clear();
 liveBadgeElByUid.clear();
 liveStripOrderKey = "";
@@ -2914,9 +2924,15 @@ if (!isClassroom) {
 $("optionsGrid").classList.add("hidden");
 $("revealStudentPanel").classList.add("hidden");
 const remQMode = parseQuestionModeFromObj(question, room);
-const keepStageForRemoteDraw = Boolean(remQMode.canvasDraw && hostLiveDrawOpen);
+const remDriveId = mediaId(question?.imageDriveId);
+const remHasImg = Boolean(remDriveId || (typeof question?.imageBase64 === "string" && question.imageBase64.startsWith("data:image/")));
+const keepStageForRemoteDraw = Boolean(remQMode.canvasDraw && (hostLiveDrawOpen || remHasImg));
 $("stageQuestionBox").classList.toggle("hidden", !keepStageForRemoteDraw);
-if (keepStageForRemoteDraw) syncHostStageImageAndDrawControls(question, remQMode);
+if (keepStageForRemoteDraw) {
+$("stageQuestionText").textContent = remQMode.cleanText;
+setSmartDriveImg($("stageQuestionImg"), remDriveId, question?.imageBase64 || "", 1000);
+syncHostStageImageAndDrawControls(question, remQMode);
+}
 stopStageVideo();
 watchRemoteProgress();
 renderHostPhotoWall();
@@ -3116,6 +3132,8 @@ const basePrompt = qMode.actionEval
 : qMode.canvasDraw
 ? (qMode.canvasDashed
 ? "✍️ 不限時作答，請學生沿著畫布自動產生的「淺色虛線線條圖」描繪送出（老師亦可隨時點上方『手繪出題』即時畫圖轉虛線同步給學生）！"
+: qMode.canvasFullBg
+? "🖼️ 不限時作答，請學生直接在題目原圖底圖上圈選、連線或繪圖標示送出（未通過保留筆跡可直接補畫）。"
 : qMode.canvasTrace
 ? "🖼️ 不限時作答，請學生在手機淺色基準底圖上描繪、連線或圈出目標送出（未通過保留筆跡可直接補畫）。"
 : "🎨 不限時作答，請學生對照基準圖在手機畫布畫出圖案送出（未通過保留筆跡可直接補畫）。")
@@ -5198,7 +5216,7 @@ mSet.add("A");
 if (stuMode === "hw_trace") assisted = true;
 } else {
 mSet.add("D");
-if (basePm.canvasTrace || basePm.canvasDashed || stuMode === "canvas_dashed") assisted = true;
+if ((basePm.canvasTrace && !basePm.canvasFullBg) || basePm.canvasDashed || stuMode === "canvas_dashed") assisted = true;
 }
 continue;
 }
@@ -5361,7 +5379,7 @@ const subModes = new Set();
 let subFuzzy = false;
 for (const qi of qIdxList) {
 const pm = parseQuestionModeFromObj(evalQs[qi], null);
-if (pm.photoCapture || pm.actionEval || pm.canvasDraw) { subModes.add("D"); if (pm.canvasTrace) subFuzzy = true; }
+if (pm.photoCapture || pm.actionEval || pm.canvasDraw) { subModes.add("D"); if (pm.canvasTrace && !pm.canvasFullBg) subFuzzy = true; }
 else if (pm.handwritingInput) { subModes.add("A"); if (pm.handwritingTrace) subFuzzy = true; }
 else if (pm.voiceAnswer) { subModes.add("B"); if (pm.fuzzyVoice) subFuzzy = true; }
 else subModes.add("C");
@@ -6033,7 +6051,7 @@ const evalQs = (room.questions || []).slice(0, Math.max(1, qCount));
 if (evalQs.length) {
 for (const qItem of evalQs) {
 const pm = parseQuestionModeFromObj(qItem, room);
-if (pm.photoCapture || pm.actionEval || pm.canvasDraw) { methodSet.add("D"); if (pm.canvasTrace) hasAnyFuzzy = true; }
+if (pm.photoCapture || pm.actionEval || pm.canvasDraw) { methodSet.add("D"); if (pm.canvasTrace && !pm.canvasFullBg) hasAnyFuzzy = true; }
 else if (pm.handwritingInput) {
 methodSet.add("A");
 if (pm.handwritingTrace) hasAnyFuzzy = true;
@@ -10222,9 +10240,84 @@ let hDrawPointerId = null;
 let hDrawColor = "#1e293b";
 let hDrawSize = 8;
 let hDrawTool = "pen";
+let hDrawBaseBgImg = null;
+let hDrawBaseBgVisible = true;
+let hDrawBaseBgLoadedKey = "";
+const hDrawOriginalQMediaByKey = new Map();
 const hDrawInkLayer = document.createElement("canvas");
 hDrawInkLayer.width = 720;
 hDrawInkLayer.height = 540;
+
+function ensureHostQuestionOriginalMediaCaptured(qIdx, question) {
+if (!roomRef || !question || !Number.isInteger(qIdx) || qIdx < 0) return null;
+const mapKey = `${roomRef.id}:${qIdx}`;
+if (!hDrawOriginalQMediaByKey.has(mapKey)) {
+const dId = mediaId(question.imageDriveId);
+const b64 = (typeof question.imageBase64 === "string" && question.imageBase64.startsWith("data:image/")) ? question.imageBase64 : "";
+if (dId || b64) {
+hDrawOriginalQMediaByKey.set(mapKey, { driveId: dId, base64: b64 });
+}
+}
+return hDrawOriginalQMediaByKey.get(mapKey) || null;
+}
+
+function syncHostLiveDrawBaseBtnUI() {
+const btn = $("hDrawToggleBaseImgBtn");
+if (!btn) return;
+const hasOrig = Boolean(hDrawBaseBgImg && hDrawBaseBgImg.naturalWidth > 0);
+btn.classList.toggle("hidden", !hasOrig);
+btn.classList.toggle("active", Boolean(hasOrig && hDrawBaseBgVisible));
+btn.textContent = hDrawBaseBgVisible ? "🖼️ 原底圖：保留" : "🙈 原底圖：隱藏";
+}
+
+function loadHostLiveDrawBaseBgForCurrentQuestion() {
+if (!roomRef || !room) return;
+const qIdx = Number(room.currentIndex || 0);
+const curQ = room.questions?.[qIdx];
+const origMedia = ensureHostQuestionOriginalMediaCaptured(qIdx, curQ);
+const loadKey = `${roomRef.id}:${qIdx}:${origMedia?.driveId || fastB64Key(origMedia?.base64 || "")}`;
+if (hDrawBaseBgLoadedKey === loadKey) {
+syncHostLiveDrawBaseBtnUI();
+redrawHostLiveDrawCanvas(false);
+return;
+}
+hDrawBaseBgLoadedKey = loadKey;
+hDrawBaseBgImg = null;
+hDrawBaseBgVisible = true;
+syncHostLiveDrawBaseBtnUI();
+if (!origMedia || (!origMedia.driveId && !origMedia.base64)) {
+redrawHostLiveDrawCanvas(false);
+return;
+}
+const urls = [
+...(origMedia.base64 ? [origMedia.base64] : []),
+...driveImageCandidates(origMedia.driveId, 960)
+].filter((v, i, a) => v && a.indexOf(v) === i);
+let idx = 0;
+const tryNext = () => {
+if (hDrawBaseBgLoadedKey !== loadKey || idx >= urls.length) {
+syncHostLiveDrawBaseBtnUI();
+redrawHostLiveDrawCanvas(false);
+return;
+}
+const im = new Image();
+if (!urls[idx].startsWith("data:")) im.crossOrigin = "anonymous";
+im.onload = () => {
+if (hDrawBaseBgLoadedKey !== loadKey) return;
+if (im.naturalWidth > 0) {
+hDrawBaseBgImg = im;
+syncHostLiveDrawBaseBtnUI();
+redrawHostLiveDrawCanvas(false);
+} else {
+idx++;
+tryNext();
+}
+};
+im.onerror = () => { idx++; tryNext(); };
+im.src = urls[idx];
+};
+tryNext();
+}
 
 function applyHostStageImgHeight(pxVal, persist = true) {
 const clamped = Math.max(180, Math.min(820, Math.round(Number(pxVal) || 400)));
@@ -10254,14 +10347,20 @@ $("stageQuestionBox")?.classList.remove("hidden");
 const curQ = room.questions?.[room.currentIndex];
 const qm = parseQuestionModeFromObj(curQ, room);
 if ($("hostLiveDrawPromptInput")) $("hostLiveDrawPromptInput").value = qm.cleanText || "";
+if ($("hDrawModeFullBgCheck")) $("hDrawModeFullBgCheck").checked = Boolean(qm.canvasFullBg);
+if ($("hDrawModeLightTraceCheck")) $("hDrawModeLightTraceCheck").checked = Boolean((qm.canvasTrace && !qm.canvasFullBg) && !qm.canvasDashed);
+loadHostLiveDrawBaseBgForCurrentQuestion();
 redrawHostLiveDrawCanvas(false);
 $("hostLiveDrawBox")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 } else if (!next && room && (room.playMode || "classroom") !== "classroom") {
-$("stageQuestionBox")?.classList.add("hidden");
+const curQ = room.questions?.[room.currentIndex];
+const hasImg = Boolean(mediaId(curQ?.imageDriveId) || (typeof curQ?.imageBase64 === "string" && curQ.imageBase64.startsWith("data:image/")));
+$("stageQuestionBox")?.classList.toggle("hidden", !hasImg);
 }
 }
 
 function syncHostStageImageAndDrawControls(question, qMode) {
+ensureHostQuestionOriginalMediaCaptured(Number(room?.currentIndex ?? 0), question);
 applyHostStageImgHeight(hostStageImgHeightPx, false);
 const hasImg = Boolean(mediaId(question?.imageDriveId) || (typeof question?.imageBase64 === "string" && question.imageBase64.startsWith("data:image/"))) &&
 !(qMode?.actionEval && mediaId(question?.videoDriveId));
@@ -10605,9 +10704,28 @@ const inkCtx = hDrawInkLayer.getContext("2d");
 inkCtx.clearRect(0, 0, 720, 540);
 const all = hDrawActiveItem ? [...hDrawItems, hDrawActiveItem] : hDrawItems;
 for (const it of all) drawSingleHostShape(inkCtx, it);
+const useBaseBg = Boolean(hDrawBaseBgVisible && hDrawBaseBgImg && hDrawBaseBgImg.naturalWidth > 0);
+const curQ = room?.questions?.[room?.currentIndex ?? 0];
+const curQm = parseQuestionModeFromObj(curQ, room);
+const wantFullBg = Boolean($("hDrawModeFullBgCheck")?.checked);
+const wantLightTrace = Boolean(!wantFullBg && ($("hDrawModeLightTraceCheck")?.checked || curQm.canvasDashed));
+const drawBaseOnto = (targetCtx, isExport) => {
+if (!useBaseBg) return;
+const iw = hDrawBaseBgImg.naturalWidth, ih = hDrawBaseBgImg.naturalHeight;
+const pad = 8;
+const sc = Math.min((720 - pad * 2) / iw, (540 - pad * 2) / ih);
+const dw = Math.round(iw * sc), dh = Math.round(ih * sc);
+targetCtx.save();
+if (!isExport && wantLightTrace) {
+targetCtx.globalAlpha = 0.32;
+}
+targetCtx.drawImage(hDrawBaseBgImg, Math.round((720 - dw) / 2), Math.round((540 - dh) / 2), dw, dh);
+targetCtx.restore();
+};
 if (!exportJpeg) {
 const ctx = c.getContext("2d");
 ctx.clearRect(0, 0, 720, 540);
+drawBaseOnto(ctx, false);
 ctx.drawImage(hDrawInkLayer, 0, 0);
 return "";
 }
@@ -10616,16 +10734,20 @@ out.width = 720; out.height = 540;
 const oCtx = out.getContext("2d");
 oCtx.fillStyle = "#ffffff";
 oCtx.fillRect(0, 0, 720, 540);
+drawBaseOnto(oCtx, true);
 oCtx.drawImage(hDrawInkLayer, 0, 0);
-let jpeg = out.toDataURL("image/jpeg", 0.82);
-if (jpeg.length > 90000) jpeg = out.toDataURL("image/jpeg", 0.68);
+let jpeg = out.toDataURL("image/jpeg", 0.84);
+if (jpeg.length > 125000) jpeg = out.toDataURL("image/jpeg", 0.72);
+if (jpeg.length > 170000) jpeg = out.toDataURL("image/jpeg", 0.62);
 return jpeg;
 }
 
 async function sendHostLiveDrawingAsCurrentQuestion() {
 if (!roomRef || !room || room.status !== "question") return;
-if (!hDrawItems.some(it => it.tool !== "eraser")) {
-if ($("hostLiveDrawStatus")) $("hostLiveDrawStatus").textContent = "⚠️ 請先在上方畫布畫出圖形，再按「📤 送出圖形當本題題目」喔！";
+const hasTeacherInk = hDrawItems.some(it => it.tool !== "eraser");
+const hasBaseBgToSend = Boolean(hDrawBaseBgVisible && hDrawBaseBgImg && hDrawBaseBgImg.naturalWidth > 0);
+if (!hasTeacherInk && !hasBaseBgToSend) {
+if ($("hostLiveDrawStatus")) $("hostLiveDrawStatus").textContent = "⚠️ 請先在上方畫布畫出圖形（或開啟原底圖），再按「📤 送出圖形當本題題目」喔！";
 return;
 }
 const qIdx = Number(room.currentIndex || 0);
@@ -10634,30 +10756,40 @@ if (!curQ) return;
 const btn = $("hostSendLiveDrawBtn");
 if (btn) { btn.disabled = true; btn.textContent = "⏳ 正在同步題目圖至全班…"; }
 try {
-const jpegUrl = redrawHostLiveDrawCanvas(true);
-const qMode = parseQuestionModeFromObj(curQ, room);
-const typedPrompt = $("hostLiveDrawPromptInput")?.value?.trim() || qMode.cleanText || (qMode.canvasDashed ? "請沿著畫布上的淺色虛線描繪出老師畫的圖形" : qMode.canvasTrace ? "請在淺色基準底圖上描繪或圈出正確目標" : "請對照老師畫的圖形，在畫布上畫出相同圖案");
+const origMedia = ensureHostQuestionOriginalMediaCaptured(qIdx, curQ);
+const keepOrigDriveOnly = Boolean(!hasTeacherInk && hasBaseBgToSend && origMedia?.driveId);
+const jpegUrl = keepOrigDriveOnly ? "" : redrawHostLiveDrawCanvas(true);
+const baseQMode = parseQuestionModeFromObj(curQ, room);
+const wantFullBg = Boolean($("hDrawModeFullBgCheck")?.checked);
+const wantLightTrace = Boolean(!wantFullBg && $("hDrawModeLightTraceCheck")?.checked);
+const effectiveModeFlags = {
+...baseQMode,
+canvasDraw: true,
+canvasDashed: Boolean(baseQMode.canvasDashed && !wantFullBg && !wantLightTrace),
+canvasFullBg: wantFullBg,
+canvasTrace: Boolean(wantFullBg || wantLightTrace || baseQMode.canvasDashed)
+};
+const typedPrompt = $("hostLiveDrawPromptInput")?.value?.trim() || baseQMode.cleanText || (
+effectiveModeFlags.canvasDashed
+? "請沿著畫布上的淺色虛線描繪出老師畫的圖形"
+: effectiveModeFlags.canvasFullBg
+? "請直接在題目底圖上圈選、連線或繪圖作答"
+: effectiveModeFlags.canvasTrace
+? "請在淺色基準底圖上描繪或圈出正確目標"
+: "請對照老師畫的圖形，在畫布上畫出相同圖案"
+);
 const curTraceIdx = (Array.isArray(correctIndexes) && Number.isInteger(Number(correctIndexes[qIdx]))) ? Number(correctIndexes[qIdx]) : -1;
-const encodedText = encodeQuestionModeInText(typedPrompt, { ...qMode, traceChoiceIdx: curTraceIdx });
+const encodedText = encodeQuestionModeInText(typedPrompt, { ...effectiveModeFlags, traceChoiceIdx: curTraceIdx });
 const updatedQuestions = room.questions.map((qItem, idx) => idx === qIdx ? {
 ...qItem,
 text: encodedText,
-imageBase64: jpegUrl,
-imageDriveId: ""
+imageBase64: keepOrigDriveOnly ? (origMedia.base64 || "") : jpegUrl,
+imageDriveId: keepOrigDriveOnly ? origMedia.driveId : ""
 } : qItem);
 refImageB64Cache.clear();
+
 for (const k of [...verifiedPhotoPassByQ.keys()]) {
 if (k.startsWith(`${qIdx}_`)) verifiedPhotoPassByQ.delete(k);
-}
-const oldQWall = photoWallByQ.get(qIdx);
-if (oldQWall) {
-for (const entry of oldQWall.values()) {
-if (entry.docId) {
-processedPhotoAttemptIds.delete(entry.docId);
-roomRef.collection("photos").doc(entry.docId).delete().catch(() => {});
-}
-}
-oldQWall.clear();
 }
 for (const [ansId, ansObj] of [...activeAnswersMap.entries()]) {
 if (ansObj?.qIndex === qIdx) {
@@ -10666,17 +10798,30 @@ roomRef.collection("answers").doc(ansId).delete().catch(() => {});
 }
 }
 syncCurrentQuestionAnswersFromMap();
+
 const isClassroom = (room.playMode || "classroom") === "classroom";
+const shouldOpenFirstTime = Boolean(isClassroom && room.narrationDoneIndex !== qIdx);
 await roomRef.update({
 questions: updatedQuestions,
-...(isClassroom ? { narrationDoneIndex: qIdx, questionStartedAt: stamp() } : {})
+...(shouldOpenFirstTime ? { narrationDoneIndex: qIdx, questionStartedAt: stamp() } : {})
 });
-room = { ...room, questions: updatedQuestions, ...(isClassroom ? { narrationDoneIndex: qIdx } : {}) };
-if ($("hostLiveDrawStatus")) $("hostLiveDrawStatus").textContent = "✅ 已成功將手繪圖形送出至全班學生畫面！";
+room = { ...room, questions: updatedQuestions, ...(shouldOpenFirstTime ? { narrationDoneIndex: qIdx } : {}) };
+if ($("hostLiveDrawStatus")) $("hostLiveDrawStatus").textContent = "✅ 已成功將題目圖形同步至全班學生畫面（學生既有筆跡已保留）！";
 toggleHostLiveDrawBox(false);
+
+const fitCompleteStageImgH = Math.max(260, Math.min(620, Math.round((window.innerHeight || 780) * 0.52)));
+applyHostStageImgHeight(fitCompleteStageImgH, false);
 renderQuestion();
 renderHostPhotoWall();
 scheduleLiveQuestionUi();
+requestAnimationFrame(() => {
+const stageBox = $("stageQuestionBox");
+if (stageBox && !stageBox.classList.contains("hidden")) {
+stageBox.scrollIntoView({ behavior: "smooth", block: "start" });
+} else {
+window.scrollTo({ top: 0, behavior: "smooth" });
+}
+});
 } catch (err) {
 notice("送出手繪題目圖失敗：" + firestoreMessage(err));
 } finally {
@@ -10702,6 +10847,23 @@ box.classList.toggle("isExpanded", exp);
 $("hostExpandLiveDrawBtn").textContent = exp ? "🗗 標準大小" : "⛶ 放大畫布";
 });
 $("hostCloseLiveDrawBtn")?.addEventListener("click", () => toggleHostLiveDrawBox(false));
+$("hDrawModeFullBgCheck")?.addEventListener("change", () => {
+if ($("hDrawModeFullBgCheck").checked && $("hDrawModeLightTraceCheck")) {
+$("hDrawModeLightTraceCheck").checked = false;
+}
+redrawHostLiveDrawCanvas(false);
+});
+$("hDrawModeLightTraceCheck")?.addEventListener("change", () => {
+if ($("hDrawModeLightTraceCheck").checked && $("hDrawModeFullBgCheck")) {
+$("hDrawModeFullBgCheck").checked = false;
+}
+redrawHostLiveDrawCanvas(false);
+});
+$("hDrawToggleBaseImgBtn")?.addEventListener("click", () => {
+hDrawBaseBgVisible = !hDrawBaseBgVisible;
+syncHostLiveDrawBaseBtnUI();
+redrawHostLiveDrawCanvas(false);
+});
 $("hostSendLiveDrawBtn")?.addEventListener("click", sendHostLiveDrawingAsCurrentQuestion);
 const c = $("hostLiveDrawCanvas");
 if (!c) return;
@@ -10747,7 +10909,7 @@ const pt = getPt(e);
 if (hDrawTool === "fill") {
 hDrawPointerId = null;
 redrawHostLiveDrawCanvas(false);
-const filledCanvas = createGapClosingFloodFillCanvas(hDrawInkLayer, pt.x, pt.y, hDrawColor, null);
+const filledCanvas = createGapClosingFloodFillCanvas(hDrawInkLayer, pt.x, pt.y, hDrawColor, hDrawBaseBgVisible ? hDrawBaseBgImg : null);
 if (filledCanvas) {
 hDrawItems.push({ tool: "fill", color: hDrawColor, fillCanvas: filledCanvas });
 redrawHostLiveDrawCanvas(false);
