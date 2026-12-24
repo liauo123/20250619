@@ -30,7 +30,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-:root{--purple:#46178f;--purple-dark:#25076b;--red:#e21b3c;--blue:#1368ce;--yellow:#d89e00;--green:#26890c;--ink:#1e293b;--muted:#64748b;--bg:#f2f4f8}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}img{image-orientation:from-image}html,body{margin:0;min-height:100vh;min-height:100dvh;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}body{display:flex;flex-direction:column}.hidden{display:none!important}.wrap{max-width:560px;width:100%;margin:auto;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column}.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 10px 28px rgba(15,23,42,.08);margin:auto 0}input{width:100%;min-height:52px;border:2px solid #cbd5e1;border-radius:14px;padding:0 14px;font-size:18px;font-weight:800;text-align:center;outline:none;margin:8px 0}input:focus{border-color:var(--purple)}button{border:0;border-radius:16px;font-weight:900;cursor:pointer;font-family:inherit;transition:.12s}button:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}.btnJoin{width:100%;min-height:54px;background:var(--purple);color:#fff;font-size:19px;margin-top:10px}.status{padding:11px;border-radius:12px;background:#f3e8ff;color:var(--purple);font-weight:800;text-align:center;margin-top:10px;font-size:14px}.status.err{background:#fee2e2;color:#991b1b}.seatGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:10px 0}.seatBtn{min-height:42px;border:2px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--ink);font-size:15px}.seatBtn.selected{background:var(--purple);border-color:var(--purple);color:#fff}.seatBtn.taken{background:#e2e8f0;color:#94a3b8;text-decoration:line-through}.topHud{background:#fff;padding:10px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;font-weight:900;box-shadow:0 4px 12px rgba(15,23,42,.06);margin-bottom:12px}.scorePill{background:var(--purple);color:#fff;padding:5px 12px;border-radius:999px;font-size:14px}.padGrid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px;padding:4px;min-height:360px}.padBtn{position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 7px 0 rgba(0,0,0,.24),0 8px 18px rgba(15,23,42,.12);word-break:break-word;text-align:center}.padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}.padBtn.selectedChoice{outline:5px solid #fde047;outline-offset:1px;transform:scale(1.02)}html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;overscroll-behavior-y:none}.wrap.inGame.playFitActive{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.playFitActive #playView{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:max(10px,env(safe-area-inset-bottom))}.playFitActive .topHud{position:sticky;top:0;z-index:15;flex-shrink:0;padding:clamp(4px,.8dvh,8px) 10px;margin-bottom:clamp(4px,.8dvh,7px)}.playFitActive #playStatus{flex-shrink:0;padding:4px 10px;margin:0 0 5px!important;font-size:12px}.playFitActive #studentQuestion{flex-shrink:0;display:block;max-height:38dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;text-align:center;padding:7px 10px!important;margin:0 0 7px!important}.playFitActive.isHomeworkSession #studentQuestion{max-height:34dvh}.playFitActive #studentQuestionImg{display:block;width:auto;max-width:100%;max-height:clamp(80px,22dvh,210px)!important;object-fit:contain;margin:4px auto 0!important;border-radius:10px;background:#fff;padding:2px}.playFitActive .studentVideo{height:auto;max-height:min(26dvh,220px);margin:4px auto}.playFitActive .answerControls{flex:1 0 auto;min-height:0;overflow:visible;gap:8px}.playFitActive #voiceAnswerPanel{flex:1 0 auto;min-height:0;margin:0}.playFitActive #voiceAnswerPanel.compactVoiceBar{flex:0 0 auto;padding:10px 12px;gap:8px}.voiceFallbackNotice{font-size:13px;font-weight:900;color:#166534;background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:5px 10px}.hwSelfRescueBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}.hwSelfRescueBtn{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:900;background:#f0f9ff;color:#0369a1;border:1.5px solid #38bdf8}.photoCapturePanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.2dvh,10px);background:#fff;border:2px solid #86efac;border-radius:18px;padding:clamp(8px,1.6vmin,14px);box-shadow:0 6px 20px rgba(22,163,74,.1);overflow:visible}.photoPanelTopRow{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.photoPeerBadge{font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}.photoPeerBadge.ok{background:#dcfce7;color:#166534;border-color:#86efac}.photoViewportBox{flex:1 0 auto;min-height:160px;max-height:42dvh;background:#0f172a;border-radius:14px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}#photoCamVideo,#photoPreviewImg{width:100%;height:100%;object-fit:contain;display:block}.photoCamFallbackHint{color:#e2e8f0;font-size:14px;font-weight:800;text-align:center;padding:16px;line-height:1.5}.photoBtnRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}.btnSnapPrimary{flex:1.5;min-width:175px;min-height:50px;background:var(--green);color:#fff;font-size:18px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(38,137,12,.28)}.btnPhotoSub{flex:0.8;min-width:115px;min-height:46px;background:#f1f5f9;color:var(--ink);border:1.5px solid #cbd5e1;font-size:13.5px;padding:8px 12px;border-radius:12px}.photoStatusBanner{padding:8px 12px;border-radius:11px;background:#f0fdf4;color:#166534;border:1.5px solid #86efac;font-size:14px;font-weight:900;text-align:center;line-height:1.4}.photoStatusBanner.retry{background:#fffbeb;color:#b45309;border-color:#fcd34d;animation:answerShake .4s ease-in-out}.photoStatusBanner.checking{background:#faf5ff;color:#6b21a8;border-color:#d8b4fe}.canvasDrawPanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:8px;background:#fff;border:2px solid #c4b5fd;border-radius:18px;padding:clamp(8px,1.6vmin,13px);box-shadow:0 6px 20px rgba(109,40,217,.1);overflow:visible}.canvasToolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 8px}.drawPaletteGroup,.drawToolGroup{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.drawColorBtn{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;padding:0;touch-action:manipulation}.drawColorBtn.active{transform:scale(1.16);box-shadow:0 0 0 3px var(--purple)}.drawToolBtn{padding:5px 10px;min-height:32px;border-radius:9px;font-size:12.5px;font-weight:900;background:#fff;color:var(--ink);border:1.5px solid #cbd5e1;touch-action:manipulation}.drawToolBtn.active{background:var(--purple);color:#fff;border-color:var(--purple)}.drawBoardStage{position:relative;width:100%;max-width:600px;aspect-ratio:4/3;max-height:48dvh;margin:0 auto;background:#fff;border:2.5px solid #7c3aed;border-radius:14px;overflow:hidden;box-shadow:inset 0 2px 8px rgba(15,23,42,.05)}.drawBoardStage.hasGrid{background-image:linear-gradient(to right,rgba(148,163,184,.18) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.18) 1px,transparent 1px);background-size:30px 30px}#drawEvalUnderlayImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:.28;z-index:1;padding:4px}#drawEvalCanvas{position:relative;z-index:2;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}.canvasSubmitRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}.btnCanvasSubmit{flex:1;min-height:50px;background:var(--purple);color:#fff;font-size:17.5px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(70,23,143,.28)}.drawBoardWrap{flex:1 1 0%;min-height:130px;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}.wrap.inGame.playFitActive.canvasModeActive #playView{height:100%;max-height:100%;overflow:hidden!important;display:flex;flex-direction:column;padding-bottom:max(3px,env(safe-area-inset-bottom))}.wrap.inGame.playFitActive.canvasModeActive .topHud{padding:3px 10px;margin-bottom:3px;font-size:13px}.wrap.inGame.playFitActive.canvasModeActive #studentQuestion{flex:0 0 auto;max-height:24dvh;overflow:hidden;padding:4px 8px!important;margin:0 0 4px!important;display:flex;flex-direction:column;align-items:center;justify-content:center}.wrap.inGame.playFitActive.canvasModeActive #studentQuestionText{font-size:clamp(13.5px,2.2dvh,17.5px)!important;line-height:1.25;max-height:2.6em;overflow-y:auto}.wrap.inGame.playFitActive.canvasModeActive .readQuestionBtn{margin:2px auto 0;padding:2px 9px;font-size:12px}.wrap.inGame.playFitActive.canvasModeActive #studentQuestionImg{max-height:clamp(60px,17.5dvh,175px)!important;width:auto;max-width:100%;object-fit:contain;margin:2px auto 0!important}.wrap.inGame.playFitActive.canvasModeActive.canvasTraceActive #studentQuestion{max-height:11dvh;padding:3px 8px!important}.wrap.inGame.playFitActive.canvasModeActive.canvasTraceActive #studentQuestionImg{display:none!important}.wrap.inGame.playFitActive.canvasModeActive #answerControls{flex:1 1 0%;min-height:0;overflow:hidden;display:flex;flex-direction:column}.wrap.inGame.playFitActive.canvasModeActive .canvasDrawPanel{flex:1 1 0%;min-height:0;gap:4px;padding:5px 8px;overflow:hidden}.wrap.inGame.playFitActive.canvasModeActive .canvasToolbar{padding:3px 6px;gap:4px}.wrap.inGame.playFitActive.canvasModeActive .drawColorBtn{width:24px;height:24px}.wrap.inGame.playFitActive.canvasModeActive .drawToolBtn{padding:3px 8px;min-height:26px;font-size:12px}.wrap.inGame.playFitActive.canvasModeActive .drawBoardStage{max-height:none;margin:auto}.wrap.inGame.playFitActive.canvasModeActive .canvasSubmitRow{position:static;padding:2px 0;box-shadow:none;background:transparent;flex-shrink:0}.wrap.inGame.playFitActive.canvasModeActive .btnCanvasSubmit{min-height:clamp(36px,5.6dvh,45px);font-size:clamp(14.5px,2.3dvh,16.5px);padding:5px 14px}.wrap.inGame.playFitActive.canvasModeActive #canvasVerifyStatus{padding:3px 8px;font-size:clamp(11.5px,1.85dvh,13px);line-height:1.25;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (orientation:landscape) and (min-width:560px),(min-width:820px){.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard:not(.hidden){display:grid!important;grid-template-columns:minmax(190px,.82fr) minmax(0,1.38fr);grid-template-rows:auto minmax(0,1fr);gap:6px;height:100%;overflow:hidden!important}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard .topHud{grid-column:1/-1;margin-bottom:0}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #playStatus{display:none!important}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #studentQuestion{grid-column:1;grid-row:2;max-height:100%!important;height:100%;min-height:0;margin:0!important;padding:8px!important;display:flex!important;flex-direction:column;justify-content:center}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #studentQuestionText{max-height:4.2em}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #studentQuestionImg{flex:1 1 0%;min-height:0;max-height:100%!important;width:100%;object-fit:contain;margin-top:6px!important}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #answerControls{grid-column:2;grid-row:2;height:100%;min-height:0;overflow:hidden!important}}.handwritingPanel{flex:1 0 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(204px,1fr) auto;grid-template-areas:"cands" "bar" "pad" "foot";gap:clamp(5px,1dvh,10px);background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:clamp(7px,1.5vmin,12px);box-shadow:0 6px 20px rgba(70,23,143,.09);overflow:visible;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.handwritingPanel.writingActive .hwCandidateSection,.handwritingPanel.writingActive .hwWrittenBar,.handwritingPanel.writingActive .hwCanvasFooter{pointer-events:none}.hwCandidateSection{grid-area:cands;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:12px;padding:clamp(4px,.9dvh,9px) clamp(6px,1.4vmin,11px);min-width:0}.hwSectionLabel{font-size:clamp(11px,1.8vmin,13px);font-weight:900;color:var(--purple);margin-bottom:clamp(2px,.5dvh,5px);line-height:1.2}.hwCandidates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,.9vmin,8px);min-height:clamp(32px,5.4dvh,46px);align-items:center}@media(min-width:680px){.hwCandidates{grid-template-columns:repeat(10,minmax(0,1fr))}}.hwCandidates .hwHint{grid-column:1/-1;text-align:center}.hwCandBtn{width:100%;min-width:0;background:#fff;color:var(--purple-dark);border:1.5px solid #c4b5fd;padding:clamp(2px,.6dvh,6px) 2px;min-height:clamp(32px,5.2dvh,44px);border-radius:10px;font-size:clamp(15px,2.7vmin,20px);font-weight:900;line-height:1.1;box-shadow:0 2px 5px rgba(70,23,143,.07);touch-action:manipulation}.hwCandBtn:active,.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}.hwQuickSymbolsBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:5px;border-top:1px dashed #c4b5fd}.hwQuickSymLabel{font-size:11.5px;font-weight:900;color:var(--purple);white-space:nowrap}.hwSymBtn{background:#ede9fe;color:var(--purple-dark);border:1.5px solid #a78bfa;border-radius:8px;padding:3px 10px;min-height:28px;font-size:14.5px;font-weight:900;line-height:1.1;cursor:pointer;touch-action:manipulation}.hwSymBtn:active{background:var(--purple);color:#fff}.hwWrittenBar{grid-area:bar;position:sticky;top:44px;bottom:max(4px,env(safe-area-inset-bottom));z-index:12;display:flex;align-items:center;gap:clamp(5px,1.2vmin,8px);flex-wrap:nowrap;background:rgba(248,250,252,.97);border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(5px,.9dvh,8px) clamp(8px,1.5vmin,12px);min-height:clamp(40px,6dvh,48px);min-width:0;box-shadow:0 3px 10px rgba(15,23,42,.08)}.hwWrittenLabel{font-size:clamp(12px,2vmin,13px);font-weight:900;color:var(--muted);white-space:nowrap;flex-shrink:0}.hwWrittenText{flex:1;min-width:0;font-size:clamp(16px,2.8vmin,21px);font-weight:1000;color:var(--purple-dark);letter-spacing:.04em;white-space:nowrap;overflow-x:auto;scrollbar-width:none}.hwWrittenText::-webkit-scrollbar{display:none}.hwActions{display:flex;gap:clamp(4px,1vmin,8px);flex-wrap:nowrap;align-items:center;flex-shrink:0}.hwBtnTool{background:#e2e8f0;color:var(--ink);padding:clamp(6px,1dvh,8px) clamp(9px,1.5vmin,12px);border-radius:9px;font-size:clamp(12px,2vmin,13px);white-space:nowrap;touch-action:manipulation}.hwBtnConfirm{background:var(--green);color:#fff;padding:clamp(7px,1.1dvh,10px) clamp(12px,2vmin,18px);border-radius:10px;font-size:clamp(13.5px,2.2vmin,15.5px);white-space:nowrap;box-shadow:0 3px 8px rgba(38,137,12,.26);touch-action:manipulation}.hwCanvasWrap{grid-area:pad;position:relative;width:100%;min-height:204px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;padding:4px;background:#f8fafc;border-radius:14px;overflow:visible}.hwCanvasStage{position:relative;width:100%;min-height:196px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible}#handwritingCanvas{position:relative;margin:auto;width:204px;height:204px;max-width:calc(100% - 4px);aspect-ratio:1/1;border:2.5px solid #7c3aed;border-radius:14px;background:#faf5ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;display:block;box-shadow:0 4px 14px rgba(124,58,237,.12),inset 0 2px 8px rgba(70,23,143,.06)}.hwCanvasFooter{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-width:0}.hwFooterBtns{display:flex;gap:6px;flex-shrink:0}.hwHint{font-size:clamp(11px,1.9vmin,13px);font-weight:800;color:var(--muted);line-height:1.25}.hwStatusInline{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-height:580px){.hwSectionLabel{display:none}}@media (orientation:landscape) and (max-height:680px){.isHomeworkSession #playView:not(.hasQuestionCard) .handwritingPanel{grid-template-columns:minmax(200px,.95fr) minmax(0,1.25fr);grid-template-rows:auto auto 1fr;grid-template-areas:"cands pad" "bar pad" "foot pad";align-items:start}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCandidateSection .hwCandidates{grid-template-columns:repeat(5,minmax(0,1fr))}.isHomeworkSession #playView:not(.hasQuestionCard) .hwWrittenBar{flex-wrap:wrap}.isHomeworkSession #playView:not(.hasQuestionCard) .hwActions{width:100%;justify-content:flex-end}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCanvasWrap{height:100%;align-self:stretch}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCanvasFooter{align-self:end;flex-wrap:wrap}.isHomeworkSession #playView:not(.hasQuestionCard) .hwStatusInline{text-align:left;white-space:normal}.playFitActive #playView.hasQuestionCard:not(.hidden){display:grid!important;grid-template-columns:minmax(0,.86fr) minmax(0,1.34fr);grid-template-rows:auto auto minmax(0,1fr);gap:6px}.playFitActive #playView.hasQuestionCard .topHud,.playFitActive #playView.hasQuestionCard #playStatus{grid-column:1/-1}.playFitActive #playView.hasQuestionCard #studentQuestion{grid-column:1;grid-row:3;max-height:100%;height:100%;min-height:0;margin:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch}.playFitActive #playView.hasQuestionCard #studentQuestionImg{max-height:min(56dvh,250px)!important}.playFitActive #playView.hasQuestionCard #answerControls,.playFitActive #playView.hasQuestionCard #submittedBanner,.playFitActive #playView.hasQuestionCard #resultBanner,.playFitActive #playView.hasQuestionCard #countdownBanner{grid-column:2;grid-row:3;height:100%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}}.wrongReviewBox{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;text-align:left;line-height:1.55;max-height:28dvh;overflow-y:auto}.padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}.padBtn.voiceOnlyLocked:active{transform:none}.pad0{background:var(--red)}.pad1{background:var(--blue)}.pad2{background:var(--yellow)}.pad3{background:var(--green)}.padLabel{font-size:clamp(20px,min(5.6vw,4.8dvh),42px);font-weight:1000;line-height:1.22;letter-spacing:.02em;text-shadow:0 2px 6px rgba(0,0,0,.2)}.fullBanner{flex:1;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:#fff}.bannerWait{background:linear-gradient(145deg,#46178f,#25076b)}.bannerCorrect{background:linear-gradient(145deg,#16a34a,#15803d)}.bannerWrong{background:linear-gradient(145deg,#dc2626,#991b1b)}.bigIcon{font-size:84px;margin-bottom:12px}.countdownNum{font-size:clamp(76px,22vw,124px);font-weight:1000;line-height:1;color:#fde047;text-shadow:0 8px 24px rgba(0,0,0,.35);animation:popCount .9s ease infinite}@keyframes popCount{0%{transform:scale(.75);opacity:.65}50%{transform:scale(1.14);opacity:1}100%{transform:scale(1);opacity:.95}}.pulse{animation:pulse 1.4s infinite}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}@media(prefers-reduced-motion:reduce){.pulse,.countdownNum{animation:none}}button:focus-visible{outline:3px solid #111827;outline-offset:3px}.wrap{max-width:min(960px,100%)}.wrap.inGame{max-width:min(1120px,100%);min-height:100dvh;margin:0 auto;padding:max(5px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}.inGame .topHud{padding:5px 9px;margin-bottom:5px;gap:5px;font-size:clamp(12px,3vw,16px);flex-wrap:wrap}.inGame .scorePill{padding:3px 8px}.inGame #studentQuestion{padding:6px;margin:0 0 5px!important;text-align:center}#studentQuestionText{font-size:clamp(14px,3.5vw,20px)!important}#studentQuestionImg{max-height:min(20dvh,180px)!important;margin-top:3px!important}.studentVideo{display:block;width:min(100%,560px);height:min(32vw,280px);max-height:30dvh;aspect-ratio:16/9;margin:6px auto;border:0;border-radius:12px;background:#000}.readQuestionBtn{margin:4px auto;padding:5px 12px;border-radius:8px;background:#ede9fe;color:var(--purple);font-size:13px}.remoteFeedback.bannerCorrect #resultIcon{animation:answerPop .55s ease-out}.remoteFeedback.bannerWrong #resultIcon{animation:answerShake .45s ease-in-out}@keyframes answerPop{0%{transform:scale(.4);opacity:.3}60%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}@keyframes answerShake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}@media(prefers-reduced-motion:reduce){.remoteFeedback #resultIcon{animation:none!important}}.answerControls{min-width:0;flex:1;display:flex;flex-direction:column}#voiceAnswerPanel{text-align:center;margin:0 0 10px;padding:10px 12px;border-radius:16px;background:#fff;border:2px solid #ddd6fe;box-shadow:0 4px 14px rgba(70,23,143,.1)}#voiceListeningAnimation{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-right:10px;padding:8px 14px;border-radius:999px;background:#f3e8ff;border:2px solid #9333ea;color:#7e22ce;vertical-align:middle;contain:layout style}#voiceListeningAnimation::after{content:"";position:absolute;inset:-2px;border-radius:999px;border:2.5px solid #a855f7;pointer-events:none;will-change:transform,opacity;animation:micPulseRing 1.35s ease-out infinite}#voiceListeningAnimation i{display:block;width:7px;height:32px;border-radius:5px;background:linear-gradient(180deg,#ec4899,#7c3aed);will-change:transform;transform:translateZ(0);animation:voiceWave .55s ease-in-out infinite alternate}#voiceListeningAnimation i:nth-child(2){animation-delay:.1s}#voiceListeningAnimation i:nth-child(3){animation-delay:.2s}#voiceListeningAnimation i:nth-child(4){animation-delay:.3s}#voiceListeningAnimation i:nth-child(5){animation-delay:.4s}@keyframes voiceWave{from{transform:scale3d(1,.22,1)}to{transform:scale3d(1,1.12,1)}}@keyframes micPulseRing{0%{transform:scale3d(1,1,1);opacity:.72}80%{transform:scale3d(1.22,1.34,1);opacity:0}100%{transform:scale3d(1.22,1.34,1);opacity:0}}@media(prefers-reduced-motion:reduce){#voiceListeningAnimation::after,#voiceListeningAnimation i{animation:none}}#startVoiceBtn{background:var(--purple);color:white;padding:12px 22px;min-height:52px;font-size:18px;border-radius:999px;box-shadow:0 5px 14px rgba(70,23,143,.28)}#startVoiceBtn.listeningActive{background:#dc2626;box-shadow:0 5px 14px rgba(220,38,38,.3)}#startVoiceBtn.needsManualTap{background:var(--green);font-size:19px;padding:14px 26px;animation:pulse 1.2s infinite;box-shadow:0 0 0 5px rgba(38,137,12,.22)}#voiceAnswerStatus{font-size:15px;margin:8px 0 0;font-weight:900;color:var(--purple);line-height:1.45}#studentQuestion a{font-size:12px;display:inline-block}.inGame .padGrid{flex:1 0 auto;min-height:clamp(210px,38dvh,340px);height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(92px,1fr);gap:clamp(8px,1.8vmin,16px);padding:3px}.inGame .padBtn{min-width:0;min-height:92px;padding:clamp(8px,1.6vmin,16px);gap:clamp(4px,1dvh,10px);box-shadow:0 5px 0 rgba(0,0,0,.24);overflow:visible}.inGame .padLabel{font-size:clamp(22px,min(6.2vw,5.2dvh),44px);font-weight:1000;line-height:1.22;overflow-wrap:anywhere}.inGame .padBtn.longOptText:not(.hasOptImg) .padLabel{font-size:clamp(17px,min(4.5vw,3.8dvh),30px);font-weight:900;line-height:1.25}.inGame .padBtn.hasOptImg .padLabel{font-size:clamp(15px,min(4vw,3dvh),25px);font-weight:900;line-height:1.18;flex-shrink:0}.padImage,#resultImage{display:block;width:100%;object-fit:contain;background:white;border-radius:10px;padding:3px}.padImage{flex:1;min-height:0;height:auto;max-height:100%}.padBtn.imgOnly .padImage{flex:1;min-height:0;height:100%;max-height:100%}#resultImage{width:min(100%,620px);height:clamp(120px,42dvh,440px)}.inGame .fullBanner{padding:12px;overflow-wrap:anywhere}.inGame .bigIcon{font-size:clamp(33px,10dvh,84px)}@media (orientation:landscape) and (max-height:600px){.padImage{height:clamp(85px,28dvh,165px)}}.finishCard{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);border-radius:22px;padding:18px 24px;margin:12px 0;backdrop-filter:blur(6px);animation:finishPop .6s cubic-bezier(.22,1.25,.36,1) both}.finishTrophy{font-size:clamp(56px,15dvh,96px);animation:trophyFloat 1.8s ease-in-out infinite}.finishStats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px}.statChip{background:rgba(0,0,0,.25);padding:7px 14px;border-radius:999px;font-size:15px;font-weight:900}@keyframes finishPop{from{opacity:0;transform:scale(.82) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}@keyframes trophyFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}@media(prefers-reduced-motion:reduce){.finishCard,.finishTrophy{animation:none!important}}@media (orientation:landscape) and (max-height:600px){.inGame #playView.remote:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto 1fr;gap:6px}.remote .topHud,.remote #playStatus{grid-column:1/-1}.remote #studentQuestion{grid-column:1;grid-row:3;align-self:start}.remote #answerControls,.remote #submittedBanner,.remote #resultBanner,.remote #countdownBanner{grid-column:2;grid-row:3}.inGame .padBtn:not(.hasOptImg):not(.longOptText) .padLabel{font-size:clamp(18px,4.5vmin,32px)}}.wrap:not(.inGame){max-width:100%;min-height:100vh;min-height:100dvh;justify-content:center}#joinView{width:min(100%,960px);margin:0 auto;padding:clamp(8px,2.5vmin,22px)}#joinView input{min-height:clamp(34px,7dvh,52px);margin:clamp(3px,1dvh,8px) 0;font-size:clamp(16px,3vmin,18px)}#joinView .seatGrid{gap:clamp(3px,1dvh,7px);margin:clamp(4px,1dvh,10px) 0}#joinView .seatBtn{min-height:clamp(28px,6.5dvh,56px);padding:2px;font-size:clamp(13px,2.8vmin,18px)}#joinView .btnJoin{min-height:clamp(34px,7dvh,54px);margin-top:5px}#joinView .status{margin-top:5px;padding:clamp(4px,1.4dvh,11px)}@media(min-width:600px){#joinView .seatGrid{grid-template-columns:repeat(10,minmax(0,1fr))}}@media(max-height:430px) and (min-width:600px){.wrap:not(.inGame){padding:4px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left))}#joinView{padding:6px}#joinView .seatBtn{min-height:28px}}
+:root{--purple:#46178f;--purple-dark:#25076b;--red:#e21b3c;--blue:#1368ce;--yellow:#d89e00;--green:#26890c;--ink:#1e293b;--muted:#64748b;--bg:#f2f4f8}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}img{image-orientation:from-image}html,body{margin:0;min-height:100vh;min-height:100dvh;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink)}body{display:flex;flex-direction:column}.hidden{display:none!important}.wrap{max-width:560px;width:100%;margin:auto;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column}.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 10px 28px rgba(15,23,42,.08);margin:auto 0}input{width:100%;min-height:52px;border:2px solid #cbd5e1;border-radius:14px;padding:0 14px;font-size:18px;font-weight:800;text-align:center;outline:none;margin:8px 0}input:focus{border-color:var(--purple)}button{border:0;border-radius:16px;font-weight:900;cursor:pointer;font-family:inherit;transition:.12s}button:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}.btnJoin{width:100%;min-height:54px;background:var(--purple);color:#fff;font-size:19px;margin-top:10px}.status{padding:11px;border-radius:12px;background:#f3e8ff;color:var(--purple);font-weight:800;text-align:center;margin-top:10px;font-size:14px}.status.err{background:#fee2e2;color:#991b1b}.seatGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:10px 0}.seatBtn{min-height:42px;border:2px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--ink);font-size:15px}.seatBtn.selected{background:var(--purple);border-color:var(--purple);color:#fff}.seatBtn.taken{background:#e2e8f0;color:#94a3b8;text-decoration:line-through}.topHud{background:#fff;padding:10px 16px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;font-weight:900;box-shadow:0 4px 12px rgba(15,23,42,.06);margin-bottom:12px}.scorePill{background:var(--purple);color:#fff;padding:5px 12px;border-radius:999px;font-size:14px}.padGrid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:16px;padding:4px;min-height:360px}.padBtn{position:relative;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 7px 0 rgba(0,0,0,.24),0 8px 18px rgba(15,23,42,.12);word-break:break-word;text-align:center}.padBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}.padBtn.selectedChoice{outline:5px solid #fde047;outline-offset:1px;transform:scale(1.02)}html.playFitLock,body.playFitLock{height:100vh;height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;overscroll-behavior-y:none}.wrap.inGame.playFitActive{height:var(--vvh,100dvh);max-height:var(--vvh,100dvh);min-height:0;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.playFitActive #playView{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:max(10px,env(safe-area-inset-bottom))}.playFitActive .topHud{position:sticky;top:0;z-index:15;flex-shrink:0;padding:clamp(4px,.8dvh,8px) 10px;margin-bottom:clamp(4px,.8dvh,7px)}.playFitActive #playStatus{flex-shrink:0;padding:4px 10px;margin:0 0 5px!important;font-size:12px}.playFitActive #studentQuestion{flex-shrink:0;display:block;max-height:38dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;text-align:center;padding:7px 10px!important;margin:0 0 7px!important}.playFitActive.isHomeworkSession #studentQuestion{max-height:34dvh}.playFitActive #studentQuestionImg{display:block;width:auto;max-width:100%;max-height:clamp(80px,22dvh,210px)!important;object-fit:contain;margin:4px auto 0!important;border-radius:10px;background:#fff;padding:2px}.playFitActive .studentVideo{height:auto;max-height:min(26dvh,220px);margin:4px auto}.playFitActive .answerControls{flex:1 0 auto;min-height:0;overflow:visible;gap:8px}.playFitActive #voiceAnswerPanel{flex:1 0 auto;min-height:0;margin:0}.playFitActive #voiceAnswerPanel.compactVoiceBar{flex:0 0 auto;padding:10px 12px;gap:8px}.voiceFallbackNotice{font-size:13px;font-weight:900;color:#166534;background:#dcfce7;border:1px solid #86efac;border-radius:10px;padding:5px 10px}.hwSelfRescueBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}.hwSelfRescueBtn{padding:7px 13px;border-radius:999px;font-size:13px;font-weight:900;background:#f0f9ff;color:#0369a1;border:1.5px solid #38bdf8}.photoCapturePanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(6px,1.2dvh,10px);background:#fff;border:2px solid #86efac;border-radius:18px;padding:clamp(8px,1.6vmin,14px);box-shadow:0 6px 20px rgba(22,163,74,.1);overflow:visible}.photoPanelTopRow{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.photoPeerBadge{font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1}.photoPeerBadge.ok{background:#dcfce7;color:#166534;border-color:#86efac}.photoViewportBox{flex:1 0 auto;min-height:160px;max-height:42dvh;background:#0f172a;border-radius:14px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center}#photoCamVideo,#photoPreviewImg{width:100%;height:100%;object-fit:contain;display:block}.photoCamFallbackHint{color:#e2e8f0;font-size:14px;font-weight:800;text-align:center;padding:16px;line-height:1.5}.photoBtnRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}.btnSnapPrimary{flex:1.5;min-width:175px;min-height:50px;background:var(--green);color:#fff;font-size:18px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(38,137,12,.28)}.btnPhotoSub{flex:0.8;min-width:115px;min-height:46px;background:#f1f5f9;color:var(--ink);border:1.5px solid #cbd5e1;font-size:13.5px;padding:8px 12px;border-radius:12px}.photoStatusBanner{padding:8px 12px;border-radius:11px;background:#f0fdf4;color:#166534;border:1.5px solid #86efac;font-size:14px;font-weight:900;text-align:center;line-height:1.4}.photoStatusBanner.retry{background:#fffbeb;color:#b45309;border-color:#fcd34d;animation:answerShake .4s ease-in-out}.photoStatusBanner.checking{background:#faf5ff;color:#6b21a8;border-color:#d8b4fe}.canvasDrawPanel{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:8px;background:#fff;border:2px solid #c4b5fd;border-radius:18px;padding:clamp(8px,1.6vmin,13px);box-shadow:0 6px 20px rgba(109,40,217,.1);overflow:visible}.canvasToolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 8px}.drawPaletteGroup,.drawToolGroup{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.drawColorBtn{width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;padding:0;touch-action:manipulation}.drawColorBtn.active{transform:scale(1.16);box-shadow:0 0 0 3px var(--purple)}.drawToolBtn{padding:5px 10px;min-height:32px;border-radius:9px;font-size:12.5px;font-weight:900;background:#fff;color:var(--ink);border:1.5px solid #cbd5e1;touch-action:manipulation}.drawToolBtn.active{background:var(--purple);color:#fff;border-color:var(--purple)}.drawBoardStage{position:relative;width:100%;max-width:100%;aspect-ratio:4/3;max-height:66dvh;margin:0 auto;background:#fff;border:2.5px solid #7c3aed;border-radius:14px;overflow:hidden;box-shadow:inset 0 2px 8px rgba(15,23,42,.05)}.drawBoardStage.hasGrid{background-image:linear-gradient(to right,rgba(148,163,184,.18) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.18) 1px,transparent 1px);background-size:30px 30px}#drawEvalUnderlayImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:.28;z-index:1;padding:4px}#drawEvalCanvas{position:relative;z-index:2;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}.canvasSubmitRow{position:sticky;bottom:max(2px,env(safe-area-inset-bottom));z-index:12;background:rgba(255,255,255,.96);padding:6px;border-radius:14px;display:flex;gap:8px;justify-content:center;align-items:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}.btnCanvasSubmit{flex:1;min-height:50px;background:var(--purple);color:#fff;font-size:17.5px;padding:10px 18px;border-radius:14px;box-shadow:0 5px 14px rgba(70,23,143,.28)}.drawBoardWrap{flex:1 1 0%;min-height:130px;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}.wrap.inGame.playFitActive.canvasModeActive #playView{height:100%;max-height:100%;overflow:hidden!important;display:flex;flex-direction:column;padding-bottom:max(3px,env(safe-area-inset-bottom))}.wrap.inGame.playFitActive.canvasModeActive .topHud{padding:3px 10px;margin-bottom:3px;font-size:13px}.wrap.inGame.playFitActive.canvasModeActive #studentQuestion{flex:0 0 auto;max-height:24dvh;overflow:hidden;padding:4px 8px!important;margin:0 0 4px!important;display:flex;flex-direction:column;align-items:center;justify-content:center}.wrap.inGame.playFitActive.canvasModeActive #studentQuestionText{font-size:clamp(13.5px,2.2dvh,17.5px)!important;line-height:1.25;max-height:2.6em;overflow-y:auto}.wrap.inGame.playFitActive.canvasModeActive .readQuestionBtn{margin:2px auto 0;padding:2px 9px;font-size:12px}.wrap.inGame.playFitActive.canvasModeActive #studentQuestionImg{max-height:clamp(60px,17.5dvh,175px)!important;width:auto;max-width:100%;object-fit:contain;margin:2px auto 0!important}.wrap.inGame.playFitActive.canvasModeActive.canvasTraceActive #studentQuestion{max-height:11dvh;padding:3px 8px!important}.wrap.inGame.playFitActive.canvasModeActive.canvasTraceActive #studentQuestionImg{display:none!important}.wrap.inGame.playFitActive.canvasModeActive #answerControls{flex:1 1 0%;min-height:0;overflow:hidden;display:flex;flex-direction:column}.wrap.inGame.playFitActive.canvasModeActive .canvasDrawPanel{flex:1 1 0%;min-height:0;gap:4px;padding:5px 8px;overflow:hidden}.wrap.inGame.playFitActive.canvasModeActive .canvasToolbar{padding:3px 6px;gap:4px}.wrap.inGame.playFitActive.canvasModeActive .drawColorBtn{width:24px;height:24px}.wrap.inGame.playFitActive.canvasModeActive .drawToolBtn{padding:3px 8px;min-height:26px;font-size:12px}.wrap.inGame.playFitActive.canvasModeActive .drawBoardStage{max-height:none;margin:auto}.wrap.inGame.playFitActive.canvasModeActive .canvasSubmitRow{position:static;padding:2px 0;box-shadow:none;background:transparent;flex-shrink:0}.wrap.inGame.playFitActive.canvasModeActive .btnCanvasSubmit{min-height:clamp(36px,5.6dvh,45px);font-size:clamp(14.5px,2.3dvh,16.5px);padding:5px 14px}.wrap.inGame.playFitActive.canvasModeActive #canvasVerifyStatus{padding:3px 8px;font-size:clamp(11.5px,1.85dvh,13px);line-height:1.25;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (orientation:landscape) and (min-width:560px),(min-width:820px){.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard:not(.hidden){display:grid!important;grid-template-columns:minmax(190px,.82fr) minmax(0,1.38fr);grid-template-rows:auto minmax(0,1fr);gap:6px;height:100%;overflow:hidden!important}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard .topHud{grid-column:1/-1;margin-bottom:0}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #playStatus{display:none!important}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #studentQuestion{grid-column:1;grid-row:2;max-height:100%!important;height:100%;min-height:0;margin:0!important;padding:8px!important;display:flex!important;flex-direction:column;justify-content:center}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #studentQuestionText{max-height:4.2em}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #studentQuestionImg{flex:1 1 0%;min-height:0;max-height:100%!important;width:100%;object-fit:contain;margin-top:6px!important}.wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard #answerControls{grid-column:2;grid-row:2;height:100%;min-height:0;overflow:hidden!important}}.handwritingPanel{flex:1 0 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(204px,1fr) auto;grid-template-areas:"cands" "bar" "pad" "foot";gap:clamp(5px,1dvh,10px);background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:clamp(7px,1.5vmin,12px);box-shadow:0 6px 20px rgba(70,23,143,.09);overflow:visible;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.handwritingPanel.writingActive .hwCandidateSection,.handwritingPanel.writingActive .hwWrittenBar,.handwritingPanel.writingActive .hwCanvasFooter{pointer-events:none}.hwCandidateSection{grid-area:cands;background:#f5f3ff;border:1.5px solid #ddd6fe;border-radius:12px;padding:clamp(4px,.9dvh,9px) clamp(6px,1.4vmin,11px);min-width:0}.hwSectionLabel{font-size:clamp(11px,1.8vmin,13px);font-weight:900;color:var(--purple);margin-bottom:clamp(2px,.5dvh,5px);line-height:1.2}.hwCandidates{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,.9vmin,8px);min-height:clamp(32px,5.4dvh,46px);align-items:center}@media(min-width:680px){.hwCandidates{grid-template-columns:repeat(10,minmax(0,1fr))}}.hwCandidates .hwHint{grid-column:1/-1;text-align:center}.hwCandBtn{width:100%;min-width:0;background:#fff;color:var(--purple-dark);border:1.5px solid #c4b5fd;padding:clamp(2px,.6dvh,6px) 2px;min-height:clamp(32px,5.2dvh,44px);border-radius:10px;font-size:clamp(15px,2.7vmin,20px);font-weight:900;line-height:1.1;box-shadow:0 2px 5px rgba(70,23,143,.07);touch-action:manipulation}.hwCandBtn:active,.hwCandBtn.picked{background:var(--purple);color:#fff;border-color:var(--purple)}.hwQuickSymbolsBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:5px;border-top:1px dashed #c4b5fd}.hwQuickSymLabel{font-size:11.5px;font-weight:900;color:var(--purple);white-space:nowrap}.hwSymBtn{background:#ede9fe;color:var(--purple-dark);border:1.5px solid #a78bfa;border-radius:8px;padding:3px 10px;min-height:28px;font-size:14.5px;font-weight:900;line-height:1.1;cursor:pointer;touch-action:manipulation}.hwSymBtn:active{background:var(--purple);color:#fff}.hwWrittenBar{grid-area:bar;position:sticky;top:44px;bottom:max(4px,env(safe-area-inset-bottom));z-index:12;display:flex;align-items:center;gap:clamp(5px,1.2vmin,8px);flex-wrap:nowrap;background:rgba(248,250,252,.97);border:1.5px solid #cbd5e1;border-radius:12px;padding:clamp(5px,.9dvh,8px) clamp(8px,1.5vmin,12px);min-height:clamp(40px,6dvh,48px);min-width:0;box-shadow:0 3px 10px rgba(15,23,42,.08)}.hwWrittenLabel{font-size:clamp(12px,2vmin,13px);font-weight:900;color:var(--muted);white-space:nowrap;flex-shrink:0}.hwWrittenText{flex:1;min-width:0;font-size:clamp(16px,2.8vmin,21px);font-weight:1000;color:var(--purple-dark);letter-spacing:.04em;white-space:nowrap;overflow-x:auto;scrollbar-width:none}.hwWrittenText::-webkit-scrollbar{display:none}.hwActions{display:flex;gap:clamp(4px,1vmin,8px);flex-wrap:nowrap;align-items:center;flex-shrink:0}.hwBtnTool{background:#e2e8f0;color:var(--ink);padding:clamp(6px,1dvh,8px) clamp(9px,1.5vmin,12px);border-radius:9px;font-size:clamp(12px,2vmin,13px);white-space:nowrap;touch-action:manipulation}.hwBtnConfirm{background:var(--green);color:#fff;padding:clamp(7px,1.1dvh,10px) clamp(12px,2vmin,18px);border-radius:10px;font-size:clamp(13.5px,2.2vmin,15.5px);white-space:nowrap;box-shadow:0 3px 8px rgba(38,137,12,.26);touch-action:manipulation}.hwCanvasWrap{grid-area:pad;position:relative;width:100%;min-height:204px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;padding:4px;background:#f8fafc;border-radius:14px;overflow:visible}.hwCanvasStage{position:relative;width:100%;min-height:196px;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible}#handwritingCanvas{position:relative;margin:auto;width:204px;height:204px;max-width:calc(100% - 4px);aspect-ratio:1/1;border:2.5px solid #7c3aed;border-radius:14px;background:#faf5ff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;display:block;box-shadow:0 4px 14px rgba(124,58,237,.12),inset 0 2px 8px rgba(70,23,143,.06)}.hwCanvasFooter{grid-area:foot;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-width:0}.hwFooterBtns{display:flex;gap:6px;flex-shrink:0}.hwHint{font-size:clamp(11px,1.9vmin,13px);font-weight:800;color:var(--muted);line-height:1.25}.hwStatusInline{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-height:580px){.hwSectionLabel{display:none}}@media (orientation:landscape) and (max-height:680px){.isHomeworkSession #playView:not(.hasQuestionCard) .handwritingPanel{grid-template-columns:minmax(200px,.95fr) minmax(0,1.25fr);grid-template-rows:auto auto 1fr;grid-template-areas:"cands pad" "bar pad" "foot pad";align-items:start}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCandidateSection .hwCandidates{grid-template-columns:repeat(5,minmax(0,1fr))}.isHomeworkSession #playView:not(.hasQuestionCard) .hwWrittenBar{flex-wrap:wrap}.isHomeworkSession #playView:not(.hasQuestionCard) .hwActions{width:100%;justify-content:flex-end}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCanvasWrap{height:100%;align-self:stretch}.isHomeworkSession #playView:not(.hasQuestionCard) .hwCanvasFooter{align-self:end;flex-wrap:wrap}.isHomeworkSession #playView:not(.hasQuestionCard) .hwStatusInline{text-align:left;white-space:normal}.playFitActive #playView.hasQuestionCard:not(.hidden){display:grid!important;grid-template-columns:minmax(0,.86fr) minmax(0,1.34fr);grid-template-rows:auto auto minmax(0,1fr);gap:6px}.playFitActive #playView.hasQuestionCard .topHud,.playFitActive #playView.hasQuestionCard #playStatus{grid-column:1/-1}.playFitActive #playView.hasQuestionCard #studentQuestion{grid-column:1;grid-row:3;max-height:100%;height:100%;min-height:0;margin:0!important;overflow-y:auto;-webkit-overflow-scrolling:touch}.playFitActive #playView.hasQuestionCard #studentQuestionImg{max-height:min(56dvh,250px)!important}.playFitActive #playView.hasQuestionCard #answerControls,.playFitActive #playView.hasQuestionCard #submittedBanner,.playFitActive #playView.hasQuestionCard #resultBanner,.playFitActive #playView.hasQuestionCard #countdownBanner{grid-column:2;grid-row:3;height:100%;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}}.wrongReviewBox{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:800;text-align:left;line-height:1.55;max-height:28dvh;overflow-y:auto}.padBtn.voiceOnlyLocked{opacity:.92;cursor:not-allowed;box-shadow:none}.padBtn.voiceOnlyLocked:active{transform:none}.pad0{background:var(--red)}.pad1{background:var(--blue)}.pad2{background:var(--yellow)}.pad3{background:var(--green)}.padLabel{font-size:clamp(20px,min(5.6vw,4.8dvh),42px);font-weight:1000;line-height:1.22;letter-spacing:.02em;text-shadow:0 2px 6px rgba(0,0,0,.2)}.fullBanner{flex:1;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:#fff}.bannerWait{background:linear-gradient(145deg,#46178f,#25076b)}.bannerCorrect{background:linear-gradient(145deg,#16a34a,#15803d)}.bannerWrong{background:linear-gradient(145deg,#dc2626,#991b1b)}.bigIcon{font-size:84px;margin-bottom:12px}.countdownNum{font-size:clamp(76px,22vw,124px);font-weight:1000;line-height:1;color:#fde047;text-shadow:0 8px 24px rgba(0,0,0,.35);animation:popCount .9s ease infinite}@keyframes popCount{0%{transform:scale(.75);opacity:.65}50%{transform:scale(1.14);opacity:1}100%{transform:scale(1);opacity:.95}}.pulse{animation:pulse 1.4s infinite}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}@media(prefers-reduced-motion:reduce){.pulse,.countdownNum{animation:none}}button:focus-visible{outline:3px solid #111827;outline-offset:3px}.wrap{max-width:min(960px,100%)}.wrap.inGame{max-width:min(1120px,100%);min-height:100dvh;margin:0 auto;padding:max(5px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}.inGame .topHud{padding:5px 9px;margin-bottom:5px;gap:5px;font-size:clamp(12px,3vw,16px);flex-wrap:wrap}.inGame .scorePill{padding:3px 8px}.inGame #studentQuestion{padding:6px;margin:0 0 5px!important;text-align:center}#studentQuestionText{font-size:clamp(14px,3.5vw,20px)!important}#studentQuestionImg{max-height:min(20dvh,180px)!important;margin-top:3px!important}.studentVideo{display:block;width:min(100%,560px);height:min(32vw,280px);max-height:30dvh;aspect-ratio:16/9;margin:6px auto;border:0;border-radius:12px;background:#000}.readQuestionBtn{margin:4px auto;padding:5px 12px;border-radius:8px;background:#ede9fe;color:var(--purple);font-size:13px}.remoteFeedback.bannerCorrect #resultIcon{animation:answerPop .55s ease-out}.remoteFeedback.bannerWrong #resultIcon{animation:answerShake .45s ease-in-out}@keyframes answerPop{0%{transform:scale(.4);opacity:.3}60%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}@keyframes answerShake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}@media(prefers-reduced-motion:reduce){.remoteFeedback #resultIcon{animation:none!important}}.answerControls{min-width:0;flex:1;display:flex;flex-direction:column}#voiceAnswerPanel{text-align:center;margin:0 0 10px;padding:10px 12px;border-radius:16px;background:#fff;border:2px solid #ddd6fe;box-shadow:0 4px 14px rgba(70,23,143,.1)}#voiceListeningAnimation{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-right:10px;padding:8px 14px;border-radius:999px;background:#f3e8ff;border:2px solid #9333ea;color:#7e22ce;vertical-align:middle;contain:layout style}#voiceListeningAnimation::after{content:"";position:absolute;inset:-2px;border-radius:999px;border:2.5px solid #a855f7;pointer-events:none;will-change:transform,opacity;animation:micPulseRing 1.35s ease-out infinite}#voiceListeningAnimation i{display:block;width:7px;height:32px;border-radius:5px;background:linear-gradient(180deg,#ec4899,#7c3aed);will-change:transform;transform:translateZ(0);animation:voiceWave .55s ease-in-out infinite alternate}#voiceListeningAnimation i:nth-child(2){animation-delay:.1s}#voiceListeningAnimation i:nth-child(3){animation-delay:.2s}#voiceListeningAnimation i:nth-child(4){animation-delay:.3s}#voiceListeningAnimation i:nth-child(5){animation-delay:.4s}@keyframes voiceWave{from{transform:scale3d(1,.22,1)}to{transform:scale3d(1,1.12,1)}}@keyframes micPulseRing{0%{transform:scale3d(1,1,1);opacity:.72}80%{transform:scale3d(1.22,1.34,1);opacity:0}100%{transform:scale3d(1.22,1.34,1);opacity:0}}@media(prefers-reduced-motion:reduce){#voiceListeningAnimation::after,#voiceListeningAnimation i{animation:none}}#startVoiceBtn{background:var(--purple);color:white;padding:12px 22px;min-height:52px;font-size:18px;border-radius:999px;box-shadow:0 5px 14px rgba(70,23,143,.28)}#startVoiceBtn.listeningActive{background:#dc2626;box-shadow:0 5px 14px rgba(220,38,38,.3)}#startVoiceBtn.needsManualTap{background:var(--green);font-size:19px;padding:14px 26px;animation:pulse 1.2s infinite;box-shadow:0 0 0 5px rgba(38,137,12,.22)}#voiceAnswerStatus{font-size:15px;margin:8px 0 0;font-weight:900;color:var(--purple);line-height:1.45}#studentQuestion a{font-size:12px;display:inline-block}.inGame .padGrid{flex:1 0 auto;min-height:clamp(210px,38dvh,340px);height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(92px,1fr);gap:clamp(8px,1.8vmin,16px);padding:3px}.inGame .padBtn{min-width:0;min-height:92px;padding:clamp(8px,1.6vmin,16px);gap:clamp(4px,1dvh,10px);box-shadow:0 5px 0 rgba(0,0,0,.24);overflow:visible}.inGame .padLabel{font-size:clamp(22px,min(6.2vw,5.2dvh),44px);font-weight:1000;line-height:1.22;overflow-wrap:anywhere}.inGame .padBtn.longOptText:not(.hasOptImg) .padLabel{font-size:clamp(17px,min(4.5vw,3.8dvh),30px);font-weight:900;line-height:1.25}.inGame .padBtn.hasOptImg .padLabel{font-size:clamp(15px,min(4vw,3dvh),25px);font-weight:900;line-height:1.18;flex-shrink:0}.padImage,#resultImage{display:block;width:100%;object-fit:contain;background:white;border-radius:10px;padding:3px}.padImage{flex:1;min-height:0;height:auto;max-height:100%}.padBtn.imgOnly .padImage{flex:1;min-height:0;height:100%;max-height:100%}#resultImage{width:min(100%,620px);height:clamp(120px,42dvh,440px)}.inGame .fullBanner{padding:12px;overflow-wrap:anywhere}.inGame .bigIcon{font-size:clamp(33px,10dvh,84px)}@media (orientation:landscape) and (max-height:600px){.padImage{height:clamp(85px,28dvh,165px)}}.finishCard{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);border-radius:22px;padding:18px 24px;margin:12px 0;backdrop-filter:blur(6px);animation:finishPop .6s cubic-bezier(.22,1.25,.36,1) both}.finishTrophy{font-size:clamp(56px,15dvh,96px);animation:trophyFloat 1.8s ease-in-out infinite}.finishStats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px}.statChip{background:rgba(0,0,0,.25);padding:7px 14px;border-radius:999px;font-size:15px;font-weight:900}@keyframes finishPop{from{opacity:0;transform:scale(.82) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}@keyframes trophyFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}@media(prefers-reduced-motion:reduce){.finishCard,.finishTrophy{animation:none!important}}@media (orientation:landscape) and (max-height:600px){.inGame #playView.remote:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto 1fr;gap:6px}.remote .topHud,.remote #playStatus{grid-column:1/-1}.remote #studentQuestion{grid-column:1;grid-row:3;align-self:start}.remote #answerControls,.remote #submittedBanner,.remote #resultBanner,.remote #countdownBanner{grid-column:2;grid-row:3}.inGame .padBtn:not(.hasOptImg):not(.longOptText) .padLabel{font-size:clamp(18px,4.5vmin,32px)}}.wrap:not(.inGame){max-width:100%;min-height:100vh;min-height:100dvh;justify-content:center}#joinView{width:min(100%,960px);margin:0 auto;padding:clamp(8px,2.5vmin,22px)}#joinView input{min-height:clamp(34px,7dvh,52px);margin:clamp(3px,1dvh,8px) 0;font-size:clamp(16px,3vmin,18px)}#joinView .seatGrid{gap:clamp(3px,1dvh,7px);margin:clamp(4px,1dvh,10px) 0}#joinView .seatBtn{min-height:clamp(28px,6.5dvh,56px);padding:2px;font-size:clamp(13px,2.8vmin,18px)}#joinView .btnJoin{min-height:clamp(34px,7dvh,54px);margin-top:5px}#joinView .status{margin-top:5px;padding:clamp(4px,1.4dvh,11px)}@media(min-width:600px){#joinView .seatGrid{grid-template-columns:repeat(10,minmax(0,1fr))}}@media(max-height:430px) and (min-width:600px){.wrap:not(.inGame){padding:4px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left))}#joinView{padding:6px}#joinView .seatBtn{min-height:28px}}
 
 .pinRowWrap{display:flex;gap:8px;align-items:stretch;margin:8px 0}
 .pinRowWrap input{margin:0;flex:1;min-width:0}
@@ -64,6 +64,18 @@
 .inGame .padGrid.padCount2 .padBtn{min-height:clamp(125px,24dvh,280px)}
 .inGame .padGrid.padCount2 .padBtn:not(.hasOptImg):not(.longOptText) .padLabel{font-size:clamp(25px,min(6.8vw,5.8dvh),48px)}
 .inGame .padGrid.padCount3 .padBtn.lastOddVisible{grid-column:1/-1}
+
+/* === v144 Adaptive Large Canvas Layout for Tablets, Interactive Displays & Desktops === */
+.wrap.inGame.canvasModeActive{max-width:min(1380px,100%)}
+@media (orientation:landscape) and (min-width:560px),(min-width:820px){
+  .wrap.inGame.playFitActive.canvasModeActive:not(.canvasTraceActive) #playView.hasQuestionCard:not(.hidden){
+    grid-template-columns:minmax(180px,.58fr) minmax(0,1.62fr);
+  }
+}
+.wrap.inGame.canvasModeActive.hideRefForBigBoard #studentQuestion{display:none!important}
+.wrap.inGame.playFitActive.canvasModeActive.hideRefForBigBoard #playView.hasQuestionCard:not(.hidden){
+  display:flex!important;flex-direction:column;
+}
 </style>
 </head>
 <body>
@@ -186,8 +198,10 @@
 <span id="canvasPanelTitle" style="font-size:16px;font-weight:900;color:var(--purple)">🎨 畫布繪圖評量</span>
 <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
 <button id="canvasReadPromptBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#ede9fe;color:var(--purple);border-color:#c4b5fd">🔊 唸題目</button>
+<button id="drawToggleHideUnderlayBtn" type="button" class="drawToolBtn" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#f5f3ff;color:#4c1d95;border-color:#a78bfa" title="隱藏或顯示畫布底圖／淺色虛線／輔助格線">🙈 隱藏底圖</button>
 <button id="drawToggleDashedDetailBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#faf5ff;color:#5b21b6;border-color:#c4b5fd" title="切換圖片轉換虛線的精簡程度">✨ 線稿：標準</button>
 <button id="drawToggleTraceOpacityBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px">👁️ 底圖：淺色</button>
+<button id="drawToggleExpandBoardBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px" title="收合或展開題目參考區以最大化作答畫布">⛶ 放大畫布</button>
 <span id="canvasPeerBadge" class="photoPeerBadge ok">🟢 官方雲端傳圖就緒</span>
 </div>
 </div>
@@ -201,6 +215,8 @@
 <button type="button" class="drawColorBtn" data-color="#7c3aed" style="background:#7c3aed" aria-label="紫色"></button>
 </div>
 <div class="drawToolGroup">
+<button id="drawPenToolBtn" type="button" class="drawToolBtn active" title="畫筆描線工具">✏️ 畫筆</button>
+<button id="drawFillBtn" type="button" class="drawToolBtn" title="點擊圖形內部填色（線條未完全封閉亦可自動補縫填色）">🪣 填色</button>
 <button type="button" class="drawToolBtn" data-size="4">細</button>
 <button type="button" class="drawToolBtn active" data-size="9">中</button>
 <button type="button" class="drawToolBtn" data-size="16">粗</button>
@@ -1901,7 +1917,7 @@ if (!panel || !wrap || !stage || panel.classList.contains("hidden")) return;
 const availW = wrap.clientWidth;
 const availH = wrap.clientHeight;
 if (availW <= 20 || availH <= 20) return;
-let w = Math.min(availW - 2, Math.floor((availH - 2) * (4 / 3)), 720);
+let w = Math.min(availW - 2, Math.floor((availH - 2) * (4 / 3)), 1180);
 let h = Math.floor(w * 0.75);
 if (h > availH - 2) {
 h = Math.max(96, availH - 2);
@@ -1927,6 +1943,7 @@ wrapEl?.classList.toggle("playFitActive", effectiveLock);
 wrapEl?.classList.toggle("hwModeActive", hwOn);
 wrapEl?.classList.toggle("canvasModeActive", cvOn);
 wrapEl?.classList.toggle("canvasTraceActive", cvTraceOn);
+if (!cvOn) wrapEl?.classList.remove("hideRefForBigBoard");
 if (fitOn) {
 syncVisualViewportHeight();
 if (hwOn) requestAnimationFrame(fitHandwritingCanvas);
@@ -6274,7 +6291,7 @@ out = canvas.toDataURL("image/jpeg", 0.68);
 }
 return out;
 }
-async function dispatchStudentPhotoForVerification(jpegDataUrl, fromCanvasMode = false) {
+async function dispatchStudentPhotoForVerification(jpegDataUrl, fromCanvasMode = false, strokesOnlyDataUrl = "") {
 const index = activeQuestionIndex();
 if (!jpegDataUrl || !room || room.status !== "question" || answer) return;
 const isCanvas = Boolean(fromCanvasMode || getEffectiveQuestionMode().canvasDraw);
@@ -6299,6 +6316,7 @@ qIndex: encodedQi,
 attemptId: `${student.uid}_${encodedQi}_${Date.now()}`,
 attempts: 1,
 imageDataUrl: jpegDataUrl,
+...(strokesOnlyDataUrl ? { strokesOnlyDataUrl } : {}),
 status: "checking",
 approved: null,
 choiceIndex: -1,
@@ -6352,6 +6370,7 @@ qIndex: index,
 attemptId,
 attempts: photoAttemptCounter,
 imageDataUrl: jpegDataUrl,
+...(strokesOnlyDataUrl ? { strokesOnlyDataUrl } : {}),
 status: "checking",
 approved: null,
 choiceIndex: -1,
@@ -6557,6 +6576,279 @@ let drawActivePointerId = null;
 let drawBrushColor = "#1e293b";
 let drawBrushSize = 9;
 let drawEraserOn = false;
+let drawFillOn = false;
+let drawUnderlayHidden = false;
+let drawBoardExpanded = false;
+
+function parseHexToRgbTuple(hexStr) {
+const h = String(hexStr || "#1e293b").replace(/^#/, "").trim();
+if (h.length === 3) {
+return [parseInt(h[0] + h[0], 16) || 0, parseInt(h[1] + h[1], 16) || 0, parseInt(h[2] + h[2], 16) || 0];
+}
+return [
+parseInt(h.slice(0, 2), 16) || 0,
+parseInt(h.slice(2, 4), 16) || 0,
+parseInt(h.slice(4, 6), 16) || 0
+];
+}
+
+function createGapClosingFloodFillCanvas(sourceInkCanvas, clickX, clickY, hexColor, optionalBgImg = null) {
+const W = 720, H = 540;
+const GW = 360, GH = 270;
+const sx = Math.max(0, Math.min(GW - 1, Math.round(clickX * (GW / W))));
+const sy = Math.max(0, Math.min(GH - 1, Math.round(clickY * (GH / H))));
+const [fillR, fillG, fillB] = parseHexToRgbTuple(hexColor);
+
+const sampleC = document.createElement("canvas");
+sampleC.width = GW;
+sampleC.height = GH;
+const sCtx = sampleC.getContext("2d");
+sCtx.clearRect(0, 0, GW, GH);
+if (optionalBgImg && optionalBgImg.naturalWidth > 0) {
+const iw = optionalBgImg.naturalWidth, ih = optionalBgImg.naturalHeight;
+const pad = 5;
+const sc = Math.min((GW - pad * 2) / iw, (GH - pad * 2) / ih);
+const dw = Math.round(iw * sc), dh = Math.round(ih * sc);
+sCtx.drawImage(optionalBgImg, Math.round((GW - dw) / 2), Math.round((GH - dh) / 2), dw, dh);
+}
+if (sourceInkCanvas) {
+sCtx.drawImage(sourceInkCanvas, 0, 0, GW, GH);
+}
+let rgba;
+try {
+rgba = sCtx.getImageData(0, 0, GW, GH).data;
+} catch {
+return null;
+}
+
+const total = GW * GH;
+const seedIdx = sy * GW + sx;
+const seedA = rgba[seedIdx * 4 + 3];
+const seedR = rgba[seedIdx * 4], seedG = rgba[seedIdx * 4 + 1], seedB = rgba[seedIdx * 4 + 2];
+const seedIsOpaqueNonWhite = seedA > 48 && !(optionalBgImg && seedR > 235 && seedG > 235 && seedB > 235);
+
+// 若直接點擊在已填色或既有色塊上：同色塊替換填色
+if (seedIsOpaqueNonWhite) {
+if (Math.abs(seedR - fillR) + Math.abs(seedG - fillG) + Math.abs(seedB - fillB) <= 12) return null;
+const visited = new Uint8Array(total);
+const q = new Int32Array(total);
+let head = 0, tail = 0;
+visited[seedIdx] = 1;
+q[tail++] = seedIdx;
+while (head < tail) {
+const cur = q[head++];
+const cx = cur % GW, cy = (cur / GW) | 0;
+const nbs = [];
+if (cx > 0) nbs.push(cur - 1);
+if (cx < GW - 1) nbs.push(cur + 1);
+if (cy > 0) nbs.push(cur - GW);
+if (cy < GH - 1) nbs.push(cur + GW);
+for (let k = 0; k < nbs.length; k++) {
+const ni = nbs[k];
+if (visited[ni]) continue;
+const na = rgba[ni * 4 + 3];
+if (na <= 40) continue;
+const diff = Math.abs(rgba[ni * 4] - seedR) + Math.abs(rgba[ni * 4 + 1] - seedG) + Math.abs(rgba[ni * 4 + 2] - seedB);
+if (diff <= 54) {
+visited[ni] = 1;
+q[tail++] = ni;
+}
+}
+}
+if (tail < 3) return null;
+const maskSmall = document.createElement("canvas");
+maskSmall.width = GW; maskSmall.height = GH;
+const mCtx = maskSmall.getContext("2d");
+const imgData = mCtx.createImageData(GW, GH);
+const outD = imgData.data;
+for (let i = 0; i < total; i++) {
+if (!visited[i]) continue;
+outD[i * 4] = fillR;
+outD[i * 4 + 1] = fillG;
+outD[i * 4 + 2] = fillB;
+outD[i * 4 + 3] = 255;
+}
+mCtx.putImageData(imgData, 0, 0);
+const outC = document.createElement("canvas");
+outC.width = W; outC.height = H;
+const oCtx = outC.getContext("2d");
+oCtx.drawImage(maskSmall, 0, 0, W, H);
+return outC;
+}
+
+// 方案 A：僅以實際繪製的線條／色塊為邊界（不依賴淺色虛線底圖），並自動補合未封閉的線條缺口
+const wall = new Uint8Array(total);
+const hardCoreWall = new Uint8Array(total);
+let inkWallCnt = 0;
+for (let i = 0; i < total; i++) {
+const a = rgba[i * 4 + 3];
+if (!optionalBgImg) {
+if (a > 36) {
+wall[i] = 1;
+inkWallCnt++;
+if (a > 175) hardCoreWall[i] = 1;
+}
+} else {
+const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2];
+const isLine = a > 48 && (r < 228 || g < 228 || b < 228);
+if (isLine) {
+wall[i] = 1;
+inkWallCnt++;
+if (r < 180 || g < 180 || b < 180) hardCoreWall[i] = 1;
+}
+}
+}
+
+const runWithGapRadius = gapR => {
+const closedWall = new Uint8Array(total);
+if (gapR <= 0 || inkWallCnt === 0) {
+closedWall.set(wall);
+} else {
+const rSq = gapR * gapR;
+const offsets = [];
+for (let dy = -gapR; dy <= gapR; dy++) {
+for (let dx = -gapR; dx <= gapR; dx++) {
+if (dx * dx + dy * dy <= rSq) offsets.push([dx, dy]);
+}
+}
+for (let y = 0; y < GH; y++) {
+const row = y * GW;
+for (let x = 0; x < GW; x++) {
+if (!wall[row + x]) continue;
+for (let k = 0; k < offsets.length; k++) {
+const nx = x + offsets[k][0], ny = y + offsets[k][1];
+if (nx >= 0 && nx < GW && ny >= 0 && ny < GH) {
+closedWall[ny * GW + nx] = 1;
+}
+}
+}
+}
+}
+
+let startIdx = seedIdx;
+if (closedWall[startIdx]) {
+let foundSeed = -1;
+const maxSearch = gapR + 2;
+for (let rad = 1; rad <= maxSearch && foundSeed < 0; rad++) {
+for (let dy = -rad; dy <= rad && foundSeed < 0; dy++) {
+for (let dx = -rad; dx <= rad && foundSeed < 0; dx++) {
+if (Math.abs(dx) !== rad && Math.abs(dy) !== rad) continue;
+const nx = sx + dx, ny = sy + dy;
+if (nx < 0 || nx >= GW || ny < 0 || ny >= GH) continue;
+const cand = ny * GW + nx;
+if (closedWall[cand]) continue;
+// 確認從點擊處到新種子點之間沒有跨越真實線條
+let crossedRealWall = false;
+const steps = Math.max(Math.abs(dx), Math.abs(dy));
+for (let s = 1; s <= steps; s++) {
+const ix = Math.round(sx + (dx * s) / steps);
+const iy = Math.round(sy + (dy * s) / steps);
+if (wall[iy * GW + ix]) { crossedRealWall = true; break; }
+}
+if (!crossedRealWall) foundSeed = cand;
+}
+}
+}
+if (foundSeed < 0) return null;
+startIdx = foundSeed;
+}
+
+const region = new Uint8Array(total);
+const q = new Int32Array(total);
+let head = 0, tail = 0;
+region[startIdx] = 1;
+q[tail++] = startIdx;
+let touchTop = 0, touchBot = 0, touchLeft = 0, touchRight = 0;
+
+while (head < tail) {
+const cur = q[head++];
+const cx = cur % GW, cy = (cur / GW) | 0;
+if (cy === 0) touchTop = 1;
+if (cy === GH - 1) touchBot = 1;
+if (cx === 0) touchLeft = 1;
+if (cx === GW - 1) touchRight = 1;
+if (cx > 0 && !region[cur - 1] && !closedWall[cur - 1]) { region[cur - 1] = 1; q[tail++] = cur - 1; }
+if (cx < GW - 1 && !region[cur + 1] && !closedWall[cur + 1]) { region[cur + 1] = 1; q[tail++] = cur + 1; }
+if (cy > 0 && !region[cur - GW] && !closedWall[cur - GW]) { region[cur - GW] = 1; q[tail++] = cur - GW; }
+if (cy < GH - 1 && !region[cur + GW] && !closedWall[cur + GW]) { region[cur + GW] = 1; q[tail++] = cur + GW; }
+}
+
+const coreArea = tail;
+const bordersTouched = touchTop + touchBot + touchLeft + touchRight;
+
+// 將核心填色區向外回推 gapR + 1 層以緊貼真實筆跡邊緣（不留白邊且不溢過封口）
+if (gapR > 0) {
+let frontierStart = 0, frontierEnd = tail;
+for (let step = 0; step < gapR + 1; step++) {
+const nextStart = frontierEnd;
+for (let idx = frontierStart; idx < frontierEnd; idx++) {
+const cur = q[idx];
+const cx = cur % GW, cy = (cur / GW) | 0;
+const tryExpand = ni => {
+if (region[ni]) return;
+if (step < gapR ? wall[ni] : hardCoreWall[ni]) return;
+region[ni] = 1;
+q[tail++] = ni;
+};
+if (cx > 0) tryExpand(cur - 1);
+if (cx < GW - 1) tryExpand(cur + 1);
+if (cy > 0) tryExpand(cur - GW);
+if (cy < GH - 1) tryExpand(cur + GW);
+const isDiagStep = step < gapR;
+if (isDiagStep) {
+if (cx > 0 && cy > 0) tryExpand(cur - GW - 1);
+if (cx < GW - 1 && cy > 0) tryExpand(cur - GW + 1);
+if (cx > 0 && cy < GH - 1) tryExpand(cur + GW - 1);
+if (cx < GW - 1 && cy < GH - 1) tryExpand(cur + GW + 1);
+}
+}
+frontierStart = nextStart;
+frontierEnd = tail;
+if (frontierStart >= frontierEnd) break;
+}
+}
+return { region, totalFilled: tail, coreArea, bordersTouched };
+};
+
+// 先以 R=6（對應 720x540 畫布約 24px 補縫寬度）填色；若溢出外框則自動嘗試 R=10（約 40px 補縫寬度）；若狹窄角落則退回 R=2
+let res = inkWallCnt > 0 ? runWithGapRadius(6) : runWithGapRadius(0);
+if (inkWallCnt > 0) {
+if (!res || res.totalFilled < 3) {
+res = runWithGapRadius(2) || runWithGapRadius(0);
+} else if (res.bordersTouched >= 2 || res.coreArea > total * 0.72) {
+const tighter = runWithGapRadius(10);
+if (tighter && tighter.totalFilled >= 6 && tighter.bordersTouched < res.bordersTouched) {
+res = tighter;
+}
+}
+}
+if (!res || res.totalFilled < 2) return null;
+
+const maskSmall = document.createElement("canvas");
+maskSmall.width = GW;
+maskSmall.height = GH;
+const mCtx = maskSmall.getContext("2d");
+const imgData = mCtx.createImageData(GW, GH);
+const outD = imgData.data;
+const reg = res.region;
+for (let i = 0; i < total; i++) {
+if (!reg[i]) continue;
+outD[i * 4] = fillR;
+outD[i * 4 + 1] = fillG;
+outD[i * 4 + 2] = fillB;
+outD[i * 4 + 3] = 255;
+}
+mCtx.putImageData(imgData, 0, 0);
+
+const fullC = document.createElement("canvas");
+fullC.width = W;
+fullC.height = H;
+const fCtx = fullC.getContext("2d");
+fCtx.imageSmoothingEnabled = true;
+fCtx.drawImage(maskSmall, 0, 0, W, H);
+return fullC;
+}
+
 let drawActiveQuestionKey = "";
 let drawTraceOpacityIdx = 0;
 const DRAW_TRACE_OPACITIES = [0.28, 0.50, 0.12];
@@ -6843,12 +7135,41 @@ const dataUrl = outCanvas.toDataURL("image/png");
 return { canvas: outCanvas, dataUrl };
 }
 
+function syncStudentHideUnderlayButtonUI(question, qMode) {
+const btn = $("drawToggleHideUnderlayBtn");
+const expBtn = $("drawToggleExpandBoardBtn");
+const isTrace = Boolean(qMode?.canvasTrace);
+const isDashed = Boolean(qMode?.canvasDashed);
+const hasRef = Boolean(mediaId(question?.imageDriveId) || question?.imageBase64);
+if (btn) {
+btn.classList.toggle("active", drawUnderlayHidden);
+if (isDashed) {
+btn.textContent = drawUnderlayHidden ? "👁️ 顯示虛線底圖" : "🙈 隱藏虛線底圖";
+} else if (isTrace) {
+btn.textContent = drawUnderlayHidden ? "👁️ 顯示底圖" : "🙈 隱藏底圖";
+} else {
+btn.textContent = drawUnderlayHidden ? "👁️ 顯示底圖／格線" : "🙈 隱藏底圖／格線";
+}
+}
+if (expBtn) {
+const showExp = Boolean(!isTrace && (hasRef || !$("studentQuestion")?.classList.contains("hidden")));
+expBtn.classList.toggle("hidden", !showExp);
+expBtn.classList.toggle("active", drawBoardExpanded);
+expBtn.textContent = drawBoardExpanded ? "🗗 顯示題目圖" : "⛶ 放大畫布";
+}
+const wrapEl = document.querySelector(".wrap");
+const hideRefCard = Boolean(!isTrace && (drawBoardExpanded || drawUnderlayHidden));
+wrapEl?.classList.toggle("hideRefForBigBoard", hideRefCard);
+$("drawBoardStage")?.classList.toggle("hasGrid", !isTrace && !drawUnderlayHidden);
+}
+
 function applyActiveUnderlayToDom(question, qMode) {
 const underlayEl = $("drawEvalUnderlayImg");
+syncStudentHideUnderlayButtonUI(question, qMode);
 if (!underlayEl) return;
 const isTrace = Boolean(qMode?.canvasTrace);
 const isDashed = Boolean(qMode?.canvasDashed);
-if (!isTrace) {
+if (!isTrace || drawUnderlayHidden) {
 underlayEl.classList.add("hidden");
 underlayEl.style.filter = "";
 return;
@@ -6916,7 +7237,15 @@ function renderStrokesOntoContext(targetCtx, width, height) {
 targetCtx.clearRect(0, 0, width, height);
 const all = drawCurrentStroke ? [...drawEvalStrokes, drawCurrentStroke] : drawEvalStrokes;
 for (const st of all) {
-if (!st?.points?.length) continue;
+if (!st) continue;
+if (st.fillCanvas) {
+targetCtx.save();
+targetCtx.globalCompositeOperation = "source-over";
+targetCtx.drawImage(st.fillCanvas, 0, 0, width, height);
+targetCtx.restore();
+continue;
+}
+if (!st.points?.length) continue;
 targetCtx.save();
 targetCtx.globalCompositeOperation = st.eraser ? "destination-out" : "source-over";
 targetCtx.strokeStyle = st.eraser ? "rgba(0,0,0,1)" : st.color;
@@ -6987,9 +7316,9 @@ const isDashed = Boolean(qMode?.canvasDashed);
 const hasRefImgNow = Boolean(mediaId(question?.imageDriveId) || question?.imageBase64);
 const isRemOrHw = Boolean(room?.playMode === "remote" || isHomeworkSession);
 $("canvasPanelTitle").textContent = isDashed ? "✍️ 描圖繪圖（淺色虛線引導）" : isTrace ? "🖼️ 畫布描繪／圈選" : "🎨 畫布繪圖評量";
-$("drawBoardStage")?.classList.toggle("hasGrid", !isTrace);
-$("drawToggleTraceOpacityBtn")?.classList.toggle("hidden", !(isTrace && hasRefImgNow));
-$("drawToggleDashedDetailBtn")?.classList.toggle("hidden", !(isDashed && hasRefImgNow));
+$("drawBoardStage")?.classList.toggle("hasGrid", !isTrace && !drawUnderlayHidden);
+$("drawToggleTraceOpacityBtn")?.classList.toggle("hidden", !(isTrace && hasRefImgNow && !drawUnderlayHidden));
+$("drawToggleDashedDetailBtn")?.classList.toggle("hidden", !(isDashed && hasRefImgNow && !drawUnderlayHidden));
 if ($("drawToggleDashedDetailBtn")) {
 $("drawToggleDashedDetailBtn").textContent = drawDashedDetailMode === "clean" ? "✨ 線稿：精簡輪廓" : "✨ 線稿：標準";
 }
@@ -7001,6 +7330,9 @@ if (drawActiveQuestionKey !== modeVariantKey) {
 const sameQuestionImg = drawActiveQuestionKey && drawActiveQuestionKey.startsWith(key + ":");
 drawActiveQuestionKey = modeVariantKey;
 if (!sameQuestionImg) {
+drawUnderlayHidden = false;
+drawBoardExpanded = false;
+document.querySelector(".wrap")?.classList.remove("hideRefForBigBoard");
 hwCanvasRetryCount = 0;
 photoAwaitingVerify = false;
 photoAttemptCounter = 0;
@@ -7058,6 +7390,19 @@ let jpeg = out.toDataURL("image/jpeg", 0.82);
 if (jpeg.length > 380000) jpeg = out.toDataURL("image/jpeg", 0.68);
 return jpeg;
 }
+function exportStrokesOnlyDrawEvalJpeg() {
+const out = document.createElement("canvas");
+out.width = 720;
+out.height = 540;
+const ctx = out.getContext("2d");
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(0, 0, 720, 540);
+renderStrokesOntoContext(drawStrokeLayerCanvas.getContext("2d"), 720, 540);
+ctx.drawImage(drawStrokeLayerCanvas, 0, 0);
+let jpeg = out.toDataURL("image/jpeg", 0.78);
+if (jpeg.length > 210000) jpeg = out.toDataURL("image/jpeg", 0.62);
+return jpeg;
+}
 (() => {
 const canvas = $("drawEvalCanvas");
 if (!canvas) return;
@@ -7079,13 +7424,24 @@ e.preventDefault();
 unlockAudio();
 if (!speechPrimed && !remoteUtterance) primeQuestionSpeech();
 retryRemoteNarration();
+const pt = getPt(e);
+if (drawFillOn && !drawEraserOn) {
+drawActivePointerId = null;
+renderStrokesOntoContext(drawStrokeLayerCanvas.getContext("2d"), 720, 540);
+const filledCanvas = createGapClosingFloodFillCanvas(drawStrokeLayerCanvas, pt.x, pt.y, drawBrushColor, null);
+if (filledCanvas) {
+drawEvalStrokes.push({ tool: "fill", color: drawBrushColor, eraser: false, fillCanvas: filledCanvas });
+redrawDrawEvalCanvas();
+}
+return;
+}
 drawActivePointerId = e.pointerId;
 try { canvas.setPointerCapture(e.pointerId); } catch {}
 drawCurrentStroke = {
 color: drawBrushColor,
 size: drawEraserOn ? Math.max(22, drawBrushSize * 2.2) : drawBrushSize,
 eraser: drawEraserOn,
-points: [getPt(e)]
+points: [pt]
 };
 redrawDrawEvalCanvas();
 });
@@ -7109,26 +7465,64 @@ redrawDrawEvalCanvas();
 };
 canvas.addEventListener("pointerup", finishStroke);
 canvas.addEventListener("pointercancel", finishStroke);
+const syncDrawActiveToolButtonsUI = () => {
+$("drawPenToolBtn")?.classList.toggle("active", !drawFillOn && !drawEraserOn);
+$("drawFillBtn")?.classList.toggle("active", drawFillOn && !drawEraserOn);
+$("drawEraserBtn")?.classList.toggle("active", drawEraserOn);
+};
 $("drawColorPalette")?.addEventListener("click", e => {
 const btn = e.target.closest(".drawColorBtn");
 if (!btn) return;
 drawBrushColor = btn.dataset.color || "#1e293b";
-drawEraserOn = false;
-$("drawEraserBtn")?.classList.remove("active");
+if (drawEraserOn) drawEraserOn = false;
+syncDrawActiveToolButtonsUI();
 document.querySelectorAll("#drawColorPalette .drawColorBtn").forEach(b => b.classList.toggle("active", b === btn));
+});
+$("drawPenToolBtn")?.addEventListener("click", () => {
+drawFillOn = false;
+drawEraserOn = false;
+syncDrawActiveToolButtonsUI();
+});
+$("drawFillBtn")?.addEventListener("click", () => {
+drawFillOn = !drawFillOn;
+if (drawFillOn) drawEraserOn = false;
+syncDrawActiveToolButtonsUI();
 });
 document.querySelectorAll(".drawToolGroup .drawToolBtn[data-size]").forEach(btn => {
 btn.onclick = () => {
 drawBrushSize = Number(btn.dataset.size) || 9;
+drawFillOn = false;
 drawEraserOn = false;
-$("drawEraserBtn")?.classList.remove("active");
+syncDrawActiveToolButtonsUI();
 document.querySelectorAll(".drawToolGroup .drawToolBtn[data-size]").forEach(b => b.classList.toggle("active", b === btn));
 };
 });
 $("drawEraserBtn").onclick = () => {
 drawEraserOn = !drawEraserOn;
-$("drawEraserBtn").classList.toggle("active", drawEraserOn);
+if (drawEraserOn) drawFillOn = false;
+syncDrawActiveToolButtonsUI();
 };
+$("drawToggleHideUnderlayBtn")?.addEventListener("click", () => {
+drawUnderlayHidden = !drawUnderlayHidden;
+const curQ = currentActiveQuestionObj();
+const curM = curQ ? getEffectiveQuestionMode(curQ) : null;
+if (curQ && curM) {
+const hasRefImgNow = Boolean(mediaId(curQ?.imageDriveId) || curQ?.imageBase64);
+$("drawToggleTraceOpacityBtn")?.classList.toggle("hidden", !(curM.canvasTrace && hasRefImgNow && !drawUnderlayHidden));
+$("drawToggleDashedDetailBtn")?.classList.toggle("hidden", !(curM.canvasDashed && hasRefImgNow && !drawUnderlayHidden));
+applyActiveUnderlayToDom(curQ, curM);
+requestAnimationFrame(fitEvalDrawCanvas);
+}
+});
+$("drawToggleExpandBoardBtn")?.addEventListener("click", () => {
+drawBoardExpanded = !drawBoardExpanded;
+const curQ = currentActiveQuestionObj();
+const curM = curQ ? getEffectiveQuestionMode(curQ) : null;
+if (curQ && curM) {
+syncStudentHideUnderlayButtonUI(curQ, curM);
+requestAnimationFrame(fitEvalDrawCanvas);
+}
+});
 $("drawUndoBtn").onclick = () => {
 if (!drawEvalStrokes.length) return;
 drawEvalStrokes.pop();
@@ -7194,7 +7588,8 @@ const sDiag = Math.hypot(sW, sH);
 if (inkCount < 20 || sDiag < 10) {
 return { passed: false, scorePct: 15, reason: "畫布上的筆跡太短或只有一點點，請完整畫出目標圖形或圈選範圍喔！" };
 }
-if (inkCount > GW * GH * 0.70) {
+const usedBucketFill = drawEvalStrokes.some(s => Boolean(s?.fillCanvas));
+if (inkCount > GW * GH * (usedBucketFill ? 0.90 : 0.70)) {
 return { passed: false, scorePct: 20, reason: "塗滿了太多空白背景，請用橡皮擦修整或清空後針對目標作畫喔！" };
 }
 
@@ -7467,8 +7862,8 @@ reason: `目前圖形輪廓與基準圖相似度約 ${simScore}%（達 58% 即�
 $("submitCanvasDrawBtn").onclick = async () => {
 if (answer) return;
 unlockAudio();
-if (!drawEvalStrokes.some(s => !s.eraser && s.points?.length)) {
-setCanvasVerifyBanner("👆 請先在畫布上畫出圖案（或描繪／圈選目標），再按送出比對喔！", "retry");
+if (!drawEvalStrokes.some(s => !s.eraser && (s.points?.length || s.fillCanvas))) {
+setCanvasVerifyBanner("👆 請先在畫布上畫出圖案（或描繪／填色），再按送出比對喔！", "retry");
 return;
 }
 const qMode = getEffectiveQuestionMode();
@@ -7493,16 +7888,18 @@ $("hwCanvasForceSubmitBtn")?.classList.add("hidden");
 setCanvasVerifyBanner(`✅ 辨識通過！${checkRes.reason}`);
 }
 const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace), Boolean(qMode.canvasDashed));
-await dispatchStudentPhotoForVerification(jpegUrl, true);
+const strokesOnlyUrl = qMode.canvasTrace ? exportStrokesOnlyDrawEvalJpeg() : "";
+await dispatchStudentPhotoForVerification(jpegUrl, true, strokesOnlyUrl);
 };
 $("hwCanvasForceSubmitBtn").onclick = async () => {
 if (answer || !isHomeworkSession) return;
 unlockAudio();
-if (!drawEvalStrokes.some(s => !s.eraser && s.points?.length)) return;
+if (!drawEvalStrokes.some(s => !s.eraser && (s.points?.length || s.fillCanvas))) return;
 $("hwCanvasForceSubmitBtn").classList.add("hidden");
 const qMode = getEffectiveQuestionMode();
 const jpegUrl = exportCompositeDrawEvalJpeg(Boolean(qMode.canvasTrace), Boolean(qMode.canvasDashed));
-await dispatchStudentPhotoForVerification(jpegUrl, true);
+const strokesOnlyUrl = qMode.canvasTrace ? exportStrokesOnlyDrawEvalJpeg() : "";
+await dispatchStudentPhotoForVerification(jpegUrl, true, strokesOnlyUrl);
 };
 })();
 $("padGrid").onclick = async event => {
