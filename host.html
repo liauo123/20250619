@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AiEP主持台">
-<link rel="manifest" href="./manifest.json?v=157">
+<link rel="manifest" href="./manifest.json?v=158">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=157">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=157">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=158">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=158">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
@@ -117,6 +117,19 @@
 .rank2 .rankRowAvatar{width:48px;height:48px;border:2.5px solid #64748b}
 .rank3 .rankRowAvatar{width:48px;height:48px;border:2.5px solid #ea580c}
 .chipMiniAvatar{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #99f6e4;flex-shrink:0;box-shadow:0 1px 4px rgba(15,23,42,.12)}
+
+
+/* === v158 Host Photo/Canvas Red-Pen Annotation Studio & IEP Work Evidence === */
+.photoZoomTransformStage{position:relative;display:flex;align-items:center;justify-content:center;transform-origin:center center;will-change:transform;flex-shrink:0}
+.photoZoomViewport.penDrawing{cursor:crosshair!important}
+#hostPhotoZoomImg{width:100%!important;height:100%!important;display:block;object-fit:contain;pointer-events:none;user-select:none}
+#hostPhotoAnnotateCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.photoZoomFeedbackInput{width:min(245px,42vw);min-height:32px!important;height:32px;padding:4px 10px!important;margin:0!important;border-radius:9px!important;border:1.5px solid #475569!important;background:#0f172a!important;color:#f8fafc!important;font-size:12.5px!important;font-weight:800!important;text-align:left!important}
+.photoZoomFeedbackInput:focus{border-color:#fb7185!important;outline:none!important}
+.iepEvidencePreviewCard{background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;padding:18px 20px;margin:14px auto 22px;max-width:860px;box-shadow:0 4px 14px rgba(15,23,42,.06);color:#0f172a;text-align:left}
+.iepEvidenceGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:10px}
+.iepEvidenceItem{border:1.5px solid #cbd5e1;border-radius:11px;padding:9px;background:#f8fafc;display:flex;flex-direction:column;gap:6px}
+.iepEvidenceItem img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:8px;border:1px solid #e2e8f0;display:block}
 
 </style>
 </head>
@@ -470,6 +483,7 @@
 <input id="finishMinFormColsInput" type="number" min="2" max="8" value="2" aria-label="形成性評量欄數">
 <button id="finishIncFormColsBtn" type="button" class="hostStepBtn">＋加欄</button>
 </div>
+<label style="display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:10px;background:#f0fdfa;border:1.5px solid #5eead4;font-size:12.5px;font-weight:900;color:#0f766e;cursor:pointer;user-select:none;white-space:nowrap" title="若本場或累計場次有畫布繪圖／拍照實作作品，下載 IEP Word 時自動在該生評量表次頁附入實作縮圖佐證（無實作題則不加空白頁）"><input id="hostFinishIncludeEvidenceCheck" type="checkbox" checked style="width:15px;height:15px;margin:0;accent-color:#0f766e"> 📎 附實作作品佐證</label>
 </div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px">
 <div id="finishLedgerSummary" class="finishLedgerSummary" style="margin:0;flex:1">正在同步跨場次 IEP 累計評量庫…</div>
@@ -518,6 +532,14 @@
 <button id="hostPhotoRotRightBtn" type="button" class="photoZoomToolBtn" title="順時針右轉 90 度">↻ 右轉90°</button>
 <button id="hostPhotoToggleHideUnderlayBtn" type="button" class="photoZoomToolBtn hidden" title="隱藏學生畫布底層的淺色虛線或基準底圖，純看學生筆跡與填色">🙈 隱藏底圖</button>
 <button id="hostPhotoToggleRefBtn" type="button" class="photoZoomToolBtn hidden" title="並排顯示本題基準照片方便比對">🖼️ 對照基準圖</button>
+<button id="hostPhotoAnnotateToggleBtn" type="button" class="photoZoomToolBtn" title="開啟紅筆或半透明螢光紅，直接在學生作品上圈出需修改或補畫的位置，退回時學生端即時顯示標示！">🖍️ 紅筆圈選提示</button>
+<div id="hostPhotoAnnotatePalette" class="hidden" style="display:inline-flex;align-items:center;gap:5px;padding:0 4px">
+<button type="button" class="hDrawColorBtn active" data-pz-color="#ef4444" data-pz-width="6" style="background:#ef4444;width:22px;height:22px" title="實心紅筆（圈選缺口／畫箭頭）"></button>
+<button type="button" class="hDrawColorBtn" data-pz-color="rgba(255,23,68,0.40)" data-pz-width="24" style="background:linear-gradient(135deg,#ff1744 0%,#ff1744 46%,rgba(255,23,68,0.34) 47%,rgba(255,23,68,0.34) 100%),repeating-conic-gradient(#cbd5e1 0% 25%,#ffffff 0% 50%) 50%/6px 6px;width:22px;height:22px;box-shadow:0 0 0 1.5px #fb7185" title="半透明螢光紅（標註重點區塊，不遮蓋底層線條）"></button>
+<button type="button" class="hDrawColorBtn" data-pz-color="#16a34a" data-pz-width="6" style="background:#16a34a;width:22px;height:22px" title="綠筆（標示正確部位）"></button>
+<button id="hostPhotoAnnotateUndoBtn" type="button" class="photoZoomToolBtn" title="退回上一筆標示">↶</button>
+<button id="hostPhotoAnnotateClearBtn" type="button" class="photoZoomToolBtn" title="清除全部紅筆標示">🧹</button>
+</div>
 </div>
 </div>
 <div id="hostPhotoZoomStageArea" class="photoZoomStageArea">
@@ -525,8 +547,11 @@
 <span class="photoZoomRefLabel">🎯 題目基準照片</span>
 <img id="hostPhotoRefCompareImg" referrerpolicy="no-referrer" alt="題目基準照片">
 </div>
-<div id="hostPhotoZoomViewport" class="photoZoomViewport" title="滾輪或雙指可縮放大小，放大後按住可拖曳移動，雙擊快速放大 200%">
+<div id="hostPhotoZoomViewport" class="photoZoomViewport" title="滾輪或雙指可縮放大小；開啟「紅筆圈選提示」即可直接在作品上畫圈標示">
+<div id="hostPhotoZoomTransformStage" class="photoZoomTransformStage">
 <img id="hostPhotoZoomImg" alt="學生實拍放大預覽">
+<canvas id="hostPhotoAnnotateCanvas" width="720" height="540"></canvas>
+</div>
 <div class="photoZoomFeedbackBar">
 <div id="hostPhotoZoomFeedback" class="photoZoomFeedbackText">💡 可用滑桿、滾輪或雙指縮放照片，亦可拖曳右下角「↘」自由調整視窗大小</div>
 </div>
@@ -539,8 +564,9 @@
 <button id="hostPhotoNextBtn" type="button" class="photoZoomToolBtn" title="切換至下一位已拍照學生 (→)">下一張 ▶</button>
 </div>
 <div id="hostPhotoModalGradeActions" class="photoZoomCtrlGroup">
+<input id="hostPhotoFeedbackInput" type="text" class="photoZoomFeedbackInput" maxlength="48" placeholder="選填退回提示（例：請把紅圈缺口連起來）" aria-label="給學生的退回提示語">
 <button id="hostPhotoModalPassBtn" type="button" class="btnGreen" style="padding:7px 14px;font-size:13.5px;border-radius:10px">✓ 判定通過</button>
-<button id="hostPhotoModalRetryBtn" type="button" class="btnDanger" style="padding:7px 14px;font-size:13.5px;border-radius:10px">🔄 請重拍</button>
+<button id="hostPhotoModalRetryBtn" type="button" class="btnDanger" style="padding:7px 14px;font-size:13.5px;border-radius:10px">🔄 請重拍／重畫</button>
 <button id="hostPhotoZoomCloseBottomBtn" type="button" class="photoZoomToolBtn">關閉</button>
 </div>
 </div>
@@ -565,6 +591,7 @@
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1">
 <span style="font-size:13px;font-weight:900;color:var(--purple)">檢視對象：</span>
 <select id="iepLivePreviewStudentSelect" aria-label="切換要預覽的個別學生或全班" style="width:auto;min-width:250px;padding:6px 10px;font-size:13px;font-weight:800"></select>
+<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#f0fdfa;border:1.5px solid #5eead4;font-size:12.5px;font-weight:900;color:#0f766e;cursor:pointer;user-select:none" title="勾選後若該生有畫布描圖或拍照實作紀錄，將於評量表次頁自動附上作品縮圖佐證"><input id="livePreviewIncludeEvidenceCheck" type="checkbox" checked style="width:15px;height:15px;margin:0;accent-color:#0f766e"> 📎 附實作作品佐證頁</label>
 </div>
 <span style="font-size:12px;font-weight:800;color:var(--muted)">💡 支援橫向捲動檢視完整欄位，確認無誤可直接點右上角下載 Word</span>
 </div>
@@ -1431,7 +1458,7 @@ const stepsHtml = isIOS
 : `1️⃣ 點擊 Chrome／Edge 網址列右側的 <b>「安裝圖示（🖥️↓）」</b>，或點右上角 <b>「⋮ ➔ 投放、儲存及分享 ➔ 安裝 AiEP 智慧特教平台」</b> 即可安裝至桌面！（若已安裝舊版，可先移除後重新整理頁面再點此按鈕一鍵安裝）`;
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-host-180.png?v=157" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-host-180.png?v=158" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e3a8a;line-height:1.3">📲 安裝「AiEP 智慧特教平台」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#64748b;margin-top:2px">AiEP 智慧特教評量平台</div>
@@ -1470,7 +1497,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=157", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=158", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -2266,8 +2293,279 @@ grid.innerHTML = cellsHtml.join("");
 }
 
 
+
+// ================= v158 Local-Only Practical Work Evidence Vault & IEP Word Appendix Engine =================
+const LOCAL_WORK_EVIDENCE_PING_KEY = "aiepLocalWorkEvidencePingV1";
+const INCLUDE_WORK_EVIDENCE_PREF_KEY = "aiepIncludeWorkEvidenceV1";
+let localIepWorkEvidenceMem = {};
+let includeIepWorkEvidencePref = (() => {
+try { return localStorage.getItem(INCLUDE_WORK_EVIDENCE_PREF_KEY) !== "0"; } catch { return true; }
+})();
+
+function getLocalWorkEvidenceVaultKeys() {
+const uid = (typeof getActiveLocalAuthUidForIep === "function" ? getActiveLocalAuthUidForIep() : "") || "";
+return {
+primary: "aiep_iep_work_evidence_v1:" + (uid || "local"),
+fallback: "aiep_iep_work_evidence_v1:latest"
+};
+}
+
+function syncIncludeWorkEvidenceCheckboxesUI() {
+for (const cid of ["hostFinishIncludeEvidenceCheck", "editorIncludeEvidenceCheck", "livePreviewIncludeEvidenceCheck"]) {
+const el = document.getElementById(cid);
+if (el && el.checked !== includeIepWorkEvidencePref) {
+el.checked = includeIepWorkEvidencePref;
+}
+}
+}
+
+function setIncludeWorkEvidencePreference(val) {
+includeIepWorkEvidencePref = Boolean(val);
+try { localStorage.setItem(INCLUDE_WORK_EVIDENCE_PREF_KEY, includeIepWorkEvidencePref ? "1" : "0"); } catch {}
+syncIncludeWorkEvidenceCheckboxesUI();
+}
+
+async function hydrateLocalWorkEvidenceFromVault(onLoaded = null) {
+const { primary, fallback } = getLocalWorkEvidenceVaultKeys();
+try {
+let data = await AiEPVault.getJSON(primary);
+const fbData = await AiEPVault.getJSON(fallback);
+if ((!data || typeof data !== "object" || !Object.keys(data).length) && fbData && typeof fbData === "object") {
+data = fbData;
+} else if (data && typeof data === "object" && fbData && typeof fbData === "object") {
+for (const [gk, stuMap] of Object.entries(fbData)) {
+if (!stuMap || typeof stuMap !== "object") continue;
+data[gk] = data[gk] || {};
+for (const [sk, arr] of Object.entries(stuMap)) {
+if (!Array.isArray(data[gk][sk]) || !data[gk][sk].length) {
+data[gk][sk] = arr;
+}
+}
+}
+}
+localIepWorkEvidenceMem = (data && typeof data === "object") ? data : {};
+} catch {
+localIepWorkEvidenceMem = {};
+}
+syncIncludeWorkEvidenceCheckboxesUI();
+if (typeof onLoaded === "function") onLoaded();
+}
+
+async function persistLocalWorkEvidenceToVault() {
+const { primary, fallback } = getLocalWorkEvidenceVaultKeys();
+await AiEPVault.setJSON(primary, localIepWorkEvidenceMem);
+if (primary !== fallback) {
+await AiEPVault.setJSON(fallback, localIepWorkEvidenceMem);
+}
+try { localStorage.setItem(LOCAL_WORK_EVIDENCE_PING_KEY, String(Date.now())); } catch {}
+}
+
+function normalizeWorkEvidenceJpegDataUrl(rawDataUrl, maxW = 420, maxH = 315) {
+return new Promise(resolve => {
+if (typeof rawDataUrl !== "string" || !rawDataUrl.startsWith("data:image/")) return resolve("");
+const im = new Image();
+im.onload = () => {
+try {
+const iw = im.naturalWidth || maxW, ih = im.naturalHeight || maxH;
+const sc = Math.min(1, maxW / Math.max(1, iw), maxH / Math.max(1, ih));
+const cw = Math.max(1, Math.round(iw * sc));
+const ch = Math.max(1, Math.round(ih * sc));
+const c = document.createElement("canvas");
+c.width = cw;
+c.height = ch;
+const ctx = c.getContext("2d");
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(0, 0, cw, ch);
+ctx.drawImage(im, 0, 0, cw, ch);
+let out = c.toDataURL("image/jpeg", 0.78);
+if (out.length > 42000) out = c.toDataURL("image/jpeg", 0.65);
+resolve(out);
+} catch {
+resolve("");
+}
+};
+im.onerror = () => resolve("");
+im.src = rawDataUrl;
+});
+}
+
+function getStudentWorkEvidenceList(grp, stu) {
+if (!grp || !stu) return [];
+const gk = grp.groupKey || "";
+const candidates = [];
+if (gk && localIepWorkEvidenceMem?.[gk]) {
+candidates.push(localIepWorkEvidenceMem[gk]);
+} else if (grp.subjectName) {
+const sbNorm = typeof normalizeLedgerToken === "function" ? normalizeLedgerToken(grp.subjectName) : String(grp.subjectName).trim();
+for (const [k, v] of Object.entries(localIepWorkEvidenceMem || {})) {
+if (k.endsWith("||" + sbNorm) && v && typeof v === "object") candidates.push(v);
+}
+}
+const mergedById = new Map();
+const keysToTry = [stu.studentKey];
+if (Number.isInteger(Number(stu.seatNumber)) && Number(stu.seatNumber) >= 1) {
+keysToTry.push(`seat:${Number(stu.seatNumber)}`);
+}
+for (const groupMap of candidates) {
+for (const sk of keysToTry) {
+const list = sk ? groupMap?.[sk] : null;
+if (!Array.isArray(list)) continue;
+for (const it of list) {
+if (it && typeof it.jpegDataUrl === "string" && it.jpegDataUrl.startsWith("data:image/jpeg;base64,")) {
+mergedById.set(it.id || `${it.pin || ""}_${it.qIndex || 0}`, it);
+}
+}
+}
+}
+return [...mergedById.values()].sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0) || (a.qIndex || 0) - (b.qIndex || 0));
+}
+
+function decodeJpegBase64ToUint8(jpegDataUrl) {
+try {
+const b64 = String(jpegDataUrl || "").split(",")[1] || "";
+if (!b64) return null;
+const bin = atob(b64);
+const bytes = new Uint8Array(bin.length);
+for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+return bytes;
+} catch {
+return null;
+}
+}
+
+function iepEvidenceDrawingXml(rId, imgSeqId, cxEmu = 2160000, cyEmu = 1620000) {
+return `<w:drawing>
+  <wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+    <wp:extent cx="${cxEmu}" cy="${cyEmu}"/>
+    <wp:effectExtent l="0" t="0" r="0" b="0"/>
+    <wp:docPr id="${2000 + imgSeqId}" name="IepWorkEv_${imgSeqId}"/>
+    <wp:cNvGraphicFramePr>
+      <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
+    </wp:cNvGraphicFramePr>
+    <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+      <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+        <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+          <pic:nvPicPr>
+            <pic:cNvPr id="${2000 + imgSeqId}" name="IepWorkEv_${imgSeqId}"/>
+            <pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr>
+          </pic:nvPicPr>
+          <pic:blipFill>
+            <a:blip r:embed="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
+            <a:stretch><a:fillRect/></a:stretch>
+          </pic:blipFill>
+          <pic:spPr>
+            <a:xfrm><a:off x="0" y="0"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>
+            <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+          </pic:spPr>
+        </pic:pic>
+      </a:graphicData>
+    </a:graphic>
+  </wp:inline>
+</w:drawing>`;
+}
+
+function buildStudentWorkEvidenceHtmlSection(stu, grp) {
+const evList = getStudentWorkEvidenceList(grp, stu);
+if (!evList.length) return "";
+const stuLabel = typeof formatLedgerStudentLabel === "function" ? formatLedgerStudentLabel(stu, grp?.classGroup, true) : (stu?.displayName || "學生");
+const cardsHtml = evList.map(ev => {
+const qNum = Number(ev.qIndex || 0) + 1;
+const passBadge = ev.passed
+? `<span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:900">✓ 通過</span>`
+: `<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:900">△ 練習紀錄</span>`;
+return `<div class="iepEvidenceItem">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;font-weight:900;color:#334155">
+    <span>${esc(ev.dateStr || "")}｜${esc(ev.modeLabel || "實作")}</span>
+    ${passBadge}
+  </div>
+  <img src="${ev.jpegDataUrl}" alt="實作作品佐證">
+  <div style="font-size:12.5px;font-weight:900;color:#0f172a;line-height:1.35">${esc(ev.quizTitle ? `【${ev.quizTitle}】` : "")}第 ${qNum} 題：${esc(ev.qText || "")}</div>
+  ${ev.feedback ? `<div style="font-size:11.5px;font-weight:800;color:#475569;line-height:1.35">評語：${esc(ev.feedback)}</div>` : ""}
+</div>`;
+}).join("");
+return `<div class="iepEvidencePreviewCard">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1.5px solid #e2e8f0;padding-bottom:8px">
+    <div style="font-size:15px;font-weight:900;color:#1e3a8a">📎 實作評量作品佐證紀錄 — ${esc(stuLabel)}（科目：${esc(grp?.subjectName || "未命名科目")}）</div>
+    <span style="font-size:12px;font-weight:800;color:#0f766e">共 ${evList.length} 件畫布／拍照實作佐證（匯出 Word 時自動附於該生評量表次頁）</span>
+  </div>
+  <div class="iepEvidenceGrid">${cardsHtml}</div>
+</div>`;
+}
+
+function buildStudentWorkEvidenceWordPageXml(stu, grp, mediaCollector) {
+const evList = getStudentWorkEvidenceList(grp, stu);
+if (!evList.length) return "";
+const stuLabel = typeof formatLedgerStudentLabel === "function" ? formatLedgerStudentLabel(stu, grp?.classGroup, true) : (stu?.displayName || "學生");
+const titleLine = `【實作評量作品佐證附件】${stuLabel} — 科目：${grp?.subjectName || "未命名科目"}`;
+const headingXml = `<w:p><w:pPr><w:br w:type="page"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t>${xmlEsc(titleLine)}</w:t></w:r></w:p>`;
+
+const validCells = [];
+for (const ev of evList) {
+const bytes = decodeJpegBase64ToUint8(ev.jpegDataUrl);
+if (!bytes || !bytes.length) continue;
+const seq = mediaCollector.nextSeq++;
+const rId = `rIdEv${seq}`;
+const mediaPath = `word/media/iep_ev_${seq}.jpg`;
+mediaCollector.mediaEntries.push([mediaPath, bytes]);
+mediaCollector.relEntries.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/iep_ev_${seq}.jpg"/>`);
+const drawXml = iepEvidenceDrawingXml(rId, seq, 2160000, 1620000);
+const qNum = Number(ev.qIndex || 0) + 1;
+const line1 = `${ev.dateStr || ""}｜${ev.modeLabel || "實作評量"}｜${ev.passed ? "✓ 通過" : "△ 練習紀錄"}`;
+const line2 = `${ev.quizTitle ? `【${ev.quizTitle}】` : ""}第 ${qNum} 題：${ev.qText || ""}`;
+const line3 = ev.feedback ? `評語：${ev.feedback}` : "";
+const cellXml = `<w:tc>
+  <w:tcPr>
+    <w:tcW w:w="4150" w:type="dxa"/>
+    <w:tcBorders>
+      <w:top w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+      <w:left w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+      <w:bottom w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+      <w:right w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+    </w:tcBorders>
+    <w:tcMar><w:top w:w="100" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
+  </w:tcPr>
+  <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="60"/></w:pPr><w:r>${drawXml}</w:r></w:p>
+  <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="20" w:after="20"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t>${xmlEsc(line1)}</w:t></w:r></w:p>
+  <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="20"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t>${xmlEsc(line2)}</w:t></w:r></w:p>
+  ${line3 ? `<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="20"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>${xmlEsc(line3)}</w:t></w:r></w:p>` : ""}
+</w:tc>`;
+validCells.push(cellXml);
+}
+if (!validCells.length) return "";
+
+const emptyPadCell = `<w:tc><w:tcPr><w:tcW w:w="4150" w:type="dxa"/><w:tcBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/></w:tcBorders></w:tcPr><w:p/></w:tc>`;
+const rowsXml = [];
+for (let i = 0; i < validCells.length; i += 2) {
+const c1 = validCells[i];
+const c2 = validCells[i + 1] || emptyPadCell;
+rowsXml.push(`<w:tr><w:trPr><w:cantSplit/></w:trPr>${c1}${c2}</w:tr>`);
+}
+const tblXml = `<w:tbl>
+  <w:tblPr>
+    <w:tblW w:w="8300" w:type="dxa"/>
+    <w:jc w:val="center"/>
+    <w:tblCellSpacing w:w="60" w:type="dxa"/>
+  </w:tblPr>
+  <w:tblGrid><w:gridCol w:w="4150"/><w:gridCol w:w="4150"/></w:tblGrid>
+  ${rowsXml.join("")}
+</w:tbl>`;
+return `<w:p><w:r><w:br w:type="page"/></w:r></w:p>` +
+`<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t>${xmlEsc(titleLine)}</w:t></w:r></w:p>` +
+tblXml;
+}
+
+window.addEventListener("storage", ev => {
+if (ev.key === LOCAL_WORK_EVIDENCE_PING_KEY) {
+hydrateLocalWorkEvidenceFromVault();
+} else if (ev.key === INCLUDE_WORK_EVIDENCE_PREF_KEY) {
+includeIepWorkEvidencePref = ev.newValue !== "0";
+syncIncludeWorkEvidenceCheckboxesUI();
+}
+});
+
 async function exportCompleteLocalPrivacyBundle() {
 await hydrateLocalSeatPhotosFromVault();
+await hydrateLocalWorkEvidenceFromVault();
 const uid = (typeof getActiveLocalAuthUidForIep === "function" ? getActiveLocalAuthUidForIep() : "") || "";
 const ledger = (uid && typeof loadIepLedger === "function") ? loadIepLedger(uid) : { version: 1, updatedAt: Date.now(), groups: {} };
 const rosterStore = (uid && typeof loadLocalSeatRosterStore === "function") ? loadLocalSeatRosterStore(uid) : {};
@@ -2295,16 +2593,18 @@ let rosterEntryCnt = 0;
 for (const rVal of Object.values(rosterStore || {})) {
 rosterEntryCnt += Object.keys(rVal?.map || {}).length + Object.keys(rVal?.modes || {}).length;
 }
-if (groupCnt === 0 && photoTotal === 0 && rosterEntryCnt === 0) {
+const evidenceGroupCnt = Object.keys(localIepWorkEvidenceMem || {}).length;
+if (groupCnt === 0 && photoTotal === 0 && rosterEntryCnt === 0 && evidenceGroupCnt === 0) {
 return { ok: false, message: "目前本機尚無學生照片、座號名單或 IEP 累計評量紀錄可供匯出。" };
 }
 const payload = {
 version: 1,
-aiepLocalBundleVersion: 157,
+aiepLocalBundleVersion: 158,
 exportedAt: Date.now(),
 groups: ledger?.groups || {},
 seatPhotos: localSeatPhotoStoreMem || {},
 seatPhotoNames: localSeatPhotoNamesMem || {},
+workEvidence: localIepWorkEvidenceMem || {},
 seatRosterStore: rosterStore || {},
 iepTableOptsStore: tableOptsStore || {},
 teacherNamePref,
@@ -2332,10 +2632,12 @@ const hasGroups = Boolean(parsed.groups && typeof parsed.groups === "object");
 const hasPhotos = Boolean(parsed.seatPhotos && typeof parsed.seatPhotos === "object");
 const hasRoster = Boolean(parsed.seatRosterStore && typeof parsed.seatRosterStore === "object");
 const hasPhotoNames = Boolean(parsed.seatPhotoNames && typeof parsed.seatPhotoNames === "object");
-if (!hasGroups && !hasPhotos && !hasRoster && !hasPhotoNames) {
-throw new Error("找不到可匯入的 IEP 台帳、學生照片或座號名單資料。");
+const hasWorkEvidence = Boolean(parsed.workEvidence && typeof parsed.workEvidence === "object");
+if (!hasGroups && !hasPhotos && !hasRoster && !hasPhotoNames && !hasWorkEvidence) {
+throw new Error("找不到可匯入的 IEP 台帳、學生照片、實作佐證或座號名單資料。");
 }
 await hydrateLocalSeatPhotosFromVault();
+await hydrateLocalWorkEvidenceFromVault();
 const uid = (typeof getActiveLocalAuthUidForIep === "function" ? getActiveLocalAuthUidForIep() : "") || "";
 const parts = [];
 
@@ -2428,6 +2730,27 @@ await persistLocalSeatPhotosToVault();
 if (importedPhotoSeats.size > 0) parts.push(`${importedPhotoSeats.size} 筆學生照片`);
 } else {
 notifyLocalSeatPhotosUpdatedUI();
+}
+if (hasWorkEvidence) {
+let evItemCnt = 0;
+for (const [gk, stuMap] of Object.entries(parsed.workEvidence)) {
+if (!stuMap || typeof stuMap !== "object") continue;
+localIepWorkEvidenceMem[gk] = localIepWorkEvidenceMem[gk] || {};
+for (const [sk, list] of Object.entries(stuMap)) {
+if (!Array.isArray(list)) continue;
+const prevArr = Array.isArray(localIepWorkEvidenceMem[gk][sk]) ? localIepWorkEvidenceMem[gk][sk] : [];
+const mapById = new Map(prevArr.map(x => [x.id || `${x.pin}_${x.qIndex}`, x]));
+for (const it of list) {
+if (it && typeof it.jpegDataUrl === "string" && it.jpegDataUrl.startsWith("data:image/")) {
+mapById.set(it.id || `${it.pin}_${it.qIndex}`, it);
+evItemCnt++;
+}
+}
+localIepWorkEvidenceMem[gk][sk] = [...mapById.values()].slice(-24);
+}
+}
+await persistLocalWorkEvidenceToVault();
+if (evItemCnt > 0) parts.push(`${evItemCnt} 件實作作品佐證`);
 }
 if (typeof renderIepLedgerPanel === "function") {
 try { renderIepLedgerPanel(); } catch {}
@@ -3507,6 +3830,7 @@ if (typeof clearHostActionEvalMemory === "function") clearHostActionEvalMemory()
 verifiedPhotoPassByQ.clear();
 if (typeof hDrawOriginalQMediaByKey !== "undefined") hDrawOriginalQMediaByKey.clear();
 if (typeof hostArchivedLiveDrawB64ByQ !== "undefined") hostArchivedLiveDrawB64ByQ.clear();
+if (typeof hostPhotoSavedAnnotStrokesByKey !== "undefined") hostPhotoSavedAnnotStrokesByKey.clear();
 hDrawBaseBgLoadedKey = "";
 hDrawBaseBgImg = null;
 hostLiveDrawCurrentQKey = "";
@@ -6969,14 +7293,22 @@ if (matchedStu) singleStuLabel = formatLedgerStudentLabel(matchedStu, grp?.class
 } else {
 targetList = studentsOrdered.length ? studentsOrdered : [null];
 }
+const wantEvidence = exportOpts.includeWorkEvidence !== undefined
+? Boolean(exportOpts.includeWorkEvidence)
+: includeIepWorkEvidencePref;
+const mediaCollector = { nextSeq: 1, mediaEntries: [], relEntries: [] };
 const pagesXml = targetList.map((stu, idx) => {
 const pageBreak = idx > 0 ? `<w:p><w:r><w:br w:type="page"/></w:r></w:p>` : "";
-return pageBreak + buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName, fullDateStr, exportOpts);
+const mainIepXml = buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName, fullDateStr, exportOpts);
+const evidenceXml = (wantEvidence && stu) ? buildStudentWorkEvidenceWordPageXml(stu, grp, mediaCollector) : "";
+return pageBreak + mainIepXml + evidenceXml;
 }).join("\n");
+const hasEmbeddedJpegs = mediaCollector.mediaEntries.length > 0;
 const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
+  ${hasEmbeddedJpegs ? '<Default Extension="jpg" ContentType="image/jpeg"/>' : ""}
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
 </Types>`;
@@ -6987,6 +7319,7 @@ const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  ${mediaCollector.relEntries.join("\n  ")}
 </Relationships>`;
 const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -7002,7 +7335,7 @@ const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   </w:docDefaults>
 </w:styles>`;
 const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <w:body>
     ${pagesXml}
     <w:sectPr>
@@ -7018,7 +7351,8 @@ const blob = buildZipStoreBlob([
 ["_rels/.rels", rootRelsXml],
 ["word/_rels/document.xml.rels", docRelsXml],
 ["word/styles.xml", stylesXml],
-["word/document.xml", documentXml]
+["word/document.xml", documentXml],
+...mediaCollector.mediaEntries
 ]);
 const url = URL.createObjectURL(blob);
 const link = document.createElement("a");
@@ -7340,6 +7674,57 @@ return grp;
 return null;
 }
 }
+async function captureAndSaveCurrentRoomWorkEvidenceToVault(groupKey, ranksList, qCountEval, fullDateStr, cleanQuizTitle) {
+if (!groupKey || !roomRef?.id || !Array.isArray(ranksList) || !photoWallByQ.size) return;
+await hydrateLocalWorkEvidenceFromVault();
+const pin = roomRef.id;
+let anyAdded = false;
+for (const r of ranksList) {
+if (!r?.id) continue;
+const cInfo = resolveCanonicalStudentInfo(r);
+if (!cInfo?.studentKey) continue;
+for (let qi = 0; qi < qCountEval; qi++) {
+const ph = photoWallByQ.get(qi)?.get(r.id);
+if (!ph?.imageDataUrl) continue;
+const thumbJpeg = await normalizeWorkEvidenceJpegDataUrl(ph.imageDataUrl, 420, 315);
+if (!thumbJpeg) continue;
+const qObj = room?.questions?.[qi];
+const pm = parseQuestionModeFromObj(qObj, room);
+const modeLabel = pm.canvasDashed ? "描圖實作" : pm.canvasDraw ? "畫布實作" : "拍照實作";
+const passed = Boolean(
+ph.status === "passed" ||
+verifiedPhotoPassByQ.has(`${qi}_${r.id}`) ||
+(Array.isArray(correctIndexes) && r.choicesMap?.get?.(qi) === correctIndexes[qi])
+);
+localIepWorkEvidenceMem[groupKey] = localIepWorkEvidenceMem[groupKey] || {};
+const prevArr = Array.isArray(localIepWorkEvidenceMem[groupKey][cInfo.studentKey])
+? localIepWorkEvidenceMem[groupKey][cInfo.studentKey]
+: [];
+const evId = `${pin}_${qi}`;
+const nextItem = {
+id: evId,
+pin,
+quizTitle: cleanQuizTitle || "",
+qIndex: qi,
+qText: String(pm.cleanText || `第 ${qi + 1} 題`).slice(0, 60),
+modeLabel,
+dateStr: fullDateStr,
+passed,
+feedback: String(ph.feedback || "").slice(0, 48),
+jpegDataUrl: thumbJpeg,
+updatedAt: Date.now()
+};
+const filtered = prevArr.filter(x => (x?.id || `${x?.pin}_${x?.qIndex}`) !== evId);
+filtered.push(nextItem);
+localIepWorkEvidenceMem[groupKey][cInfo.studentKey] = filtered.slice(-24);
+anyAdded = true;
+}
+}
+if (anyAdded) {
+await persistLocalWorkEvidenceToVault();
+}
+}
+
 async function syncCurrentRoomToIepLedger(ranksInput = null) {
 if (!teacher || !room || !roomRef?.id) return null;
 await ensureRoomIepContextLoaded();
@@ -7457,6 +7842,7 @@ questions: room.questions || [],
 students: (ranks || []).map(r => ({ ...r, studentMode: resolveHostEffectiveStudentMode(r) }))
 });
 lastRecordedGroupKeyForPin = res.groupKey;
+await captureAndSaveCurrentRoomWorkEvidenceToVault(res.groupKey, ranks, qCount, fullDateStr, cleanTitle);
 const mergedAllUnitsGrp = await syncAllSubjectUnitsGoalsFromCloudIntoHostLedger(teacher.uid, classGroup, subjectName);
 if (mergedAllUnitsGrp) res.group = mergedAllUnitsGrp;
 const stats = summarizeLedgerGroupStats(res.group);
@@ -7603,6 +7989,8 @@ $("finishMinGoalRowsInput").onchange = () => { $("finishMinGoalRowsInput").value
 $("finishDecFormColsBtn").onclick = () => { $("finishMinFormColsInput").value = String(Math.max(2, getHostMinFormCols() - 1)); };
 $("finishIncFormColsBtn").onclick = () => { $("finishMinFormColsInput").value = String(Math.min(8, getHostMinFormCols() + 1)); };
 $("finishMinFormColsInput").onchange = () => { $("finishMinFormColsInput").value = String(getHostMinFormCols()); };
+syncIncludeWorkEvidenceCheckboxesUI();
+$("hostFinishIncludeEvidenceCheck")?.addEventListener("change", e => setIncludeWorkEvidencePreference(e.target.checked));
 async function exportWord(explicitStudentKey = "") {
 activeSessionClassGroup = $("finishClassGroupInput").value.trim() || activeSessionClassGroup;
 activeSessionSubjectName = $("finishSubjectInput").value.trim() || activeSessionSubjectName;
@@ -7986,13 +8374,138 @@ try { localStorage.setItem(HOST_PHOTO_CARD_SIZE_KEY, String(v)); } catch {}
 });
 }
 initHostPhotoWallSizeControl();
-function applyHostPhotoZoomTransform() {
+let hostPhotoAnnotateActive = false;
+let hostPhotoAnnotateColor = "#ef4444";
+let hostPhotoAnnotateWidth = 6;
+let hostPhotoAnnotateStrokes = [];
+let hostPhotoAnnotateCurStroke = null;
+const hostPhotoSavedAnnotStrokesByKey = new Map();
+
+function fitHostPhotoZoomStageBox() {
+const vp = $("hostPhotoZoomViewport");
+const stage = $("hostPhotoZoomTransformStage");
 const img = $("hostPhotoZoomImg");
-if (!img) return;
+if (!vp || !stage || !img) return;
+const vw = Math.max(120, (vp.clientWidth || 640) - 16);
+const vh = Math.max(120, (vp.clientHeight || 480) - 16);
+const iw = img.naturalWidth || 720;
+const ih = img.naturalHeight || 540;
+const sc = Math.min(vw / Math.max(1, iw), vh / Math.max(1, ih));
+stage.style.width = Math.max(1, Math.round(iw * sc)) + "px";
+stage.style.height = Math.max(1, Math.round(ih * sc)) + "px";
+const c = $("hostPhotoAnnotateCanvas");
+if (c) {
+const targetH = Math.max(240, Math.min(960, Math.round(720 * (ih / Math.max(1, iw)))));
+if (c.width !== 720 || c.height !== targetH) {
+c.width = 720;
+c.height = targetH;
+}
+redrawHostPhotoAnnotateCanvas();
+}
+}
+
+function setHostPhotoAnnotateMode(on) {
+hostPhotoAnnotateActive = Boolean(on);
+$("hostPhotoAnnotateToggleBtn")?.classList.toggle("active", hostPhotoAnnotateActive);
+$("hostPhotoAnnotatePalette")?.classList.toggle("hidden", !hostPhotoAnnotateActive);
+$("hostPhotoZoomViewport")?.classList.toggle("penDrawing", hostPhotoAnnotateActive);
+}
+
+function redrawHostPhotoAnnotateCanvas() {
+const c = $("hostPhotoAnnotateCanvas");
+if (!c) return;
+const ctx = c.getContext("2d");
+ctx.clearRect(0, 0, c.width, c.height);
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+for (const st of hostPhotoAnnotateStrokes) {
+if (!st?.pts?.length) continue;
+ctx.save();
+ctx.strokeStyle = st.color || "#ef4444";
+ctx.fillStyle = st.color || "#ef4444";
+ctx.lineWidth = st.width || 6;
+if (st.pts.length === 1) {
+ctx.beginPath();
+ctx.arc(st.pts[0][0] * c.width, st.pts[0][1] * c.height, (st.width || 6) / 2, 0, Math.PI * 2);
+ctx.fill();
+} else {
+ctx.beginPath();
+ctx.moveTo(st.pts[0][0] * c.width, st.pts[0][1] * c.height);
+for (let i = 1; i < st.pts.length; i++) {
+ctx.lineTo(st.pts[i][0] * c.width, st.pts[i][1] * c.height);
+}
+ctx.stroke();
+}
+ctx.restore();
+}
+const retryBtn = $("hostPhotoModalRetryBtn");
+if (retryBtn) {
+const isCv = activeZoomPhotoCtx ? Boolean(parseQuestionModeFromObj(room?.questions?.[activeZoomPhotoCtx.qIndex], room).canvasDraw) : false;
+retryBtn.textContent = hostPhotoAnnotateStrokes.length > 0
+? "🔄 附紅筆提示退回"
+: (isCv ? "🔄 退回補畫" : "🔄 請重拍");
+}
+}
+
+function mapViewportEventToNormalizedStagePt(e) {
+const vp = $("hostPhotoZoomViewport");
+const stage = $("hostPhotoZoomTransformStage");
+if (!vp || !stage) return [0.5, 0.5];
+const vpRect = vp.getBoundingClientRect();
+const boxW = Math.max(1, stage.offsetWidth || 1);
+const boxH = Math.max(1, stage.offsetHeight || 1);
+const dx = (e.clientX - (vpRect.left + vpRect.width / 2) - photoZoomPanX) / Math.max(0.1, photoZoomScale);
+const dy = (e.clientY - (vpRect.top + vpRect.height / 2) - photoZoomPanY) / Math.max(0.1, photoZoomScale);
+const rad = (-photoZoomRotDeg * Math.PI) / 180;
+const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+return [
+Math.max(0, Math.min(1, lx / boxW + 0.5)),
+Math.max(0, Math.min(1, ly / boxH + 0.5))
+];
+}
+
+async function exportHostPhotoTeacherHintPayload(photoEntry, isCanvasQ) {
+const c = $("hostPhotoAnnotateCanvas");
+if (!c || !hostPhotoAnnotateStrokes.length) {
+return { teacherHintDataUrl: "", teacherHintKind: "" };
+}
+if (isCanvasQ) {
+let pngUrl = c.toDataURL("image/png");
+if (pngUrl.length > 140000) {
+const sm = document.createElement("canvas");
+sm.width = 540;
+sm.height = 405;
+sm.getContext("2d").drawImage(c, 0, 0, 540, 405);
+pngUrl = sm.toDataURL("image/png");
+}
+return { teacherHintDataUrl: pngUrl, teacherHintKind: "overlay" };
+}
+const out = document.createElement("canvas");
+out.width = 640;
+out.height = Math.max(360, Math.round(640 * (c.height / Math.max(1, c.width))));
+const oCtx = out.getContext("2d");
+oCtx.fillStyle = "#0f172a";
+oCtx.fillRect(0, 0, out.width, out.height);
+if (photoEntry?.imageDataUrl) {
+await new Promise(res => {
+const im = new Image();
+im.onload = () => { oCtx.drawImage(im, 0, 0, out.width, out.height); res(); };
+im.onerror = res;
+im.src = photoEntry.imageDataUrl;
+});
+}
+oCtx.drawImage(c, 0, 0, out.width, out.height);
+return { teacherHintDataUrl: out.toDataURL("image/jpeg", 0.76), teacherHintKind: "composite" };
+}
+
+function applyHostPhotoZoomTransform() {
+const stage = $("hostPhotoZoomTransformStage") || $("hostPhotoZoomImg");
+if (!stage) return;
 const pct = Math.round(photoZoomScale * 100);
 if ($("hostPhotoZoomRange")) $("hostPhotoZoomRange").value = String(pct);
 if ($("hostPhotoZoomPctLabel")) $("hostPhotoZoomPctLabel").textContent = pct + "%";
-img.style.transform = `translate(${Math.round(photoZoomPanX)}px, ${Math.round(photoZoomPanY)}px) scale(${photoZoomScale}) rotate(${photoZoomRotDeg}deg)`;
+stage.style.transform = `translate(${Math.round(photoZoomPanX)}px, ${Math.round(photoZoomPanY)}px) scale(${photoZoomScale}) rotate(${photoZoomRotDeg}deg)`;
 }
 function setHostPhotoZoomScale(nextScale, resetPanIfFit = false) {
 const clamped = Math.max(0.4, Math.min(4.0, Math.round(nextScale * 20) / 20));
@@ -8034,8 +8547,13 @@ if (!item || !item.photoEntry?.imageDataUrl) return;
 const ph = item.photoEntry;
 const dispUrl = resolveHostDisplayedPhotoUrl(ph);
 const img = $("hostPhotoZoomImg");
-if (img && img.getAttribute("src") !== dispUrl) {
+if (img) {
+img.onload = () => fitHostPhotoZoomStageBox();
+if (img.getAttribute("src") !== dispUrl) {
 img.src = dispUrl;
+} else if (img.complete && img.naturalWidth > 0) {
+fitHostPhotoZoomStageBox();
+}
 }
 if (img) {
 const fallbackFilter = (hostHideCanvasUnderlay && !ph.strokesOnlyDataUrl && parseQuestionModeFromObj(room?.questions?.[item.qIndex], room).canvasTrace)
@@ -8075,6 +8593,9 @@ $("hostPhotoNextBtn").disabled = total <= 1;
 const canGrade = Boolean(room && room.status === "question");
 $("hostPhotoModalPassBtn").classList.toggle("hidden", !canGrade);
 $("hostPhotoModalRetryBtn").classList.toggle("hidden", !canGrade);
+$("hostPhotoFeedbackInput")?.classList.toggle("hidden", !canGrade);
+$("hostPhotoAnnotateToggleBtn")?.classList.toggle("hidden", !canGrade);
+if (!canGrade && hostPhotoAnnotateActive) setHostPhotoAnnotateMode(false);
 if (canGrade) {
 $("hostPhotoModalPassBtn").disabled = item.isPassed;
 $("hostPhotoModalPassBtn").textContent = item.isPassed ? "✓ 已通過" : "✓ 判定通過";
@@ -8083,6 +8604,12 @@ syncHostPhotoReferenceComparePane(item.qIndex);
 }
 function openHostPhotoZoomModal(uid, qIndex) {
 activeZoomPhotoCtx = { uid, qIndex };
+const qMap = photoWallByQ.get(qIndex);
+const phEntry = qMap?.get(uid);
+const strokeCacheKey = `${roomRef?.id || ""}:${qIndex}:${uid}:${phEntry?.attemptId || ""}`;
+hostPhotoAnnotateStrokes = (hostPhotoSavedAnnotStrokesByKey.get(strokeCacheKey) || []).map(s => ({ ...s, pts: [...(s.pts || [])] }));
+hostPhotoAnnotateCurStroke = null;
+if ($("hostPhotoFeedbackInput")) $("hostPhotoFeedbackInput").value = "";
 if (parseQuestionModeFromObj(room?.questions?.[qIndex], room).canvasDraw) {
 photoCompareRefOn = true;
 }
@@ -8093,8 +8620,14 @@ photoZoomPanY = 0;
 applyHostPhotoZoomTransform();
 $("hostPhotoZoomModal").classList.remove("hidden");
 refreshOpenHostPhotoZoomModalUI();
+requestAnimationFrame(() => {
+fitHostPhotoZoomStageBox();
+redrawHostPhotoAnnotateCanvas();
+});
 }
 function closeHostPhotoZoomModal() {
+setHostPhotoAnnotateMode(false);
+hostPhotoAnnotateCurStroke = null;
 $("hostPhotoZoomModal").classList.add("hidden");
 $("hostPhotoZoomImg").removeAttribute("src");
 activeZoomPhotoCtx = null;
@@ -8156,22 +8689,72 @@ $("hostPhotoZoomMaxBtn").classList.toggle("active", maxOn);
 };
 $("hostPhotoPrevBtn").onclick = () => stepHostPhotoZoomStudent(-1);
 $("hostPhotoNextBtn").onclick = () => stepHostPhotoZoomStudent(1);
+$("hostPhotoAnnotateToggleBtn")?.addEventListener("click", () => {
+setHostPhotoAnnotateMode(!hostPhotoAnnotateActive);
+fitHostPhotoZoomStageBox();
+});
+$("hostPhotoAnnotatePalette")?.addEventListener("click", ev => {
+const dot = ev.target.closest("button[data-pz-color]");
+if (!dot) return;
+hostPhotoAnnotateColor = dot.dataset.pzColor || "#ef4444";
+hostPhotoAnnotateWidth = Number(dot.dataset.pzWidth) || 6;
+document.querySelectorAll("#hostPhotoAnnotatePalette button[data-pz-color]").forEach(b => b.classList.toggle("active", b === dot));
+});
+$("hostPhotoAnnotateUndoBtn")?.addEventListener("click", () => {
+if (!hostPhotoAnnotateStrokes.length) return;
+hostPhotoAnnotateStrokes.pop();
+if (activeZoomPhotoCtx) {
+const ph = photoWallByQ.get(activeZoomPhotoCtx.qIndex)?.get(activeZoomPhotoCtx.uid);
+hostPhotoSavedAnnotStrokesByKey.set(`${roomRef?.id || ""}:${activeZoomPhotoCtx.qIndex}:${activeZoomPhotoCtx.uid}:${ph?.attemptId || ""}`, [...hostPhotoAnnotateStrokes]);
+}
+redrawHostPhotoAnnotateCanvas();
+});
+$("hostPhotoAnnotateClearBtn")?.addEventListener("click", () => {
+hostPhotoAnnotateStrokes = [];
+hostPhotoAnnotateCurStroke = null;
+if (activeZoomPhotoCtx) {
+const ph = photoWallByQ.get(activeZoomPhotoCtx.qIndex)?.get(activeZoomPhotoCtx.uid);
+hostPhotoSavedAnnotStrokesByKey.delete(`${roomRef?.id || ""}:${activeZoomPhotoCtx.qIndex}:${activeZoomPhotoCtx.uid}:${ph?.attemptId || ""}`);
+}
+redrawHostPhotoAnnotateCanvas();
+});
+
 $("hostPhotoModalPassBtn").onclick = () => {
 if (!activeZoomPhotoCtx || !roomRef) return;
 const item = photoZoomListCache.find(it => it.uid === activeZoomPhotoCtx.uid && it.qIndex === activeZoomPhotoCtx.qIndex);
 const ph = item?.photoEntry;
 if (!ph) return;
+const isCv = Boolean(parseQuestionModeFromObj(room?.questions?.[item.qIndex], room).canvasDraw);
+const typedNote = $("hostPhotoFeedbackInput")?.value?.trim() || "";
+const passMsg = typedNote || (isCv ? "老師已檢視確認畫布作品符合目標！" : "老師已放大檢視確認照片符合目標！");
 const docId = ph.docId || `${item.uid}_${item.qIndex}`;
-writeHostPhotoDecisionToFirestore(roomRef, docId, item.qIndex, item.uid, true, "老師已放大檢視確認照片符合目標！", ph.attemptId || "", false);
+writeHostPhotoDecisionToFirestore(roomRef, docId, item.qIndex, item.uid, true, passMsg, ph.attemptId || "", false, { teacherHintDataUrl: "", teacherHintKind: "" });
 };
-$("hostPhotoModalRetryBtn").onclick = () => {
+
+$("hostPhotoModalRetryBtn").onclick = async () => {
 if (!activeZoomPhotoCtx || !roomRef) return;
 const item = photoZoomListCache.find(it => it.uid === activeZoomPhotoCtx.uid && it.qIndex === activeZoomPhotoCtx.qIndex);
 const ph = item?.photoEntry;
 if (!ph) return;
+const isCv = Boolean(parseQuestionModeFromObj(room?.questions?.[item.qIndex], room).canvasDraw);
+const retryBtn = $("hostPhotoModalRetryBtn");
+if (retryBtn) retryBtn.disabled = true;
+try {
+const hintPayload = await exportHostPhotoTeacherHintPayload(ph, isCv);
+const hasRedHint = Boolean(hintPayload.teacherHintDataUrl);
+const typedNote = $("hostPhotoFeedbackInput")?.value?.trim() || "";
+const retryMsg = typedNote || (hasRedHint
+? (isCv ? "🖍️ 老師已在畫布上用紅筆標示需修改位置，請直接對照補畫後再送出喔！" : "🖍️ 請看下方老師紅筆圈選處，調整對準後再拍一次喔！")
+: (isCv ? "請對照基準圖檢查並補畫完整後再按送出喔！" : "請對準目標物品再拍清楚一點喔！"));
 const docId = ph.docId || `${item.uid}_${item.qIndex}`;
-writeHostPhotoDecisionToFirestore(roomRef, docId, item.qIndex, item.uid, false, "請對準目標物品再拍清楚一點喔！", ph.attemptId || "", false);
+await writeHostPhotoDecisionToFirestore(roomRef, docId, item.qIndex, item.uid, false, retryMsg, ph.attemptId || "", false, hintPayload);
+const fbEl = $("hostPhotoZoomFeedback");
+if (fbEl) fbEl.textContent = hasRedHint ? "✅ 已將紅筆圈選提示與評語同步退回至學生畫面！" : `💬 已退回：${retryMsg}`;
+} finally {
+if (retryBtn) retryBtn.disabled = false;
+}
 };
+
 (() => {
 const vp = $("hostPhotoZoomViewport");
 const dlg = $("hostPhotoZoomDialog");
@@ -8180,12 +8763,18 @@ const grip = $("hostPhotoZoomResizeGrip");
 const edgeR = $("hostPhotoResizeEdgeR");
 const edgeB = $("hostPhotoResizeEdgeB");
 if (!vp || !dlg) return;
+if (typeof ResizeObserver !== "undefined") {
+new ResizeObserver(() => {
+if (!$("hostPhotoZoomModal")?.classList.contains("hidden")) fitHostPhotoZoomStageBox();
+}).observe(vp);
+}
 vp.addEventListener("wheel", e => {
 e.preventDefault();
 const delta = e.deltaY < 0 ? 0.18 : -0.18;
 setHostPhotoZoomScale(photoZoomScale + delta);
 }, { passive: false });
 vp.addEventListener("dblclick", e => {
+if (hostPhotoAnnotateActive) return;
 e.preventDefault();
 if (Math.abs(photoZoomScale - 1) < 0.08) {
 setHostPhotoZoomScale(2.0);
@@ -8203,6 +8792,18 @@ e.preventDefault();
 try { vp.setPointerCapture(e.pointerId); } catch {}
 activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 if (activePointers.size === 1) {
+if (hostPhotoAnnotateActive) {
+fitHostPhotoZoomStageBox();
+const normPt = mapViewportEventToNormalizedStagePt(e);
+hostPhotoAnnotateCurStroke = {
+color: hostPhotoAnnotateColor,
+width: hostPhotoAnnotateWidth,
+pts: [normPt]
+};
+hostPhotoAnnotateStrokes.push(hostPhotoAnnotateCurStroke);
+redrawHostPhotoAnnotateCanvas();
+panStart = null;
+} else {
 vp.classList.add("dragging");
 panStart = {
 x: e.clientX,
@@ -8210,7 +8811,13 @@ y: e.clientY,
 panX: photoZoomPanX,
 panY: photoZoomPanY
 };
+}
 } else if (activePointers.size === 2) {
+if (hostPhotoAnnotateCurStroke) {
+if (hostPhotoAnnotateCurStroke.pts.length <= 2) hostPhotoAnnotateStrokes.pop();
+hostPhotoAnnotateCurStroke = null;
+redrawHostPhotoAnnotateCanvas();
+}
 const pts = [...activePointers.values()];
 pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
 pinchStartScale = photoZoomScale;
@@ -8226,17 +8833,34 @@ const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
 if (pinchStartDist > 8) {
 setHostPhotoZoomScale(pinchStartScale * (dist / pinchStartDist));
 }
-} else if (activePointers.size === 1 && panStart) {
+} else if (activePointers.size === 1) {
+if (hostPhotoAnnotateActive && hostPhotoAnnotateCurStroke) {
+const normPt = mapViewportEventToNormalizedStagePt(e);
+const pts = hostPhotoAnnotateCurStroke.pts;
+const last = pts[pts.length - 1];
+if (!last || Math.hypot(normPt[0] - last[0], normPt[1] - last[1]) >= 0.0025) {
+pts.push(normPt);
+redrawHostPhotoAnnotateCanvas();
+}
+} else if (panStart) {
 photoZoomPanX = panStart.panX + (e.clientX - panStart.x);
 photoZoomPanY = panStart.panY + (e.clientY - panStart.y);
 applyHostPhotoZoomTransform();
+}
 }
 });
 const endVpPointer = e => {
 if (!activePointers.has(e.pointerId)) return;
 activePointers.delete(e.pointerId);
 try { if (vp.hasPointerCapture?.(e.pointerId)) vp.releasePointerCapture(e.pointerId); } catch {}
-if (activePointers.size === 1) {
+if (hostPhotoAnnotateCurStroke && activePointers.size === 0) {
+hostPhotoAnnotateCurStroke = null;
+if (activeZoomPhotoCtx) {
+const ph = photoWallByQ.get(activeZoomPhotoCtx.qIndex)?.get(activeZoomPhotoCtx.uid);
+hostPhotoSavedAnnotStrokesByKey.set(`${roomRef?.id || ""}:${activeZoomPhotoCtx.qIndex}:${activeZoomPhotoCtx.uid}:${ph?.attemptId || ""}`, [...hostPhotoAnnotateStrokes]);
+}
+}
+if (activePointers.size === 1 && !hostPhotoAnnotateActive) {
 const [remPt] = activePointers.values();
 panStart = { x: remPt.x, y: remPt.y, panX: photoZoomPanX, panY: photoZoomPanY };
 } else if (activePointers.size === 0) {
@@ -8747,7 +9371,7 @@ approved: false,
 feedback: "📤 照片已顯示在大螢幕！請等待老師確認是否通過。"
 };
 }
-async function writeHostPhotoDecisionToFirestore(ref, docId, qIndex, uid, approved, feedbackMsg, attemptId = "", isPendingTeacher = false) {
+async function writeHostPhotoDecisionToFirestore(ref, docId, qIndex, uid, approved, feedbackMsg, attemptId = "", isPendingTeacher = false, extraHintPayload = null) {
 if (!ref || roomRef !== ref) return;
 const correctChoice = Number.isInteger(correctIndexes?.[qIndex]) ? correctIndexes[qIndex] : 0;
 const newStatus = isPendingTeacher ? "pending_teacher" : (approved ? "passed" : "retry");
@@ -8756,6 +9380,13 @@ const entry = qMap?.get(uid);
 if (entry) {
 entry.status = newStatus;
 entry.feedback = feedbackMsg;
+if (extraHintPayload && typeof extraHintPayload === "object") {
+entry.teacherHintDataUrl = extraHintPayload.teacherHintDataUrl || "";
+entry.teacherHintKind = extraHintPayload.teacherHintKind || "";
+} else if (approved) {
+entry.teacherHintDataUrl = "";
+entry.teacherHintKind = "";
+}
 entry.updatedAt = Date.now();
 }
 if (approved && !isPendingTeacher) {
@@ -8793,6 +9424,12 @@ approved: isPendingTeacher ? null : Boolean(approved),
 choiceIndex: (approved && !isPendingTeacher) ? correctChoice : -1,
 feedback: feedbackMsg,
 ...(attemptId ? { attemptId } : {}),
+...(extraHintPayload && typeof extraHintPayload === "object"
+? {
+teacherHintDataUrl: extraHintPayload.teacherHintDataUrl || "",
+teacherHintKind: extraHintPayload.teacherHintKind || ""
+}
+: (approved ? { teacherHintDataUrl: "", teacherHintKind: "" } : {})),
 reviewedAt: stamp()
 });
 } catch {}
@@ -11105,7 +11742,7 @@ $("setupStatus").textContent = "登入失敗：" + error.message;
 auth.onAuthStateChanged(user => {
 teacher = user && !user.isAnonymous ? user : null;
 $("hostLoginBox").classList.toggle("hidden", Boolean(teacher));
-if (teacher) { hydrateIepLedgerFromVault(teacher.uid); hydrateLocalSeatPhotosFromVault(); setup(); }
+if (teacher) { hydrateIepLedgerFromVault(teacher.uid); hydrateLocalSeatPhotosFromVault(); hydrateLocalWorkEvidenceFromVault(); setup(); }
 else {
 resetListeners();
 roomRef = room = null;
@@ -11417,7 +12054,8 @@ return `<tr><td rowspan="2" colspan="2" class="goalTextCell">${slot ? esc(slot.g
 };
 return `<div class="iepPaperSheet"><div class="iepPaperBanner">${esc(headerTitle)}</div><table class="iepDocTable" style="min-width:${tableMinWidthPx}px">${colgroupHtml}<tbody><tr><td class="centerCell" style="font-weight:800">科目名稱</td><td colspan="3" class="leftTextCell">${esc(subjectText)}</td><td colspan="4" class="centerCell" style="font-weight:800">教學者</td><td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td></tr><tr><td colspan="${totalCols}" class="shdGray">起點行為評量</td></tr><tr><td class="centerCell" style="font-weight:800">評量者</td><td colspan="3" class="leftTextCell">${esc(evaluatorName)}</td><td colspan="4" class="centerCell" style="font-weight:800">評量日期</td><td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:48px;padding:7px 9px">${baselineSummary ? esc(baselineSummary) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="shdGray">學年教育目標</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:36px;padding:7px 9px">${annualGoalText ? esc(annualGoalText) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="semBannerCell">上學期</td></tr>${semHeaderHtml}${sem1SlotArray.map(renderGoalRowsHtml).join("")}<tr><td colspan="${totalCols}" class="semBannerCell">下學期</td></tr>${semHeaderHtml}${sem2SlotArray.map(renderGoalRowsHtml).join("")}</tbody></table><div class="iepDocFootnote">※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他
 ※評量標準/結果：５達成100~90% ４達成90~80% ３達成80~70% ２達成70~60% １達成60%以下
-※評量支持：✓獨立完成 △部份協助 ◎高度協助　　　※教學決定：P.通過 C.依原目標繼續教學 A.調整目標繼續教學</div></div>`;
+※評量支持：✓獨立完成 △部份協助 ◎高度協助　　　※教學決定：P.通過 C.依原目標繼續教學 A.調整目標繼續教學</div></div>` +
+((formatOpts?.includeWorkEvidence !== false && stu) ? buildStudentWorkEvidenceHtmlSection(stu, grp) : "");
 }
 function openIepLedgerLivePreviewModal(grp, fallbackTeacherName = "", previewOpts = {}) {
 const modal = $("iepLivePreviewModal");
@@ -11459,11 +12097,22 @@ const sbDisp = `科目：${grp?.subjectName || "未命名科目"}`;
 if (subEl) {
 subEl.textContent = `${cgDisp}${sbDisp}（共 ${targetList.length} 頁｜與匯出之 Word .docx 版面 100% 同步）`;
 }
+syncIncludeWorkEvidenceCheckboxesUI();
+const curPrevOpts = { ...previewOpts, includeWorkEvidence: includeIepWorkEvidencePref };
+window._livePreviewFormatOpts = curPrevOpts;
 bodyEl.innerHTML = targetList.map(stu =>
-buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName, fullDateStr, previewOpts)
+buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName, fullDateStr, curPrevOpts)
 ).join("");
 };
 stuSel.onchange = renderPages;
+const evChk = $("livePreviewIncludeEvidenceCheck");
+if (evChk) {
+evChk.checked = includeIepWorkEvidencePref;
+evChk.onchange = () => {
+setIncludeWorkEvidencePreference(evChk.checked);
+renderPages();
+};
+}
 renderPages();
 modal.classList.remove("hidden");
 }

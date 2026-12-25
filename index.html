@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AiEP平台">
-<link rel="manifest" href="./manifest.json?v=157">
+<link rel="manifest" href="./manifest.json?v=158">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=157">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=157">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=158">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=158">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
@@ -263,6 +263,13 @@ input,select,textarea{border:1.5px solid #94a3b8}
 .seatPhotoMiniBtn.pasteBtn{background:#eef2ff;color:#1e3a8a;border-color:#a5b4fc}
 .seatPhotoMiniBtn.del{color:#dc2626;border-color:#fecaca;background:#fff1f2;padding:3px 6px}
 .seatPhotoModalFoot{padding:10px 16px;background:#f8fafc;border-top:1.5px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#475569}
+
+
+/* === v158 IEP Practical Work Evidence Preview Cards === */
+.iepEvidencePreviewCard{background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;padding:18px 20px;margin:14px auto 22px;max-width:860px;box-shadow:0 4px 14px rgba(15,23,42,.06);color:#0f172a;text-align:left}
+.iepEvidenceGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:10px}
+.iepEvidenceItem{border:1.5px solid #cbd5e1;border-radius:11px;padding:9px;background:#f8fafc;display:flex;flex-direction:column;gap:6px}
+.iepEvidenceItem img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:8px;border:1px solid #e2e8f0;display:block}
 
 </style>
 </head>
@@ -570,6 +577,7 @@ input,select,textarea{border:1.5px solid #94a3b8}
 </select>
 <button id="editorPreviewLinkedIepBtn" class="btnPrimary" type="button" style="padding:8px 14px;font-size:13px;white-space:nowrap">👁️ 線上預覽 IEP 表</button>
 <button id="editorExportLinkedWordBtn" class="btnGreen" type="button" style="padding:8px 16px;font-size:13px;white-space:nowrap">📄 下載 IEP Word (.docx)</button>
+<label style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:10px;background:#f0fdfa;border:1.5px solid #5eead4;font-size:12.5px;font-weight:900;color:#0f766e;cursor:pointer;user-select:none;white-space:nowrap" title="若該生有畫布描圖或拍照實作紀錄，匯出 Word 時自動附入實作作品縮圖佐證頁（無實作紀錄則不加空白頁）"><input id="editorIncludeEvidenceCheck" type="checkbox" checked style="width:15px;height:15px;margin:0;accent-color:#0f766e"> 📎 附實作佐證</label>
 <button id="batchUpgradeIepGoalsBtn" class="btnLight" type="button" style="padding:8px 13px;font-size:13px;white-space:nowrap;border:1.5px solid #a78bfa;background:#faf5ff;color:#5b21b6;font-weight:900" title="保留所有題目與學生歷史施測成績，一鍵將既有題庫與台帳中的舊學期目標批次升級為認知／技能／情意優良 IEP 句型">🪄 一鍵批次升級既有學期目標</button>
 </div>
 <div id="editorQuickStudentChips" class="stuQuickExportRow hidden"></div>
@@ -1138,6 +1146,7 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1">
 <span style="font-size:13px;font-weight:900;color:var(--purple)">檢視對象：</span>
 <select id="iepLivePreviewStudentSelect" aria-label="切換要預覽的個別學生或全班" style="width:auto;min-width:250px;padding:6px 10px;font-size:13px;font-weight:800"></select>
+<label style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#f0fdfa;border:1.5px solid #5eead4;font-size:12.5px;font-weight:900;color:#0f766e;cursor:pointer;user-select:none" title="勾選後若該生有畫布描圖或拍照實作紀錄，將於評量表次頁自動附上作品縮圖佐證"><input id="livePreviewIncludeEvidenceCheck" type="checkbox" checked style="width:15px;height:15px;margin:0;accent-color:#0f766e"> 📎 附實作作品佐證頁</label>
 </div>
 <span style="font-size:12px;font-weight:800;color:var(--muted)">💡 支援橫向捲動檢視完整欄位，確認無誤可直接點右上角下載 Word</span>
 </div>
@@ -1656,7 +1665,7 @@ const stepsHtml = isIOS
 : `1️⃣ 點擊 Chrome／Edge 網址列右側的 <b>「安裝圖示（🖥️↓）」</b>，或點右上角 <b>「⋮ ➔ 投放、儲存及分享 ➔ 安裝 AiEP 智慧特教平台」</b> 即可安裝至桌面！（若已安裝舊版，可先移除後重新整理頁面再點此按鈕一鍵安裝）`;
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-host-180.png?v=157" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-host-180.png?v=158" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e3a8a;line-height:1.3">📲 安裝「AiEP 智慧特教平台」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#64748b;margin-top:2px">AiEP 智慧特教評量平台</div>
@@ -1695,7 +1704,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=157", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=158", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -2491,8 +2500,279 @@ grid.innerHTML = cellsHtml.join("");
 }
 
 
+
+// ================= v158 Local-Only Practical Work Evidence Vault & IEP Word Appendix Engine =================
+const LOCAL_WORK_EVIDENCE_PING_KEY = "aiepLocalWorkEvidencePingV1";
+const INCLUDE_WORK_EVIDENCE_PREF_KEY = "aiepIncludeWorkEvidenceV1";
+let localIepWorkEvidenceMem = {};
+let includeIepWorkEvidencePref = (() => {
+try { return localStorage.getItem(INCLUDE_WORK_EVIDENCE_PREF_KEY) !== "0"; } catch { return true; }
+})();
+
+function getLocalWorkEvidenceVaultKeys() {
+const uid = (typeof getActiveLocalAuthUidForIep === "function" ? getActiveLocalAuthUidForIep() : "") || "";
+return {
+primary: "aiep_iep_work_evidence_v1:" + (uid || "local"),
+fallback: "aiep_iep_work_evidence_v1:latest"
+};
+}
+
+function syncIncludeWorkEvidenceCheckboxesUI() {
+for (const cid of ["hostFinishIncludeEvidenceCheck", "editorIncludeEvidenceCheck", "livePreviewIncludeEvidenceCheck"]) {
+const el = document.getElementById(cid);
+if (el && el.checked !== includeIepWorkEvidencePref) {
+el.checked = includeIepWorkEvidencePref;
+}
+}
+}
+
+function setIncludeWorkEvidencePreference(val) {
+includeIepWorkEvidencePref = Boolean(val);
+try { localStorage.setItem(INCLUDE_WORK_EVIDENCE_PREF_KEY, includeIepWorkEvidencePref ? "1" : "0"); } catch {}
+syncIncludeWorkEvidenceCheckboxesUI();
+}
+
+async function hydrateLocalWorkEvidenceFromVault(onLoaded = null) {
+const { primary, fallback } = getLocalWorkEvidenceVaultKeys();
+try {
+let data = await AiEPVault.getJSON(primary);
+const fbData = await AiEPVault.getJSON(fallback);
+if ((!data || typeof data !== "object" || !Object.keys(data).length) && fbData && typeof fbData === "object") {
+data = fbData;
+} else if (data && typeof data === "object" && fbData && typeof fbData === "object") {
+for (const [gk, stuMap] of Object.entries(fbData)) {
+if (!stuMap || typeof stuMap !== "object") continue;
+data[gk] = data[gk] || {};
+for (const [sk, arr] of Object.entries(stuMap)) {
+if (!Array.isArray(data[gk][sk]) || !data[gk][sk].length) {
+data[gk][sk] = arr;
+}
+}
+}
+}
+localIepWorkEvidenceMem = (data && typeof data === "object") ? data : {};
+} catch {
+localIepWorkEvidenceMem = {};
+}
+syncIncludeWorkEvidenceCheckboxesUI();
+if (typeof onLoaded === "function") onLoaded();
+}
+
+async function persistLocalWorkEvidenceToVault() {
+const { primary, fallback } = getLocalWorkEvidenceVaultKeys();
+await AiEPVault.setJSON(primary, localIepWorkEvidenceMem);
+if (primary !== fallback) {
+await AiEPVault.setJSON(fallback, localIepWorkEvidenceMem);
+}
+try { localStorage.setItem(LOCAL_WORK_EVIDENCE_PING_KEY, String(Date.now())); } catch {}
+}
+
+function normalizeWorkEvidenceJpegDataUrl(rawDataUrl, maxW = 420, maxH = 315) {
+return new Promise(resolve => {
+if (typeof rawDataUrl !== "string" || !rawDataUrl.startsWith("data:image/")) return resolve("");
+const im = new Image();
+im.onload = () => {
+try {
+const iw = im.naturalWidth || maxW, ih = im.naturalHeight || maxH;
+const sc = Math.min(1, maxW / Math.max(1, iw), maxH / Math.max(1, ih));
+const cw = Math.max(1, Math.round(iw * sc));
+const ch = Math.max(1, Math.round(ih * sc));
+const c = document.createElement("canvas");
+c.width = cw;
+c.height = ch;
+const ctx = c.getContext("2d");
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(0, 0, cw, ch);
+ctx.drawImage(im, 0, 0, cw, ch);
+let out = c.toDataURL("image/jpeg", 0.78);
+if (out.length > 42000) out = c.toDataURL("image/jpeg", 0.65);
+resolve(out);
+} catch {
+resolve("");
+}
+};
+im.onerror = () => resolve("");
+im.src = rawDataUrl;
+});
+}
+
+function getStudentWorkEvidenceList(grp, stu) {
+if (!grp || !stu) return [];
+const gk = grp.groupKey || "";
+const candidates = [];
+if (gk && localIepWorkEvidenceMem?.[gk]) {
+candidates.push(localIepWorkEvidenceMem[gk]);
+} else if (grp.subjectName) {
+const sbNorm = typeof normalizeLedgerToken === "function" ? normalizeLedgerToken(grp.subjectName) : String(grp.subjectName).trim();
+for (const [k, v] of Object.entries(localIepWorkEvidenceMem || {})) {
+if (k.endsWith("||" + sbNorm) && v && typeof v === "object") candidates.push(v);
+}
+}
+const mergedById = new Map();
+const keysToTry = [stu.studentKey];
+if (Number.isInteger(Number(stu.seatNumber)) && Number(stu.seatNumber) >= 1) {
+keysToTry.push(`seat:${Number(stu.seatNumber)}`);
+}
+for (const groupMap of candidates) {
+for (const sk of keysToTry) {
+const list = sk ? groupMap?.[sk] : null;
+if (!Array.isArray(list)) continue;
+for (const it of list) {
+if (it && typeof it.jpegDataUrl === "string" && it.jpegDataUrl.startsWith("data:image/jpeg;base64,")) {
+mergedById.set(it.id || `${it.pin || ""}_${it.qIndex || 0}`, it);
+}
+}
+}
+}
+return [...mergedById.values()].sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0) || (a.qIndex || 0) - (b.qIndex || 0));
+}
+
+function decodeJpegBase64ToUint8(jpegDataUrl) {
+try {
+const b64 = String(jpegDataUrl || "").split(",")[1] || "";
+if (!b64) return null;
+const bin = atob(b64);
+const bytes = new Uint8Array(bin.length);
+for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+return bytes;
+} catch {
+return null;
+}
+}
+
+function iepEvidenceDrawingXml(rId, imgSeqId, cxEmu = 2160000, cyEmu = 1620000) {
+return `<w:drawing>
+  <wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+    <wp:extent cx="${cxEmu}" cy="${cyEmu}"/>
+    <wp:effectExtent l="0" t="0" r="0" b="0"/>
+    <wp:docPr id="${2000 + imgSeqId}" name="IepWorkEv_${imgSeqId}"/>
+    <wp:cNvGraphicFramePr>
+      <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
+    </wp:cNvGraphicFramePr>
+    <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+      <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+        <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+          <pic:nvPicPr>
+            <pic:cNvPr id="${2000 + imgSeqId}" name="IepWorkEv_${imgSeqId}"/>
+            <pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr>
+          </pic:nvPicPr>
+          <pic:blipFill>
+            <a:blip r:embed="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
+            <a:stretch><a:fillRect/></a:stretch>
+          </pic:blipFill>
+          <pic:spPr>
+            <a:xfrm><a:off x="0" y="0"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>
+            <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+          </pic:spPr>
+        </pic:pic>
+      </a:graphicData>
+    </a:graphic>
+  </wp:inline>
+</w:drawing>`;
+}
+
+function buildStudentWorkEvidenceHtmlSection(stu, grp) {
+const evList = getStudentWorkEvidenceList(grp, stu);
+if (!evList.length) return "";
+const stuLabel = typeof formatLedgerStudentLabel === "function" ? formatLedgerStudentLabel(stu, grp?.classGroup, true) : (stu?.displayName || "學生");
+const cardsHtml = evList.map(ev => {
+const qNum = Number(ev.qIndex || 0) + 1;
+const passBadge = ev.passed
+? `<span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:900">✓ 通過</span>`
+: `<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:900">△ 練習紀錄</span>`;
+return `<div class="iepEvidenceItem">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;font-weight:900;color:#334155">
+    <span>${esc(ev.dateStr || "")}｜${esc(ev.modeLabel || "實作")}</span>
+    ${passBadge}
+  </div>
+  <img src="${ev.jpegDataUrl}" alt="實作作品佐證">
+  <div style="font-size:12.5px;font-weight:900;color:#0f172a;line-height:1.35">${esc(ev.quizTitle ? `【${ev.quizTitle}】` : "")}第 ${qNum} 題：${esc(ev.qText || "")}</div>
+  ${ev.feedback ? `<div style="font-size:11.5px;font-weight:800;color:#475569;line-height:1.35">評語：${esc(ev.feedback)}</div>` : ""}
+</div>`;
+}).join("");
+return `<div class="iepEvidencePreviewCard">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1.5px solid #e2e8f0;padding-bottom:8px">
+    <div style="font-size:15px;font-weight:900;color:#1e3a8a">📎 實作評量作品佐證紀錄 — ${esc(stuLabel)}（科目：${esc(grp?.subjectName || "未命名科目")}）</div>
+    <span style="font-size:12px;font-weight:800;color:#0f766e">共 ${evList.length} 件畫布／拍照實作佐證（匯出 Word 時自動附於該生評量表次頁）</span>
+  </div>
+  <div class="iepEvidenceGrid">${cardsHtml}</div>
+</div>`;
+}
+
+function buildStudentWorkEvidenceWordPageXml(stu, grp, mediaCollector) {
+const evList = getStudentWorkEvidenceList(grp, stu);
+if (!evList.length) return "";
+const stuLabel = typeof formatLedgerStudentLabel === "function" ? formatLedgerStudentLabel(stu, grp?.classGroup, true) : (stu?.displayName || "學生");
+const titleLine = `【實作評量作品佐證附件】${stuLabel} — 科目：${grp?.subjectName || "未命名科目"}`;
+const headingXml = `<w:p><w:pPr><w:br w:type="page"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t>${xmlEsc(titleLine)}</w:t></w:r></w:p>`;
+
+const validCells = [];
+for (const ev of evList) {
+const bytes = decodeJpegBase64ToUint8(ev.jpegDataUrl);
+if (!bytes || !bytes.length) continue;
+const seq = mediaCollector.nextSeq++;
+const rId = `rIdEv${seq}`;
+const mediaPath = `word/media/iep_ev_${seq}.jpg`;
+mediaCollector.mediaEntries.push([mediaPath, bytes]);
+mediaCollector.relEntries.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/iep_ev_${seq}.jpg"/>`);
+const drawXml = iepEvidenceDrawingXml(rId, seq, 2160000, 1620000);
+const qNum = Number(ev.qIndex || 0) + 1;
+const line1 = `${ev.dateStr || ""}｜${ev.modeLabel || "實作評量"}｜${ev.passed ? "✓ 通過" : "△ 練習紀錄"}`;
+const line2 = `${ev.quizTitle ? `【${ev.quizTitle}】` : ""}第 ${qNum} 題：${ev.qText || ""}`;
+const line3 = ev.feedback ? `評語：${ev.feedback}` : "";
+const cellXml = `<w:tc>
+  <w:tcPr>
+    <w:tcW w:w="4150" w:type="dxa"/>
+    <w:tcBorders>
+      <w:top w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+      <w:left w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+      <w:bottom w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+      <w:right w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>
+    </w:tcBorders>
+    <w:tcMar><w:top w:w="100" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
+  </w:tcPr>
+  <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="60"/></w:pPr><w:r>${drawXml}</w:r></w:p>
+  <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="20" w:after="20"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t>${xmlEsc(line1)}</w:t></w:r></w:p>
+  <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="20"/></w:pPr><w:r><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t>${xmlEsc(line2)}</w:t></w:r></w:p>
+  ${line3 ? `<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="20"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>${xmlEsc(line3)}</w:t></w:r></w:p>` : ""}
+</w:tc>`;
+validCells.push(cellXml);
+}
+if (!validCells.length) return "";
+
+const emptyPadCell = `<w:tc><w:tcPr><w:tcW w:w="4150" w:type="dxa"/><w:tcBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/></w:tcBorders></w:tcPr><w:p/></w:tc>`;
+const rowsXml = [];
+for (let i = 0; i < validCells.length; i += 2) {
+const c1 = validCells[i];
+const c2 = validCells[i + 1] || emptyPadCell;
+rowsXml.push(`<w:tr><w:trPr><w:cantSplit/></w:trPr>${c1}${c2}</w:tr>`);
+}
+const tblXml = `<w:tbl>
+  <w:tblPr>
+    <w:tblW w:w="8300" w:type="dxa"/>
+    <w:jc w:val="center"/>
+    <w:tblCellSpacing w:w="60" w:type="dxa"/>
+  </w:tblPr>
+  <w:tblGrid><w:gridCol w:w="4150"/><w:gridCol w:w="4150"/></w:tblGrid>
+  ${rowsXml.join("")}
+</w:tbl>`;
+return `<w:p><w:r><w:br w:type="page"/></w:r></w:p>` +
+`<w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="120"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t>${xmlEsc(titleLine)}</w:t></w:r></w:p>` +
+tblXml;
+}
+
+window.addEventListener("storage", ev => {
+if (ev.key === LOCAL_WORK_EVIDENCE_PING_KEY) {
+hydrateLocalWorkEvidenceFromVault();
+} else if (ev.key === INCLUDE_WORK_EVIDENCE_PREF_KEY) {
+includeIepWorkEvidencePref = ev.newValue !== "0";
+syncIncludeWorkEvidenceCheckboxesUI();
+}
+});
+
 async function exportCompleteLocalPrivacyBundle() {
 await hydrateLocalSeatPhotosFromVault();
+await hydrateLocalWorkEvidenceFromVault();
 const uid = (typeof getActiveLocalAuthUidForIep === "function" ? getActiveLocalAuthUidForIep() : "") || "";
 const ledger = (uid && typeof loadIepLedger === "function") ? loadIepLedger(uid) : { version: 1, updatedAt: Date.now(), groups: {} };
 const rosterStore = (uid && typeof loadLocalSeatRosterStore === "function") ? loadLocalSeatRosterStore(uid) : {};
@@ -2520,16 +2800,18 @@ let rosterEntryCnt = 0;
 for (const rVal of Object.values(rosterStore || {})) {
 rosterEntryCnt += Object.keys(rVal?.map || {}).length + Object.keys(rVal?.modes || {}).length;
 }
-if (groupCnt === 0 && photoTotal === 0 && rosterEntryCnt === 0) {
+const evidenceGroupCnt = Object.keys(localIepWorkEvidenceMem || {}).length;
+if (groupCnt === 0 && photoTotal === 0 && rosterEntryCnt === 0 && evidenceGroupCnt === 0) {
 return { ok: false, message: "目前本機尚無學生照片、座號名單或 IEP 累計評量紀錄可供匯出。" };
 }
 const payload = {
 version: 1,
-aiepLocalBundleVersion: 157,
+aiepLocalBundleVersion: 158,
 exportedAt: Date.now(),
 groups: ledger?.groups || {},
 seatPhotos: localSeatPhotoStoreMem || {},
 seatPhotoNames: localSeatPhotoNamesMem || {},
+workEvidence: localIepWorkEvidenceMem || {},
 seatRosterStore: rosterStore || {},
 iepTableOptsStore: tableOptsStore || {},
 teacherNamePref,
@@ -2557,10 +2839,12 @@ const hasGroups = Boolean(parsed.groups && typeof parsed.groups === "object");
 const hasPhotos = Boolean(parsed.seatPhotos && typeof parsed.seatPhotos === "object");
 const hasRoster = Boolean(parsed.seatRosterStore && typeof parsed.seatRosterStore === "object");
 const hasPhotoNames = Boolean(parsed.seatPhotoNames && typeof parsed.seatPhotoNames === "object");
-if (!hasGroups && !hasPhotos && !hasRoster && !hasPhotoNames) {
-throw new Error("找不到可匯入的 IEP 台帳、學生照片或座號名單資料。");
+const hasWorkEvidence = Boolean(parsed.workEvidence && typeof parsed.workEvidence === "object");
+if (!hasGroups && !hasPhotos && !hasRoster && !hasPhotoNames && !hasWorkEvidence) {
+throw new Error("找不到可匯入的 IEP 台帳、學生照片、實作佐證或座號名單資料。");
 }
 await hydrateLocalSeatPhotosFromVault();
+await hydrateLocalWorkEvidenceFromVault();
 const uid = (typeof getActiveLocalAuthUidForIep === "function" ? getActiveLocalAuthUidForIep() : "") || "";
 const parts = [];
 
@@ -2653,6 +2937,27 @@ await persistLocalSeatPhotosToVault();
 if (importedPhotoSeats.size > 0) parts.push(`${importedPhotoSeats.size} 筆學生照片`);
 } else {
 notifyLocalSeatPhotosUpdatedUI();
+}
+if (hasWorkEvidence) {
+let evItemCnt = 0;
+for (const [gk, stuMap] of Object.entries(parsed.workEvidence)) {
+if (!stuMap || typeof stuMap !== "object") continue;
+localIepWorkEvidenceMem[gk] = localIepWorkEvidenceMem[gk] || {};
+for (const [sk, list] of Object.entries(stuMap)) {
+if (!Array.isArray(list)) continue;
+const prevArr = Array.isArray(localIepWorkEvidenceMem[gk][sk]) ? localIepWorkEvidenceMem[gk][sk] : [];
+const mapById = new Map(prevArr.map(x => [x.id || `${x.pin}_${x.qIndex}`, x]));
+for (const it of list) {
+if (it && typeof it.jpegDataUrl === "string" && it.jpegDataUrl.startsWith("data:image/")) {
+mapById.set(it.id || `${it.pin}_${it.qIndex}`, it);
+evItemCnt++;
+}
+}
+localIepWorkEvidenceMem[gk][sk] = [...mapById.values()].slice(-24);
+}
+}
+await persistLocalWorkEvidenceToVault();
+if (evItemCnt > 0) parts.push(`${evItemCnt} 件實作作品佐證`);
 }
 if (typeof renderIepLedgerPanel === "function") {
 try { renderIepLedgerPanel(); } catch {}
@@ -8479,6 +8784,7 @@ $("authCard").classList.add("hidden");
 $("appArea").classList.remove("hidden");
 $("userBar").classList.remove("hidden");
 hydrateLocalSeatPhotosFromVault();
+hydrateLocalWorkEvidenceFromVault();
 $("teacherEmail").textContent = user.email || "";
 if (!restoreDraft()) {
 editingQuizId = "";
@@ -18847,7 +19153,8 @@ return `<tr><td rowspan="2" colspan="2" class="goalTextCell">${slot ? esc(slot.g
 };
 return `<div class="iepPaperSheet"><div class="iepPaperBanner">${esc(headerTitle)}</div><table class="iepDocTable" style="min-width:${tableMinWidthPx}px">${colgroupHtml}<tbody><tr><td class="centerCell" style="font-weight:800">科目名稱</td><td colspan="3" class="leftTextCell">${esc(subjectText)}</td><td colspan="4" class="centerCell" style="font-weight:800">教學者</td><td colspan="${F + 3}" class="leftTextCell">${esc(teacherName)}</td></tr><tr><td colspan="${totalCols}" class="shdGray">起點行為評量</td></tr><tr><td class="centerCell" style="font-weight:800">評量者</td><td colspan="3" class="leftTextCell">${esc(evaluatorName)}</td><td colspan="4" class="centerCell" style="font-weight:800">評量日期</td><td colspan="${F + 3}" class="leftTextCell">${esc(displayEvalDate)}</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:48px;padding:7px 9px">${baselineSummary ? esc(baselineSummary) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="shdGray">學年教育目標</td></tr><tr><td colspan="${totalCols}" class="leftTextCell" style="min-height:36px;padding:7px 9px">${annualGoalText ? esc(annualGoalText) : "&nbsp;"}</td></tr><tr><td colspan="${totalCols}" class="semBannerCell">上學期</td></tr>${semHeaderHtml}${sem1SlotArray.map(renderGoalRowsHtml).join("")}<tr><td colspan="${totalCols}" class="semBannerCell">下學期</td></tr>${semHeaderHtml}${sem2SlotArray.map(renderGoalRowsHtml).join("")}</tbody></table><div class="iepDocFootnote">※評量方式：A.書寫(紙筆) B.口語問答 C.指認 D.實作(操作) E.觀察 F.其他
 ※評量標準/結果：５達成100~90% ４達成90~80% ３達成80~70% ２達成70~60% １達成60%以下
-※評量支持：✓獨立完成 △部份協助 ◎高度協助　　　※教學決定：P.通過 C.依原目標繼續教學 A.調整目標繼續教學</div></div>`;
+※評量支持：✓獨立完成 △部份協助 ◎高度協助　　　※教學決定：P.通過 C.依原目標繼續教學 A.調整目標繼續教學</div></div>` +
+((formatOpts?.includeWorkEvidence !== false && stu) ? buildStudentWorkEvidenceHtmlSection(stu, grp) : "");
 }
 function openIepLedgerLivePreviewModal(grp, fallbackTeacherName = "", previewOpts = {}) {
 const modal = $("iepLivePreviewModal");
@@ -18889,11 +19196,22 @@ const sbDisp = `科目：${grp?.subjectName || "未命名科目"}`;
 if (subEl) {
 subEl.textContent = `${cgDisp}${sbDisp}（共 ${targetList.length} 頁｜與匯出之 Word .docx 版面 100% 同步）`;
 }
+syncIncludeWorkEvidenceCheckboxesUI();
+const curPrevOpts = { ...previewOpts, includeWorkEvidence: includeIepWorkEvidencePref };
+window._livePreviewFormatOpts = curPrevOpts;
 bodyEl.innerHTML = targetList.map(stu =>
-buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName, fullDateStr, previewOpts)
+buildStudentIepPageHtmlPreview(stu, grp, fallbackTeacherName, fullDateStr, curPrevOpts)
 ).join("");
 };
 stuSel.onchange = renderPages;
+const evChk = $("livePreviewIncludeEvidenceCheck");
+if (evChk) {
+evChk.checked = includeIepWorkEvidencePref;
+evChk.onchange = () => {
+setIncludeWorkEvidencePreference(evChk.checked);
+renderPages();
+};
+}
 renderPages();
 modal.classList.remove("hidden");
 }
@@ -20858,14 +21176,22 @@ if (matchedStu) singleStuLabel = formatLedgerStudentLabel(matchedStu, grp?.class
 } else {
 targetList = studentsOrdered.length ? studentsOrdered : [null];
 }
+const wantEvidence = exportOpts.includeWorkEvidence !== undefined
+? Boolean(exportOpts.includeWorkEvidence)
+: includeIepWorkEvidencePref;
+const mediaCollector = { nextSeq: 1, mediaEntries: [], relEntries: [] };
 const pagesXml = targetList.map((stu, idx) => {
 const pageBreak = idx > 0 ? `<w:p><w:r><w:br w:type="page"/></w:r></w:p>` : "";
-return pageBreak + buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName, fullDateStr, exportOpts);
+const mainIepXml = buildStudentIepPageFromLedgerXml(stu, grp, fallbackTeacherName, fullDateStr, exportOpts);
+const evidenceXml = (wantEvidence && stu) ? buildStudentWorkEvidenceWordPageXml(stu, grp, mediaCollector) : "";
+return pageBreak + mainIepXml + evidenceXml;
 }).join("\n");
+const hasEmbeddedJpegs = mediaCollector.mediaEntries.length > 0;
 const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
+  ${hasEmbeddedJpegs ? '<Default Extension="jpg" ContentType="image/jpeg"/>' : ""}
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
 </Types>`;
@@ -20876,6 +21202,7 @@ const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  ${mediaCollector.relEntries.join("\n  ")}
 </Relationships>`;
 const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -20891,7 +21218,7 @@ const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   </w:docDefaults>
 </w:styles>`;
 const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <w:body>
     ${pagesXml}
     <w:sectPr>
@@ -20907,7 +21234,8 @@ const blob = buildZipStoreBlob([
 ["_rels/.rels", rootRelsXml],
 ["word/_rels/document.xml.rels", docRelsXml],
 ["word/styles.xml", stylesXml],
-["word/document.xml", documentXml]
+["word/document.xml", documentXml],
+...mediaCollector.mediaEntries
 ]);
 const url = URL.createObjectURL(blob);
 const link = document.createElement("a");
@@ -22867,6 +23195,8 @@ minGoalSlots,
 minFormativeCols
 });
 }
+syncIncludeWorkEvidenceCheckboxesUI();
+$("editorIncludeEvidenceCheck")?.addEventListener("change", e => setIncludeWorkEvidencePreference(e.target.checked));
 $("editorExportLinkedWordBtn").onclick = () => triggerEditorWordExport("");
 $("editorQuickStudentChips").addEventListener("click", e => {
 const chip = e.target.closest("button[data-quick-stu-key]");
