@@ -1,6 +1,6 @@
-// AiEP Platform v149 Smart Split-Strategy Service Worker
-const SHELL_CACHE = "aiep-shell-v149";
-const STATIC_LIB_CACHE = "aiep-libs-v149";
+// AiEP Platform v150 Smart Split-Strategy Service Worker
+const SHELL_CACHE = "aiep-shell-v150";
+const STATIC_LIB_CACHE = "aiep-libs-v150";
 
 const SHELL_FILES = [
   "./",
@@ -8,7 +8,13 @@ const SHELL_FILES = [
   "./host.html",
   "./play.html",
   "./manifest.json",
-  "./play-manifest.json"
+  "./play-manifest.json",
+  "./icons/aiep-host-180.png",
+  "./icons/aiep-host-192.png",
+  "./icons/aiep-host-512.png",
+  "./icons/aiep-play-180.png",
+  "./icons/aiep-play-192.png",
+  "./icons/aiep-play-512.png"
 ];
 
 const IMMUTABLE_CDN_HOSTS = new Set([
@@ -63,12 +69,10 @@ self.addEventListener("fetch", event => {
   try { url = new URL(req.url); } catch { return; }
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
 
-  // 1) Instant Real-Time & Auth / API Bypass (0 interference with Firestore onSnapshot, Drive, Gemini)
   if (BYPASS_HOST_PATTERNS.some(h => url.hostname === h || url.hostname.endsWith("." + h))) {
     return;
   }
 
-  // 2) Immutable External SDKs & HanziLookup Stroke Dictionaries -> Cache-First + Background Refresh
   if (IMMUTABLE_CDN_HOSTS.has(url.hostname)) {
     event.respondWith((async () => {
       const cache = await caches.open(STATIC_LIB_CACHE);
@@ -86,22 +90,19 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // 3) Same-Origin App HTML & Manifests -> Strict Network-First (never traps users on stale code!)
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
       const cache = await caches.open(SHELL_CACHE);
+      const cleanUrl = url.origin + url.pathname;
       try {
-        const netRes = await fetch(req);
+        const netRes = await fetch(req, { cache: "no-cache" });
         if (netRes && netRes.ok) {
-          cache.put(req, netRes.clone()).catch(() => {});
+          cache.put(cleanUrl, netRes.clone()).catch(() => {});
         }
         return netRes;
       } catch {
-        const exact = await cache.match(req);
+        const exact = await cache.match(req) || await cache.match(cleanUrl);
         if (exact) return exact;
-        const cleanUrl = url.origin + url.pathname;
-        const stripped = await cache.match(cleanUrl);
-        if (stripped) return stripped;
         if (req.mode === "navigate") {
           const fallback = await cache.match("./play.html") || await cache.match("./index.html");
           if (fallback) return fallback;

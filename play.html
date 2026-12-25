@@ -3,24 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1e3a8a">
-<meta name="mobile-web-app-capable" content="yes">
+<title>AiEP 搶答器</title>
+<meta name="theme-color" content="#f8fafc">
 <meta name="apple-mobile-web-app-title" content="AiEP搶答器">
+<link id="playManifestLink" rel="manifest" href="./play-manifest.json?v=150">
 <script>
 (() => {
   const ua = navigator.userAgent || "";
   const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (!isIOS) {
-    const ml = document.createElement("link");
-    ml.rel = "manifest";
-    ml.href = "./play-manifest.json";
-    document.head.appendChild(ml);
+  if (isIOS) {
+    document.getElementById("playManifestLink")?.remove();
   }
 })();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27112%27%20fill%3D%27%23f8fafc%27%20stroke%3D%27%23cbd5e1%27%20stroke-width%3D%2716%27%2F%3E%3Cpath%20d%3D%27M136%2072%20H216%20A28%2028%200%200%201%20244%20100%20V216%20A28%2028%200%200%201%20216%20244%20H100%20A28%2028%200%200%201%2072%20216%20V136%20A64%2064%200%200%201%20136%2072%20Z%27%20fill%3D%27%23fadce4%27%20stroke%3D%27%23e6a8ba%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M296%2072%20H376%20A64%2064%200%200%201%20440%20136%20V216%20A28%2028%200%200%201%20412%20244%20H296%20A28%2028%200%200%201%20268%20216%20V100%20A28%2028%200%200%201%20296%2072%20Z%27%20fill%3D%27%23fcf0c8%27%20stroke%3D%27%23e5ca7e%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M100%20268%20H216%20A28%2028%200%200%201%20244%20296%20V412%20A28%2028%200%200%201%20216%20440%20H136%20A64%2064%200%200%201%2072%20376%20V296%20A28%2028%200%200%201%20100%20268%20Z%27%20fill%3D%27%23dcecfb%27%20stroke%3D%27%239ec7f0%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M296%20268%20H412%20A28%2028%200%200%201%20440%20296%20V376%20A64%2064%200%200%201%20376%20440%20H296%20A28%2028%200%200%201%20268%20412%20V296%20A28%2028%200%200%201%20296%20268%20Z%27%20fill%3D%27%23d7f3e5%27%20stroke%3D%27%2395d5b7%27%20stroke-width%3D%2710%27%2F%3E%3Ccircle%20cx%3D%27256%27%20cy%3D%27256%27%20r%3D%2774%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23cbd5e1%27%20stroke-width%3D%278%27%2F%3E%3Cpath%20d%3D%27M256%20198%20L269%20235%20L306%20248%20L269%20261%20L256%20298%20L243%20261%20L206%20248%20L243%20235%20Z%27%20fill%3D%27%235b7cfa%27%2F%3E%3Ccircle%20cx%3D%27294%27%20cy%3D%27212%27%20r%3D%2710%27%20fill%3D%27%23e59fb3%27%2F%3E%3C%2Fsvg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27112%27%20fill%3D%27%23f8fafc%27%20stroke%3D%27%23cbd5e1%27%20stroke-width%3D%2716%27%2F%3E%3Cpath%20d%3D%27M136%2072%20H216%20A28%2028%200%200%201%20244%20100%20V216%20A28%2028%200%200%201%20216%20244%20H100%20A28%2028%200%200%201%2072%20216%20V136%20A64%2064%200%200%201%20136%2072%20Z%27%20fill%3D%27%23fadce4%27%20stroke%3D%27%23e6a8ba%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M296%2072%20H376%20A64%2064%200%200%201%20440%20136%20V216%20A28%2028%200%200%201%20412%20244%20H296%20A28%2028%200%200%201%20268%20216%20V100%20A28%2028%200%200%201%20296%2072%20Z%27%20fill%3D%27%23fcf0c8%27%20stroke%3D%27%23e5ca7e%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M100%20268%20H216%20A28%2028%200%200%201%20244%20296%20V412%20A28%2028%200%200%201%20216%20440%20H136%20A64%2064%200%200%201%2072%20376%20V296%20A28%2028%200%200%201%20100%20268%20Z%27%20fill%3D%27%23dcecfb%27%20stroke%3D%27%239ec7f0%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M296%20268%20H412%20A28%2028%200%200%201%20440%20296%20V376%20A64%2064%200%200%201%20376%20440%20H296%20A28%2028%200%200%201%20268%20412%20V296%20A28%2028%200%200%201%20296%20268%20Z%27%20fill%3D%27%23d7f3e5%27%20stroke%3D%27%2395d5b7%27%20stroke-width%3D%2710%27%2F%3E%3Ccircle%20cx%3D%27256%27%20cy%3D%27256%27%20r%3D%2774%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23cbd5e1%27%20stroke-width%3D%278%27%2F%3E%3Cpath%20d%3D%27M256%20198%20L269%20235%20L306%20248%20L269%20261%20L256%20298%20L243%20261%20L206%20248%20L243%20235%20Z%27%20fill%3D%27%235b7cfa%27%2F%3E%3Ccircle%20cx%3D%27294%27%20cy%3D%27212%27%20r%3D%2710%27%20fill%3D%27%23e59fb3%27%2F%3E%3C%2Fsvg%3E">
-<title>AiEP平台｜學生搶答器</title>
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/aiep-play-192.png?v=150">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/aiep-play-180.png?v=150">
+
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
@@ -76,24 +75,35 @@
 .wrap.inGame.playFitActive.canvasModeActive.hideRefForBigBoard #playView.hasQuestionCard:not(.hidden){
   display:flex!important;flex-direction:column;
 }
+
+/* === v150 Neat Student Join Header & Install Button Layout === */
+.joinBrandBar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:nowrap;padding:0 0 11px;margin:0 0 10px;border-bottom:1.5px solid #e2e8f0}
+.joinBrandBadge{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:16px;color:#1e293b;line-height:1;white-space:nowrap;min-width:0}
+.joinInstallBtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:34px;padding:0 13px;margin:0;background:#f0fdfa;color:#0f766e;border:1.5px solid #5eead4;border-radius:999px;font-size:12.5px;font-weight:900;line-height:1;white-space:nowrap;flex-shrink:0;box-shadow:0 2px 6px rgba(15,118,110,.08)}
+.joinInstallBtn:hover{background:#ccfbf1;border-color:#2dd4bf}
+.joinTopHintRow{font-size:13.5px;font-weight:800;color:#475569;text-align:center;line-height:1.45;margin:0 0 8px;padding:0 4px}
+@media(max-width:360px){
+  .joinBrandBadge{font-size:14.5px;gap:6px}
+  .joinInstallBtn{padding:0 10px;font-size:12px;height:32px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 <section id="joinView" class="card">
 <div id="hwWelcomeBanner" class="hidden" style="background:linear-gradient(90deg,#0f766e,#1e3a8a);color:#fff;padding:10px 14px;border-radius:13px;margin-bottom:10px;text-align:center;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(15,118,110,.2)"></div>
-<div id="iosStandaloneJoinWarnBox" class="hidden" style="background:#fffbeb;border:2px solid #f59e0b;color:#92400e;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13px;font-weight:800;line-height:1.5;text-align:left">
-<div>⚠️ <b>偵測到 iPad「主畫面全螢幕捷徑」模式</b>：Apple 系統在此模式下會封鎖語音麥克風。若本堂課有語音題，請改開 <b>Safari 瀏覽器</b>作答（建議回桌面長按刪除此舊捷徑）。</div>
+<div id="iosStandaloneJoinWarnBox" class="hidden" style="background:#fffbeb;border:2px solid #f59e0b;color:#92400e;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13px;font-weight:800;line-height:1.55;text-align:left">
+<div>⚠️ <b>偵測到 iPhone／iPad「舊版全螢幕捷徑」</b>：舊捷徑會鎖定全螢幕並封鎖麥克風。請<b>回桌面長按刪除此舊圖示</b>，改開 <b>Safari</b> 貼上網址後重新「加入主畫面」，即可換上<b>新四瓣粉彩圖標</b>並以一般瀏覽器開啟！</div>
 <div style="margin-top:7px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
 <button id="copySafariUrlJoinBtn" type="button" style="background:#d97706;color:#fff;border:0;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:900">📋 複製網址（改開 Safari 貼上）</button>
 <span id="copySafariUrlJoinHint" style="font-size:12px;color:#15803d;font-weight:900"></span>
 </div>
 </div>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-<span style="display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:14px;color:#334155;white-space:nowrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" style="flex-shrink:0;display:block"><rect x="2" y="2" width="60" height="60" rx="15" fill="#ffffff" stroke="rgba(148,163,184,0.45)" stroke-width="2"/><rect x="8" y="8" width="22" height="22" rx="7" fill="#fadce4" stroke="#e6a8ba" stroke-width="1.8"/><rect x="34" y="8" width="22" height="22" rx="7" fill="#fcf0c8" stroke="#e5ca7e" stroke-width="1.8"/><rect x="8" y="34" width="22" height="22" rx="7" fill="#dcecfb" stroke="#9ec7f0" stroke-width="1.8"/><rect x="34" y="34" width="22" height="22" rx="7" fill="#d7f3e5" stroke="#95d5b7" stroke-width="1.8"/><circle cx="32" cy="32" r="8.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/><path d="M32 26 L34 30 L38 32 L34 34 L32 38 L30 34 L26 32 L30 30 Z" fill="#4f6ef7"/></svg><span>AiEP 搶答器</span></span>
-<div id="joinTopHint" style="flex:1;text-align:center;color:var(--muted);font-size:13px">輸入大螢幕上的 6 位數字（或回家作業代碼）</div>
-<button id="pwaInstallAppBtn" type="button" style="background:#ecfeff;color:#0f766e;border:1.5px solid #5eead4;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:900;white-space:nowrap" title="在桌面／主畫面建立 AiEP 搶答器圖示（一般瀏覽器視窗開啟，完整保留麥克風與網址列）">📲 加入桌面圖示</button>
+<div class="joinBrandBar">
+<span class="joinBrandBadge"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true" style="flex-shrink:0;display:block"><rect x="2" y="2" width="60" height="60" rx="15" fill="#ffffff" stroke="rgba(148,163,184,0.45)" stroke-width="2"/><rect x="8" y="8" width="22" height="22" rx="7" fill="#fadce4" stroke="#e6a8ba" stroke-width="1.8"/><rect x="34" y="8" width="22" height="22" rx="7" fill="#fcf0c8" stroke="#e5ca7e" stroke-width="1.8"/><rect x="8" y="34" width="22" height="22" rx="7" fill="#dcecfb" stroke="#9ec7f0" stroke-width="1.8"/><rect x="34" y="34" width="22" height="22" rx="7" fill="#d7f3e5" stroke="#95d5b7" stroke-width="1.8"/><circle cx="32" cy="32" r="8.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/><path d="M32 26 L34 30 L38 32 L34 34 L32 38 L30 34 L26 32 L30 30 Z" fill="#4f6ef7"/></svg><span>AiEP 搶答器</span></span>
+<button id="pwaInstallAppBtn" type="button" class="joinInstallBtn" title="在桌面／主畫面建立 AiEP 搶答器圖示（非全螢幕模式，完整保留麥克風與瀏覽器控制列）">📲 加入桌面圖示</button>
 </div>
+<div id="joinTopHint" class="joinTopHintRow">輸入大螢幕上的 6 位數字（或回家作業代碼）</div>
 <div class="pinRowWrap">
 <input id="pinInput" type="tel" aria-label="房號" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數房間 PIN 碼">
 <button id="scanPinQrBtn" type="button" class="btnScanQr" title="開啟相機掃描課堂大螢幕或講義上的 QR Code，自動帶入代碼">📷 掃碼</button>
@@ -894,21 +904,52 @@ document.getElementById("copySafariUrlJoinBtn")?.addEventListener("click", () =>
 document.getElementById("copySafariUrlVoiceBtn")?.addEventListener("click", () => copyCurrentRoomUrlForSafari("copySafariUrlVoiceHint"));
 });
 function showIosAddToHomeGuide() {
-let dlg = document.getElementById("aiepIosPwaGuideModal");
-if (!dlg) {
-dlg = document.createElement("div");
+document.getElementById("aiepIosPwaGuideModal")?.remove();
+const dlg = document.createElement("div");
 dlg.id = "aiepIosPwaGuideModal";
-dlg.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:16px";
-const roleTitle = "學生全螢幕搶答器";
-dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:400px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.32);text-align:left;font-family:inherit">
-<div style="font-size:18px;font-weight:900;color:#1e3a8a;margin-bottom:8px">📲 安裝「${roleTitle}」全螢幕模式</div>
-<div style="font-size:14px;line-height:1.65;font-weight:700;color:#334155">
-在 iPad／iPhone Safari 安裝至主畫面後，即可自動隱藏網址列，讓<b>畫布與手寫區視野放大 15%</b>：<br>
-1️⃣ 點擊 Safari 網址列旁的 <b>「分享」圖示（⬆️ 方框向上箭頭）</b><br>
-2️⃣ 往下滑點選 <b>「加入主畫面（Add to Home Screen）」</b> 即可完成！
+dlg.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:16px";
+const ua = navigator.userAgent || "";
+const isIOS = isIosDevice();
+const isCriOS = isIOS && /CriOS/i.test(ua);
+const isAndroid = /Android/i.test(ua);
+let stepsHtml = "";
+if (isIOS && isCriOS) {
+stepsHtml = `
+1️⃣ 點擊 Chrome 網址列右側的 <b>「分享」圖示（⬆️ 方框向上箭頭）</b><br>
+2️⃣ 往下滑點選 <b>「加入主畫面（Add to Home Screen）」</b> ➔ 按右上角<b>「新增」</b><br>
+<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12.5px">
+✨ 建立後桌面會顯示上方<b>新四瓣粉彩圖標</b>，點擊後以<b>一般瀏覽器視窗開啟（非全螢幕）</b>，完整支援語音麥克風！<br>
+💡 若桌面已有舊版全螢幕圖示，請先<b>長按刪除舊圖示</b>再重新加入。
+</div>`;
+} else if (isIOS) {
+stepsHtml = `
+1️⃣ 點擊 Safari 網址列旁（或底部）的 <b>「分享」圖示（⬆️ 方框向上箭頭）</b><br>
+2️⃣ 往下滑點選 <b>「加入主畫面（Add to Home Screen）」</b> ➔ 按右上角<b>「新增」</b><br>
+<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:12.5px">
+✨ 建立後桌面會顯示上方<b>新四瓣粉彩圖標</b>，點擊後直接以<b>一般 Safari 分頁開啟（非全螢幕）</b>，完整保留網址列與麥克風收音！<br>
+💡 若桌面已有舊版全螢幕圖示，請先<b>長按刪除舊圖示</b>再重新加入。
+</div>`;
+} else if (isAndroid) {
+stepsHtml = `
+1️⃣ 點擊 Chrome 右上角的 <b>「⋮」選單</b><br>
+2️⃣ 點選 <b>「加到主畫面（Add to Home screen）」</b> 或 <b>「安裝應用程式」</b> 即可在桌面建立新粉彩圖示（非全螢幕模式，完整保留麥克風權限列）！`;
+} else {
+stepsHtml = `
+1️⃣ 點擊 Chrome／Edge 網址列右側的 <b>「安裝圖示（🖥️↓）」</b>，或點右上角 <b>「⋮ ➔ 投放、儲存及分享 ➔ 安裝頁面為應用程式／建立捷徑…」</b><br>
+2️⃣ 確認後即可在桌面建立 <b>AiEP 搶答器</b> 新粉彩圖示（標準視窗開啟、非全螢幕，完整支援麥克風）！<br>
+<span style="font-size:12px;color:#64748b">（若先前已安裝過舊版圖示，請先於瀏覽器應用程式管理移除舊版後重新整理即可一鍵安裝。）</span>`;
+}
+dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
+<img src="./icons/aiep-play-180.png?v=150" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<div>
+<div style="font-size:17px;font-weight:900;color:#1e293b;line-height:1.3">📲 加入「AiEP 搶答器」桌面圖示</div>
+<div style="font-size:12px;font-weight:800;color:#0f766e;margin-top:2px">非全螢幕一般視窗・完整支援語音麥克風</div>
 </div>
-<div style="margin-top:14px;text-align:right">
-<button type="button" id="closeAiepIosPwaGuideBtn" style="background:#1e3a8a;color:#fff;border:0;border-radius:12px;padding:9px 18px;font-size:14px;font-weight:900;cursor:pointer">我知道了</button>
+</div>
+<div style="font-size:13.5px;line-height:1.68;font-weight:700;color:#334155">${stepsHtml}</div>
+<div style="margin-top:15px;display:flex;justify-content:flex-end">
+<button type="button" id="closeAiepIosPwaGuideBtn" style="background:#0f766e;color:#fff;border:0;border-radius:12px;padding:9px 20px;font-size:14px;font-weight:900;cursor:pointer">我知道了</button>
 </div>
 </div>`;
 document.body.appendChild(dlg);
@@ -916,19 +957,14 @@ dlg.addEventListener("click", ev => {
 if (ev.target === dlg || ev.target.id === "closeAiepIosPwaGuideBtn") dlg.remove();
 });
 }
-}
 async function triggerPwaInstallFlow() {
 if (aiepDeferredInstallPrompt) {
 try {
-aiepDeferredInstallPrompt.prompt();
+await aiepDeferredInstallPrompt.prompt();
 const choice = await aiepDeferredInstallPrompt.userChoice;
 if (choice?.outcome === "accepted") aiepDeferredInstallPrompt = null;
 } catch {}
 syncPwaInstallButtonVisibility();
-return;
-}
-if (isIosSafariInstallable()) {
-showIosAddToHomeGuide();
 return;
 }
 showIosAddToHomeGuide();
@@ -944,7 +980,9 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+navigator.serviceWorker.register("./sw.js?v=150", { scope: "./", updateViaCache: "none" })
+.then(reg => { reg.update().catch(() => {}); })
+.catch(() => {});
 syncPwaInstallButtonVisibility();
 });
 } else {
