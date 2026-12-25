@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AiEP主持台">
-<link rel="manifest" href="./manifest.json?v=156">
+<link rel="manifest" href="./manifest.json?v=157">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=156">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=156">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=157">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=157">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
@@ -265,8 +265,9 @@
 <button type="button" class="hDrawToolBtn" data-size="4">細</button>
 <button type="button" class="hDrawToolBtn active" data-size="8">中</button>
 <button type="button" class="hDrawToolBtn" data-size="14">粗</button>
-<button id="hDrawUndoBtn" type="button" class="hDrawToolBtn">↶ 退一筆</button>
-<button id="hDrawClearBtn" type="button" class="hDrawToolBtn" style="color:#dc2626;border-color:#fca5a5">🗑️ 清空</button>
+<button id="hDrawUndoBtn" type="button" class="hDrawToolBtn" disabled title="退回上一筆（Ctrl+Z）">↶ 退一筆</button>
+<button id="hDrawRedoBtn" type="button" class="hDrawToolBtn" disabled title="重做剛才退回的筆畫（Ctrl+Y）">↷ 重做</button>
+<button id="hDrawClearBtn" type="button" class="hDrawToolBtn" style="color:#dc2626;border-color:#fca5a5" title="清除手繪筆跡（連點兩下確認防誤刪）">🗑️ 清空</button>
 </div>
 </div>
 <canvas id="hostLiveDrawCanvas" width="720" height="540" aria-label="主持端即時手繪出題畫布"></canvas>
@@ -1430,7 +1431,7 @@ const stepsHtml = isIOS
 : `1️⃣ 點擊 Chrome／Edge 網址列右側的 <b>「安裝圖示（🖥️↓）」</b>，或點右上角 <b>「⋮ ➔ 投放、儲存及分享 ➔ 安裝 AiEP 智慧特教平台」</b> 即可安裝至桌面！（若已安裝舊版，可先移除後重新整理頁面再點此按鈕一鍵安裝）`;
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-host-180.png?v=156" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-host-180.png?v=157" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e3a8a;line-height:1.3">📲 安裝「AiEP 智慧特教平台」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#64748b;margin-top:2px">AiEP 智慧特教評量平台</div>
@@ -1469,7 +1470,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=156", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=157", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -1950,17 +1951,43 @@ dlg.innerHTML = `
     <div id="seatPhotoCellsGrid" class="seatPhotoGrid"></div>
   </div>
   <div class="seatPhotoModalFoot">
-    <span>💡 每格下方可直接輸入或修改暱稱／姓名；學生無論「選座號」或「輸入相符暱稱／姓名」進房，主持大螢幕排行榜皆會顯示其照片！</span>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <button type="button" id="seatPhotoExportBundleBtn" class="btnLight" style="padding:6px 11px;font-size:12px;border-color:#5eead4;background:#f0fdfa;color:#0f766e;font-weight:900" title="將本機所有學生照片、座號姓名、個別作答模式與 IEP 台帳打包成單一備份檔，可用隨身碟帶到教室大屏匯入（全程不經雲端）">📦 匯出換機備份包</button>
+      <button type="button" id="seatPhotoImportBundleBtn" class="btnLight" style="padding:6px 11px;font-size:12px;border-color:#93c5fd;background:#eff6ff;color:#1e3a8a;font-weight:900" title="匯入從其他電腦備份的本機照片、座號名單與 IEP 台帳資料包">📂 匯入換機備份包</button>
+      <span style="font-size:11.5px;color:#64748b">（可透過隨身碟搬移至教室大屏，0 雲端外傳）</span>
+    </div>
     <button type="button" id="closeSeatPhotoModalBottomBtn" class="btnPrimary" style="padding:7px 18px;font-size:13.5px">完成</button>
   </div>
   <input id="seatPhotoBatchFileInput" type="file" accept="image/*" multiple class="hidden">
   <input id="seatPhotoSingleFileInput" type="file" accept="image/*" class="hidden">
+  <input id="seatPhotoImportBundleInput" type="file" accept=".json,application/json" class="hidden">
 </div>`;
 document.body.appendChild(dlg);
 
 const closeModal = () => dlg.classList.add("hidden");
 dlg.querySelector("#closeSeatPhotoModalTopBtn").onclick = closeModal;
 dlg.querySelector("#closeSeatPhotoModalBottomBtn").onclick = closeModal;
+dlg.querySelector("#seatPhotoExportBundleBtn").onclick = async () => {
+const res = await exportCompleteLocalPrivacyBundle();
+const st = dlg.querySelector("#seatPhotoStatusLine");
+if (st) st.textContent = res.ok ? `📦 ${res.message}` : `⚠️ ${res.message}`;
+};
+const bundleInp = dlg.querySelector("#seatPhotoImportBundleInput");
+dlg.querySelector("#seatPhotoImportBundleBtn").onclick = () => bundleInp.click();
+bundleInp.addEventListener("change", async ev => {
+const f = ev.target.files?.[0];
+bundleInp.value = "";
+if (!f) return;
+const st = dlg.querySelector("#seatPhotoStatusLine");
+try {
+const parsed = JSON.parse(await f.text());
+const summary = await importCompleteLocalPrivacyBundleFromObject(parsed);
+renderSeatPhotoModalGrid();
+if (st) st.textContent = `✅ ${summary}`;
+} catch (err) {
+if (st) st.textContent = `⚠️ 匯入失敗：${err?.message || err}`;
+}
+});
 dlg.addEventListener("click", ev => { if (ev.target === dlg) closeModal(); });
 
 const cgInput = dlg.querySelector("#seatPhotoClassGroupInput");
@@ -2236,6 +2263,181 @@ cellsHtml.push(`
 </div>`);
 }
 grid.innerHTML = cellsHtml.join("");
+}
+
+
+async function exportCompleteLocalPrivacyBundle() {
+await hydrateLocalSeatPhotosFromVault();
+const uid = (typeof getActiveLocalAuthUidForIep === "function" ? getActiveLocalAuthUidForIep() : "") || "";
+const ledger = (uid && typeof loadIepLedger === "function") ? loadIepLedger(uid) : { version: 1, updatedAt: Date.now(), groups: {} };
+const rosterStore = (uid && typeof loadLocalSeatRosterStore === "function") ? loadLocalSeatRosterStore(uid) : {};
+let tableOptsStore = {};
+let teacherNamePref = "";
+let evaluatorNamePref = "";
+if (uid) {
+try { tableOptsStore = JSON.parse(localStorage.getItem("aiepLocalIepTableOptsV1:" + uid) || "{}") || {}; } catch {}
+try { teacherNamePref = localStorage.getItem("aiepIepTeacherNamePrefV1:" + uid) || ""; } catch {}
+try { evaluatorNamePref = localStorage.getItem("aiepIepEvaluatorNamePrefV1:" + uid) || ""; } catch {}
+}
+const groupCnt = Object.keys(ledger?.groups || {}).length;
+let photoTotal = 0;
+const seenPhotoSeats = new Set();
+for (const [gk, gMap] of Object.entries(localSeatPhotoStoreMem || {})) {
+if (!gMap || typeof gMap !== "object") continue;
+for (const [sn, url] of Object.entries(gMap)) {
+if (typeof url === "string" && url.startsWith("data:image/")) {
+seenPhotoSeats.add(`${gk}:${sn}`);
+photoTotal++;
+}
+}
+}
+let rosterEntryCnt = 0;
+for (const rVal of Object.values(rosterStore || {})) {
+rosterEntryCnt += Object.keys(rVal?.map || {}).length + Object.keys(rVal?.modes || {}).length;
+}
+if (groupCnt === 0 && photoTotal === 0 && rosterEntryCnt === 0) {
+return { ok: false, message: "目前本機尚無學生照片、座號名單或 IEP 累計評量紀錄可供匯出。" };
+}
+const payload = {
+version: 1,
+aiepLocalBundleVersion: 157,
+exportedAt: Date.now(),
+groups: ledger?.groups || {},
+seatPhotos: localSeatPhotoStoreMem || {},
+seatPhotoNames: localSeatPhotoNamesMem || {},
+seatRosterStore: rosterStore || {},
+iepTableOptsStore: tableOptsStore || {},
+teacherNamePref,
+evaluatorNamePref
+};
+const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+const d = new Date();
+const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+a.href = url;
+a.download = `AiEP本機完整資料包_照片名單與IEP台帳_${ymd}.json`;
+document.body.append(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(url), 1500);
+return { ok: true, message: "已匯出本機完整資料包（含學生照片、座號名單與 IEP 台帳）！" };
+}
+
+async function importCompleteLocalPrivacyBundleFromObject(parsed) {
+if (!parsed || typeof parsed !== "object") {
+throw new Error("備份檔格式不正確。");
+}
+const hasGroups = Boolean(parsed.groups && typeof parsed.groups === "object");
+const hasPhotos = Boolean(parsed.seatPhotos && typeof parsed.seatPhotos === "object");
+const hasRoster = Boolean(parsed.seatRosterStore && typeof parsed.seatRosterStore === "object");
+const hasPhotoNames = Boolean(parsed.seatPhotoNames && typeof parsed.seatPhotoNames === "object");
+if (!hasGroups && !hasPhotos && !hasRoster && !hasPhotoNames) {
+throw new Error("找不到可匯入的 IEP 台帳、學生照片或座號名單資料。");
+}
+await hydrateLocalSeatPhotosFromVault();
+const uid = (typeof getActiveLocalAuthUidForIep === "function" ? getActiveLocalAuthUidForIep() : "") || "";
+const parts = [];
+
+if (hasGroups && uid && typeof loadIepLedger === "function" && typeof saveIepLedger === "function") {
+const inGroups = Object.entries(parsed.groups);
+if (inGroups.length > 0) {
+if (typeof mergeIncomingLedgerGroupIntoLocal === "function") {
+for (const [, gObj] of inGroups) {
+if (gObj && typeof gObj === "object") mergeIncomingLedgerGroupIntoLocal(uid, gObj);
+}
+}
+const cur = loadIepLedger(uid);
+cur.groups = cur.groups || {};
+for (const [gk, gObj] of inGroups) {
+if (!cur.groups[gk] && gObj && typeof gObj === "object") {
+cur.groups[gk] = gObj;
+}
+}
+cur.updatedAt = Date.now();
+saveIepLedger(uid, cur);
+parts.push(`${inGroups.length} 組 IEP 台帳`);
+}
+}
+
+if (hasRoster && uid && typeof loadLocalSeatRosterStore === "function") {
+const curRoster = loadLocalSeatRosterStore(uid);
+let mergedNamesCnt = 0;
+for (const [cgKey, incEntry] of Object.entries(parsed.seatRosterStore)) {
+if (!incEntry || typeof incEntry !== "object") continue;
+const prev = curRoster[cgKey] || { rawText: "", map: {}, modes: {} };
+const nextMap = { ...(prev.map || {}), ...(incEntry.map || {}) };
+const nextModes = { ...(prev.modes || {}), ...(incEntry.modes || {}) };
+mergedNamesCnt += Object.keys(incEntry.map || {}).length;
+const nextRaw = typeof serializeSeatRosterMapToText === "function"
+? serializeSeatRosterMapToText(nextMap)
+: (incEntry.rawText || prev.rawText || "");
+curRoster[cgKey] = { rawText: nextRaw, map: nextMap, modes: nextModes, updatedAt: Date.now() };
+}
+try { localStorage.setItem("aiepLocalSeatRosterV1:" + uid, JSON.stringify(curRoster)); } catch {}
+if (mergedNamesCnt > 0) parts.push(`座號名單與作答設定`);
+}
+
+if (uid && parsed.iepTableOptsStore && typeof parsed.iepTableOptsStore === "object") {
+try {
+const curOpts = JSON.parse(localStorage.getItem("aiepLocalIepTableOptsV1:" + uid) || "{}") || {};
+localStorage.setItem("aiepLocalIepTableOptsV1:" + uid, JSON.stringify({ ...curOpts, ...parsed.iepTableOptsStore }));
+} catch {}
+}
+if (uid && typeof parsed.teacherNamePref === "string" && parsed.teacherNamePref.trim()) {
+try {
+if (!localStorage.getItem("aiepIepTeacherNamePrefV1:" + uid)) {
+localStorage.setItem("aiepIepTeacherNamePrefV1:" + uid, parsed.teacherNamePref.trim());
+}
+} catch {}
+}
+if (uid && typeof parsed.evaluatorNamePref === "string" && parsed.evaluatorNamePref.trim()) {
+try {
+if (!localStorage.getItem("aiepIepEvaluatorNamePrefV1:" + uid)) {
+localStorage.setItem("aiepIepEvaluatorNamePrefV1:" + uid, parsed.evaluatorNamePref.trim());
+}
+} catch {}
+}
+
+let importedPhotoSeats = new Set();
+if (hasPhotos) {
+for (const [cgKey, pMap] of Object.entries(parsed.seatPhotos)) {
+if (!pMap || typeof pMap !== "object") continue;
+localSeatPhotoStoreMem[cgKey] = localSeatPhotoStoreMem[cgKey] || {};
+for (const [sn, dataUrl] of Object.entries(pMap)) {
+if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/")) {
+localSeatPhotoStoreMem[cgKey][String(sn)] = dataUrl;
+importedPhotoSeats.add(`${cgKey}:${sn}`);
+}
+}
+}
+}
+if (hasPhotoNames) {
+for (const [cgKey, nMap] of Object.entries(parsed.seatPhotoNames)) {
+if (!nMap || typeof nMap !== "object") continue;
+localSeatPhotoNamesMem[cgKey] = { ...(localSeatPhotoNamesMem[cgKey] || {}), ...nMap };
+for (const [sn, nm] of Object.entries(nMap)) {
+if (nm && String(nm).trim()) {
+syncSeatNicknameIntoLocalRosterStorage(Number(sn), String(nm).trim(), cgKey === "__DEFAULT__" ? "" : cgKey);
+}
+}
+}
+}
+if (hasPhotos || hasPhotoNames) {
+await persistLocalSeatPhotosToVault();
+if (importedPhotoSeats.size > 0) parts.push(`${importedPhotoSeats.size} 筆學生照片`);
+} else {
+notifyLocalSeatPhotosUpdatedUI();
+}
+if (typeof renderIepLedgerPanel === "function") {
+try { renderIepLedgerPanel(); } catch {}
+}
+if (typeof scheduleSyncSeatModesToCloudQuizzesAndHwRooms === "function") {
+try { scheduleSyncSeatModesToCloudQuizzesAndHwRooms(); } catch {}
+}
+return parts.length
+? `已成功匯入本機資料包（${parts.join("、")}）！`
+: "已成功匯入本機備份資料！";
 }
 
 window.addEventListener("storage", ev => {
@@ -3246,7 +3448,46 @@ function startActiveMicroSync() {
 clearInterval(microSyncTimer);
 microSyncTimer = setInterval(runMicroSyncTick, 600);
 }
+
+// ================= v157 Host Big-Screen Anti-Sleep WakeLock Controller =================
+let hostWakeLockSentinel = null;
+let hostShouldKeepScreenAwake = false;
+
+async function acquireHostScreenWakeLock() {
+hostShouldKeepScreenAwake = true;
+if (document.visibilityState && document.visibilityState !== "visible") return;
+if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+if (hostWakeLockSentinel && !hostWakeLockSentinel.released) return;
+try {
+const sentinel = await navigator.wakeLock.request("screen");
+if (!hostShouldKeepScreenAwake) {
+await sentinel.release().catch(() => {});
+return;
+}
+hostWakeLockSentinel = sentinel;
+sentinel.addEventListener("release", () => {
+if (hostWakeLockSentinel === sentinel) hostWakeLockSentinel = null;
+});
+} catch {}
+}
+
+async function releaseHostScreenWakeLock() {
+hostShouldKeepScreenAwake = false;
+const s = hostWakeLockSentinel;
+hostWakeLockSentinel = null;
+if (s) {
+try { await s.release(); } catch {}
+}
+}
+
+document.addEventListener("visibilitychange", () => {
+if (document.visibilityState === "visible" && hostShouldKeepScreenAwake) {
+acquireHostScreenWakeLock();
+}
+});
+
 function resetListeners() {
+releaseHostScreenWakeLock();
 clearInterval(countdown);
 clearInterval(microSyncTimer);
 microSyncTimer = null;
@@ -3265,6 +3506,7 @@ activeAnswersMap.clear();
 if (typeof clearHostActionEvalMemory === "function") clearHostActionEvalMemory();
 verifiedPhotoPassByQ.clear();
 if (typeof hDrawOriginalQMediaByKey !== "undefined") hDrawOriginalQMediaByKey.clear();
+if (typeof hostArchivedLiveDrawB64ByQ !== "undefined") hostArchivedLiveDrawB64ByQ.clear();
 hDrawBaseBgLoadedKey = "";
 hDrawBaseBgImg = null;
 hostLiveDrawCurrentQKey = "";
@@ -4764,6 +5006,8 @@ if (!ranked.length) $("rankList").textContent = "尚無玩家分數資料";
 }
 let renderedState = "";
 function renderRoom() {
+if (room && ["lobby", "question", "grading", "reveal", "leaderboard", "finished"].includes(room.status)) acquireHostScreenWakeLock();
+else releaseHostScreenWakeLock();
 if (room.status !== "question" || (room.narrationDoneIndex ?? -1) !== -1) stopClassroomSpeech();
 const state = room.status + ":" + room.currentIndex;
 if (state !== renderedState) {
@@ -8214,8 +8458,96 @@ return;
 notice("讀取拍照資料失敗：" + (err?.message || err));
 });
 }
+const hostArchivedLiveDrawB64ByQ = new Map();
+
+function slimInlineBase64Jpeg(dataUrl, maxW = 360, maxH = 270, quality = 0.50) {
+return new Promise(resolve => {
+if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return resolve(dataUrl || "");
+const im = new Image();
+im.onload = () => {
+try {
+const iw = im.naturalWidth || maxW, ih = im.naturalHeight || maxH;
+const sc = Math.min(1, maxW / Math.max(1, iw), maxH / Math.max(1, ih));
+const cw = Math.max(1, Math.round(iw * sc));
+const ch = Math.max(1, Math.round(ih * sc));
+const c = document.createElement("canvas");
+c.width = cw;
+c.height = ch;
+const ctx = c.getContext("2d");
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(0, 0, cw, ch);
+ctx.drawImage(im, 0, 0, cw, ch);
+const out = c.toDataURL("image/jpeg", quality);
+resolve(out.length < dataUrl.length ? out : dataUrl);
+} catch {
+resolve(dataUrl);
+}
+};
+im.onerror = () => resolve(dataUrl);
+im.src = dataUrl;
+});
+}
+
+async function compactRoomQuestionsForFirestoreLimit(questionsArr, activeQIdx, isClassroomMode) {
+if (!Array.isArray(questionsArr)) return questionsArr;
+const enc = new TextEncoder();
+const measureBytes = qs => enc.encode(JSON.stringify({ ...(room || {}), questions: qs })).length;
+const SAFE_BYTES_TARGET = 760000;
+if (measureBytes(questionsArr) <= SAFE_BYTES_TARGET) return questionsArr;
+
+const nextQs = questionsArr.map(q => ({ ...q }));
+const pinKey = roomRef?.id || "";
+
+// 第一階段（課堂同步模式）：優先將「已經考完的舊題目 (idx < activeQIdx)」內嵌大圖轉為輕量縮圖，主持端本機仍保留原畫質快取
+if (isClassroomMode) {
+for (let idx = 0; idx < activeQIdx; idx++) {
+const b64 = nextQs[idx]?.imageBase64 || "";
+if (b64.length > 26000 && !mediaId(nextQs[idx]?.imageDriveId)) {
+if (pinKey && !hostArchivedLiveDrawB64ByQ.has(`${pinKey}:${idx}`)) {
+hostArchivedLiveDrawB64ByQ.set(`${pinKey}:${idx}`, b64);
+}
+nextQs[idx].imageBase64 = await slimInlineBase64Jpeg(b64, 360, 270, 0.48);
+if (measureBytes(nextQs) <= SAFE_BYTES_TARGET) return nextQs;
+}
+}
+}
+
+// 第二階段：若仍超過 780KB（例如學生自答模式或超大題數），將非當前題目中體積最大的內嵌圖片適度瘦身至 480x360
+if (measureBytes(questionsArr) > 780000) {
+const candidates = nextQs
+.map((q, idx) => ({ idx, len: (q?.imageBase64 || "").length }))
+.filter(x => x.idx !== activeQIdx && x.len > 36000 && !mediaId(nextQs[x.idx]?.imageDriveId))
+.sort((a, b) => b.len - a.len);
+for (const cand of candidates) {
+const origB64 = nextQs[cand.idx].imageBase64;
+if (pinKey && !hostArchivedLiveDrawB64ByQ.has(`${pinKey}:${cand.idx}`)) {
+hostArchivedLiveDrawB64ByQ.set(`${pinKey}:${cand.idx}`, origB64);
+}
+nextQs[cand.idx].imageBase64 = await slimInlineBase64Jpeg(origB64, 480, 360, 0.54);
+if (measureBytes(nextQs) <= SAFE_BYTES_TARGET) return nextQs;
+}
+}
+
+// 第三階段保底（課堂同步模式極端多題）：若仍逼近上限，釋放已結束舊題目的雲端內嵌欄位（主持端本機依舊保有完整原圖）
+if (isClassroomMode && measureBytes(nextQs) > 860000) {
+for (let idx = 0; idx < activeQIdx; idx++) {
+const b64 = nextQs[idx]?.imageBase64 || "";
+if (b64.length > 0 && !mediaId(nextQs[idx]?.imageDriveId)) {
+if (pinKey && !hostArchivedLiveDrawB64ByQ.has(`${pinKey}:${idx}`)) {
+hostArchivedLiveDrawB64ByQ.set(`${pinKey}:${idx}`, b64);
+}
+nextQs[idx].imageBase64 = "";
+if (measureBytes(nextQs) <= 820000) break;
+}
+}
+}
+return nextQs;
+}
+
 async function getQuestionReferenceJpegBase64(qIndex, question) {
 if (!question) return "";
+const localArch = hostArchivedLiveDrawB64ByQ.get(`${roomRef?.id || ""}:${qIndex}`);
+if (localArch) return localArch;
 const cacheKey = `${roomRef?.id || ""}:${qIndex}:${question.imageDriveId || fastB64Key(question.imageBase64 || "")}`;
 if (refImageB64Cache.has(cacheKey)) return refImageB64Cache.get(cacheKey);
 if (typeof question.imageBase64 === "string" && question.imageBase64.startsWith("data:image/")) {
@@ -10789,7 +11121,7 @@ showView("setupView");
 }
 });
 $("retrySetupBtn").onclick = () => setup(true);
-document.addEventListener("click", () => { unlockAudio(); primeClassroomSpeech(); });
+document.addEventListener("click", () => { unlockAudio(); primeClassroomSpeech(); if (hostShouldKeepScreenAwake) acquireHostScreenWakeLock(); });
 $("pwaInstallAppBtn")?.addEventListener("click", triggerPwaInstallFlow);
 hydrateLocalSeatPhotosFromVault();
 $("hostHeaderSeatPhotosBtn")?.addEventListener("click", () => openLocalSeatPhotoManagerModal());
@@ -11316,7 +11648,26 @@ let hostLiveDrawOpen = false;
 let hostLiveDrawAutoOpenedKey = "";
 let hostLiveDrawCurrentQKey = "";
 let hDrawItems = [];
+let hDrawRedoItems = [];
+let hDrawClearArmTimer = 0;
 let hDrawActiveItem = null;
+
+function disarmHDrawClearConfirm() {
+clearTimeout(hDrawClearArmTimer);
+hDrawClearArmTimer = 0;
+const btn = $("hDrawClearBtn");
+if (btn) {
+btn.dataset.armed = "";
+btn.textContent = "🗑️ 清空";
+btn.style.background = "";
+}
+}
+
+function syncHDrawHistoryButtonsUI() {
+if ($("hDrawUndoBtn")) $("hDrawUndoBtn").disabled = !hDrawItems.length;
+if ($("hDrawRedoBtn")) $("hDrawRedoBtn").disabled = !hDrawRedoItems.length;
+if (!hDrawItems.length) disarmHDrawClearConfirm();
+}
 let hDrawPointerId = null;
 let hDrawColor = "#1e293b";
 let hDrawSize = 8;
@@ -11465,6 +11816,9 @@ const qAutoKey = `${roomRef?.id || ""}:${room?.currentIndex ?? -1}`;
 if (hostLiveDrawCurrentQKey !== qAutoKey) {
 hostLiveDrawCurrentQKey = qAutoKey;
 hDrawItems = [];
+hDrawRedoItems = [];
+disarmHDrawClearConfirm();
+syncHDrawHistoryButtonsUI();
 hDrawActiveItem = null;
 hDrawPointerId = null;
 if (hostLiveDrawOpen) {
@@ -11483,6 +11837,9 @@ $("hostToggleLiveDrawBtn")?.classList.toggle("hidden", !(isCanvasQ && ["question
 if (isCanvasQ && room?.status === "question" && !hasImg && hostLiveDrawAutoOpenedKey !== qAutoKey) {
 hostLiveDrawAutoOpenedKey = qAutoKey;
 hDrawItems = [];
+hDrawRedoItems = [];
+disarmHDrawClearConfirm();
+syncHDrawHistoryButtonsUI();
 toggleHostLiveDrawBox(true);
 } else if (!isCanvasQ || !["question", "reveal"].includes(room?.status)) {
 if (hostLiveDrawOpen) toggleHostLiveDrawBox(false);
@@ -12034,12 +12391,17 @@ effectiveModeFlags.canvasDashed
 );
 const curTraceIdx = (Array.isArray(correctIndexes) && Number.isInteger(Number(correctIndexes[qIdx]))) ? Number(correctIndexes[qIdx]) : -1;
 const encodedText = encodeQuestionModeInText(typedPrompt, { ...effectiveModeFlags, traceChoiceIdx: curTraceIdx });
-const updatedQuestions = room.questions.map((qItem, idx) => idx === qIdx ? {
+if (jpegUrl && roomRef?.id) {
+hostArchivedLiveDrawB64ByQ.set(`${roomRef.id}:${qIdx}`, jpegUrl);
+}
+const rawUpdatedQuestions = room.questions.map((qItem, idx) => idx === qIdx ? {
 ...qItem,
 text: encodedText,
 imageBase64: keepOrigDriveOnly ? (origMedia.base64 || "") : jpegUrl,
 imageDriveId: keepOrigDriveOnly ? origMedia.driveId : ""
 } : qItem);
+const isClassroomModeNow = (room.playMode || "classroom") === "classroom";
+const updatedQuestions = await compactRoomQuestionsForFirestoreLimit(rawUpdatedQuestions, qIdx, isClassroomModeNow);
 refImageB64Cache.clear();
 
 for (const k of [...verifiedPhotoPassByQ.keys()]) {
@@ -12135,8 +12497,49 @@ if (!b) return;
 hDrawSize = Number(b.dataset.size) || 8;
 document.querySelectorAll("#hDrawSizeGroup .hDrawToolBtn[data-size]").forEach(x => x.classList.toggle("active", x === b));
 });
-$("hDrawUndoBtn").onclick = () => { if (hDrawItems.length) { hDrawItems.pop(); redrawHostLiveDrawCanvas(false); } };
-$("hDrawClearBtn").onclick = () => { hDrawItems = []; redrawHostLiveDrawCanvas(false); };
+const performHDrawUndo = () => {
+if (!hDrawItems.length) return;
+hDrawRedoItems.push(hDrawItems.pop());
+disarmHDrawClearConfirm();
+syncHDrawHistoryButtonsUI();
+redrawHostLiveDrawCanvas(false);
+};
+const performHDrawRedo = () => {
+if (!hDrawRedoItems.length) return;
+hDrawItems.push(hDrawRedoItems.pop());
+disarmHDrawClearConfirm();
+syncHDrawHistoryButtonsUI();
+redrawHostLiveDrawCanvas(false);
+};
+$("hDrawUndoBtn").onclick = performHDrawUndo;
+$("hDrawRedoBtn").onclick = performHDrawRedo;
+$("hDrawClearBtn").onclick = () => {
+if (!hDrawItems.length) return;
+const btn = $("hDrawClearBtn");
+if (btn.dataset.armed !== "1") {
+btn.dataset.armed = "1";
+btn.textContent = "❓ 再點清空";
+btn.style.background = "#fee2e2";
+clearTimeout(hDrawClearArmTimer);
+hDrawClearArmTimer = setTimeout(disarmHDrawClearConfirm, 3000);
+return;
+}
+hDrawItems = [];
+hDrawRedoItems = [];
+disarmHDrawClearConfirm();
+syncHDrawHistoryButtonsUI();
+redrawHostLiveDrawCanvas(false);
+};
+document.addEventListener("keydown", ev => {
+if (!hostLiveDrawOpen || $("hostLiveDrawBox")?.classList.contains("hidden")) return;
+const tag = document.activeElement?.tagName;
+if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+if ((ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+const k = String(ev.key || "").toLowerCase();
+if (k === "z" && !ev.shiftKey) { ev.preventDefault(); performHDrawUndo(); }
+else if (k === "y" || (k === "z" && ev.shiftKey)) { ev.preventDefault(); performHDrawRedo(); }
+}
+});
 const getPt = e => {
 const r = c.getBoundingClientRect();
 return {
@@ -12158,6 +12561,9 @@ redrawHostLiveDrawCanvas(false);
 const filledCanvas = createGapClosingFloodFillCanvas(hDrawInkLayer, pt.x, pt.y, hDrawColor, hDrawBaseBgVisible ? hDrawBaseBgImg : null);
 if (filledCanvas) {
 hDrawItems.push({ tool: "fill", color: hDrawColor, fillCanvas: filledCanvas });
+hDrawRedoItems = [];
+disarmHDrawClearConfirm();
+syncHDrawHistoryButtonsUI();
 redrawHostLiveDrawCanvas(false);
 }
 return;
@@ -12187,6 +12593,9 @@ function tPts(arr) { return arr; }
 const finishStroke = e => {
 if (!hDrawActiveItem || (e && e.pointerId !== undefined && e.pointerId !== hDrawPointerId)) return;
 hDrawItems.push(hDrawActiveItem);
+hDrawRedoItems = [];
+disarmHDrawClearConfirm();
+syncHDrawHistoryButtonsUI();
 hDrawActiveItem = null;
 hDrawPointerId = null;
 redrawHostLiveDrawCanvas(false);
