@@ -14,14 +14,14 @@
   if (!isIOS) {
     const ml = document.createElement("link");
     ml.rel = "manifest";
-    ml.href = "./play-manifest.json?v=152";
+    ml.href = "./play-manifest.json?v=153";
     document.head.appendChild(ml);
   }
 })();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27112%27%20fill%3D%27%23f8fafc%27%20stroke%3D%27%23cbd5e1%27%20stroke-width%3D%2716%27%2F%3E%3Cpath%20d%3D%27M136%2072%20H216%20A28%2028%200%200%201%20244%20100%20V216%20A28%2028%200%200%201%20216%20244%20H100%20A28%2028%200%200%201%2072%20216%20V136%20A64%2064%200%200%201%20136%2072%20Z%27%20fill%3D%27%23fadce4%27%20stroke%3D%27%23e6a8ba%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M296%2072%20H376%20A64%2064%200%200%201%20440%20136%20V216%20A28%2028%200%200%201%20412%20244%20H296%20A28%2028%200%200%201%20268%20216%20V100%20A28%2028%200%200%201%20296%2072%20Z%27%20fill%3D%27%23fcf0c8%27%20stroke%3D%27%23e5ca7e%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M100%20268%20H216%20A28%2028%200%200%201%20244%20296%20V412%20A28%2028%200%200%201%20216%20440%20H136%20A64%2064%200%200%201%2072%20376%20V296%20A28%2028%200%200%201%20100%20268%20Z%27%20fill%3D%27%23dcecfb%27%20stroke%3D%27%239ec7f0%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M296%20268%20H412%20A28%2028%200%200%201%20440%20296%20V376%20A64%2064%200%200%201%20376%20440%20H296%20A28%2028%200%200%201%20268%20412%20V296%20A28%2028%200%200%201%20296%20268%20Z%27%20fill%3D%27%23d7f3e5%27%20stroke%3D%27%2395d5b7%27%20stroke-width%3D%2710%27%2F%3E%3Ccircle%20cx%3D%27256%27%20cy%3D%27256%27%20r%3D%2774%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23cbd5e1%27%20stroke-width%3D%278%27%2F%3E%3Cpath%20d%3D%27M256%20198%20L269%20235%20L306%20248%20L269%20261%20L256%20298%20L243%20261%20L206%20248%20L243%20235%20Z%27%20fill%3D%27%235b7cfa%27%2F%3E%3Ccircle%20cx%3D%27294%27%20cy%3D%27212%27%20r%3D%2710%27%20fill%3D%27%23e59fb3%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=152">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=152">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=153">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=153">
 
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -944,7 +944,7 @@ stepsHtml = `
 }
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-play-180.png?v=152" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-play-180.png?v=153" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e293b;line-height:1.3">📲 加入「AiEP 搶答器」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#0f766e;margin-top:2px">非全螢幕一般視窗・完整支援語音麥克風</div>
@@ -983,7 +983,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=152", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=153", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
