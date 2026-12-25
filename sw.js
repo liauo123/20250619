@@ -1,6 +1,6 @@
-// AiEP Platform v150 Smart Split-Strategy Service Worker
-const SHELL_CACHE = "aiep-shell-v150";
-const STATIC_LIB_CACHE = "aiep-libs-v150";
+// AiEP Platform v151 Smart Split-Strategy Service Worker
+const SHELL_CACHE = "aiep-shell-v151";
+const STATIC_LIB_CACHE = "aiep-libs-v151";
 
 const SHELL_FILES = [
   "./",
@@ -9,12 +9,12 @@ const SHELL_FILES = [
   "./play.html",
   "./manifest.json",
   "./play-manifest.json",
-  "./icons/aiep-host-180.png",
-  "./icons/aiep-host-192.png",
-  "./icons/aiep-host-512.png",
-  "./icons/aiep-play-180.png",
-  "./icons/aiep-play-192.png",
-  "./icons/aiep-play-512.png"
+  "./aiep-host-180.png",
+  "./aiep-host-192.png",
+  "./aiep-host-512.png",
+  "./aiep-play-180.png",
+  "./aiep-play-192.png",
+  "./aiep-play-512.png"
 ];
 
 const IMMUTABLE_CDN_HOSTS = new Set([
