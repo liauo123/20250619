@@ -14,14 +14,14 @@
   if (!isIOS) {
     const ml = document.createElement("link");
     ml.rel = "manifest";
-    ml.href = "./play-manifest.json?v=158";
+    ml.href = "./play-manifest.json?v=159";
     document.head.appendChild(ml);
   }
 })();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=158">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=158">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=159">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=159">
 
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -89,6 +89,11 @@
   .joinBrandBadge{font-size:14.5px;gap:6px}
   .joinInstallBtn{padding:0 10px;font-size:12px;height:32px}
 }
+
+@keyframes aiepHintFlashIn{0%{opacity:.25;transform:scale(1.015)}50%{opacity:1;transform:scale(1)}100%{opacity:1;transform:scale(1)}}
+#drawTeacherHintCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#drawTeacherHintCanvas.hintFlash{animation:aiepHintFlashIn .45s ease-out}
+
 </style>
 </head>
 <body>
@@ -206,8 +211,8 @@
 <input id="nativePhotoInput" type="file" accept="image/*" capture="environment" class="hidden">
 </div>
 <div id="photoTeacherHintBox" class="hidden" style="margin-top:8px;padding:8px 10px;background:#fff1f2;border:2px solid #fda4af;border-radius:12px;text-align:center">
-<div style="font-size:12.5px;font-weight:900;color:#be123c;margin-bottom:5px">🖍️ 老師紅筆標示提示（請對照標示處重新對準拍攝）：</div>
-<img id="photoTeacherHintImg" alt="老師紅筆提示照片" style="max-width:100%;max-height:190px;border-radius:8px;border:1.5px solid #fecdd3;object-fit:contain;background:#0f172a">
+<div style="font-size:12.5px;font-weight:900;color:#be123c;margin-bottom:5px">🖍️ 老師紅筆標示提示（請對照紅筆圈選處重新拍攝）：</div>
+<canvas id="photoTeacherHintCanvas" width="640" height="480" style="max-width:100%;max-height:200px;width:auto;height:auto;border-radius:8px;border:1.5px solid #fecdd3;background:#0f172a;display:block;margin:0 auto"></canvas>
 </div>
 <div id="photoVerifyStatus" class="photoStatusBanner">請拍下與題目相符的照片，未符合可重複再拍直到通過！</div>
 </div>
@@ -250,7 +255,7 @@
 <div id="drawBoardStage" class="drawBoardStage hasGrid">
 <img id="drawEvalUnderlayImg" class="hidden" referrerpolicy="no-referrer" alt="淺色基準底圖">
 <canvas id="drawEvalCanvas" width="720" height="540" aria-label="畫布評量繪圖區"></canvas>
-<img id="drawTeacherHintOverlayImg" class="hidden" alt="老師紅筆圈選提示" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:4">
+<canvas id="drawTeacherHintCanvas" width="720" height="540" class="hidden" aria-hidden="true"></canvas>
 </div>
 </div>
 <div class="canvasSubmitRow" style="display:flex;gap:8px;flex-wrap:wrap">
@@ -951,7 +956,7 @@ stepsHtml = `
 }
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-play-180.png?v=158" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-play-180.png?v=159" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e293b;line-height:1.3">📲 加入「AiEP 搶答器」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#0f766e;margin-top:2px">非全螢幕一般視窗・完整支援語音麥克風</div>
@@ -990,7 +995,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=158", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=159", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -6296,8 +6301,10 @@ if (Number.isInteger(data.attempts) && data.attempts > photoAttemptCounter) {
 photoAttemptCounter = data.attempts;
 }
 const status = String(data.status || "");
+const hintStrokesStr = typeof data.teacherHintStrokes === "string" ? data.teacherHintStrokes : "";
 const hintUrlStr = typeof data.teacherHintDataUrl === "string" ? data.teacherHintDataUrl : "";
-const decisionSig = `${data.attemptId || ""}:${status}:${data.feedback || ""}:${hintUrlStr.length}:${hintUrlStr.slice(-24)}`;
+const revSec = data.reviewedAt?.seconds ?? data.reviewedAt?.toMillis?.() ?? "";
+const decisionSig = `${data.attemptId || ""}:${status}:${data.feedback || ""}:${hintStrokesStr.length}:${hintStrokesStr.slice(-32)}:${hintUrlStr.length}:${revSec}`;
 if (status === "pending_teacher") {
 photoAwaitingVerify = true;
 const isCv = Boolean(getEffectiveQuestionMode().canvasDraw);
@@ -6324,8 +6331,10 @@ status,
 approved: status === "passed",
 choiceIndex: Number.isInteger(data.choiceIndex) ? data.choiceIndex : 0,
 feedback: data.feedback || "",
+teacherHintStrokes: hintStrokesStr,
 teacherHintDataUrl: hintUrlStr,
-teacherHintKind: String(data.teacherHintKind || "")
+teacherHintKind: String(data.teacherHintKind || ""),
+studentPhotoDataUrl: typeof data.imageDataUrl === "string" ? data.imageDataUrl : ""
 });
 }
 };
@@ -6340,12 +6349,13 @@ setPhotoVerifyBanner("⚠️ 尚未在 Firebase 後台開放 photos 規則！請
 }
 });
 photoPollFallbackTimer = setInterval(async () => {
-if (generation !== activeSession || activeQuestionIndex() !== index || !photoAwaitingVerify) return;
+if (generation !== activeSession || activeQuestionIndex() !== index || room?.status !== "question") return;
+if (!photoAwaitingVerify && photoAttemptCounter <= 0) return;
 try {
 const snap = await ref.get({ source: "server" });
 if (snap.exists) applyPhotoDocSnapshot(snap.data({ serverTimestamps: "estimate" }));
 } catch {}
-}, 1600);
+}, 1800);
 }
 function syncPhotoCapturePanelForQuestion(index) {
 watchStudentPhotoDocForQuestion(index);
@@ -6515,46 +6525,153 @@ $("photoCamVideo").classList.remove("hidden");
 }
 }
 let drawTeacherHintHidden = false;
-let activeTeacherHintDataUrl = "";
+let hasActiveTeacherHintOverlay = false;
+
+function parseTeacherHintStrokesJson(rawStr) {
+if (!rawStr || typeof rawStr !== "string") return [];
+try {
+const arr = JSON.parse(rawStr);
+if (!Array.isArray(arr)) return [];
+return arr
+.map(st => ({
+color: String(st?.c || st?.color || "#ef4444"),
+width: Math.max(2, Math.min(40, Number(st?.w || st?.width) || 6)),
+pts: Array.isArray(st?.p || st?.pts) ? (st.p || st.pts) : []
+}))
+.filter(st => st.pts.length > 0);
+} catch {
+return [];
+}
+}
+
+function paintTeacherHintStrokesOnCanvas(ctx, cw, ch, strokesList) {
+if (!ctx || !Array.isArray(strokesList)) return;
+const scaleFactor = cw / 720;
+for (const st of strokesList) {
+const pts = st.pts;
+if (!pts?.length) continue;
+const lw = Math.max(2.5, (st.width || 6) * scaleFactor);
+const isTranslucent = /^rgba\(/i.test(String(st.color || "").trim());
+ctx.save();
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+const buildPath = () => {
+ctx.beginPath();
+if (pts.length === 1) {
+ctx.arc(pts[0][0] * cw, pts[0][1] * ch, lw / 2, 0, Math.PI * 2);
+} else {
+ctx.moveTo(pts[0][0] * cw, pts[0][1] * ch);
+for (let i = 1; i < pts.length; i++) {
+ctx.lineTo(pts[i][0] * cw, pts[i][1] * ch);
+}
+}
+};
+if (!isTranslucent) {
+if (pts.length === 1) {
+ctx.fillStyle = "rgba(255,255,255,0.94)";
+ctx.beginPath();
+ctx.arc(pts[0][0] * cw, pts[0][1] * ch, lw / 2 + 2.5 * scaleFactor, 0, Math.PI * 2);
+ctx.fill();
+} else {
+buildPath();
+ctx.strokeStyle = "rgba(255,255,255,0.94)";
+ctx.lineWidth = lw + 4 * scaleFactor;
+ctx.stroke();
+}
+}
+buildPath();
+if (pts.length === 1) {
+ctx.fillStyle = st.color || "#ef4444";
+ctx.fill();
+} else {
+ctx.strokeStyle = st.color || "#ef4444";
+ctx.lineWidth = lw;
+ctx.stroke();
+}
+ctx.restore();
+}
+}
 
 function clearStudentTeacherHintUI() {
-activeTeacherHintDataUrl = "";
+hasActiveTeacherHintOverlay = false;
 drawTeacherHintHidden = false;
-const cvImg = $("drawTeacherHintOverlayImg");
-if (cvImg) {
-cvImg.classList.add("hidden");
-cvImg.removeAttribute("src");
+const cv = $("drawTeacherHintCanvas");
+if (cv) {
+cv.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
+cv.classList.add("hidden");
+cv.classList.remove("hintFlash");
 }
 $("drawToggleTeacherHintBtn")?.classList.add("hidden");
 const phBox = $("photoTeacherHintBox");
-const phImg = $("photoTeacherHintImg");
+const phCv = $("photoTeacherHintCanvas");
 if (phBox) phBox.classList.add("hidden");
-if (phImg) phImg.removeAttribute("src");
+if (phCv) phCv.getContext("2d")?.clearRect(0, 0, phCv.width, phCv.height);
 }
 
-function applyStudentTeacherHintUI(isCanvas, hintDataUrl) {
-if (!hintDataUrl || !hintDataUrl.startsWith("data:image/")) {
+function applyStudentTeacherHintUI(isCanvas, hintStrokesStr, legacyHintDataUrl = "", studentPhotoDataUrl = "") {
+const strokesList = parseTeacherHintStrokesJson(hintStrokesStr);
+const hasLegacyImg = Boolean(legacyHintDataUrl && legacyHintDataUrl.startsWith("data:image/"));
+if (!strokesList.length && !hasLegacyImg) {
 clearStudentTeacherHintUI();
 return;
 }
-activeTeacherHintDataUrl = hintDataUrl;
+hasActiveTeacherHintOverlay = true;
 drawTeacherHintHidden = false;
 if (isCanvas) {
-const cvImg = $("drawTeacherHintOverlayImg");
+const cv = $("drawTeacherHintCanvas");
 const toggleBtn = $("drawToggleTeacherHintBtn");
-if (cvImg) {
-cvImg.src = hintDataUrl;
-cvImg.classList.remove("hidden");
+if (cv) {
+cv.width = 720;
+cv.height = 540;
+const ctx = cv.getContext("2d");
+ctx.clearRect(0, 0, 720, 540);
+if (strokesList.length) {
+paintTeacherHintStrokesOnCanvas(ctx, 720, 540, strokesList);
+} else if (hasLegacyImg) {
+const im = new Image();
+im.onload = () => {
+if (hasActiveTeacherHintOverlay) ctx.drawImage(im, 0, 0, 720, 540);
+};
+im.src = legacyHintDataUrl;
+}
+cv.classList.remove("hidden", "hintFlash");
+void cv.offsetWidth;
+cv.classList.add("hintFlash");
 }
 if (toggleBtn) {
-toggleBtn.textContent = "🖍️ 隱藏老師標示";
+toggleBtn.textContent = "🖍️ 隱藏老師紅筆";
 toggleBtn.classList.remove("hidden");
 }
 } else {
 const phBox = $("photoTeacherHintBox");
-const phImg = $("photoTeacherHintImg");
-if (phImg) phImg.src = hintDataUrl;
-if (phBox) phBox.classList.remove("hidden");
+const phCv = $("photoTeacherHintCanvas");
+if (phCv && phBox) {
+const pCtx = phCv.getContext("2d");
+const baseSrc = (hasLegacyImg && !strokesList.length) ? legacyHintDataUrl : studentPhotoDataUrl;
+if (baseSrc && baseSrc.startsWith("data:image/")) {
+const im = new Image();
+im.onload = () => {
+const iw = im.naturalWidth || 640;
+const ih = im.naturalHeight || 480;
+phCv.width = 640;
+phCv.height = Math.max(320, Math.min(960, Math.round(640 * (ih / Math.max(1, iw)))));
+pCtx.fillStyle = "#0f172a";
+pCtx.fillRect(0, 0, phCv.width, phCv.height);
+pCtx.drawImage(im, 0, 0, phCv.width, phCv.height);
+if (strokesList.length) {
+paintTeacherHintStrokesOnCanvas(pCtx, phCv.width, phCv.height, strokesList);
+}
+};
+im.src = baseSrc;
+} else if (strokesList.length) {
+phCv.width = 640;
+phCv.height = 480;
+pCtx.fillStyle = "#0f172a";
+pCtx.fillRect(0, 0, 640, 480);
+paintTeacherHintStrokesOnCanvas(pCtx, 640, 480, strokesList);
+}
+phBox.classList.remove("hidden");
+}
 }
 }
 
@@ -6584,12 +6701,20 @@ await submitChoice(targetChoice);
 photoSubmitting = false;
 }
 } else {
-if (answer && room.status === "question") {
+if (room.status === "question") {
 answer = null;
 sendingIndex = -1;
+feedbackIndex = -1;
 }
+// 先執行 render() 確保畫布／拍照作答區已完整展開並解除鎖定，再繪製紅筆提示與寫入退回狀態列（避免被 render 覆蓋）
+render();
 updateStudentPeerBadge(false, "🟢 官方雲端傳圖就緒");
-applyStudentTeacherHintUI(isCanvas, msg.teacherHintDataUrl || "");
+applyStudentTeacherHintUI(
+isCanvas,
+msg.teacherHintStrokes || "",
+msg.teacherHintDataUrl || "",
+msg.studentPhotoDataUrl || ""
+);
 playFeedback(false);
 if (isCanvas) {
 if ($("submitCanvasDrawBtn")) {
@@ -6597,6 +6722,7 @@ $("submitCanvasDrawBtn").disabled = false;
 $("submitCanvasDrawBtn").textContent = "🎨 修改完成，再次送出比對";
 }
 setCanvasVerifyBanner(`❌ 還差一點點：${msg.feedback || "已為你保留畫布筆跡，請直接補畫修改後再按送出喔！"}`, "retry");
+requestAnimationFrame(fitEvalDrawCanvas);
 } else {
 $("snapPhotoBtn").disabled = false;
 $("snapPhotoBtn").textContent = "📷 再拍一次送出比對";
@@ -6609,7 +6735,6 @@ $("photoCamVideo").classList.remove("hidden");
 startLivePhotoCamera();
 }
 }
-render();
 }
 }
 $("snapPhotoBtn").onclick = async () => {
@@ -7892,11 +8017,11 @@ if (drawEraserOn) drawFillOn = false;
 syncDrawActiveToolButtonsUI();
 };
 $("drawToggleTeacherHintBtn")?.addEventListener("click", () => {
-if (!activeTeacherHintDataUrl) return;
+if (!hasActiveTeacherHintOverlay) return;
 drawTeacherHintHidden = !drawTeacherHintHidden;
-$("drawTeacherHintOverlayImg")?.classList.toggle("hidden", drawTeacherHintHidden);
+$("drawTeacherHintCanvas")?.classList.toggle("hidden", drawTeacherHintHidden);
 if ($("drawToggleTeacherHintBtn")) {
-$("drawToggleTeacherHintBtn").textContent = drawTeacherHintHidden ? "🖍️ 顯示老師標示" : "🖍️ 隱藏老師標示";
+$("drawToggleTeacherHintBtn").textContent = drawTeacherHintHidden ? "🖍️ 顯示老師紅筆" : "🖍️ 隱藏老師紅筆";
 }
 });
 $("drawToggleHideUnderlayBtn")?.addEventListener("click", () => {

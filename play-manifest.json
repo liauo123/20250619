@@ -10,19 +10,19 @@
   "theme_color": "#f8fafc",
   "icons": [
     {
-      "src": "./aiep-play-192.png?v=158",
+      "src": "./aiep-play-192.png?v=159",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./aiep-play-512.png?v=158",
+      "src": "./aiep-play-512.png?v=159",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./aiep-play-512.png?v=158",
+      "src": "./aiep-play-512.png?v=159",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
