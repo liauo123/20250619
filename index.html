@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AiEP平台">
-<link rel="manifest" href="./manifest.json?v=151">
+<link rel="manifest" href="./manifest.json?v=152">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27112%27%20fill%3D%27%23f8fafc%27%20stroke%3D%27%23cbd5e1%27%20stroke-width%3D%2716%27%2F%3E%3Cpath%20d%3D%27M136%2072%20H216%20A28%2028%200%200%201%20244%20100%20V216%20A28%2028%200%200%201%20216%20244%20H100%20A28%2028%200%200%201%2072%20216%20V136%20A64%2064%200%200%201%20136%2072%20Z%27%20fill%3D%27%23fadce4%27%20stroke%3D%27%23e6a8ba%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M296%2072%20H376%20A64%2064%200%200%201%20440%20136%20V216%20A28%2028%200%200%201%20412%20244%20H296%20A28%2028%200%200%201%20268%20216%20V100%20A28%2028%200%200%201%20296%2072%20Z%27%20fill%3D%27%23fcf0c8%27%20stroke%3D%27%23e5ca7e%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M100%20268%20H216%20A28%2028%200%200%201%20244%20296%20V412%20A28%2028%200%200%201%20216%20440%20H136%20A64%2064%200%200%201%2072%20376%20V296%20A28%2028%200%200%201%20100%20268%20Z%27%20fill%3D%27%23dcecfb%27%20stroke%3D%27%239ec7f0%27%20stroke-width%3D%2710%27%2F%3E%3Cpath%20d%3D%27M296%20268%20H412%20A28%2028%200%200%201%20440%20296%20V376%20A64%2064%200%200%201%20376%20440%20H296%20A28%2028%200%200%201%20268%20412%20V296%20A28%2028%200%200%201%20296%20268%20Z%27%20fill%3D%27%23d7f3e5%27%20stroke%3D%27%2395d5b7%27%20stroke-width%3D%2710%27%2F%3E%3Crect%20x%3D%27172%27%20y%3D%27204%27%20width%3D%27168%27%20height%3D%27104%27%20rx%3D%2752%27%20fill%3D%27%23ffffff%27%20stroke%3D%27%23cbd5e1%27%20stroke-width%3D%278%27%2F%3E%3Ctext%20x%3D%27256%27%20y%3D%27271%27%20font-family%3D%27sans-serif%27%20font-size%3D%2748%27%20font-weight%3D%27900%27%20fill%3D%27%23334155%27%20text-anchor%3D%27middle%27%3EAiEP%3C%2Ftext%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=151">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=151">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=152">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=152">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
@@ -236,6 +236,27 @@ input,select,textarea{border:1.5px solid #94a3b8}
 .unitStageOptBtn.cat-other.isActive{background:#0284c7;color:#fff;border-color:#0c4a6e}
 .unitStageCountTag{font-size:11px;font-weight:900;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.82);color:inherit}
 .unitStageOptBtn.isActive .unitStageCountTag{background:rgba(0,0,0,.22);color:#fff}
+
+/* === v152 Local-Only Seat Student Photo Manager & Avatars === */
+.seatPhotoModalBackdrop{position:fixed;inset:0;z-index:9500;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:14px}
+.seatPhotoModalCard{background:#fff;color:#1e293b;width:min(960px,96vw);max-height:92dvh;border-radius:20px;box-shadow:0 24px 64px rgba(15,23,42,.35);display:flex;flex-direction:column;overflow:hidden;border:2px solid #cbd5e1}
+.seatPhotoModalHead{padding:13px 18px;background:linear-gradient(135deg,#1e3a8a,#0f766e);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.seatPhotoModalToolbar{padding:10px 16px;background:#f8fafc;border-bottom:1.5px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.seatPhotoDropBar{margin:10px 16px 4px;padding:10px 14px;border:2px dashed #60a5fa;border-radius:13px;background:#eff6ff;color:#1e3a8a;font-size:13px;font-weight:800;text-align:center;cursor:pointer;transition:background .15s}
+.seatPhotoDropBar:hover,.seatPhotoDropBar.dragover{background:#dbeafe}
+.seatPhotoGridWrap{flex:1;min-height:0;overflow-y:auto;padding:10px 16px 16px}
+.seatPhotoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
+.seatPhotoCell{background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;padding:9px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;position:relative;transition:border-color .15s,box-shadow .15s}
+.seatPhotoCell.hasPhoto{border-color:#2dd4bf;background:#f0fdfa;box-shadow:0 3px 10px rgba(15,118,110,.08)}
+.seatPhotoThumb{width:68px;height:68px;border-radius:50%;object-fit:cover;background:#f1f5f9;border:2.5px solid #cbd5e1;display:grid;place-items:center;font-size:20px;font-weight:900;color:#64748b;cursor:pointer;overflow:hidden;flex-shrink:0}
+.seatPhotoCell.hasPhoto .seatPhotoThumb{border-color:#0d9488}
+.seatPhotoLabel{font-size:12.5px;font-weight:900;color:#1e293b;line-height:1.25;word-break:break-word}
+.seatPhotoBtnRow{display:flex;gap:4px;width:100%;justify-content:center}
+.seatPhotoMiniBtn{padding:3px 8px;font-size:11.5px;font-weight:900;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer}
+.seatPhotoMiniBtn:hover{border-color:#0f766e;color:#0f766e}
+.seatPhotoMiniBtn.del{color:#dc2626;border-color:#fecaca;background:#fff1f2}
+.seatPhotoModalFoot{padding:10px 16px;background:#f8fafc;border-top:1.5px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#475569}
+
 </style>
 </head>
 <body>
@@ -512,7 +533,7 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <div style="display:grid;gap:4px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
 <label for="iepLocalSeatRosterInput" style="font-size:12px;font-weight:900;color:var(--purple);margin:0">👤 座號 ➔ 學生姓名／代號對照（🔒 僅存於此電腦本機瀏覽器，絕不上傳雲端，匯出 Word 自動套印）</label>
-<button id="clearLocalSeatRosterBtn" type="button" class="btnLight" style="padding:2px 8px;font-size:11.5px">清除本班名單</button>
+<div style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><button id="openLocalSeatPhotosBtn" type="button" class="btnLight" style="padding:3px 10px;font-size:11.5px;background:#f0fdfa;color:#0f766e;border-color:#5eead4;font-weight:900" title="在本機電腦設定座號對應學生照片，主持大螢幕排行榜與頒獎台自動顯示，照片絕不外傳">📸 本機學生照片</button><button id="clearLocalSeatRosterBtn" type="button" class="btnLight" style="padding:2px 8px;font-size:11.5px">清除本班名單</button></div>
 </div>
 <textarea id="iepLocalSeatRosterInput" rows="2" style="margin:0;font-size:13px;padding:7px 10px" placeholder="輸入「座號 姓名」，以逗號或換行分隔（例：1 王小明, 2 陳小華, 3 林小安）"></textarea>
 </div>
@@ -1630,7 +1651,7 @@ const stepsHtml = isIOS
 : `1️⃣ 點擊 Chrome／Edge 網址列右側的 <b>「安裝圖示（🖥️↓）」</b>，或點右上角 <b>「⋮ ➔ 投放、儲存及分享 ➔ 安裝 AiEP 智慧特教平台」</b> 即可安裝至桌面！（若已安裝舊版，可先移除後重新整理頁面再點此按鈕一鍵安裝）`;
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-host-180.png?v=151" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-host-180.png?v=152" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e3a8a;line-height:1.3">📲 安裝「AiEP 智慧特教平台」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#64748b;margin-top:2px">全新低飽和四瓣星芒標誌</div>
@@ -1669,7 +1690,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=151", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=152", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -1677,6 +1698,405 @@ syncPwaInstallButtonVisibility();
 } else {
 window.addEventListener("DOMContentLoaded", syncPwaInstallButtonVisibility);
 }
+
+
+// ================= v152 Local-Only Seat Student Photo Vault & Manager (Zero Cloud Upload) =================
+const LOCAL_SEAT_PHOTO_PING_KEY = "aiepLocalSeatPhotosPingV1";
+let localSeatPhotoStoreMem = {};
+let localSeatPhotoMaxSeat = 30;
+let singlePickTargetSeatNum = 0;
+
+function getLocalSeatPhotoVaultKeys() {
+const uid = (typeof getActiveLocalAuthUidForIep === "function" ? getActiveLocalAuthUidForIep() : "") || "";
+return {
+primary: "aiep_local_seat_photos_v1:" + (uid || "local"),
+fallback: "aiep_local_seat_photos_v1:latest"
+};
+}
+
+function getCurrentDefaultClassGroupForPhotos() {
+if (typeof activeSessionClassGroup !== "undefined" && activeSessionClassGroup) {
+return String(activeSessionClassGroup).trim();
+}
+const hostCg = document.getElementById("hostClassGroupInput")?.value?.trim() ||
+document.getElementById("finishClassGroupInput")?.value?.trim() || "";
+if (hostCg) return hostCg;
+const idxCg = document.getElementById("iepClassGroupInput")?.value?.trim() || "";
+return idxCg;
+}
+
+function normalizePhotoClassGroupKey(rawCg) {
+const clean = typeof normalizeLedgerToken === "function"
+? normalizeLedgerToken(rawCg)
+: String(rawCg || "").trim();
+return clean || "__DEFAULT__";
+}
+
+function notifyLocalSeatPhotosUpdatedUI() {
+if (typeof updateIepLocalPrivacySummaryBadge === "function") {
+try { updateIepLocalPrivacySummaryBadge(); } catch {}
+}
+if (typeof updateSeatPhotoEntryButtonsBadge === "function") {
+try { updateSeatPhotoEntryButtonsBadge(); } catch {}
+}
+if (typeof refreshHostScreensWithLocalSeatPhotos === "function") {
+try { refreshHostScreensWithLocalSeatPhotos(); } catch {}
+}
+}
+
+async function hydrateLocalSeatPhotosFromVault(onLoaded = null) {
+const { primary, fallback } = getLocalSeatPhotoVaultKeys();
+try {
+let data = await AiEPVault.getJSON(primary);
+const fallbackData = await AiEPVault.getJSON(fallback);
+if ((!data || typeof data !== "object" || !Object.keys(data).length) && fallbackData && typeof fallbackData === "object") {
+data = fallbackData;
+} else if (data && typeof data === "object" && fallbackData && typeof fallbackData === "object") {
+for (const [gk, gMap] of Object.entries(fallbackData)) {
+if (gMap && typeof gMap === "object") {
+data[gk] = { ...(gMap || {}), ...(data[gk] || {}) };
+}
+}
+}
+localSeatPhotoStoreMem = (data && typeof data === "object") ? data : {};
+} catch {
+localSeatPhotoStoreMem = {};
+}
+notifyLocalSeatPhotosUpdatedUI();
+if (typeof onLoaded === "function") onLoaded();
+}
+
+async function persistLocalSeatPhotosToVault() {
+const { primary, fallback } = getLocalSeatPhotoVaultKeys();
+await AiEPVault.setJSON(primary, localSeatPhotoStoreMem);
+if (primary !== fallback) {
+await AiEPVault.setJSON(fallback, localSeatPhotoStoreMem);
+}
+try { localStorage.setItem(LOCAL_SEAT_PHOTO_PING_KEY, String(Date.now())); } catch {}
+notifyLocalSeatPhotosUpdatedUI();
+}
+
+function lookupLocalSeatPhoto(seatNumber, classGroup = "") {
+const seat = Number(seatNumber);
+if (!Number.isInteger(seat) || seat < 1 || seat > 60) return "";
+const cgKey = normalizePhotoClassGroupKey(classGroup);
+const fromCg = localSeatPhotoStoreMem?.[cgKey]?.[String(seat)];
+if (typeof fromCg === "string" && fromCg.startsWith("data:image/")) return fromCg;
+const fromDef = localSeatPhotoStoreMem?.["__DEFAULT__"]?.[String(seat)];
+return (typeof fromDef === "string" && fromDef.startsWith("data:image/")) ? fromDef : "";
+}
+
+function countLocalSeatPhotosForGroup(classGroup = "") {
+const cgKey = normalizePhotoClassGroupKey(classGroup);
+const merged = { ...(localSeatPhotoStoreMem?.["__DEFAULT__"] || {}), ...(localSeatPhotoStoreMem?.[cgKey] || {}) };
+return Object.values(merged).filter(v => typeof v === "string" && v.startsWith("data:image/")).length;
+}
+
+function resolvePlayerSeatForLocalPhoto(playerObj, classGroup = "") {
+const direct = Number(playerObj?.seatNumber);
+if (Number.isInteger(direct) && direct >= 1 && direct <= 60) return direct;
+const disp = String(playerObj?.displayName || "").trim();
+if (!disp) return 0;
+const mLead = /^(?:#|座號)?\s*0*([1-9]|[1-5][0-9]|60)(?:號|\s|$)/.exec(disp);
+if (mLead) return Number(mLead[1]);
+if (typeof loadLocalSeatRosterStore === "function") {
+const store = loadLocalSeatRosterStore();
+const cgKey = normalizePhotoClassGroupKey(classGroup);
+const nameMap = { ...(store?.["__DEFAULT__"]?.map || {}), ...(store?.[cgKey]?.map || {}) };
+for (const [sn, sName] of Object.entries(nameMap)) {
+if (sName && String(sName).trim() === disp) return Number(sn);
+}
+}
+return 0;
+}
+
+function inferSeatNumberFromPhotoFileName(fileName, classGroup = "") {
+const base = String(fileName || "").replace(/\.[a-z0-9]+$/i, "").trim();
+if (!base) return 0;
+const mStart = /^(?:座號|seat|no\.?|s|#)?\s*0*([1-9]|[1-5][0-9]|60)(?:號|[\s_.\-()（）]|$)/i.exec(base) ||
+/^0*([1-9]|[1-5][0-9]|60)(?=[\u4e00-\u9fa5])/.exec(base);
+if (mStart) return Number(mStart[1]);
+const mEnd = /[_.\-\s(（]0*([1-9]|[1-5][0-9]|60)號?[)）]?$/.exec(base);
+if (mEnd) return Number(mEnd[1]);
+if (typeof loadLocalSeatRosterStore === "function") {
+const store = loadLocalSeatRosterStore();
+const cgKey = normalizePhotoClassGroupKey(classGroup);
+const nameMap = { ...(store?.["__DEFAULT__"]?.map || {}), ...(store?.[cgKey]?.map || {}) };
+for (const [sn, sName] of Object.entries(nameMap)) {
+const cleanName = String(sName || "").trim();
+if (cleanName && (base === cleanName || base.includes(cleanName))) return Number(sn);
+}
+}
+return 0;
+}
+
+function cropStudentPhotoFileToAvatarDataUrl(file, sizePx = 240) {
+return new Promise(resolve => {
+if (!file) return resolve("");
+const url = URL.createObjectURL(file);
+const img = new Image();
+img.onload = () => {
+URL.revokeObjectURL(url);
+try {
+const iw = img.naturalWidth || 1, ih = img.naturalHeight || 1;
+const side = Math.min(iw, ih);
+const sx = Math.round((iw - side) / 2);
+const sy = ih > iw ? Math.round((ih - side) * 0.20) : Math.round((ih - side) / 2);
+const c = document.createElement("canvas");
+c.width = sizePx;
+c.height = sizePx;
+const ctx = c.getContext("2d");
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(0, 0, sizePx, sizePx);
+ctx.drawImage(img, sx, sy, side, side, 0, 0, sizePx, sizePx);
+let jpeg = c.toDataURL("image/jpeg", 0.85);
+if (jpeg.length > 48000) jpeg = c.toDataURL("image/jpeg", 0.72);
+resolve(jpeg);
+} catch {
+resolve("");
+}
+};
+img.onerror = () => { URL.revokeObjectURL(url); resolve(""); };
+img.src = url;
+});
+}
+
+function updateSeatPhotoEntryButtonsBadge() {
+const cg = getCurrentDefaultClassGroupForPhotos();
+const cnt = countLocalSeatPhotosForGroup(cg);
+const suffix = cnt > 0 ? `（已設 ${cnt} 人）` : "";
+for (const btnId of ["openLocalSeatPhotosBtn", "hostHeaderSeatPhotosBtn", "hostLobbySeatPhotosBtn", "hostBoardSeatPhotosBtn"]) {
+const b = document.getElementById(btnId);
+if (!b) continue;
+if (btnId === "hostHeaderSeatPhotosBtn") {
+b.textContent = `📸 學生照片${suffix}`;
+} else {
+b.textContent = `📸 本機學生照片${suffix}`;
+}
+}
+}
+
+function openLocalSeatPhotoManagerModal(initialClassGroup = null) {
+let dlg = document.getElementById("aiepLocalSeatPhotoModal");
+if (!dlg) {
+dlg = document.createElement("div");
+dlg.id = "aiepLocalSeatPhotoModal";
+dlg.className = "seatPhotoModalBackdrop";
+dlg.innerHTML = `
+<div class="seatPhotoModalCard" role="dialog" aria-modal="true" aria-labelledby="seatPhotoModalTitle">
+  <div class="seatPhotoModalHead">
+    <div>
+      <div id="seatPhotoModalTitle" style="font-size:17px;font-weight:900">📸 本機學生座號照片管理（大螢幕排行榜／頒獎台頭像）</div>
+      <div style="font-size:12px;opacity:.92;margin-top:2px">🔒 照片 100% 僅儲存於本台電腦瀏覽器（IndexedDB／OPFS），絕不上傳雲端伺服器或外傳至學生設備</div>
+    </div>
+    <button type="button" id="closeSeatPhotoModalTopBtn" class="btnLight" style="padding:6px 12px;font-size:13px">✕ 關閉</button>
+  </div>
+  <div class="seatPhotoModalToolbar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:220px">
+      <label for="seatPhotoClassGroupInput" style="font-size:12.5px;font-weight:900;color:#1e3a8a;margin:0;white-space:nowrap">🏫 適用班級／組別：</label>
+      <input id="seatPhotoClassGroupInput" type="text" placeholder="留白代表所有班級通用預設（或輸入如：資源A組）" style="flex:1;min-width:170px;max-width:290px;margin:0;padding:6px 10px;font-size:13px;font-weight:800;border-radius:9px;border:1.5px solid #cbd5e1;text-align:left;min-height:34px">
+      <span id="seatPhotoCountPill" style="font-size:12px;font-weight:900;background:#ccfbf1;color:#0f766e;padding:4px 10px;border-radius:999px">已設定 0 人</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <button type="button" id="seatPhotoBatchPickBtn" class="btnPrimary" style="padding:6px 12px;font-size:12.5px;background:#0f766e">📂 批次匯入多張照片（依檔名座號自動對號）</button>
+      <button type="button" id="seatPhotoExpand45Btn" class="btnLight" style="padding:6px 10px;font-size:12px">＋ 顯示至 45 號</button>
+      <button type="button" id="seatPhotoClearGroupBtn" class="btnDanger" style="padding:6px 10px;font-size:12px">🗑️ 清除本組照片</button>
+    </div>
+  </div>
+  <div id="seatPhotoDropZone" class="seatPhotoDropBar">
+    📥 點擊此處或將全班學生照片直接拖曳進來（檔名如 <b>1.jpg</b>、<b>03_王小明.png</b>、<b>5號.jpg</b> 或<b>學生姓名.jpg</b> 會自動對齊座號並裁切頭像！）
+  </div>
+  <div id="seatPhotoStatusLine" style="padding:2px 18px;font-size:12.5px;font-weight:800;color:#0f766e;min-height:18px"></div>
+  <div class="seatPhotoGridWrap">
+    <div id="seatPhotoCellsGrid" class="seatPhotoGrid"></div>
+  </div>
+  <div class="seatPhotoModalFoot">
+    <span>💡 點擊任一座號圓框即可單獨選取或更換該生照片；設定後於同一台電腦開啟「主持大螢幕」即自動顯示於排行榜與頒獎台。</span>
+    <button type="button" id="closeSeatPhotoModalBottomBtn" class="btnPrimary" style="padding:7px 18px;font-size:13.5px">完成</button>
+  </div>
+  <input id="seatPhotoBatchFileInput" type="file" accept="image/*" multiple class="hidden">
+  <input id="seatPhotoSingleFileInput" type="file" accept="image/*" class="hidden">
+</div>`;
+document.body.appendChild(dlg);
+
+const closeModal = () => dlg.classList.add("hidden");
+dlg.querySelector("#closeSeatPhotoModalTopBtn").onclick = closeModal;
+dlg.querySelector("#closeSeatPhotoModalBottomBtn").onclick = closeModal;
+dlg.addEventListener("click", ev => { if (ev.target === dlg) closeModal(); });
+
+const cgInput = dlg.querySelector("#seatPhotoClassGroupInput");
+cgInput.addEventListener("input", () => renderSeatPhotoModalGrid());
+
+dlg.querySelector("#seatPhotoExpand45Btn").onclick = () => {
+localSeatPhotoMaxSeat = localSeatPhotoMaxSeat >= 45 ? 30 : 45;
+dlg.querySelector("#seatPhotoExpand45Btn").textContent = localSeatPhotoMaxSeat >= 45 ? "− 收合為 30 號" : "＋ 顯示至 45 號";
+renderSeatPhotoModalGrid();
+};
+
+dlg.querySelector("#seatPhotoClearGroupBtn").onclick = async () => {
+const cgRaw = cgInput.value.trim();
+const cgKey = normalizePhotoClassGroupKey(cgRaw);
+const curMap = localSeatPhotoStoreMem[cgKey] || {};
+if (!Object.keys(curMap).length) return;
+if (!confirm(`確定要清除「${cgRaw || "通用預設"}」已設定的本機學生照片嗎？`)) return;
+delete localSeatPhotoStoreMem[cgKey];
+await persistLocalSeatPhotosToVault();
+dlg.querySelector("#seatPhotoStatusLine").textContent = "🗑️ 已清除本組本機學生照片。";
+renderSeatPhotoModalGrid();
+};
+
+const batchInput = dlg.querySelector("#seatPhotoBatchFileInput");
+const singleInput = dlg.querySelector("#seatPhotoSingleFileInput");
+dlg.querySelector("#seatPhotoBatchPickBtn").onclick = () => batchInput.click();
+const dz = dlg.querySelector("#seatPhotoDropZone");
+dz.onclick = () => batchInput.click();
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+dz.addEventListener("drop", async e => {
+e.preventDefault();
+dz.classList.remove("dragover");
+if (e.dataTransfer?.files?.length) await handleBatchSeatPhotoFiles(e.dataTransfer.files);
+});
+batchInput.addEventListener("change", async e => {
+if (e.target.files?.length) await handleBatchSeatPhotoFiles(e.target.files);
+batchInput.value = "";
+});
+singleInput.addEventListener("change", async e => {
+const f = e.target.files?.[0];
+singleInput.value = "";
+if (!f || singlePickTargetSeatNum < 1) return;
+const dataUrl = await cropStudentPhotoFileToAvatarDataUrl(f, 240);
+if (!dataUrl) return;
+const cgRaw = cgInput.value.trim();
+const cgKey = normalizePhotoClassGroupKey(cgRaw);
+localSeatPhotoStoreMem[cgKey] = localSeatPhotoStoreMem[cgKey] || {};
+localSeatPhotoStoreMem[cgKey][String(singlePickTargetSeatNum)] = dataUrl;
+if (cgKey !== "__DEFAULT__") {
+localSeatPhotoStoreMem["__DEFAULT__"] = localSeatPhotoStoreMem["__DEFAULT__"] || {};
+if (!localSeatPhotoStoreMem["__DEFAULT__"][String(singlePickTargetSeatNum)]) {
+localSeatPhotoStoreMem["__DEFAULT__"][String(singlePickTargetSeatNum)] = dataUrl;
+}
+}
+await persistLocalSeatPhotosToVault();
+dlg.querySelector("#seatPhotoStatusLine").textContent = `✅ 已儲存 ${singlePickTargetSeatNum} 號學生照片（僅存本機）！`;
+renderSeatPhotoModalGrid();
+});
+
+dlg.querySelector("#seatPhotoCellsGrid").addEventListener("click", async e => {
+const pickBtn = e.target.closest("[data-pick-seat]");
+if (pickBtn) {
+singlePickTargetSeatNum = Number(pickBtn.dataset.pickSeat) || 0;
+if (singlePickTargetSeatNum >= 1) singleInput.click();
+return;
+}
+const delBtn = e.target.closest("[data-del-seat]");
+if (delBtn) {
+const sn = Number(delBtn.dataset.delSeat) || 0;
+if (sn < 1) return;
+const cgRaw = cgInput.value.trim();
+const cgKey = normalizePhotoClassGroupKey(cgRaw);
+if (localSeatPhotoStoreMem[cgKey]) delete localSeatPhotoStoreMem[cgKey][String(sn)];
+if (cgKey === "__DEFAULT__" || !localSeatPhotoStoreMem[cgKey]?.[String(sn)]) {
+if (localSeatPhotoStoreMem["__DEFAULT__"]) delete localSeatPhotoStoreMem["__DEFAULT__"][String(sn)];
+}
+await persistLocalSeatPhotosToVault();
+dlg.querySelector("#seatPhotoStatusLine").textContent = `已移除 ${sn} 號照片。`;
+renderSeatPhotoModalGrid();
+}
+});
+}
+
+const initCg = initialClassGroup !== null ? String(initialClassGroup).trim() : getCurrentDefaultClassGroupForPhotos();
+const cgInp = dlg.querySelector("#seatPhotoClassGroupInput");
+if (cgInp) cgInp.value = initCg;
+dlg.querySelector("#seatPhotoStatusLine").textContent = "";
+dlg.classList.remove("hidden");
+renderSeatPhotoModalGrid();
+}
+
+async function handleBatchSeatPhotoFiles(fileList) {
+const dlg = document.getElementById("aiepLocalSeatPhotoModal");
+if (!dlg) return;
+const statusEl = dlg.querySelector("#seatPhotoStatusLine");
+const cgRaw = dlg.querySelector("#seatPhotoClassGroupInput")?.value?.trim() || "";
+const cgKey = normalizePhotoClassGroupKey(cgRaw);
+const files = [...fileList].filter(f => f && ((f.type && f.type.startsWith("image/")) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)));
+if (!files.length) {
+if (statusEl) statusEl.textContent = "⚠️ 請選擇圖片檔案（JPG / PNG / WebP）。";
+return;
+}
+if (statusEl) statusEl.textContent = `⏳ 正在本機裁切並配對 ${files.length} 張學生照片…`;
+let matchedCnt = 0;
+const unmatchedNames = [];
+localSeatPhotoStoreMem[cgKey] = localSeatPhotoStoreMem[cgKey] || {};
+localSeatPhotoStoreMem["__DEFAULT__"] = localSeatPhotoStoreMem["__DEFAULT__"] || {};
+
+for (const f of files) {
+let sn = inferSeatNumberFromPhotoFileName(f.name, cgRaw);
+if (sn < 1 && files.length === 1) {
+for (let k = 1; k <= localSeatPhotoMaxSeat; k++) {
+if (!lookupLocalSeatPhoto(k, cgRaw)) { sn = k; break; }
+}
+}
+if (sn >= 1 && sn <= 60) {
+if (sn > localSeatPhotoMaxSeat) localSeatPhotoMaxSeat = Math.min(60, Math.max(45, sn));
+const avatarUrl = await cropStudentPhotoFileToAvatarDataUrl(f, 240);
+if (avatarUrl) {
+localSeatPhotoStoreMem[cgKey][String(sn)] = avatarUrl;
+if (cgKey !== "__DEFAULT__" && !localSeatPhotoStoreMem["__DEFAULT__"][String(sn)]) {
+localSeatPhotoStoreMem["__DEFAULT__"][String(sn)] = avatarUrl;
+}
+matchedCnt++;
+}
+} else {
+unmatchedNames.push(f.name);
+}
+}
+await persistLocalSeatPhotosToVault();
+renderSeatPhotoModalGrid();
+if (statusEl) {
+statusEl.textContent = unmatchedNames.length
+? `✅ 已自動對號儲存 ${matchedCnt} 張照片！（另有 ${unmatchedNames.length} 張檔名未含座號，可點擊下方對應座號格單獨選取）`
+: `🎉 已成功依座號配對並儲存 ${matchedCnt} 張學生照片（僅存於本機電腦）！`;
+}
+}
+
+function renderSeatPhotoModalGrid() {
+const dlg = document.getElementById("aiepLocalSeatPhotoModal");
+if (!dlg || dlg.classList.contains("hidden")) return;
+const cgRaw = dlg.querySelector("#seatPhotoClassGroupInput")?.value?.trim() || "";
+const grid = dlg.querySelector("#seatPhotoCellsGrid");
+const pill = dlg.querySelector("#seatPhotoCountPill");
+if (pill) pill.textContent = `已設定 ${countLocalSeatPhotosForGroup(cgRaw)} 人`;
+if (!grid) return;
+const cellsHtml = [];
+for (let sn = 1; sn <= localSeatPhotoMaxSeat; sn++) {
+const photoUrl = lookupLocalSeatPhoto(sn, cgRaw);
+const alias = typeof lookupLocalStudentAliasBySeat === "function" ? lookupLocalStudentAliasBySeat(sn, cgRaw) : "";
+const titleTxt = alias ? `${sn}號 ${alias}` : `座號 ${sn} 號`;
+const safeTitle = titleTxt.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+cellsHtml.push(`
+<div class="seatPhotoCell ${photoUrl ? "hasPhoto" : ""}">
+  <div class="seatPhotoThumb" data-pick-seat="${sn}" title="點擊選擇或更換 ${safeTitle} 的照片">
+    ${photoUrl ? `<img src="${photoUrl}" alt="${safeTitle}" style="width:100%;height:100%;object-fit:cover;display:block">` : `<span>#${sn}</span>`}
+  </div>
+  <div class="seatPhotoLabel">${safeTitle}</div>
+  <div class="seatPhotoBtnRow">
+    <button type="button" class="seatPhotoMiniBtn" data-pick-seat="${sn}">${photoUrl ? "更換" : "＋選照片"}</button>
+    ${photoUrl ? `<button type="button" class="seatPhotoMiniBtn del" data-del-seat="${sn}" title="移除此座號照片">✕</button>` : ""}
+  </div>
+</div>`);
+}
+grid.innerHTML = cellsHtml.join("");
+}
+
+window.addEventListener("storage", ev => {
+if (ev.key === LOCAL_SEAT_PHOTO_PING_KEY) {
+hydrateLocalSeatPhotosFromVault(() => {
+renderSeatPhotoModalGrid();
+});
+}
+});
 
 const IMG_CACHE_STORAGE_KEY = "aiepDriveImgPreviewCacheV1";
 function readLocalDriveImgCache(driveId) {
@@ -3352,6 +3772,9 @@ const modeCnt = Object.keys(entry.modes || {}).filter(k => Boolean(entry.modes[k
 const opts = loadLocalIepTableCustomOpts(cg, sb);
 const badges = [];
 if (nameCnt > 0) badges.push(`已設 ${nameCnt} 位姓名`);
+const photoCnt = typeof countLocalSeatPhotosForGroup === "function" ? countLocalSeatPhotosForGroup(cg) : 0;
+if (photoCnt > 0) badges.push(`${photoCnt} 張學生照片`);
+if (typeof updateSeatPhotoEntryButtonsBadge === "function") updateSeatPhotoEntryButtonsBadge();
 if (modeCnt > 0) badges.push(`${modeCnt} 人個別作答模式`);
 if (opts.evalDate) badges.push(`評量日 ${opts.evalDate}`);
 if (opts.schoolYear && opts.schoolYear !== "auto") badges.push(`${Number(opts.schoolYear) - 1911}學年度`);
@@ -7480,6 +7903,7 @@ if (currentUser) {
 $("authCard").classList.add("hidden");
 $("appArea").classList.remove("hidden");
 $("userBar").classList.remove("hidden");
+hydrateLocalSeatPhotosFromVault();
 $("teacherEmail").textContent = user.email || "";
 if (!restoreDraft()) {
 editingQuizId = "";
@@ -23702,6 +24126,8 @@ const sel = e.target.closest("select[data-seat-default-mode]");
 if (!sel) return;
 setLocalSeatDefaultModeValue(Number(sel.dataset.seatDefaultMode), sel.value);
 });
+$("openLocalSeatPhotosBtn")?.addEventListener("click", () => openLocalSeatPhotoManagerModal());
+hydrateLocalSeatPhotosFromVault();
 $("clearLocalSeatRosterBtn")?.addEventListener("click", () => {
 if (!currentUser) return;
 if ($("iepLocalSeatRosterInput")) $("iepLocalSeatRosterInput").value = "";
