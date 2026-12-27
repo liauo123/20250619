@@ -14,14 +14,14 @@
   if (!isIOS) {
     const ml = document.createElement("link");
     ml.rel = "manifest";
-    ml.href = "./play-manifest.json?v=159";
+    ml.href = "./play-manifest.json?v=160";
     document.head.appendChild(ml);
   }
 })();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=159">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=159">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=160">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=160">
 
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -94,6 +94,24 @@
 #drawTeacherHintCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 #drawTeacherHintCanvas.hintFlash{animation:aiepHintFlashIn .45s ease-out}
 
+
+/* === v160 Multi-Round Situational Dialogue Bubbles === */
+.dialoguePanel{display:flex;flex-direction:column;gap:10px;width:100%;max-width:680px;margin:0 auto;padding:12px 14px;background:#fff;border:2px solid #93c5fd;border-radius:20px;box-shadow:0 6px 20px rgba(30,58,138,.09)}
+.dlgHeadRow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1.5px solid #e2e8f0}
+.dlgThread{display:flex;flex-direction:column;gap:10px;max-height:42dvh;overflow-y:auto;padding:4px 2px}
+.dlgBubbleRow{display:flex;gap:8px;align-items:flex-end}
+.dlgBubbleRow.roleTeacher{justify-content:flex-start}
+.dlgBubbleRow.roleStudent{justify-content:flex-end}
+.dlgAvatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex-shrink:0;background:#e0f2fe;border:1.5px solid #93c5fd}
+.dlgBubbleRow.roleStudent .dlgAvatar{background:#dcfce7;border-color:#86efac}
+.dlgBubble{max-width:80%;padding:10px 14px;border-radius:16px;font-size:16px;font-weight:800;line-height:1.45;text-align:left;word-break:break-word}
+.dlgBubbleRow.roleTeacher .dlgBubble{background:#eff6ff;color:#1e3a8a;border:1.5px solid #bfdbfe;border-bottom-left-radius:4px}
+.dlgBubbleRow.roleStudent .dlgBubble{background:#f0fdf4;color:#14532d;border:1.5px solid #86efac;border-bottom-right-radius:4px}
+.dlgBubbleRow.roleStudent.done .dlgBubble{background:#dcfce7;border-color:#22c55e}
+.dlgKwChip{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:12.5px;font-weight:900;background:#e2e8f0;color:#334155;margin:2px 3px 0 0}
+.dlgKwChip.hit{background:#bbf7d0;color:#166534;border:1px solid #4ade80}
+.dlgCtrlBar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;padding-top:6px;border-top:1.5px solid #e2e8f0}
+
 </style>
 </head>
 <body>
@@ -144,6 +162,7 @@
 <option value="voice_fuzzy">🎤 模糊語音容錯</option>
 <option value="hw">✏️ 手寫輸入作答</option>
 <option value="hw_trace">✏️ 手寫(淺色底字)</option>
+<option value="canvas_draw">🎨 畫布繪圖</option>
 <option value="canvas_dashed">✍️ 描圖繪圖(淺色虛線)</option>
 </select>
 <span id="playScore" class="scorePill">0 分</span>
@@ -173,6 +192,23 @@
 <div style="font-size:20px;font-weight:1000;color:#0f766e">🏃 操作動作實作評量</div>
 <p id="actionEvalStudentMsg" style="font-size:15.5px;font-weight:800;line-height:1.55;margin:0;color:#334155">請觀看老師的操作動作示範並進行實作，本題將由老師把拍攝的操作影片匯入大螢幕統一評量計分！</p>
 <button id="hwActionSelfCheckBtn" type="button" class="hidden" style="padding:13px 24px;border-radius:14px;background:#0d9488;color:#fff;font-size:16px;font-weight:1000;box-shadow:0 4px 12px rgba(13,148,136,.28)">✓ 我已照著示範影片完成動作練習！</button>
+</div>
+<div id="dialoguePanel" class="dialoguePanel hidden">
+<div class="dlgHeadRow">
+<span id="dlgRoundBadge" style="font-size:14.5px;font-weight:900;color:#1e3a8a">💬 情境對話練習（第 1 / 2 輪）</span>
+<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+<button id="dlgReplayPromptBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12.5px;border-radius:999px">🔊 再聽一次</button>
+<button id="dlgSlowPromptBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12.5px;border-radius:999px">🐢 慢速 0.8x</button>
+</div>
+</div>
+<div id="dlgThread" class="dlgThread"></div>
+<div id="dlgHintBox" class="hidden" style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:800;color:#92400e;text-align:left"></div>
+<div class="dlgCtrlBar">
+<button id="dlgSpeakBtn" type="button" class="btnPrimary" style="min-height:48px;padding:10px 20px;font-size:16px;border-radius:999px">🎙 按此開口說</button>
+<button id="dlgDemoBtn" type="button" class="btnLight hidden" style="padding:8px 14px;font-size:13.5px;border-radius:999px;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b">💡 聽示範唸一次</button>
+<button id="dlgSelfPassBtn" type="button" class="btnGreen hidden" style="padding:8px 14px;font-size:13.5px;border-radius:999px">✓ 我已說出來，下一句</button>
+</div>
+<p id="dlgStatusText" style="margin:0;font-size:13.5px;font-weight:800;color:#475569;text-align:center">聽完對方發問後，點擊「🎙 按此開口說」回答</p>
 </div>
 <div id="voiceAnswerPanel" class="fullBanner bannerWait hidden" style="background:#fff;color:var(--ink);border:2px solid #ddd6fe;box-shadow:0 6px 20px rgba(70,23,143,.09);gap:12px">
 <div id="voicePanelTitle" style="font-size:18px;font-weight:900;color:var(--purple)">🎙 語音辨識作答</div>
@@ -454,7 +490,7 @@ let photoSubmitting = false;
 let actionSelfSubmitting = false;
 let padSubmitting = false;
 let localHwVoiceFallback = "";
-const VALID_STUDENT_MODES = ["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace", "canvas_dashed"];
+const VALID_STUDENT_MODES = ["choice", "choice3", "choice2", "choice1", "voice", "voice_fuzzy", "hw", "hw_trace", "canvas_draw", "canvas_dashed"];
 function isChoiceLikeStudentMode(modeCode) {
 return modeCode === "choice" || modeCode === "choice3" || modeCode === "choice2" || modeCode === "choice1";
 }
@@ -468,6 +504,7 @@ if (c === "choice_2" || c === "2選1") return "choice2";
 if (c === "choice_1" || c === "1選1") return "choice1";
 if (c === "handwriting") return "hw";
 if (c === "handwriting_trace" || c === "trace") return "hw_trace";
+if (c === "canvas_draw" || c === "canvas" || c === "畫布繪圖" || c === "畫布") return "canvas_draw";
 if (c === "canvas_dashed" || c === "dashed" || c === "描圖繪圖" || c === "描圖") return "canvas_dashed";
 if (c === "fuzzy") return "voice_fuzzy";
 return "";
@@ -610,6 +647,7 @@ const QMODE_CODE_TO_NAME = {
 "\u200C\u200C\u200C\u200C": "canvas_bg",
 "\u200C\u200C\u200C\u200B": "canvas_trace",
 "\u200C\u200C\u200C": "canvas",
+"\u200C\u200B\u200C": "dialogue",
 "\u200B": "choice"
 };
 const QMODE_NAME_TO_CODE = Object.fromEntries(Object.entries(QMODE_CODE_TO_NAME).map(([k, v]) => [v, k]));
@@ -956,7 +994,7 @@ stepsHtml = `
 }
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-play-180.png?v=159" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-play-180.png?v=160" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e293b;line-height:1.3">📲 加入「AiEP 搶答器」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#0f766e;margin-top:2px">非全螢幕一般視窗・完整支援語音麥克風</div>
@@ -995,7 +1033,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=159", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=160", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -1231,6 +1269,9 @@ const optImgs = Array.isArray(qObj.optionImageDriveIds) ? qObj.optionImageDriveI
 const textOptCnt = [0, 1, 2, 3].filter(i => String(opts[i] || "").trim().length > 0).length;
 const totalValidOptCnt = [0, 1, 2, 3].filter(i => Boolean(String(opts[i] || "").trim() || mediaId(optImgs[i]))).length;
 const hasQRefImg = Boolean(mediaId(qObj.imageDriveId) || qObj.imageBase64);
+if (stuMode === "canvas_draw") {
+return buildQuestionModeState("canvas", base.cleanText, base.goalSlot, true);
+}
 if (stuMode === "canvas_dashed") {
 if (base.canvasDraw || hasQRefImg) {
 return buildQuestionModeState("canvas_dashed", base.cleanText, base.goalSlot, true);
@@ -3144,6 +3185,7 @@ voice: "v",
 voice_fuzzy: "f",
 hw: "h",
 hw_trace: "t",
+canvas_draw: "w",
 canvas_dashed: "g",
 default: "d"
 };
@@ -3156,6 +3198,7 @@ v: "voice",
 f: "voice_fuzzy",
 h: "hw",
 t: "hw_trace",
+w: "canvas_draw",
 g: "canvas_dashed",
 d: "default"
 };
@@ -4145,6 +4188,7 @@ voice: "🎛️ 你的專屬作答方式：🎤 語音辨識作答",
 voice_fuzzy: "🎛️ 你的專屬作答方式：🎤 語音辨識（特教模糊容錯）",
 hw: "🎛️ 你的專屬作答方式：✏️ 手寫輸入作答",
 hw_trace: "🎛️ 你的專屬作答方式：✏️ 手寫輸入（淺色底字提示）",
+canvas_draw: "🎛️ 你的專屬作答方式：🎨 畫布繪圖作答",
 canvas_dashed: "🎛️ 你的專屬作答方式：✍️ 描圖繪圖（淺色虛線引導）"
 };
 const showLob = Boolean(lobOverride && lobLabels[lobOverride]);
@@ -4298,6 +4342,7 @@ voice: "🎤 個別模式：語音",
 voice_fuzzy: "🎤 個別模式：模糊語音",
 hw: "✏️ 個別模式：手寫",
 hw_trace: "✏️ 個別模式：手寫(底字)",
+canvas_draw: "🎨 個別模式：畫布繪圖",
 canvas_dashed: "✍️ 個別模式：描圖繪圖"
 };
 const showHudPill = Boolean(!isHomeworkSession && activeStuOverride && badgeLabels[activeStuOverride]);
@@ -4445,13 +4490,17 @@ const vFallback = isVoiceMode ? getActiveVoiceFallback() : "";
 const isHwMode = !isVoiceMode && qMode.handwritingInput;
 const isPhotoMode = !isVoiceMode && !isHwMode && qMode.photoCapture;
 const isActionMode = !isVoiceMode && !isHwMode && !isPhotoMode && Boolean(qMode.actionEval);
-const isCanvasMode = !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && Boolean(qMode.canvasDraw);
+const isDialogueMode = qMode.mode === "dialogue";
+const isCanvasMode = !isDialogueMode && !isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && Boolean(qMode.canvasDraw);
 const voiceEnabled = choices && isVoiceMode;
 const hwEnabled = choices && (isHwMode || (isVoiceMode && vFallback === "hw"));
 const photoEnabled = choices && isPhotoMode;
 const actionEnabled = choices && isActionMode;
 const canvasEnabled = choices && isCanvasMode;
-const padsEnabled = choices && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode) || (isVoiceMode && vFallback === "choice"));
+const dialogueEnabled = choices && isDialogueMode;
+const padsEnabled = choices && !isDialogueMode && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode) || (isVoiceMode && vFallback === "choice"));
+$("dialoguePanel")?.classList.toggle("hidden", !dialogueEnabled);
+if (dialogueEnabled) syncDialoguePanelForQuestion(index, question); else stopDlgRecognition();
 $("actionEvalStudentPanel")?.classList.toggle("hidden", !actionEnabled);
 if (actionEnabled) {
 $("hwActionSelfCheckBtn")?.classList.toggle("hidden", !isHomeworkSession);
@@ -5823,6 +5872,232 @@ let voiceRestartTimer = null;
 let voiceContextKey = "";
 let voiceCustomStatus = "";
 let voiceRelistenCount = 0;
+
+// ================= v160 Multi-Round Situational Dialogue Engine =================
+let dlgActiveKey = "";
+let dlgRoundIdx = 0;
+let dlgRounds = [];
+let dlgRetries = 0;
+let dlgCompletedReplies = [];
+let dlgRecognition = null;
+
+function getQuestionDialogueRounds(qObj) {
+if (Array.isArray(qObj?.dialogueRounds) && qObj.dialogueRounds.length) {
+return qObj.dialogueRounds.slice(0, 3).map(r => ({
+prompt: String(r?.prompt || "").trim(),
+reply: String(r?.reply || "").trim(),
+keywords: Array.isArray(r?.keywords)
+? r.keywords.map(k => String(k || "").trim()).filter(Boolean)
+: String(r?.keywords || "").split(/[,，、+＋/]+/).map(k => k.trim()).filter(Boolean)
+})).filter(r => r.prompt || r.reply);
+}
+const rawClean = stripQuestionModeTag(qObj?.text || "");
+const optCorrect = String(qObj?.options?.[parseQuestionHomeworkKeyIdx(qObj)] || "").trim();
+if (rawClean) {
+return [{ prompt: rawClean, reply: optCorrect || "好，我知道了", keywords: optCorrect ? [optCorrect] : [] }];
+}
+return [];
+}
+
+function normalizeSpokenForDlg(s) {
+return String(s || "")
+.toLowerCase()
+.replace(/[\s，,。；;：:！!？?、~～「」『』()（）"'.]/g, "");
+}
+
+function evaluateDialogueSpokenMatch(spokenText, roundObj) {
+const sp = normalizeSpokenForDlg(spokenText);
+if (!sp) return { ok: false, hitKws: [], missKws: roundObj.keywords || [] };
+const kws = (roundObj.keywords && roundObj.keywords.length)
+? roundObj.keywords
+: (roundObj.reply ? [roundObj.reply] : []);
+if (!kws.length) return { ok: true, hitKws: [], missKws: [] };
+const hitKws = [];
+const missKws = [];
+for (const kw of kws) {
+const kn = normalizeSpokenForDlg(kw);
+if (!kn) continue;
+if (sp.includes(kn) || (kn.length >= 2 && (sp.includes(kn.slice(0, 2)) || kn.includes(sp)))) {
+hitKws.push(kw);
+} else {
+missKws.push(kw);
+}
+}
+const ok = missKws.length === 0 || (kws.length >= 2 && hitKws.length >= Math.ceil(kws.length * 0.6));
+return { ok, hitKws, missKws };
+}
+
+function speakDlgText(text, rate = 1.0) {
+try {
+if (!window.speechSynthesis || !text) return;
+window.speechSynthesis.cancel();
+const u = new SpeechSynthesisUtterance(String(text));
+u.lang = /[a-zA-Z]{3,}/.test(text) && !/[\u4e00-\u9fa5]/.test(text) ? "en-US" : "zh-TW";
+u.rate = rate;
+window.speechSynthesis.speak(u);
+} catch {}
+}
+
+function stopDlgRecognition() {
+if (dlgRecognition) {
+try { dlgRecognition.onresult = dlgRecognition.onerror = dlgRecognition.onend = null; dlgRecognition.abort(); } catch {}
+dlgRecognition = null;
+}
+}
+
+function renderDialogueThreadUI(qObj) {
+const badge = $("dlgRoundBadge");
+const thread = $("dlgThread");
+const hintBox = $("dlgHintBox");
+const curR = dlgRounds[dlgRoundIdx];
+if (!curR || !thread) return;
+if (badge) badge.textContent = `💬 情境對話練習（第 ${dlgRoundIdx + 1} / ${dlgRounds.length} 輪）`;
+const parts = [];
+for (let i = 0; i <= dlgRoundIdx; i++) {
+const r = dlgRounds[i];
+parts.push(`<div class="dlgBubbleRow roleTeacher"><div class="dlgAvatar">🧑‍🏫</div><div class="dlgBubble">${escHtmlPlay(r.prompt || "請回答")}</div></div>`);
+if (i < dlgRoundIdx) {
+parts.push(`<div class="dlgBubbleRow roleStudent done"><div class="dlgBubble">✓ ${escHtmlPlay(dlgCompletedReplies[i] || r.reply)}</div><div class="dlgAvatar">🧒</div></div>`);
+} else {
+const scaffold = String(qObj?.dialogueScaffold || "hint");
+const showFull = scaffold === "repeat" || dlgRetries >= 2;
+const showKw = scaffold === "hint" || dlgRetries >= 1;
+const kwChips = (showKw && r.keywords?.length)
+? `<div style="margin-top:4px">${r.keywords.map(k => `<span class="dlgKwChip">${escHtmlPlay(k)}</span>`).join("")}</div>`
+: "";
+const bodyTxt = showFull ? `請跟著說：「${escHtmlPlay(r.reply || "")}」` : (showKw ? "請用以下關鍵詞說出回應：" : "輪到你開口回應囉！");
+parts.push(`<div class="dlgBubbleRow roleStudent"><div class="dlgBubble">${bodyTxt}${kwChips}</div><div class="dlgAvatar">🧒</div></div>`);
+}
+}
+thread.innerHTML = parts.join("");
+thread.scrollTop = thread.scrollHeight;
+if (hintBox) {
+const scaffold = String(qObj?.dialogueScaffold || "hint");
+if (scaffold === "repeat" || dlgRetries >= 2) {
+hintBox.classList.remove("hidden");
+hintBox.textContent = `💡 示範句：「${curR.reply || ""}」（聽示範後再說一次即可！）`;
+} else {
+hintBox.classList.add("hidden");
+}
+}
+$("dlgDemoBtn")?.classList.toggle("hidden", dlgRetries < 1);
+$("dlgSelfPassBtn")?.classList.toggle("hidden", dlgRetries < 2);
+}
+
+function escHtmlPlay(s) {
+return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function syncDialoguePanelForQuestion(index, qObj) {
+const key = (roomRef?.id || "") + ":" + (isHomeworkSession ? hwRound : 0) + ":" + index;
+if (dlgActiveKey !== key) {
+stopDlgRecognition();
+dlgActiveKey = key;
+dlgRoundIdx = 0;
+dlgRetries = 0;
+dlgCompletedReplies = [];
+dlgRounds = getQuestionDialogueRounds(qObj);
+renderDialogueThreadUI(qObj);
+if (dlgRounds[0]?.prompt) {
+setTimeout(() => speakDlgText(dlgRounds[0].prompt, 1.0), 220);
+}
+if ($("dlgStatusText")) $("dlgStatusText").textContent = "聽完對方發問後，點擊「🎙 按此開口說」回答";
+}
+}
+
+$("dlgReplayPromptBtn")?.addEventListener("click", () => {
+const curR = dlgRounds[dlgRoundIdx];
+if (curR?.prompt) speakDlgText(curR.prompt, 1.0);
+});
+$("dlgSlowPromptBtn")?.addEventListener("click", () => {
+const curR = dlgRounds[dlgRoundIdx];
+if (curR?.prompt) speakDlgText(curR.prompt, 0.8);
+});
+$("dlgDemoBtn")?.addEventListener("click", () => {
+const curR = dlgRounds[dlgRoundIdx];
+if (curR?.reply) speakDlgText(curR.reply, 0.88);
+});
+$("dlgSelfPassBtn")?.addEventListener("click", async () => {
+const qObj = currentActiveQuestionObj();
+const curR = dlgRounds[dlgRoundIdx];
+if (!curR) return;
+dlgCompletedReplies[dlgRoundIdx] = curR.reply || "已完成口語練習";
+if (dlgRoundIdx + 1 < dlgRounds.length) {
+dlgRoundIdx++;
+dlgRetries = 0;
+renderDialogueThreadUI(qObj);
+if (dlgRounds[dlgRoundIdx]?.prompt) speakDlgText(dlgRounds[dlgRoundIdx].prompt, 1.0);
+} else {
+const cIdx = Number.isInteger(qObj?._displayCorrectSlot) ? qObj._displayCorrectSlot : Math.max(0, parseQuestionHomeworkKeyIdx(qObj));
+voiceSubmitting = true;
+try { await submitChoice(cIdx); } finally { voiceSubmitting = false; }
+}
+});
+$("dlgSpeakBtn")?.addEventListener("click", () => {
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const qObj = currentActiveQuestionObj();
+const curR = dlgRounds[dlgRoundIdx];
+if (!curR) return;
+if (!SR) {
+$("dlgSelfPassBtn")?.classList.remove("hidden");
+if ($("dlgStatusText")) $("dlgStatusText").textContent = "⚠️ 此瀏覽器不支援語音辨識，請練習說出後點「✓ 我已說出來，下一句」";
+return;
+}
+stopDlgRecognition();
+const rec = new SR();
+dlgRecognition = rec;
+rec.lang = /[a-zA-Z]{3,}/.test(curR.reply) && !/[\u4e00-\u9fa5]/.test(curR.reply) ? "en-US" : "zh-TW";
+rec.interimResults = false;
+rec.maxAlternatives = 3;
+if ($("dlgStatusText")) $("dlgStatusText").textContent = "🎙 正在聽你說…請開口回答！";
+if ($("dlgSpeakBtn")) $("dlgSpeakBtn").textContent = "⏹ 收音中…";
+rec.onresult = async ev => {
+const alts = [];
+for (let i = 0; i < (ev.results?.[0]?.length || 0); i++) {
+alts.push(String(ev.results[0][i]?.transcript || "").trim());
+}
+const bestSpoken = alts[0] || "";
+let bestMatch = evaluateDialogueSpokenMatch(bestSpoken, curR);
+for (const alt of alts.slice(1)) {
+const m = evaluateDialogueSpokenMatch(alt, curR);
+if (m.ok) { bestMatch = m; break; }
+}
+if (bestMatch.ok) {
+dlgCompletedReplies[dlgRoundIdx] = bestSpoken || curR.reply;
+playFeedback(true);
+if (dlgRoundIdx + 1 < dlgRounds.length) {
+dlgRoundIdx++;
+dlgRetries = 0;
+renderDialogueThreadUI(qObj);
+if ($("dlgStatusText")) $("dlgStatusText").textContent = `✅ 答對了！進入第 ${dlgRoundIdx + 1} 輪對話`;
+if (dlgRounds[dlgRoundIdx]?.prompt) setTimeout(() => speakDlgText(dlgRounds[dlgRoundIdx].prompt, 1.0), 400);
+} else {
+renderDialogueThreadUI(qObj);
+if ($("dlgStatusText")) $("dlgStatusText").textContent = "🎉 全部對話完成！";
+const cIdx = Number.isInteger(qObj?._displayCorrectSlot) ? qObj._displayCorrectSlot : Math.max(0, parseQuestionHomeworkKeyIdx(qObj));
+voiceSubmitting = true;
+try { await submitChoice(cIdx); } finally { voiceSubmitting = false; }
+}
+} else {
+dlgRetries++;
+playFeedback(false);
+renderDialogueThreadUI(qObj);
+const missTip = bestMatch.missKws?.length ? `試著加上「${bestMatch.missKws[0]}」` : `試著說「${curR.reply}」`;
+if ($("dlgStatusText")) $("dlgStatusText").textContent = `聽到：「${bestSpoken || "（未辨識清楚）"}」— ${missTip}再試一次！`;
+}
+};
+rec.onerror = () => {
+dlgRetries++;
+renderDialogueThreadUI(qObj);
+if ($("dlgStatusText")) $("dlgStatusText").textContent = "⚠️ 沒聽清楚，請靠近麥克風再說一次（或點「聽示範」）";
+};
+rec.onend = () => {
+dlgRecognition = null;
+if ($("dlgSpeakBtn")) $("dlgSpeakBtn").textContent = "🎙 按此開口說";
+};
+try { rec.start(); } catch {}
+});
+
 function syncVoiceQuestionContext(index) {
 const key = (roomRef?.id || "") + ":" + index;
 if (voiceContextKey !== key) {
@@ -7401,17 +7676,32 @@ for (let k = 0; k < toClear.length; k++) skel[toClear[k]] = 0;
 if (!changed) break;
 }
 } else {
+// v160: 2-pass edge-preserving bilateral-like smoothing to turn real photos into clean, simple coloring-book outlines
+const blurA = new Float32Array(lum);
 const blur = new Float32Array(GW * GH);
+const rangeSigma = detailMode === "clean" ? 26 : 19;
+for (let pass = 0; pass < 2; pass++) {
+const src = pass === 0 ? blurA : blur;
+const dst = pass === 0 ? blur : blurA;
 for (let y = Math.max(1, ry0); y <= Math.min(GH - 2, ry1); y++) {
 for (let x = Math.max(1, rx0); x <= Math.min(GW - 2, rx1); x++) {
 const i = y * GW + x;
-blur[i] = (
-lum[i - GW - 1] + 2 * lum[i - GW] + lum[i - GW + 1] +
-2 * lum[i - 1] + 4 * lum[i] + 2 * lum[i + 1] +
-lum[i + GW - 1] + 2 * lum[i + GW] + lum[i + GW + 1]
-) * 0.0625;
+const cL = src[i];
+let wSum = 0, vSum = 0;
+for (let dy = -1; dy <= 1; dy++) {
+for (let dx = -1; dx <= 1; dx++) {
+const nL = src[(y + dy) * GW + (x + dx)];
+const d = Math.abs(nL - cL);
+const w = (dx === 0 && dy === 0 ? 4 : (dx === 0 || dy === 0 ? 2 : 1)) * (d <= rangeSigma ? 1.0 : Math.exp(-(d - rangeSigma) / 10));
+wSum += w;
+vSum += nL * w;
 }
 }
+dst[i] = wSum > 0 ? (vSum / wSum) : cL;
+}
+}
+}
+blur.set(blurA);
 const mag = new Float32Array(GW * GH);
 const dir = new Uint8Array(GW * GH);
 let magSum = 0, magSq = 0, magCnt = 0;
@@ -7440,9 +7730,9 @@ else dir[i] = (gx * gy > 0) ? 1 : 3;
 const meanM = magCnt ? (magSum / magCnt) : 24;
 const stdM = magCnt ? Math.sqrt(Math.max(0, magSq / magCnt - meanM * meanM)) : 18;
 const highTh = detailMode === "clean"
-? Math.max(58, meanM + 1.45 * stdM)
-: Math.max(36, meanM + 0.78 * stdM);
-const lowTh = highTh * 0.54;
+? Math.max(66, meanM + 1.65 * stdM)
+: Math.max(46, meanM + 1.05 * stdM);
+const lowTh = highTh * 0.58;
 
 const nms = new Uint8Array(GW * GH);
 const queue = [];
@@ -7519,7 +7809,7 @@ pts.push([cx, cy]);
 return pts;
 };
 
-const minChainLen = isCleanHandDrawnOrLineArt ? 2 : (detailMode === "clean" ? 13 : 6);
+const minChainLen = isCleanHandDrawnOrLineArt ? 2 : (detailMode === "clean" ? 18 : 11);
 const outCanvas = document.createElement("canvas");
 outCanvas.width = 720;
 outCanvas.height = 540;
@@ -7549,17 +7839,23 @@ oCtx.fill();
 }
 continue;
 }
-oCtx.beginPath();
-for (let k = 0; k < chain.length; k++) {
-let px = chain[k][0], py = chain[k][1];
+const smPts = chain.map((pt, k) => {
+let px = pt[0], py = pt[1];
 if (k > 0 && k < chain.length - 1) {
 px = 0.25 * chain[k - 1][0] + 0.5 * px + 0.25 * chain[k + 1][0];
 py = 0.25 * chain[k - 1][1] + 0.5 * py + 0.25 * chain[k + 1][1];
 }
-const sx = px * 2 + 1, sy = py * 2 + 1;
-if (k === 0) oCtx.moveTo(sx, sy);
-else oCtx.lineTo(sx, sy);
+return [px * 2 + 1, py * 2 + 1];
+});
+oCtx.beginPath();
+oCtx.moveTo(smPts[0][0], smPts[0][1]);
+for (let k = 1; k < smPts.length - 1; k++) {
+const mx = (smPts[k][0] + smPts[k + 1][0]) * 0.5;
+const my = (smPts[k][1] + smPts[k + 1][1]) * 0.5;
+oCtx.quadraticCurveTo(smPts[k][0], smPts[k][1], mx, my);
 }
+const lastPt = smPts[smPts.length - 1];
+oCtx.lineTo(lastPt[0], lastPt[1]);
 oCtx.stroke();
 }
 }
