@@ -14,14 +14,14 @@
   if (!isIOS) {
     const ml = document.createElement("link");
     ml.rel = "manifest";
-    ml.href = "./play-manifest.json?v=161";
+    ml.href = "./play-manifest.json?v=162";
     document.head.appendChild(ml);
   }
 })();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=161">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=161">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=162">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=162">
 
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -259,7 +259,7 @@
 <button id="canvasReadPromptBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#ede9fe;color:var(--purple);border-color:#c4b5fd">🔊 唸題目</button>
 <button id="drawToggleTeacherHintBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#fff1f2;color:#be123c;border-color:#fda4af;font-weight:900" title="暫時隱藏或顯示老師在畫布上的紅筆圈選提示">🖍️ 隱藏老師標示</button>
 <button id="drawToggleHideUnderlayBtn" type="button" class="drawToolBtn" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#f5f3ff;color:#4c1d95;border-color:#a78bfa" title="隱藏或顯示畫布底圖／淺色虛線／輔助格線">🙈 隱藏底圖</button>
-<button id="drawToggleDashedDetailBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#faf5ff;color:#5b21b6;border-color:#c4b5fd" title="切換圖片轉換虛線的精簡程度">✨ 線稿：標準</button>
+<button id="drawToggleDashedDetailBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px;background:#faf5ff;color:#5b21b6;border-color:#c4b5fd" title="切換描圖底稿樣式（精緻實線／標準虛線／極簡虛線）">✨ 底稿：精緻實線</button>
 <button id="drawToggleTraceOpacityBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px">👁️ 底圖：淺色</button>
 <button id="drawToggleExpandBoardBtn" type="button" class="drawToolBtn hidden" style="padding:2px 8px;min-height:25px;font-size:11.5px" title="收合或展開題目參考區以最大化作答畫布">⛶ 放大畫布</button>
 <span id="canvasPeerBadge" class="photoPeerBadge ok">🟢 官方雲端傳圖就緒</span>
@@ -1008,7 +1008,7 @@ stepsHtml = `
 }
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-play-180.png?v=161" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-play-180.png?v=162" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e293b;line-height:1.3">📲 加入「AiEP 搶答器」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#0f766e;margin-top:2px">非全螢幕一般視窗・完整支援語音麥克風</div>
@@ -1047,7 +1047,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=161", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=162", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -7580,15 +7580,111 @@ const DRAW_FULLBG_OPACITIES = [1.0, 0.55, 0.28];
 const DRAW_DASHED_OPACITIES = [0.48, 0.78, 0.24];
 const DRAW_TRACE_LABELS = ["👁️ 底圖：淺色", "👁️ 底圖：清晰", "👁️ 底圖：極淡"];
 const DRAW_FULLBG_LABELS = ["👁️ 底圖：原圖", "👁️ 底圖：半透明", "👁️ 底圖：淺色"];
-const DRAW_DASHED_LABELS = ["👁️ 虛線：淺色", "👁️ 虛線：清晰", "👁️ 虛線：極淡"];
-let drawDashedDetailMode = "standard";
+const DRAW_DASHED_LABELS = ["👁️ 底稿：淺色", "👁️ 底稿：清晰", "👁️ 底稿：極淡"];
+let drawDashedDetailMode = "smooth";
+function getDashedDetailBtnLabel(m = drawDashedDetailMode) {
+return m === "smooth" ? "✨ 底稿：精緻實線" : m === "clean" ? "✨ 底稿：極簡虛線" : "┈ 底稿：標準虛線";
+}
 const dashedLineArtCache = new Map();
 let activeDashedUnderlayCanvas = null;
 let activeDashedUnderlaySig = "";
 let drawTraceCorsImg = null;
 let drawTraceCorsKey = "";
 
-function buildDashedLineArtFromImageElement(imgEl, detailMode = "standard") {
+function buildHighResSmoothTracingGuideCanvas(imgEl, isAlreadyCleanLineArt) {
+const W = 720, H = 540;
+const work = document.createElement("canvas");
+work.width = W;
+work.height = H;
+const wCtx = work.getContext("2d");
+wCtx.fillStyle = "#ffffff";
+wCtx.fillRect(0, 0, W, H);
+const iw = imgEl.naturalWidth || W, ih = imgEl.naturalHeight || H;
+const pad = 8;
+const sc = Math.min((W - pad * 2) / iw, (H - pad * 2) / ih);
+const dw = Math.max(4, Math.round(iw * sc));
+const dh = Math.max(4, Math.round(ih * sc));
+const dx = Math.round((W - dw) / 2);
+const dy = Math.round((H - dh) / 2);
+wCtx.drawImage(imgEl, dx, dy, dw, dh);
+let imgData;
+try {
+imgData = wCtx.getImageData(0, 0, W, H);
+} catch {
+return null;
+}
+const d = imgData.data;
+const N = W * H;
+
+if (isAlreadyCleanLineArt) {
+for (let i = 0; i < N; i++) {
+const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+const ch = Math.max(r, g, b) - Math.min(r, g, b);
+if (lum >= 236 && ch < 30) {
+d[i * 4 + 3] = 0;
+} else {
+const darkness = Math.max(0, Math.min(1, (242 - lum) / 195));
+const strength = Math.max(darkness, Math.min(1, ch / 120));
+d[i * 4] = 88;
+d[i * 4 + 1] = 44;
+d[i * 4 + 2] = 168;
+d[i * 4 + 3] = Math.round(Math.min(255, Math.pow(strength, 0.82) * 255));
+}
+}
+wCtx.putImageData(imgData, 0, 0);
+return { canvas: work, dataUrl: work.toDataURL("image/png") };
+}
+
+const lum = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+}
+const boxSep = (src, rad) => {
+const tmp = new Float32Array(N);
+const dst = new Float32Array(N);
+const inv = 1 / (2 * rad + 1);
+for (let y = 0; y < H; y++) {
+const row = y * W;
+let acc = src[row] * (rad + 1);
+for (let j = 1; j <= rad; j++) acc += src[row + Math.min(W - 1, j)];
+for (let x = 0; x < W; x++) {
+tmp[row + x] = acc * inv;
+acc += src[row + Math.min(W - 1, x + rad + 1)] - src[row + Math.max(0, x - rad)];
+}
+}
+for (let x = 0; x < W; x++) {
+let acc = tmp[x] * (rad + 1);
+for (let j = 1; j <= rad; j++) acc += tmp[Math.min(H - 1, j) * W + x];
+for (let y = 0; y < H; y++) {
+dst[y * W + x] = acc * inv;
+acc += tmp[Math.min(H - 1, y + rad + 1) * W + x] - tmp[Math.max(0, y - rad) * W + x];
+}
+}
+return dst;
+};
+const g1 = boxSep(boxSep(lum, 1), 1);
+const g2 = boxSep(boxSep(lum, 3), 4);
+const pW = 20.0, tau = 0.982, eps = -2.0, phi = 0.085;
+for (let i = 0; i < N; i++) {
+const dog = (1 + pW) * g1[i] - pW * (tau * g2[i]);
+let v = dog >= eps ? 255 : Math.round(255 * (1 + Math.tanh(phi * (dog - eps))));
+if (g1[i] < 34 && g2[i] - g1[i] > 10) v = Math.min(v, Math.round(g1[i] * 1.5));
+if (v >= 224) {
+d[i * 4 + 3] = 0;
+} else {
+const alpha = Math.round(((224 - v) / 224) * 255);
+d[i * 4] = 88;
+d[i * 4 + 1] = 44;
+d[i * 4 + 2] = 168;
+d[i * 4 + 3] = Math.min(255, alpha);
+}
+}
+wCtx.putImageData(imgData, 0, 0);
+return { canvas: work, dataUrl: work.toDataURL("image/png") };
+}
+
+function buildDashedLineArtFromImageElement(imgEl, detailMode = "smooth") {
 if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return null;
 const GW = 360, GH = 270;
 const srcC = document.createElement("canvas");
@@ -7641,7 +7737,11 @@ borderN++;
 const nearWhiteRatio = nearWhiteCnt / totalImgPx;
 const borderMean = borderN ? (borderSum / borderN) : 255;
 const borderStd = borderN ? Math.sqrt(Math.max(0, borderSq / borderN - borderMean * borderMean)) : 0;
-const isCleanHandDrawnOrLineArt = (nearWhiteRatio >= 0.68 && borderMean > 228 && borderStd < 30);
+const isCleanHandDrawnOrLineArt = (nearWhiteRatio >= 0.62 && borderMean > 222 && borderStd < 36);
+if (detailMode === "smooth") {
+const hiRes = buildHighResSmoothTracingGuideCanvas(imgEl, isCleanHandDrawnOrLineArt);
+if (hiRes) return hiRes;
+}
 
 const skel = new Uint8Array(GW * GH);
 
@@ -8145,7 +8245,7 @@ $("drawBoardStage")?.classList.toggle("hasGrid", !isTrace && !drawUnderlayHidden
 $("drawToggleTraceOpacityBtn")?.classList.toggle("hidden", !(isTrace && hasRefImgNow && !drawUnderlayHidden));
 $("drawToggleDashedDetailBtn")?.classList.toggle("hidden", !(isDashed && hasRefImgNow && !drawUnderlayHidden));
 if ($("drawToggleDashedDetailBtn")) {
-$("drawToggleDashedDetailBtn").textContent = drawDashedDetailMode === "clean" ? "✨ 線稿：精簡輪廓" : "✨ 線稿：標準";
+$("drawToggleDashedDetailBtn").textContent = getDashedDetailBtnLabel(drawDashedDetailMode);
 }
 $("canvasReadPromptBtn")?.classList.toggle("hidden", !(isRemOrHw && window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined"));
 loadCorsUnderlayForExport(fullMediaKey, question, questionScopeKey);
@@ -8416,9 +8516,13 @@ if (img) img.style.opacity = String(opacities[drawTraceOpacityIdx]);
 $("drawToggleTraceOpacityBtn").textContent = labels[drawTraceOpacityIdx];
 };
 $("drawToggleDashedDetailBtn")?.addEventListener("click", () => {
-drawDashedDetailMode = drawDashedDetailMode === "standard" ? "clean" : "standard";
+drawDashedDetailMode = drawDashedDetailMode === "smooth"
+? "standard"
+: drawDashedDetailMode === "standard"
+? "clean"
+: "smooth";
 if ($("drawToggleDashedDetailBtn")) {
-$("drawToggleDashedDetailBtn").textContent = drawDashedDetailMode === "clean" ? "✨ 線稿：精簡輪廓" : "✨ 線稿：標準";
+$("drawToggleDashedDetailBtn").textContent = getDashedDetailBtnLabel(drawDashedDetailMode);
 }
 const curQ = currentActiveQuestionObj();
 const curM = curQ ? getEffectiveQuestionMode(curQ) : null;
