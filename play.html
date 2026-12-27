@@ -14,14 +14,14 @@
   if (!isIOS) {
     const ml = document.createElement("link");
     ml.rel = "manifest";
-    ml.href = "./play-manifest.json?v=162";
+    ml.href = "./play-manifest.json?v=163";
     document.head.appendChild(ml);
   }
 })();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=162">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=162">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=163">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=163">
 
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -98,7 +98,9 @@
 /* === v160 Multi-Round Situational Dialogue Bubbles === */
 .dialoguePanel{display:flex;flex-direction:column;gap:10px;width:100%;max-width:680px;margin:0 auto;padding:12px 14px;background:#fff;border:2px solid #93c5fd;border-radius:20px;box-shadow:0 6px 20px rgba(30,58,138,.09)}
 .dlgHeadRow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1.5px solid #e2e8f0}
-.dlgThread{display:flex;flex-direction:column;gap:10px;max-height:42dvh;overflow-y:auto;padding:4px 2px}
+.dlgThread{display:flex;flex-direction:column;gap:10px;max-height:46dvh;overflow-y:auto;padding:4px 2px;scroll-behavior:smooth}
+.dlgPostReviewCard{width:100%;max-width:620px;margin:12px auto 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.95);color:#0f172a;border:1.5px solid rgba(147,197,253,.85);text-align:left;box-shadow:0 4px 14px rgba(15,23,42,.12);display:grid;gap:7px}
+.dlgPostReviewItem{padding:7px 10px;border-radius:11px;background:#f8fafc;border:1px solid #e2e8f0;font-size:14px;line-height:1.4;font-weight:800}
 .dlgBubbleRow{display:flex;gap:8px;align-items:flex-end}
 .dlgBubbleRow.roleTeacher{justify-content:flex-start}
 .dlgBubbleRow.roleStudent{justify-content:flex-end}
@@ -352,12 +354,14 @@
 <div class="bigIcon pulse">⏳</div>
 <h2 style="font-size:26px;margin:0">已送出答案！</h2>
 <p id="submittedMessage" style="opacity:.9">正在等待其他同學作答與大螢幕揭曉…</p>
+<div id="submittedDialogueReviewBox" class="dlgPostReviewCard hidden"></div>
 </div>
 <div id="resultBanner" class="fullBanner bannerCorrect hidden">
 <div id="resultIcon" class="bigIcon">✓</div>
 <h2 id="resultTitle" style="font-size:32px;margin:0 0 8px">答對了！</h2>
 <div id="resultPoints" style="font-size:24px;font-weight:900;background:rgba(0,0,0,.2);padding:8px 20px;border-radius:999px">+0 分</div>
 <p id="resultSub" style="margin-top:14px;opacity:.92;font-size:18px;font-weight:800;line-height:1.45">請看大螢幕排行榜</p>
+<div id="resultDialogueReviewBox" class="dlgPostReviewCard hidden"></div>
 <img id="resultImage" class="hidden" referrerpolicy="no-referrer" alt="正解圖片">
 <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
 <button id="hwReplayAnswerSpeechBtn" type="button" class="hidden" style="padding:11px 18px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;border:1.5px solid rgba(255,255,255,.65);font-size:15px;font-weight:900">🔊 重聽正解</button>
@@ -647,6 +651,7 @@ const QMODE_CODE_TO_NAME = {
 "\u200C\u200C\u200C\u200C": "canvas_bg",
 "\u200C\u200C\u200C\u200B": "canvas_trace",
 "\u200C\u200C\u200C": "canvas",
+"\u200C\u200B\u200C\u200B": "dialogue_fuzzy",
 "\u200C\u200B\u200C": "dialogue",
 "\u200B\u200C\u200C": "choice1",
 "\u200B\u200C\u200B": "choice2",
@@ -656,8 +661,11 @@ const QMODE_CODE_TO_NAME = {
 const QMODE_NAME_TO_CODE = Object.fromEntries(Object.entries(QMODE_CODE_TO_NAME).map(([k, v]) => [v, k]));
 function resolveModeNameFromFlags(obj, allowTitleFuzzy = false) {
 if (!obj) return "choice";
-if (obj.dialogueMode === true || obj.mode === "dialogue" || (Array.isArray(obj.dialogueRounds) && obj.dialogueRounds.length > 0 && obj.dialogueMode !== false)) {
-return "dialogue";
+if (obj.dialogueMode === true || obj.mode === "dialogue" || obj.mode === "dialogue_fuzzy" || (Array.isArray(obj.dialogueRounds) && obj.dialogueRounds.length > 0 && obj.dialogueMode !== false)) {
+const dfz = typeof obj.dialogueFuzzy === "boolean"
+? obj.dialogueFuzzy
+: (obj.mode === "dialogue" ? false : true);
+return dfz ? "dialogue_fuzzy" : "dialogue";
 }
 const fz = Boolean(obj.fuzzyVoice || (allowTitleFuzzy && String(obj.title || "").includes("\u200B")));
 const v = Boolean(obj.voiceAnswer || obj.voiceOnly || fz);
@@ -676,10 +684,12 @@ return "choice";
 }
 function buildQuestionModeState(rawMode, cleanText, goalSlot, explicit) {
 const choiceCount = rawMode === "choice1" ? 1 : rawMode === "choice2" ? 2 : rawMode === "choice3" ? 3 : 4;
-const mode = (rawMode === "choice1" || rawMode === "choice2" || rawMode === "choice3") ? "choice" : rawMode;
+const isDlgRaw = rawMode === "dialogue" || rawMode === "dialogue_fuzzy";
+const mode = (rawMode === "choice1" || rawMode === "choice2" || rawMode === "choice3") ? "choice" : (isDlgRaw ? "dialogue" : rawMode);
 return {
 cleanText,
-dialogueMode: mode === "dialogue",
+dialogueMode: isDlgRaw,
+dialogueFuzzy: rawMode === "dialogue_fuzzy",
 choiceCount,
 voiceAnswer: mode === "voice" || mode === "voice_fuzzy",
 fuzzyVoice: mode === "voice_fuzzy",
@@ -716,7 +726,9 @@ const match = /\u200D\u200C([\u200B\u200C]+)\u200D/.exec(raw);
 const cleanText = stripQuestionModeTag(raw);
 const goalSlot = parseQuestionGoalSlotFromObj(q);
 if (match) {
-return buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
+const st = buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
+if (st.dialogueMode && typeof q?.dialogueFuzzy === "boolean") st.dialogueFuzzy = q.dialogueFuzzy;
+return st;
 }
 if (q && (["dialogueMode", "voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace", "canvasDashed", "canvasFullBg"].some(k => typeof q[k] === "boolean") || Number(q.choiceCount) >= 1 || Array.isArray(q.dialogueRounds))) {
 return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goalSlot, true);
@@ -1008,7 +1020,7 @@ stepsHtml = `
 }
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-play-180.png?v=162" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-play-180.png?v=163" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e293b;line-height:1.3">📲 加入「AiEP 搶答器」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#0f766e;margin-top:2px">非全螢幕一般視窗・完整支援語音麥克風</div>
@@ -1047,7 +1059,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=162", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=163", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -3979,6 +3991,7 @@ $("resultIcon").textContent = correct ? "✓" : "✕";
 $("resultTitle").textContent = correct ? "答對了！" : "答錯了";
 $("resultPoints").textContent = "+" + (player.lastPoints || 0) + " 分";
 $("resultSub").textContent = index + 1 === room.questions.length ? "已完成最後一題" : "即將進入下一題";
+$("resultDialogueReviewBox")?.classList.add("hidden");
 showOptionImage($("resultImage"), "");
 playFeedback(correct);
 remoteFeedbackTimer = setTimeout(() => {
@@ -4006,10 +4019,15 @@ setPlaySections({ result: true });
 $("studentQuestion").classList.add("hidden");
 const banner = $("resultBanner");
 banner.className = "fullBanner remoteFeedback " + (isCorrect ? "bannerCorrect" : "bannerWrong");
-const isCanvasHwQ = Boolean(parseQuestionModeFromObj(questionObj, room).canvasDraw);
-$("resultIcon").textContent = isPhotoSubmitted ? (isCanvasHwQ ? "🎨" : "📸") : (isCorrect ? "✓" : "✕");
+const parsedHwQMode = parseQuestionModeFromObj(questionObj, room);
+const isCanvasHwQ = Boolean(parsedHwQMode.canvasDraw);
+const isDialogueHwQ = Boolean(parsedHwQMode.dialogueMode || questionObj?.dialogueMode);
+const hwDlgRounds = isDialogueHwQ ? getQuestionDialogueRounds(questionObj) : [];
+$("resultIcon").textContent = isPhotoSubmitted ? (isCanvasHwQ ? "🎨" : "📸") : (isDialogueHwQ && isCorrect ? "💬" : (isCorrect ? "✓" : "✕"));
 $("resultTitle").textContent = isPhotoSubmitted
 ? (isCanvasHwQ ? "畫布圖形辨識通過並已儲存！" : "實作照片已上傳！")
+: isDialogueHwQ
+? `太棒了！完成 ${hwDlgRounds.length} 輪口語對話練習！`
 : (isCorrect ? "答對了！太棒了！" : "再記一下喔！");
 $("resultPoints").textContent = isCorrect ? ("+" + (player?.lastPoints ?? hwQuestionPoints100(index)) + " 分") : "正解提示";
 const cSlot = Number.isInteger(questionObj?._displayCorrectSlot)
@@ -4020,10 +4038,20 @@ const correctImgId = mediaId(questionObj?.optionImageDriveIds?.[cSlot]);
 const isLast = (index + 1 >= (room?.questions?.length || 1));
 $("resultSub").textContent = isPhotoSubmitted
 ? "照片已傳送給老師審閱！" + (isLast ? "即將進入練習總結…" : "準備進入下一題…")
+: isDialogueHwQ
+? "可點擊下方「🔊 整段連續示範朗讀」再複誦一次，或按「下一題 ▶」繼續！"
 : isCorrect
 ? (correctText ? `✓ 正確答案：「${correctText}」` : "完全正確！")
 : `✓ 正確答案是：「${correctText || "請參考下方正解圖片"}」`;
-showOptionImage($("resultImage"), correctImgId);
+const resDlgBox = $("resultDialogueReviewBox");
+if (resDlgBox) {
+resDlgBox.classList.toggle("hidden", !isDialogueHwQ);
+if (isDialogueHwQ) {
+const hwKeyForRev = (roomRef?.id || "") + ":" + hwRound + ":" + index;
+resDlgBox.innerHTML = buildDialoguePostReviewCardHtml(questionObj, hwKeyForRev, false);
+}
+}
+showOptionImage($("resultImage"), isDialogueHwQ ? "" : correctImgId);
 playFeedback(isCorrect);
 const nextBtn = $("hwNextQuestionBtn");
 const replayAnsBtn = $("hwReplayAnswerSpeechBtn");
@@ -4034,8 +4062,10 @@ clearTimeout(remoteFeedbackTimer);
 remoteFeedbackTimer = null;
 hwAdvanceNextFn = null;
 stopRemoteSpeech();
+stopDlgReviewSequenceSpeech();
 nextBtn?.classList.add("hidden");
 replayAnsBtn?.classList.add("hidden");
+$("resultDialogueReviewBox")?.classList.add("hidden");
 answer = null;
 if (isLast) {
 hwRoundFinished = true;
@@ -4054,9 +4084,20 @@ if (nextBtn) {
 nextBtn.textContent = isLast ? "查看練習成果 ▶" : (isCorrect ? "下一題 ▶" : "記住了，下一題 ▶");
 nextBtn.classList.remove("hidden");
 }
-if (!isCorrect && !isPhotoSubmitted && correctText) {
+if (isDialogueHwQ && hwDlgRounds.length) {
+if (replayAnsBtn) {
+replayAnsBtn.textContent = "🔊 整段連續示範朗讀";
+replayAnsBtn.classList.remove("hidden");
+replayAnsBtn.onclick = () => {
+clearTimeout(remoteFeedbackTimer);
+speakFullDialogueRoundsDemo(hwDlgRounds);
+};
+}
+remoteFeedbackTimer = setTimeout(advanceNow, 5200);
+} else if (!isCorrect && !isPhotoSubmitted && correctText) {
 speechDone = false;
 if (replayAnsBtn) {
+replayAnsBtn.textContent = "🔊 重聽正解";
 replayAnsBtn.classList.remove("hidden");
 replayAnsBtn.onclick = () => {
 clearTimeout(remoteFeedbackTimer);
@@ -4488,7 +4529,10 @@ countdown: countingDown,
 choices,
 waiting: waitingForNarration || sending || Boolean(answer)
 });
+const isDlgCurQ = Boolean(qMode.dialogueMode || qMode.mode === "dialogue" || question?.dialogueMode);
+const subRevBox = $("submittedDialogueReviewBox");
 if (waitingForNarration) {
+subRevBox?.classList.add("hidden");
 if (room.narrationDoneIndex === -2) {
 $("submittedBanner").querySelector("h2").textContent = "👨‍🏫 老師正在解題說明…";
 $("submittedMessage").textContent = "請專心聽老師解題，等老師按下「🙋 學生作答」後畫面就會自動開放回答！";
@@ -4497,8 +4541,20 @@ $("submittedBanner").querySelector("h2").textContent = "🔊 正在語音朗讀�
 $("submittedMessage").textContent = "請看大螢幕聽題與老師解題，等老師按下「🙋 學生作答」後即可回答！";
 }
 } else {
-$("submittedBanner").querySelector("h2").textContent = sending ? "正在送出答案…" : "已送出答案！";
-$("submittedMessage").textContent = isRemote ? "全員作答後會自動進入下一題或顯示最終成績。" : "正在等待其他同學作答與大螢幕揭曉…";
+$("submittedBanner").querySelector("h2").textContent = sending
+? "正在送出答案…"
+: (isDlgCurQ ? "✅ 已完成本題口語對話！" : "已送出答案！");
+$("submittedMessage").textContent = isRemote
+? "全員作答後會自動進入下一題或顯示最終成績。"
+: (isDlgCurQ ? "表現很棒！在等待其他同學與大螢幕揭曉時，可重聽下方完整對話示範：" : "正在等待其他同學作答與大螢幕揭曉…");
+if (subRevBox) {
+const showDlgRev = Boolean(isDlgCurQ && (sending || answer));
+subRevBox.classList.toggle("hidden", !showDlgRev);
+if (showDlgRev) {
+const qKeyForRev = (roomRef?.id || "") + ":" + (isHomeworkSession ? hwRound : 0) + ":" + index;
+subRevBox.innerHTML = buildDialoguePostReviewCardHtml(question, qKeyForRev, true);
+}
+}
 }
 const isVoiceMode = qMode.voiceAnswer;
 const vFallback = isVoiceMode ? getActiveVoiceFallback() : "";
@@ -4515,7 +4571,7 @@ const canvasEnabled = choices && isCanvasMode;
 const dialogueEnabled = choices && isDialogueMode;
 const padsEnabled = choices && !isDialogueMode && ((!isVoiceMode && !isHwMode && !isPhotoMode && !isActionMode && !isCanvasMode) || (isVoiceMode && vFallback === "choice"));
 $("dialoguePanel")?.classList.toggle("hidden", !dialogueEnabled);
-if (dialogueEnabled) syncDialoguePanelForQuestion(index, question); else stopDlgRecognition();
+if (dialogueEnabled) syncDialoguePanelForQuestion(index, question); else { clearDlgFinishHoldTimer(); stopDlgRecognition(); }
 $("actionEvalStudentPanel")?.classList.toggle("hidden", !actionEnabled);
 if (actionEnabled) {
 $("hwActionSelfCheckBtn")?.classList.toggle("hidden", !isHomeworkSession);
@@ -5891,22 +5947,36 @@ let voiceContextKey = "";
 let voiceCustomStatus = "";
 let voiceRelistenCount = 0;
 
-// ================= v160 Multi-Round Situational Dialogue Engine =================
+// ================= v163 4-Round Situational Dialogue + Phonetic Fuzzy + Post-Completion Review Engine =================
 let dlgActiveKey = "";
 let dlgRoundIdx = 0;
 let dlgRounds = [];
 let dlgRetries = 0;
 let dlgCompletedReplies = [];
+let dlgHitKwSetForCurRound = new Set();
 let dlgRecognition = null;
+let dlgFinishingHold = false;
+let dlgFinishTimer = null;
+let dlgReviewSeqTtsToken = 0;
+let dlgLastCompletedByQKey = new Map();
+
+function isDialogueFuzzyEnabledForQuestion(qObj) {
+const stuMode = typeof getActiveStudentModeOverride === "function" ? getActiveStudentModeOverride() : "";
+if (stuMode === "voice_fuzzy") return true;
+if (typeof qObj?.dialogueFuzzy === "boolean") return qObj.dialogueFuzzy;
+const pm = parseQuestionModeFromObj(qObj, room);
+if (typeof pm?.dialogueFuzzy === "boolean") return pm.dialogueFuzzy;
+return true;
+}
 
 function getQuestionDialogueRounds(qObj) {
 if (Array.isArray(qObj?.dialogueRounds) && qObj.dialogueRounds.length) {
-return qObj.dialogueRounds.slice(0, 3).map(r => ({
+return qObj.dialogueRounds.slice(0, 4).map(r => ({
 prompt: String(r?.prompt || "").trim(),
 reply: String(r?.reply || "").trim(),
 keywords: Array.isArray(r?.keywords)
 ? r.keywords.map(k => String(k || "").trim()).filter(Boolean)
-: String(r?.keywords || "").split(/[,，、+＋/]+/).map(k => k.trim()).filter(Boolean)
+: String(r?.keywords || "").split(/[,，、+＋]+/).map(k => k.trim()).filter(Boolean)
 })).filter(r => r.prompt || r.reply);
 }
 const rawClean = stripQuestionModeTag(qObj?.text || "");
@@ -5918,12 +5988,59 @@ return [];
 }
 
 function normalizeSpokenForDlg(s) {
-return String(s || "")
+const base = String(s || "")
 .toLowerCase()
 .replace(/[\s，,。；;：:！!？?、~～「」『』()（）"'.]/g, "");
+return typeof digitsToChineseText === "function" ? digitsToChineseText(base) : base;
 }
 
-function evaluateDialogueSpokenMatch(spokenText, roundObj) {
+function matchSingleDlgToken(spokenNorm, spokenRaw, candStr, allowFuzzy) {
+const cn = normalizeSpokenForDlg(candStr);
+if (!cn) return true;
+if (!spokenNorm) return false;
+if (spokenNorm.includes(cn)) return true;
+const collapsedSp = typeof collapseReduplication === "function" ? collapseReduplication(spokenNorm) : spokenNorm;
+const collapsedCn = typeof collapseReduplication === "function" ? collapseReduplication(cn) : cn;
+if (collapsedCn && collapsedSp.includes(collapsedCn)) return true;
+if (!allowFuzzy) return false;
+
+// 英語詞彙模糊容錯（支援發音相近拼字）
+const isEn = /[a-z]{2,}/i.test(candStr) && !/[\u4e00-\u9fa5]/.test(candStr);
+if (isEn) {
+const spWords = typeof tokenizeEnglishWords === "function" ? tokenizeEnglishWords(spokenRaw) : spokenRaw.toLowerCase().split(/\s+/);
+const tgWords = typeof tokenizeEnglishWords === "function" ? tokenizeEnglishWords(candStr) : candStr.toLowerCase().split(/\s+/);
+if (!tgWords.length || !spWords.length) return false;
+let matchedW = 0;
+for (const tw of tgWords) {
+const hit = spWords.some(sw => sw === tw || (typeof levenshteinSimilarity === "function" && levenshteinSimilarity(sw, tw) >= (tw.length <= 4 ? 0.72 : 0.68)));
+if (hit) matchedW++;
+}
+return matchedW >= Math.ceil(tgWords.length * 0.75);
+}
+
+// 國語注音／同音字／近音構音替代容錯（串接 CHAR_PHONETIC_MAP & bestSubstringPhoneticSim）
+const cnChars = [...collapsedCn];
+const spChars = [...collapsedSp];
+if (!cnChars.length || !spChars.length) return false;
+if (typeof bestExactHomophoneSubstringSim === "function" && bestExactHomophoneSubstringSim(collapsedSp, collapsedCn) >= 0.92) {
+return true;
+}
+if (typeof bestSubstringPhoneticSim === "function") {
+const phonSim = bestSubstringPhoneticSim(spChars, cnChars);
+const threshold = cnChars.length === 1 ? 0.86 : cnChars.length === 2 ? 0.74 : 0.68;
+if (phonSim >= threshold) return true;
+}
+if (cnChars.length >= 3 && spChars.length >= 2) {
+let charHits = 0;
+for (const c of cnChars) {
+if (spChars.some(sc => sc === c || (typeof charPhoneticSim === "function" && charPhoneticSim(sc, c) >= 0.86))) charHits++;
+}
+if (charHits / cnChars.length >= 0.72) return true;
+}
+return false;
+}
+
+function evaluateDialogueSpokenMatch(spokenText, roundObj, allowFuzzy = true) {
 const sp = normalizeSpokenForDlg(spokenText);
 if (!sp) return { ok: false, hitKws: [], missKws: roundObj.keywords || [] };
 const kws = (roundObj.keywords && roundObj.keywords.length)
@@ -5932,21 +6049,30 @@ const kws = (roundObj.keywords && roundObj.keywords.length)
 if (!kws.length) return { ok: true, hitKws: [], missKws: [] };
 const hitKws = [];
 const missKws = [];
-for (const kw of kws) {
-const kn = normalizeSpokenForDlg(kw);
-if (!kn) continue;
-if (sp.includes(kn) || (kn.length >= 2 && (sp.includes(kn.slice(0, 2)) || kn.includes(sp)))) {
-hitKws.push(kw);
-} else {
-missKws.push(kw);
+for (const kwGroup of kws) {
+// 支援「謝謝/感謝」或「再見|掰掰」同義詞群組，命中任一同義詞即過關
+const synonyms = String(kwGroup || "").split(/[/／|｜]+/).map(x => x.trim()).filter(Boolean);
+if (!synonyms.length) continue;
+const groupHit = synonyms.some(syn => matchSingleDlgToken(sp, spokenText, syn, allowFuzzy));
+if (groupHit) hitKws.push(kwGroup);
+else missKws.push(kwGroup);
 }
+let ok = missKws.length === 0 || (kws.length >= 2 && hitKws.length >= Math.ceil(kws.length * (allowFuzzy ? 0.6 : 0.8)));
+// 若開啟模糊語音容錯，且整句與規定回應句整體音韻相似度達標，亦直接判定過關
+if (!ok && allowFuzzy && roundObj.reply && matchSingleDlgToken(sp, spokenText, roundObj.reply, true)) {
+ok = true;
 }
-const ok = missKws.length === 0 || (kws.length >= 2 && hitKws.length >= Math.ceil(kws.length * 0.6));
 return { ok, hitKws, missKws };
+}
+
+function stopDlgReviewSequenceSpeech() {
+dlgReviewSeqTtsToken++;
+try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch {}
 }
 
 function speakDlgText(text, rate = 1.0) {
 try {
+dlgReviewSeqTtsToken++;
 if (!window.speechSynthesis || !text) return;
 window.speechSynthesis.cancel();
 const u = new SpeechSynthesisUtterance(String(text));
@@ -5956,6 +6082,57 @@ window.speechSynthesis.speak(u);
 } catch {}
 }
 
+function speakFullDialogueRoundsDemo(roundsArr, onAllDone = null) {
+if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined" || !Array.isArray(roundsArr) || !roundsArr.length) {
+if (typeof onAllDone === "function") onAllDone();
+return;
+}
+dlgReviewSeqTtsToken++;
+const myToken = dlgReviewSeqTtsToken;
+try { window.speechSynthesis.cancel(); } catch {}
+const lines = [];
+for (const r of roundsArr) {
+if (r?.prompt) lines.push({ text: String(r.prompt).trim(), rate: 0.96 });
+if (r?.reply) lines.push({ text: String(r.reply).trim(), rate: 0.92 });
+}
+let pos = 0;
+const nextUtter = () => {
+if (myToken !== dlgReviewSeqTtsToken) return;
+if (pos >= lines.length) {
+if (typeof onAllDone === "function") onAllDone();
+return;
+}
+const item = lines[pos++];
+const u = new SpeechSynthesisUtterance(item.text);
+u.lang = /[a-zA-Z]{3,}/.test(item.text) && !/[\u4e00-\u9fa5]/.test(item.text) ? "en-US" : "zh-TW";
+u.rate = item.rate;
+u.onend = () => setTimeout(nextUtter, 240);
+u.onerror = () => setTimeout(nextUtter, 180);
+try { window.speechSynthesis.speak(u); } catch { if (typeof onAllDone === "function") onAllDone(); }
+};
+nextUtter();
+}
+
+function buildDialoguePostReviewCardHtml(qObj, qScopeKey = "", includeDemoBtn = true) {
+const rounds = getQuestionDialogueRounds(qObj);
+if (!rounds.length) return "";
+const savedReplies = (qScopeKey && dlgLastCompletedByQKey.get(qScopeKey)) || [];
+const rowsHtml = rounds.map((r, ri) => {
+const stuSaid = savedReplies[ri] || r.reply || "";
+return `<div class="dlgPostReviewItem">
+  <div style="color:#1e3a8a">🧑‍🏫 第 ${ri + 1} 輪：「${escHtmlPlay(r.prompt || "")}」</div>
+  <div style="color:#15803d;padding-left:14px;margin-top:2px">🧒 回應：✓「${escHtmlPlay(stuSaid)}」</div>
+</div>`;
+}).join("");
+const btnHtml = includeDemoBtn
+? `<button type="button" class="dlgPlayFullReviewBtn btnLight" style="padding:5px 12px;font-size:12.5px;border-radius:999px;border-color:#93c5fd;color:#1e3a8a;font-weight:900">🔊 聽完整對話示範</button>`
+: "";
+return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:4px;border-bottom:1px dashed #cbd5e1">
+  <strong style="font-size:13.5px;color:#1e3a8a">📖 本題完成對話回顧（共 ${rounds.length} 輪）</strong>
+  ${btnHtml}
+</div>${rowsHtml}`;
+}
+
 function stopDlgRecognition() {
 if (dlgRecognition) {
 try { dlgRecognition.onresult = dlgRecognition.onerror = dlgRecognition.onend = null; dlgRecognition.abort(); } catch {}
@@ -5963,25 +6140,43 @@ dlgRecognition = null;
 }
 }
 
-function renderDialogueThreadUI(qObj) {
+function clearDlgFinishHoldTimer() {
+if (dlgFinishTimer) {
+clearTimeout(dlgFinishTimer);
+dlgFinishTimer = null;
+}
+dlgFinishingHold = false;
+}
+
+function renderDialogueThreadUI(qObj, allCompleted = false) {
 const badge = $("dlgRoundBadge");
 const thread = $("dlgThread");
 const hintBox = $("dlgHintBox");
 const curR = dlgRounds[dlgRoundIdx];
-if (!curR || !thread) return;
-if (badge) badge.textContent = `💬 情境對話練習（第 ${dlgRoundIdx + 1} / ${dlgRounds.length} 輪）`;
+if (!dlgRounds.length || !thread) return;
+const isFuzzyOn = isDialogueFuzzyEnabledForQuestion(qObj);
+if (badge) {
+badge.textContent = allCompleted
+? `🎉 情境對話完成！（共 ${dlgRounds.length} / ${dlgRounds.length} 輪）`
+: `💬 情境對話練習（第 ${dlgRoundIdx + 1} / ${dlgRounds.length} 輪）${isFuzzyOn ? "・模糊語音容錯" : ""}`;
+}
 const parts = [];
-for (let i = 0; i <= dlgRoundIdx; i++) {
+const maxIdx = allCompleted ? (dlgRounds.length - 1) : dlgRoundIdx;
+for (let i = 0; i <= maxIdx; i++) {
 const r = dlgRounds[i];
 parts.push(`<div class="dlgBubbleRow roleTeacher"><div class="dlgAvatar">🧑‍🏫</div><div class="dlgBubble">${escHtmlPlay(r.prompt || "請回答")}</div></div>`);
-if (i < dlgRoundIdx) {
+if (allCompleted || i < dlgRoundIdx) {
 parts.push(`<div class="dlgBubbleRow roleStudent done"><div class="dlgBubble">✓ ${escHtmlPlay(dlgCompletedReplies[i] || r.reply)}</div><div class="dlgAvatar">🧒</div></div>`);
 } else {
 const scaffold = String(qObj?.dialogueScaffold || "hint");
 const showFull = scaffold === "repeat" || dlgRetries >= 2;
 const showKw = scaffold === "hint" || dlgRetries >= 1;
 const kwChips = (showKw && r.keywords?.length)
-? `<div style="margin-top:4px">${r.keywords.map(k => `<span class="dlgKwChip">${escHtmlPlay(k)}</span>`).join("")}</div>`
+? `<div style="margin-top:4px">${r.keywords.map(k => {
+const isHit = dlgHitKwSetForCurRound.has(k);
+const dispK = String(k).split(/[/／|｜]+/)[0];
+return `<span class="dlgKwChip${isHit ? " hit" : ""}">${isHit ? "✓ " : ""}${escHtmlPlay(dispK)}</span>`;
+}).join("")}</div>`
 : "";
 const bodyTxt = showFull ? `請跟著說：「${escHtmlPlay(r.reply || "")}」` : (showKw ? "請用以下關鍵詞說出回應：" : "輪到你開口回應囉！");
 parts.push(`<div class="dlgBubbleRow roleStudent"><div class="dlgBubble">${bodyTxt}${kwChips}</div><div class="dlgAvatar">🧒</div></div>`);
@@ -5991,31 +6186,57 @@ thread.innerHTML = parts.join("");
 thread.scrollTop = thread.scrollHeight;
 if (hintBox) {
 const scaffold = String(qObj?.dialogueScaffold || "hint");
-if (scaffold === "repeat" || dlgRetries >= 2) {
+if (!allCompleted && curR && (scaffold === "repeat" || dlgRetries >= 2)) {
 hintBox.classList.remove("hidden");
 hintBox.textContent = `💡 示範句：「${curR.reply || ""}」（聽示範後再說一次即可！）`;
 } else {
 hintBox.classList.add("hidden");
 }
 }
-$("dlgDemoBtn")?.classList.toggle("hidden", dlgRetries < 1);
-$("dlgSelfPassBtn")?.classList.toggle("hidden", dlgRetries < 2);
+if ($("dlgSpeakBtn")) $("dlgSpeakBtn").disabled = Boolean(allCompleted || dlgFinishingHold);
+$("dlgDemoBtn")?.classList.toggle("hidden", Boolean(allCompleted || dlgRetries < 1));
+$("dlgSelfPassBtn")?.classList.toggle("hidden", Boolean(allCompleted || dlgRetries < 2));
 }
 
 function escHtmlPlay(s) {
 return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+function completeFinalDialogueQuestionWithHold(qObj) {
+if (dlgFinishingHold) return;
+dlgFinishingHold = true;
+stopDlgRecognition();
+const finishIdx = activeQuestionIndex();
+const finishKey = dlgActiveKey;
+dlgLastCompletedByQKey.set(finishKey, [...dlgCompletedReplies]);
+renderDialogueThreadUI(qObj, true);
+playFeedback(true);
+if ($("dlgStatusText")) {
+$("dlgStatusText").textContent = `🎉 太棒了！全部 ${dlgRounds.length} 輪對話都完成了！正在記錄成績…`;
+}
+clearTimeout(dlgFinishTimer);
+dlgFinishTimer = setTimeout(async () => {
+dlgFinishTimer = null;
+dlgFinishingHold = false;
+if (!room || room.status !== "question" || activeQuestionIndex() !== finishIdx) return;
+const cIdx = Number.isInteger(qObj?._displayCorrectSlot) ? qObj._displayCorrectSlot : Math.max(0, parseQuestionHomeworkKeyIdx(qObj));
+voiceSubmitting = true;
+try { await submitChoice(cIdx); } finally { voiceSubmitting = false; }
+}, 1200);
+}
+
 function syncDialoguePanelForQuestion(index, qObj) {
 const key = (roomRef?.id || "") + ":" + (isHomeworkSession ? hwRound : 0) + ":" + index;
 if (dlgActiveKey !== key) {
+clearDlgFinishHoldTimer();
 stopDlgRecognition();
 dlgActiveKey = key;
 dlgRoundIdx = 0;
 dlgRetries = 0;
 dlgCompletedReplies = [];
+dlgHitKwSetForCurRound = new Set();
 dlgRounds = getQuestionDialogueRounds(qObj);
-renderDialogueThreadUI(qObj);
+renderDialogueThreadUI(qObj, false);
 if (dlgRounds[0]?.prompt) {
 setTimeout(() => speakDlgText(dlgRounds[0].prompt, 1.0), 220);
 }
@@ -6035,7 +6256,8 @@ $("dlgDemoBtn")?.addEventListener("click", () => {
 const curR = dlgRounds[dlgRoundIdx];
 if (curR?.reply) speakDlgText(curR.reply, 0.88);
 });
-$("dlgSelfPassBtn")?.addEventListener("click", async () => {
+$("dlgSelfPassBtn")?.addEventListener("click", () => {
+if (dlgFinishingHold) return;
 const qObj = currentActiveQuestionObj();
 const curR = dlgRounds[dlgRoundIdx];
 if (!curR) return;
@@ -6043,15 +6265,16 @@ dlgCompletedReplies[dlgRoundIdx] = curR.reply || "已完成口語練習";
 if (dlgRoundIdx + 1 < dlgRounds.length) {
 dlgRoundIdx++;
 dlgRetries = 0;
-renderDialogueThreadUI(qObj);
+dlgHitKwSetForCurRound = new Set();
+renderDialogueThreadUI(qObj, false);
+if ($("dlgStatusText")) $("dlgStatusText").textContent = `✅ 進入第 ${dlgRoundIdx + 1} / ${dlgRounds.length} 輪對話，請聽對方發問！`;
 if (dlgRounds[dlgRoundIdx]?.prompt) speakDlgText(dlgRounds[dlgRoundIdx].prompt, 1.0);
 } else {
-const cIdx = Number.isInteger(qObj?._displayCorrectSlot) ? qObj._displayCorrectSlot : Math.max(0, parseQuestionHomeworkKeyIdx(qObj));
-voiceSubmitting = true;
-try { await submitChoice(cIdx); } finally { voiceSubmitting = false; }
+completeFinalDialogueQuestionWithHold(qObj);
 }
 });
 $("dlgSpeakBtn")?.addEventListener("click", () => {
+if (dlgFinishingHold) return;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const qObj = currentActiveQuestionObj();
 const curR = dlgRounds[dlgRoundIdx];
@@ -6062,58 +6285,75 @@ if ($("dlgStatusText")) $("dlgStatusText").textContent = "⚠️ 此瀏覽器不
 return;
 }
 stopDlgRecognition();
+const allowFuzzy = isDialogueFuzzyEnabledForQuestion(qObj);
 const rec = new SR();
 dlgRecognition = rec;
 rec.lang = /[a-zA-Z]{3,}/.test(curR.reply) && !/[\u4e00-\u9fa5]/.test(curR.reply) ? "en-US" : "zh-TW";
 rec.interimResults = false;
-rec.maxAlternatives = 3;
+rec.maxAlternatives = 5;
 if ($("dlgStatusText")) $("dlgStatusText").textContent = "🎙 正在聽你說…請開口回答！";
 if ($("dlgSpeakBtn")) $("dlgSpeakBtn").textContent = "⏹ 收音中…";
-rec.onresult = async ev => {
+rec.onresult = ev => {
+if (dlgFinishingHold) return;
 const alts = [];
 for (let i = 0; i < (ev.results?.[0]?.length || 0); i++) {
-alts.push(String(ev.results[0][i]?.transcript || "").trim());
+const tr = String(ev.results[0][i]?.transcript || "").trim();
+if (tr) alts.push(tr);
 }
-const bestSpoken = alts[0] || "";
-let bestMatch = evaluateDialogueSpokenMatch(bestSpoken, curR);
+const primarySpoken = alts[0] || "";
+let bestSpoken = primarySpoken;
+let bestMatch = evaluateDialogueSpokenMatch(primarySpoken, curR, allowFuzzy);
 for (const alt of alts.slice(1)) {
-const m = evaluateDialogueSpokenMatch(alt, curR);
-if (m.ok) { bestMatch = m; break; }
+const m = evaluateDialogueSpokenMatch(alt, curR, allowFuzzy);
+if (m.ok || m.hitKws.length > bestMatch.hitKws.length) {
+bestMatch = m;
+bestSpoken = alt;
+if (m.ok) break;
 }
+}
+for (const hk of (bestMatch.hitKws || [])) dlgHitKwSetForCurRound.add(hk);
 if (bestMatch.ok) {
-dlgCompletedReplies[dlgRoundIdx] = bestSpoken || curR.reply;
-playFeedback(true);
+dlgCompletedReplies[dlgRoundIdx] = curR.reply && allowFuzzy ? `${bestSpoken || curR.reply}` : (bestSpoken || curR.reply);
 if (dlgRoundIdx + 1 < dlgRounds.length) {
+playFeedback(true);
 dlgRoundIdx++;
 dlgRetries = 0;
-renderDialogueThreadUI(qObj);
-if ($("dlgStatusText")) $("dlgStatusText").textContent = `✅ 答對了！進入第 ${dlgRoundIdx + 1} 輪對話`;
-if (dlgRounds[dlgRoundIdx]?.prompt) setTimeout(() => speakDlgText(dlgRounds[dlgRoundIdx].prompt, 1.0), 400);
+dlgHitKwSetForCurRound = new Set();
+renderDialogueThreadUI(qObj, false);
+if ($("dlgStatusText")) $("dlgStatusText").textContent = `✅ 說得很棒！進入第 ${dlgRoundIdx + 1} / ${dlgRounds.length} 輪對話`;
+if (dlgRounds[dlgRoundIdx]?.prompt) setTimeout(() => speakDlgText(dlgRounds[dlgRoundIdx].prompt, 1.0), 420);
 } else {
-renderDialogueThreadUI(qObj);
-if ($("dlgStatusText")) $("dlgStatusText").textContent = "🎉 全部對話完成！";
-const cIdx = Number.isInteger(qObj?._displayCorrectSlot) ? qObj._displayCorrectSlot : Math.max(0, parseQuestionHomeworkKeyIdx(qObj));
-voiceSubmitting = true;
-try { await submitChoice(cIdx); } finally { voiceSubmitting = false; }
+completeFinalDialogueQuestionWithHold(qObj);
 }
 } else {
 dlgRetries++;
 playFeedback(false);
-renderDialogueThreadUI(qObj);
-const missTip = bestMatch.missKws?.length ? `試著加上「${bestMatch.missKws[0]}」` : `試著說「${curR.reply}」`;
-if ($("dlgStatusText")) $("dlgStatusText").textContent = `聽到：「${bestSpoken || "（未辨識清楚）"}」— ${missTip}再試一次！`;
+renderDialogueThreadUI(qObj, false);
+const firstMissDisp = bestMatch.missKws?.length ? String(bestMatch.missKws[0]).split(/[/／|｜]+/)[0] : "";
+const hitPrefix = bestMatch.hitKws?.length ? `有聽到「${String(bestMatch.hitKws[0]).split(/[/／|｜]+/)[0]}」囉！` : "";
+const missTip = firstMissDisp ? `試著加上「${firstMissDisp}」` : `試著說「${curR.reply}」`;
+if ($("dlgStatusText")) $("dlgStatusText").textContent = `聽到：「${primarySpoken || "（未辨識清楚）"}」— ${hitPrefix}${missTip}再試一次！`;
 }
 };
 rec.onerror = () => {
+if (dlgFinishingHold) return;
 dlgRetries++;
-renderDialogueThreadUI(qObj);
-if ($("dlgStatusText")) $("dlgStatusText").textContent = "⚠️ 沒聽清楚，請靠近麥克風再說一次（或點「聽示範」）";
+renderDialogueThreadUI(qObj, false);
+if ($("dlgStatusText")) $("dlgStatusText").textContent = "⚠️ 沒聽清楚，請靠近麥克風再說一次（或點「💡 聽示範唸一次」）";
 };
 rec.onend = () => {
 dlgRecognition = null;
 if ($("dlgSpeakBtn")) $("dlgSpeakBtn").textContent = "🎙 按此開口說";
 };
 try { rec.start(); } catch {}
+});
+
+document.addEventListener("click", ev => {
+const revBtn = ev.target.closest(".dlgPlayFullReviewBtn");
+if (!revBtn) return;
+ev.stopPropagation();
+const curQ = currentActiveQuestionObj();
+if (curQ) speakFullDialogueRoundsDemo(getQuestionDialogueRounds(curQ));
 });
 
 function syncVoiceQuestionContext(index) {

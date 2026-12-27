@@ -1,6 +1,6 @@
-// AiEP Platform v162 Smart Split-Strategy Service Worker
-const SHELL_CACHE = "aiep-shell-v162";
-const STATIC_LIB_CACHE = "aiep-libs-v162";
+// AiEP Platform v163 Smart Split-Strategy Service Worker
+const SHELL_CACHE = "aiep-shell-v163";
+const STATIC_LIB_CACHE = "aiep-libs-v163";
 
 const SHELL_FILES = [
   "./",

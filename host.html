@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AiEP主持台">
-<link rel="manifest" href="./manifest.json?v=162">
+<link rel="manifest" href="./manifest.json?v=163">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=162">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=162">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=163">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=163">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
@@ -1175,6 +1175,7 @@ const QMODE_CODE_TO_NAME = {
 "\u200C\u200C\u200C\u200C": "canvas_bg",
 "\u200C\u200C\u200C\u200B": "canvas_trace",
 "\u200C\u200C\u200C": "canvas",
+"\u200C\u200B\u200C\u200B": "dialogue_fuzzy",
 "\u200C\u200B\u200C": "dialogue",
 "\u200B\u200C\u200C": "choice1",
 "\u200B\u200C\u200B": "choice2",
@@ -1184,8 +1185,11 @@ const QMODE_CODE_TO_NAME = {
 const QMODE_NAME_TO_CODE = Object.fromEntries(Object.entries(QMODE_CODE_TO_NAME).map(([k, v]) => [v, k]));
 function resolveModeNameFromFlags(obj, allowTitleFuzzy = false) {
 if (!obj) return "choice";
-if (obj.dialogueMode === true || obj.mode === "dialogue" || (Array.isArray(obj.dialogueRounds) && obj.dialogueRounds.length > 0 && obj.dialogueMode !== false)) {
-return "dialogue";
+if (obj.dialogueMode === true || obj.mode === "dialogue" || obj.mode === "dialogue_fuzzy" || (Array.isArray(obj.dialogueRounds) && obj.dialogueRounds.length > 0 && obj.dialogueMode !== false)) {
+const dfz = typeof obj.dialogueFuzzy === "boolean"
+? obj.dialogueFuzzy
+: (obj.mode === "dialogue" ? false : true);
+return dfz ? "dialogue_fuzzy" : "dialogue";
 }
 const fz = Boolean(obj.fuzzyVoice || (allowTitleFuzzy && String(obj.title || "").includes("\u200B")));
 const v = Boolean(obj.voiceAnswer || obj.voiceOnly || fz);
@@ -1204,10 +1208,12 @@ return "choice";
 }
 function buildQuestionModeState(rawMode, cleanText, goalSlot, explicit) {
 const choiceCount = rawMode === "choice1" ? 1 : rawMode === "choice2" ? 2 : rawMode === "choice3" ? 3 : 4;
-const mode = (rawMode === "choice1" || rawMode === "choice2" || rawMode === "choice3") ? "choice" : rawMode;
+const isDlgRaw = rawMode === "dialogue" || rawMode === "dialogue_fuzzy";
+const mode = (rawMode === "choice1" || rawMode === "choice2" || rawMode === "choice3") ? "choice" : (isDlgRaw ? "dialogue" : rawMode);
 return {
 cleanText,
-dialogueMode: mode === "dialogue",
+dialogueMode: isDlgRaw,
+dialogueFuzzy: rawMode === "dialogue_fuzzy",
 choiceCount,
 voiceAnswer: mode === "voice" || mode === "voice_fuzzy",
 fuzzyVoice: mode === "voice_fuzzy",
@@ -1244,7 +1250,9 @@ const match = /\u200D\u200C([\u200B\u200C]+)\u200D/.exec(raw);
 const cleanText = stripQuestionModeTag(raw);
 const goalSlot = parseQuestionGoalSlotFromObj(q);
 if (match) {
-return buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
+const st = buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
+if (st.dialogueMode && typeof q?.dialogueFuzzy === "boolean") st.dialogueFuzzy = q.dialogueFuzzy;
+return st;
 }
 if (q && (["dialogueMode", "voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace", "canvasDashed", "canvasFullBg"].some(k => typeof q[k] === "boolean") || Number(q.choiceCount) >= 1 || Array.isArray(q.dialogueRounds))) {
 return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goalSlot, true);
@@ -1475,7 +1483,7 @@ const stepsHtml = isIOS
 : `1️⃣ 點擊 Chrome／Edge 網址列右側的 <b>「安裝圖示（🖥️↓）」</b>，或點右上角 <b>「⋮ ➔ 投放、儲存及分享 ➔ 安裝 AiEP 智慧特教平台」</b> 即可安裝至桌面！（若已安裝舊版，可先移除後重新整理頁面再點此按鈕一鍵安裝）`;
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-host-180.png?v=162" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-host-180.png?v=163" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e3a8a;line-height:1.3">📲 安裝「AiEP 智慧特教平台」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#64748b;margin-top:2px">AiEP 智慧特教評量平台</div>
@@ -1514,7 +1522,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=162", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=163", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -2960,7 +2968,8 @@ if (only === "canvas_dashed") return "・描圖繪圖(淺色虛線)";
 if (only === "canvas_bg") return "・畫布評量(原圖底圖)";
 if (only === "canvas_trace") return "・畫布評量(淺色基準底圖)";
 if (only === "canvas") return "・畫布評量";
-if (only === "dialogue") return "・情境對話（2～3 輪）";
+if (only === "dialogue_fuzzy") return "・情境對話（2～4 輪・模糊容錯）";
+if (only === "dialogue") return "・情境對話（2～4 輪）";
 if (only === "choice3") return "・3選1 點選";
 if (only === "choice2") return "・2選1 點選";
 if (only === "choice1") return "・1選1 點選";
@@ -3545,8 +3554,9 @@ optionImageDriveIds: Array.from({length:4},(_,i)=>mediaId(q.optionImageDriveIds?
 options: q.options,
 ...(qMode.dialogueMode || q.dialogueMode ? {
 dialogueMode: true,
+dialogueFuzzy: typeof q.dialogueFuzzy === "boolean" ? q.dialogueFuzzy : (qMode.dialogueFuzzy !== false),
 dialogueScaffold: q.dialogueScaffold || "hint",
-dialogueRounds: Array.isArray(q.dialogueRounds) ? q.dialogueRounds.slice(0, 3) : []
+dialogueRounds: Array.isArray(q.dialogueRounds) ? q.dialogueRounds.slice(0, 4) : []
 } : {}),
 ...([1, 2, 3].includes(Number(q.choiceCount || qMode.choiceCount)) ? {
 choiceCount: Number(q.choiceCount || qMode.choiceCount)
@@ -4471,9 +4481,10 @@ if (hostDlgBox) {
 hostDlgBox.classList.toggle("hidden", !isDialogueQ);
 if (isDialogueQ) {
 const rounds = (Array.isArray(question?.dialogueRounds) && question.dialogueRounds.length)
-? question.dialogueRounds.slice(0, 3)
+? question.dialogueRounds.slice(0, 4)
 : [{ prompt: qMode.cleanText || "請聽老師發問並開口回答", reply: question?.options?.[0] || "" }];
-hostDlgBox.innerHTML = `<div style="font-size:14px;font-weight:900;color:#1e3a8a;border-bottom:1px dashed #cbd5e1;padding-bottom:5px">💬 本題情境口語對話（共 ${rounds.length} 輪・學生於平板逐輪開口應答）</div>` +
+const isDlgFz = typeof question?.dialogueFuzzy === "boolean" ? question.dialogueFuzzy : (qMode.dialogueFuzzy !== false);
+hostDlgBox.innerHTML = `<div style="font-size:14px;font-weight:900;color:#1e3a8a;border-bottom:1px dashed #cbd5e1;padding-bottom:5px">💬 本題情境口語對話（共 ${rounds.length} 輪${isDlgFz ? "・已開啟特教模糊語音容錯" : ""}・學生於平板逐輪開口應答）</div>` +
 rounds.map((r, ri) => `
 <div style="display:grid;gap:5px;padding:7px 10px;background:#fff;border-radius:12px;border:1px solid #e2e8f0">
   <div style="font-size:16px;font-weight:900;color:#1e3a8a">🧑‍🏫 第 ${ri + 1} 輪發問：「${esc(r.prompt || "")}」</div>
@@ -7808,7 +7819,7 @@ methodSet.add("A");
 if (pm.handwritingTrace) hasAnyFuzzy = true;
 } else if (pm.dialogueMode) {
 methodSet.add("B");
-if (qItem?.dialogueScaffold !== "independent") hasAnyFuzzy = true;
+if (qItem?.dialogueScaffold !== "independent" || qItem?.dialogueFuzzy !== false || pm.dialogueFuzzy) hasAnyFuzzy = true;
 } else if (pm.voiceAnswer) {
 methodSet.add("B");
 if (pm.fuzzyVoice) hasAnyFuzzy = true;

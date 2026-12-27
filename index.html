@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AiEP平台">
-<link rel="manifest" href="./manifest.json?v=162">
+<link rel="manifest" href="./manifest.json?v=163">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=162">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=162">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=163">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=163">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
@@ -723,6 +723,7 @@ input,select,textarea{border:1.5px solid #94a3b8}
 <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;margin:0" title="無錯學習：預設僅顯示 1 個正確選項"><input type="checkbox" class="topChoiceCountChk" data-cnt="1"> 1選1</label>
 </span>
 <label id="topSubOptFuzzyLabel" class="contextualSubOpt hidden" title="針對構音或發音不清楚開啟特教模糊容錯"><input id="fuzzyVoice" type="checkbox" aria-describedby="voiceAnswerHint"> 模糊語音容錯</label>
+<label id="topSubOptDlgFuzzyLabel" class="contextualSubOpt hidden" title="針對構音、同音異字或發音不清楚開啟特教口語對話模糊容錯（預設開啟）"><input id="dialogueFuzzyCheck" type="checkbox" checked> 模糊語音容錯</label>
 <label id="topSubOptHwTraceLabel" class="contextualSubOpt hidden" title="於學生手寫米字格顯示淺色答案底字供描紅"><input id="handwritingTrace" type="checkbox" aria-describedby="handwritingHint"> ✏️ 淺色底字提示</label>
 <label id="topSubOptCanvasFullBgLabel" class="contextualSubOpt hidden" title="在教師與學生畫布直接顯示清晰的題目原圖當作答底圖"><input id="canvasFullBg" type="checkbox" aria-describedby="canvasDrawHint"> 🖼️ 底圖</label>
 <label id="topSubOptCanvasTraceLabel" class="contextualSubOpt hidden" title="將題目原圖以半透明淺色墊在教師與學生畫布底層供描繪或圈選"><input id="canvasTrace" type="checkbox" aria-describedby="canvasDrawHint"> 🖼️ 淺色底圖</label>
@@ -1390,6 +1391,7 @@ const QMODE_CODE_TO_NAME = {
 "\u200C\u200C\u200C\u200C": "canvas_bg",
 "\u200C\u200C\u200C\u200B": "canvas_trace",
 "\u200C\u200C\u200C": "canvas",
+"\u200C\u200B\u200C\u200B": "dialogue_fuzzy",
 "\u200C\u200B\u200C": "dialogue",
 "\u200B\u200C\u200C": "choice1",
 "\u200B\u200C\u200B": "choice2",
@@ -1399,8 +1401,11 @@ const QMODE_CODE_TO_NAME = {
 const QMODE_NAME_TO_CODE = Object.fromEntries(Object.entries(QMODE_CODE_TO_NAME).map(([k, v]) => [v, k]));
 function resolveModeNameFromFlags(obj, allowTitleFuzzy = false) {
 if (!obj) return "choice";
-if (obj.dialogueMode === true || obj.mode === "dialogue" || (Array.isArray(obj.dialogueRounds) && obj.dialogueRounds.length > 0 && obj.dialogueMode !== false)) {
-return "dialogue";
+if (obj.dialogueMode === true || obj.mode === "dialogue" || obj.mode === "dialogue_fuzzy" || (Array.isArray(obj.dialogueRounds) && obj.dialogueRounds.length > 0 && obj.dialogueMode !== false)) {
+const dfz = typeof obj.dialogueFuzzy === "boolean"
+? obj.dialogueFuzzy
+: (obj.mode === "dialogue" ? false : true);
+return dfz ? "dialogue_fuzzy" : "dialogue";
 }
 const fz = Boolean(obj.fuzzyVoice || (allowTitleFuzzy && String(obj.title || "").includes("\u200B")));
 const v = Boolean(obj.voiceAnswer || obj.voiceOnly || fz);
@@ -1419,10 +1424,12 @@ return "choice";
 }
 function buildQuestionModeState(rawMode, cleanText, goalSlot, explicit) {
 const choiceCount = rawMode === "choice1" ? 1 : rawMode === "choice2" ? 2 : rawMode === "choice3" ? 3 : 4;
-const mode = (rawMode === "choice1" || rawMode === "choice2" || rawMode === "choice3") ? "choice" : rawMode;
+const isDlgRaw = rawMode === "dialogue" || rawMode === "dialogue_fuzzy";
+const mode = (rawMode === "choice1" || rawMode === "choice2" || rawMode === "choice3") ? "choice" : (isDlgRaw ? "dialogue" : rawMode);
 return {
 cleanText,
-dialogueMode: mode === "dialogue",
+dialogueMode: isDlgRaw,
+dialogueFuzzy: rawMode === "dialogue_fuzzy",
 choiceCount,
 voiceAnswer: mode === "voice" || mode === "voice_fuzzy",
 fuzzyVoice: mode === "voice_fuzzy",
@@ -1459,7 +1466,9 @@ const match = /\u200D\u200C([\u200B\u200C]+)\u200D/.exec(raw);
 const cleanText = stripQuestionModeTag(raw);
 const goalSlot = parseQuestionGoalSlotFromObj(q);
 if (match) {
-return buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
+const st = buildQuestionModeState(QMODE_CODE_TO_NAME[match[1]] || "choice", cleanText, goalSlot, true);
+if (st.dialogueMode && typeof q?.dialogueFuzzy === "boolean") st.dialogueFuzzy = q.dialogueFuzzy;
+return st;
 }
 if (q && (["dialogueMode", "voiceAnswer", "fuzzyVoice", "handwritingInput", "handwritingTrace", "photoCapture", "actionEval", "canvasDraw", "canvasTrace", "canvasDashed", "canvasFullBg"].some(k => typeof q[k] === "boolean") || Number(q.choiceCount) >= 1 || Array.isArray(q.dialogueRounds))) {
 return buildQuestionModeState(resolveModeNameFromFlags(q, false), cleanText, goalSlot, true);
@@ -1690,7 +1699,7 @@ const stepsHtml = isIOS
 : `1️⃣ 點擊 Chrome／Edge 網址列右側的 <b>「安裝圖示（🖥️↓）」</b>，或點右上角 <b>「⋮ ➔ 投放、儲存及分享 ➔ 安裝 AiEP 智慧特教平台」</b> 即可安裝至桌面！（若已安裝舊版，可先移除後重新整理頁面再點此按鈕一鍵安裝）`;
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-host-180.png?v=162" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-host-180.png?v=163" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e3a8a;line-height:1.3">📲 安裝「AiEP 智慧特教平台」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#64748b;margin-top:2px">AiEP 智慧特教評量平台</div>
@@ -1729,7 +1738,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=162", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=163", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -3829,6 +3838,7 @@ el.innerHTML = isDashed
 }
 }
 let editorDefaultChoiceCount = 4;
+let editorDefaultDialogueFuzzy = true;
 
 function syncTopChoiceCountCheckboxesUI(cnt = editorDefaultChoiceCount) {
 const n = [1, 2, 3, 4].includes(Number(cnt)) ? Number(cnt) : 4;
@@ -3838,9 +3848,14 @@ chk.checked = Number(chk.dataset.cnt) === n;
 });
 }
 
+function syncTopDialogueFuzzyCheckboxUI(val = editorDefaultDialogueFuzzy) {
+editorDefaultDialogueFuzzy = val !== false;
+if ($("dialogueFuzzyCheck")) $("dialogueFuzzyCheck").checked = editorDefaultDialogueFuzzy;
+}
+
 function normalizeDialogueRoundsArray(rawRounds, fallbackPrompt = "", fallbackReply = "") {
 const cleaned = Array.isArray(rawRounds)
-? rawRounds.slice(0, 3).map(r => ({
+? rawRounds.slice(0, 4).map(r => ({
 prompt: String(r?.prompt ?? "").trim(),
 reply: String(r?.reply ?? "").trim(),
 keywords: Array.isArray(r?.keywords)
@@ -3850,7 +3865,7 @@ keywords: Array.isArray(r?.keywords)
 : [];
 if (cleaned.length >= 2) return cleaned;
 if (cleaned.length === 1) {
-cleaned.push({ prompt: "說得很棒！最後記得說聲謝謝喔！", reply: "謝謝老師", keywords: "謝謝" });
+cleaned.push({ prompt: "說得很棒！最後記得說聲謝謝喔！", reply: "謝謝老師", keywords: "謝謝/感謝" });
 return cleaned;
 }
 return [
@@ -3862,13 +3877,16 @@ keywords: fallbackReply ? "" : "借,彩色筆"
 {
 prompt: "好的，拿去用，用完記得放回原位喔！",
 reply: "好，謝謝老師",
-keywords: "謝謝"
+keywords: "謝謝/感謝"
 }
 ];
 }
 
 function ensureQuestionDialogueDefaults(q) {
 if (!q) return;
+if (typeof q.dialogueFuzzy !== "boolean") {
+q.dialogueFuzzy = editorDefaultDialogueFuzzy;
+}
 if (!["hint", "repeat", "independent"].includes(q.dialogueScaffold)) {
 q.dialogueScaffold = "hint";
 }
@@ -3877,6 +3895,8 @@ const cIdx = Number.isInteger(Number(q.correctIndex)) && Number(q.correctIndex) 
 const seedPrompt = stripQuestionModeTag(q.text || "").trim();
 const seedReply = String(q.options?.[cIdx] || "").trim();
 q.dialogueRounds = normalizeDialogueRoundsArray(q.dialogueRounds, seedPrompt, seedReply);
+} else if (q.dialogueRounds.length > 4) {
+q.dialogueRounds = q.dialogueRounds.slice(0, 4);
 }
 }
 
@@ -3899,6 +3919,8 @@ $("editorPrimaryModeSelect").value = topMode;
 }
 $("topSubOptChoiceCountGroup")?.classList.toggle("hidden", topMode !== "choice");
 syncTopChoiceCountCheckboxesUI(editorDefaultChoiceCount);
+$("topSubOptDlgFuzzyLabel")?.classList.toggle("hidden", topMode !== "dialogue");
+syncTopDialogueFuzzyCheckboxUI(editorDefaultDialogueFuzzy);
 $("topSubOptFuzzyLabel")?.classList.toggle("hidden", topMode !== "voice");
 $("topSubOptHwTraceLabel")?.classList.toggle("hidden", topMode !== "hw");
 $("topSubOptCanvasFullBgLabel")?.classList.toggle("hidden", topMode !== "canvas");
@@ -5036,8 +5058,10 @@ inputLabel = only === "voice_fuzzy"
 ? "・拍照實作"
 : only === "action"
 ? "・動作評量"
+: only === "dialogue_fuzzy"
+? "・情境對話(2～4輪・模糊容錯)"
 : only === "dialogue"
-? "・情境對話(2～3輪)"
+? "・情境對話(2～4輪)"
 : only === "choice1"
 ? "・1選1點選"
 : only === "choice2"
@@ -5062,7 +5086,7 @@ if (modes.has("handwriting_trace")) names.push("手寫(底字)");
 if (modes.has("handwriting")) names.push("手寫");
 if (modes.has("photo")) names.push("拍照");
 if (modes.has("action")) names.push("動作評量");
-if (modes.has("dialogue")) names.push("情境對話");
+if (modes.has("dialogue") || modes.has("dialogue_fuzzy")) names.push("情境對話");
 if (modes.has("choice3")) names.push("3選1");
 if (modes.has("choice2")) names.push("2選1");
 if (modes.has("choice1")) names.push("1選1");
@@ -5099,6 +5123,7 @@ q.canvasTrace = cvt;
 q.canvasDashed = cvd;
 q.canvasFullBg = cvfb;
 if (dlg) {
+q.dialogueFuzzy = editorDefaultDialogueFuzzy;
 ensureQuestionDialogueDefaults(q);
 } else if (!v && !hw && !ph && !ac && !cv) {
 q.choiceCount = editorDefaultChoiceCount;
@@ -5203,6 +5228,7 @@ canvasTrace: cvt,
 canvasDashed: cvd,
 canvasFullBg: cvfb,
 dialogueMode: dlg,
+dialogueFuzzy: editorDefaultDialogueFuzzy,
 choiceCount: editorDefaultChoiceCount,
 dialogueScaffold: "hint",
 dialogueRounds: dlg ? normalizeDialogueRoundsArray([]) : [],
@@ -5571,6 +5597,7 @@ canvasTrace: Boolean($("canvasTrace")?.checked),
 canvasDashed: Boolean($("canvasDashed")?.checked),
 canvasFullBg: Boolean($("canvasFullBg")?.checked),
 dialogueMode: Boolean($("dialogueMode")?.checked),
+defaultDialogueFuzzy: editorDefaultDialogueFuzzy,
 defaultChoiceCount: editorDefaultChoiceCount,
 driveFolderSpec: $("driveFolderInput").value,
 title: $("quizTitle").value,
@@ -5650,6 +5677,7 @@ optionImageDriveIds: Array.from({length:4}, (_,i)=>validDriveId(q.optionImageDri
 options: normOpts,
 correctIndex: normCIdx,
 dialogueMode: isDlg,
+dialogueFuzzy: typeof q.dialogueFuzzy === "boolean" ? q.dialogueFuzzy : (isDlg ? Boolean(parsedMode.dialogueFuzzy) : editorDefaultDialogueFuzzy),
 dialogueScaffold: ["hint", "repeat", "independent"].includes(q.dialogueScaffold) ? q.dialogueScaffold : "hint",
 dialogueRounds: isDlg || (Array.isArray(q.dialogueRounds) && q.dialogueRounds.length)
 ? normalizeDialogueRoundsArray(q.dialogueRounds, parsedMode.cleanText, normOpts[normCIdx])
@@ -5718,6 +5746,7 @@ if (!data || !Array.isArray(data.questions) || !data.questions.length) return fa
 editingQuizId = data.editingQuizId || "";
 applyPlayModeUI(data.playMode);
 syncTopChoiceCountCheckboxesUI(data.defaultChoiceCount || 4);
+syncTopDialogueFuzzyCheckboxUI(data.defaultDialogueFuzzy !== false);
 const draftDlg = Boolean(data.dialogueMode);
 const draftVoice = !draftDlg && Boolean(data.voiceAnswer || data.voiceOnly || data.fuzzyVoice);
 const draftHw = !draftDlg && !draftVoice && Boolean(data.handwritingInput || data.handwritingTrace);
@@ -5860,6 +5889,7 @@ return `
             </select>
             ${qCurMode === "choice" ? `<span class="contextualSubOpt" style="display:inline-flex;align-items:center;gap:7px;padding:2px 8px" title="勾選本題在學生端顯示的選項數量">${[4, 3, 2, 1].map(cnt => `<label style="display:inline-flex;align-items:center;gap:2.5px;cursor:pointer;margin:0"><input type="checkbox" class="qChoiceCountChk" data-idx="${idx}" data-cnt="${cnt}" ${qChoiceCnt === cnt ? "checked" : ""}> ${cnt}選1</label>`).join("")}</span>` : ""}
             ${qCurMode === "voice" ? `<label class="contextualSubOpt"><input type="checkbox" class="qModeFuzzy" data-idx="${idx}" ${q.fuzzyVoice ? "checked" : ""}> 模糊語音容錯</label>` : ""}
+            ${qCurMode === "dialogue" ? `<label class="contextualSubOpt" title="針對構音、同音異字或發音不清楚開啟特教模糊語音容錯"><input type="checkbox" class="qModeDlgFuzzy" data-idx="${idx}" ${q.dialogueFuzzy !== false ? "checked" : ""}> 模糊語音容錯</label>` : ""}
             ${qCurMode === "hw" ? `<label class="contextualSubOpt" title="於手寫格顯示淺色底字供描紅"><input type="checkbox" class="qModeHwTrace" data-idx="${idx}" ${q.handwritingTrace ? "checked" : ""}> ✏️ 淺色底字</label>` : ""}
             ${qCurMode === "canvas" ? `<label class="contextualSubOpt" title="教師與學生畫布皆直接顯示清晰的題目原圖當作答底圖"><input type="checkbox" class="qModeCanvasFullBg" data-idx="${idx}" ${q.canvasFullBg ? "checked" : ""}> 🖼️ 底圖</label><label class="contextualSubOpt" title="教師與學生畫布皆將本題圖片以淺色半透明墊在底層"><input type="checkbox" class="qModeCanvasTrace" data-idx="${idx}" ${(q.canvasTrace && !q.canvasFullBg) ? "checked" : ""}> 🖼️ 淺色底圖</label>` : ""}
             `;
@@ -5926,9 +5956,10 @@ return `
         <div class="dlgEditorBox" style="margin-top:10px;padding:12px 14px;border:2px solid #93c5fd;border-radius:14px;background:#eff6ff;display:grid;gap:10px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;border-bottom:1.5px dashed #93c5fd">
             <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <strong style="font-size:13.5px;color:#1e3a8a">💬 2～3 輪連續來回情境對話氣泡：</strong>
+              <strong style="font-size:13.5px;color:#1e3a8a">💬 2～4 輪連續來回情境對話氣泡：</strong>
               <button type="button" class="btnLight qDlgSetRoundsBtn" data-idx="${idx}" data-rounds="2" style="padding:3px 10px;font-size:12px;font-weight:900;${rCnt === 2 ? "background:#1e3a8a;color:#fff;border-color:#1e3a8a" : ""}">2 輪對話</button>
               <button type="button" class="btnLight qDlgSetRoundsBtn" data-idx="${idx}" data-rounds="3" style="padding:3px 10px;font-size:12px;font-weight:900;${rCnt === 3 ? "background:#1e3a8a;color:#fff;border-color:#1e3a8a" : ""}">3 輪對話</button>
+              <button type="button" class="btnLight qDlgSetRoundsBtn" data-idx="${idx}" data-rounds="4" style="padding:3px 10px;font-size:12px;font-weight:900;${rCnt === 4 ? "background:#1e3a8a;color:#fff;border-color:#1e3a8a" : ""}">4 輪對話</button>
             </div>
             <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:900;color:#1e293b">
               <span>提示鷹架：</span>
@@ -5937,7 +5968,7 @@ return `
               <label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer;margin:0"><input type="checkbox" class="qDlgScaffoldChk" data-idx="${idx}" data-scaf="independent" ${scaf === "independent" ? "checked" : ""}> 獨立應答(無提示)</label>
             </div>
           </div>
-          ${q.dialogueRounds.slice(0, 3).map((rd, rIdx) => `
+          ${q.dialogueRounds.slice(0, 4).map((rd, rIdx) => `
             <div style="display:grid;gap:7px;padding:10px 12px;background:#fff;border:1.5px solid #cbd5e1;border-radius:13px">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <span style="font-size:12px;font-weight:900;color:#1e3a8a;background:#dbeafe;border:1px solid #93c5fd;padding:3px 9px;border-radius:999px;white-space:nowrap">🧑‍🏫 第 ${rIdx + 1} 輪・對方發問</span>
@@ -5947,7 +5978,7 @@ return `
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-left:16px">
                 <span style="font-size:12px;font-weight:900;color:#166534;background:#dcfce7;border:1px solid #86efac;padding:3px 9px;border-radius:999px;white-space:nowrap">🧒 學生規定回應</span>
                 <input type="text" class="qDlgReplyInput" data-idx="${idx}" data-ridx="${rIdx}" value="${esc(rd.reply || "")}" placeholder="輸入規定學生說出的句子（例：我想買一瓶牛奶）" style="margin:0;flex:1.4;min-width:190px;background:#f0fdf4;border-color:#86efac">
-                <input type="text" class="qDlgKwInput" data-idx="${idx}" data-ridx="${rIdx}" value="${esc(Array.isArray(rd.keywords) ? rd.keywords.join(",") : (rd.keywords || ""))}" placeholder="過關關鍵詞（選填，逗號分隔，如：買,牛奶）" style="margin:0;flex:1;min-width:165px;font-size:12.5px">
+                <input type="text" class="qDlgKwInput" data-idx="${idx}" data-ridx="${rIdx}" value="${esc(Array.isArray(rd.keywords) ? rd.keywords.join(",") : (rd.keywords || ""))}" placeholder="過關關鍵詞（選填，逗號分隔；同義詞用 / 分隔，如：買,牛奶/鮮奶）" style="margin:0;flex:1;min-width:165px;font-size:12.5px">
                 <button type="button" class="btnLight qDlgTestTtsBtn" data-idx="${idx}" data-ridx="${rIdx}" data-role="reply" style="padding:5px 10px;font-size:12px;white-space:nowrap">🔊 示範</button>
               </div>
             </div>
@@ -6368,6 +6399,11 @@ q.choiceCount = pickedCnt;
 renderQuestions();
 scheduleDraftSave();
 }
+else if (t.classList.contains("qModeDlgFuzzy")) {
+q.dialogueFuzzy = Boolean(t.checked);
+renderQuestions();
+scheduleDraftSave();
+}
 else if (t.classList.contains("qDlgScaffoldChk")) {
 const pickedScaf = ["hint", "repeat", "independent"].includes(t.dataset.scaf) ? t.dataset.scaf : "hint";
 q.dialogueScaffold = pickedScaf;
@@ -6404,11 +6440,20 @@ e.stopPropagation();
 const q = questions[idx];
 if (!q) return;
 ensureQuestionDialogueDefaults(q);
-const wantR = Number(btn.dataset.rounds) === 3 ? 3 : 2;
-if (wantR === 3 && q.dialogueRounds.length < 3) {
-q.dialogueRounds.push({ prompt: "太棒了！祝你有美好的一天！", reply: "謝謝老師，再見", keywords: "再見" });
-} else if (wantR === 2 && q.dialogueRounds.length > 2) {
-q.dialogueRounds = q.dialogueRounds.slice(0, 2);
+const rawWant = Number(btn.dataset.rounds);
+const wantR = rawWant === 4 ? 4 : rawWant === 3 ? 3 : 2;
+const defaultExtraRounds = [
+{ prompt: "你好，請問今天需要什麼幫忙嗎？", reply: "老師好，我想借彩色筆", keywords: "借,彩色筆" },
+{ prompt: "請問你想借哪一種顏色的彩色筆呢？", reply: "我想借紅色的彩色筆", keywords: "紅色" },
+{ prompt: "好的，拿去用，用完記得放回原位喔！", reply: "好，我知道了，謝謝老師", keywords: "謝謝/感謝" },
+{ prompt: "不客氣！下課休息去吧，再見！", reply: "老師再見", keywords: "再見/掰掰" }
+];
+while (q.dialogueRounds.length < wantR) {
+const nextIdx = q.dialogueRounds.length;
+q.dialogueRounds.push({ ...(defaultExtraRounds[nextIdx] || defaultExtraRounds[3]) });
+}
+if (q.dialogueRounds.length > wantR) {
+q.dialogueRounds = q.dialogueRounds.slice(0, wantR);
 }
 renderQuestions();
 scheduleDraftSave();
@@ -7334,7 +7379,7 @@ if (!String(q.text || "").trim()) {
 q.text = String(validRounds[0].prompt).trim();
 }
 if (!String(q.options[cIdx] || "").trim()) {
-q.options[cIdx] = validRounds.map(r => String(r.reply).trim()).join(" ／ ").slice(0, 80) || "完成情境口語對話";
+q.options[cIdx] = validRounds.map(r => String(r.reply).trim()).join(" ／ ").slice(0, 140) || "完成情境口語對話";
 }
 }
 if (q.canvasDraw) {
@@ -7451,6 +7496,7 @@ canvasTrace,
 canvasDashed,
 canvasFullBg,
 dialogueMode: allDialogue,
+defaultDialogueFuzzy: editorDefaultDialogueFuzzy,
 defaultChoiceCount: editorDefaultChoiceCount,
 driveFolderSpec: $("driveFolderInput").value.trim(),
 iepStage: isPracticeQuiz
@@ -7502,6 +7548,7 @@ options: q.options.map(o => o.trim()),
 correctIndex: cIdxNum,
 ...(q.dialogueMode ? {
 dialogueMode: true,
+dialogueFuzzy: q.dialogueFuzzy !== false,
 dialogueScaffold: q.dialogueScaffold || "hint",
 dialogueRounds: normalizeDialogueRoundsArray(q.dialogueRounds, q.text, q.options?.[cIdxNum]).map(r => ({
 prompt: String(r.prompt || "").trim(),
@@ -8837,6 +8884,8 @@ const inferredChoiceCnt = [1, 2, 3, 4].includes(Number(d.defaultChoiceCount))
 ? Number(d.defaultChoiceCount)
 : (parsedQsForTop.length > 0 && parsedQsForTop.every(pm => pm.mode === "choice" && pm.choiceCount === parsedQsForTop[0].choiceCount) ? parsedQsForTop[0].choiceCount : 4);
 syncTopChoiceCountCheckboxesUI(inferredChoiceCnt);
+const inferredDlgFz = typeof d.defaultDialogueFuzzy === "boolean" ? d.defaultDialogueFuzzy : (parsedQsForTop.some(pm => pm.dialogueMode) ? parsedQsForTop.filter(pm => pm.dialogueMode).every(pm => pm.dialogueFuzzy !== false) : true);
+syncTopDialogueFuzzyCheckboxUI(inferredDlgFz);
 const loadedVoice = !loadedDlg && Boolean(d.voiceAnswer || d.voiceOnly || hasFuzzyMarker);
 const parsedQsPreview = Array.isArray(d.questions) ? d.questions.map(q => parseQuestionModeFromObj(q, d)) : [];
 const allQsTrace = parsedQsPreview.length > 0 && parsedQsPreview.every(pm => pm.handwritingInput && pm.handwritingTrace);
@@ -23938,8 +23987,9 @@ optionImageDriveIds: Array.from({ length: 4 }, (_, i) => validDriveId(q.optionIm
 options: Array.from({ length: 4 }, (_, i) => String(q.options?.[i] || "").trim()),
 ...(qMode.dialogueMode || q.dialogueMode ? {
 dialogueMode: true,
+dialogueFuzzy: typeof q.dialogueFuzzy === "boolean" ? q.dialogueFuzzy : (qMode.dialogueFuzzy !== false),
 dialogueScaffold: q.dialogueScaffold || "hint",
-dialogueRounds: Array.isArray(q.dialogueRounds) ? q.dialogueRounds.slice(0, 3) : []
+dialogueRounds: Array.isArray(q.dialogueRounds) ? q.dialogueRounds.slice(0, 4) : []
 } : {}),
 ...([1, 2, 3].includes(Number(q.choiceCount || qMode.choiceCount)) ? {
 choiceCount: Number(q.choiceCount || qMode.choiceCount)
@@ -25591,8 +25641,17 @@ else if (m === "photo") setPhotoCapture(true);
 else if (m === "action") setActionEval(true);
 else if (m === "canvas") setCanvasDraw(true);
 else if (m === "canvas_dashed") setCanvasDashed(true);
-else if (m === "dialogue") setDialogueMode(true);
+else if (m === "dialogue") { syncTopDialogueFuzzyCheckboxUI(true); setDialogueMode(true); }
 applyTopModeToAllQuestions();
+scheduleDraftSave();
+});
+$("dialogueFuzzyCheck")?.addEventListener("change", e => {
+const checked = Boolean(e.target.checked);
+syncTopDialogueFuzzyCheckboxUI(checked);
+questions.forEach(q => {
+if (q.dialogueMode) q.dialogueFuzzy = checked;
+});
+renderQuestions();
 scheduleDraftSave();
 });
 $("topSubOptChoiceCountGroup")?.addEventListener("change", e => {
