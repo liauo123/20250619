@@ -14,14 +14,14 @@
   if (!isIOS) {
     const ml = document.createElement("link");
     ml.rel = "manifest";
-    ml.href = "./play-manifest.json?v=163";
+    ml.href = "./play-manifest.json?v=164";
     document.head.appendChild(ml);
   }
 })();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=163">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=163">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-play-192.png?v=164">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-play-180.png?v=164">
 
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -133,21 +133,21 @@
 </div>
 <div id="joinTopHint" class="joinTopHintRow">輸入大螢幕上的 6 位數字（或回家作業代碼）</div>
 <div class="pinRowWrap">
-<input id="pinInput" type="tel" aria-label="房號" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數房間 PIN 碼">
+<input id="pinInput" type="tel" aria-label="課堂碼" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數課堂碼">
 <button id="scanPinQrBtn" type="button" class="btnScanQr" title="開啟相機掃描課堂大螢幕或講義上的 QR Code，自動帶入代碼">📷 掃碼</button>
 </div>
 <div style="font-size:13px;font-weight:800;color:var(--muted);margin-top:8px">快速選擇座號（1～30 號，選填）</div>
 <div id="seatGrid" class="seatGrid"></div>
 <input id="nameInput" type="text" aria-label="暱稱或姓名" maxlength="16" placeholder="輸入你的暱稱或姓名">
-<button id="joinBtn" class="btnJoin" disabled type="button">加入遊戲</button>
+<button id="joinBtn" class="btnJoin" disabled type="button">加入課堂</button>
 <div id="joinStatus" class="status" role="status">正在連線系統…</div>
 </section>
 <section id="lobbyView" class="fullBanner bannerWait hidden">
 <div class="bigIcon pulse">🎮</div>
-<h2 style="font-size:28px;margin:0 0 8px">成功加入房間！</h2>
+<h2 style="font-size:28px;margin:0 0 8px">成功加入課堂！</h2>
 <div id="myPlayerBadge" style="font-size:22px;font-weight:900;background:rgba(255,255,255,.18);padding:8px 20px;border-radius:999px;margin:10px 0"></div>
 <div id="lobbyAssignedModePill" class="hidden" style="font-size:15px;font-weight:900;background:#fde047;color:#1e1b4b;padding:6px 16px;border-radius:999px;margin:2px 0 8px;box-shadow:0 4px 12px rgba(0,0,0,.18)"></div>
-<p style="opacity:.9;line-height:1.6">請看投影大螢幕，主持人按下「開始遊戲」後，作答畫面會自動出現。</p>
+<p style="opacity:.9;line-height:1.6">請看投影大螢幕，老師按下「開始課堂」後，作答畫面會自動出現。</p>
 </section>
 <section id="playView" class="hidden" style="flex:1;display:flex;flex-direction:column">
 <div class="topHud" style="flex-wrap:wrap;gap:6px">
@@ -221,9 +221,9 @@
 <p id="voiceAnswerStatus" style="font-size:15.5px;margin:0">請直接說出「答案的文字內容」。</p>
 <div id="voiceFallbackNotice" class="voiceFallbackNotice hidden"></div>
 <div id="iosStandaloneVoiceRescueBar" class="hwSelfRescueBar hidden" style="flex-direction:column;align-items:center;background:#fffbeb;border:2px solid #f59e0b;border-radius:12px;padding:9px 12px;margin-top:6px">
-<div style="font-size:13px;font-weight:900;color:#92400e;line-height:1.45">⚠️ iPad「主畫面全螢幕圖示」無法開啟語音麥克風！請複製本房網址改用 <b>Safari</b> 開啟，或請老師從大螢幕為你切換點選／手寫模式：</div>
+<div style="font-size:13px;font-weight:900;color:#92400e;line-height:1.45">⚠️ iPad「主畫面全螢幕圖示」無法開啟語音麥克風！請複製本課堂網址改用 <b>Safari</b> 開啟，或請老師從大螢幕為你切換點選／手寫模式：</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center">
-<button id="copySafariUrlVoiceBtn" type="button" style="background:#d97706;color:#fff;border:0;border-radius:999px;padding:7px 15px;font-size:13.5px;font-weight:900">📋 複製本房網址（改開 Safari 貼上）</button>
+<button id="copySafariUrlVoiceBtn" type="button" style="background:#d97706;color:#fff;border:0;border-radius:999px;padding:7px 15px;font-size:13.5px;font-weight:900">📋 複製本課堂網址（改開 Safari 貼上）</button>
 <span id="copySafariUrlVoiceHint" style="font-size:12.5px;color:#15803d;font-weight:900"></span>
 </div>
 </div>
@@ -384,7 +384,7 @@
 <button id="hwRetryWrongBtn" type="button" class="hidden" style="flex:1;min-width:190px;padding:14px 18px;background:#34d399;color:#064e3b;font-size:16px;font-weight:1000;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.22)">🎯 只練剛才答錯的題目</button>
 <button id="hwSwitchSeatBtn" type="button" style="flex:1;min-width:160px;padding:12px 16px;background:rgba(255,255,255,.2);color:#fff;border:1.5px solid rgba(255,255,255,.45);font-size:15px;font-weight:900;border-radius:14px">👤 切換座號</button>
 </div>
-<button id="leaveBtn" type="button" style="margin-top:14px;padding:13px 28px;background:#fff;color:var(--purple);font-size:16.5px">離開遊戲</button>
+<button id="leaveBtn" type="button" style="margin-top:14px;padding:13px 28px;background:#fff;color:var(--purple);font-size:16.5px">離開課堂</button>
 </section>
 <div id="studentQrScanModal" class="qrScanBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="studentQrScanTitle">
 <div class="qrScanCard">
@@ -1020,7 +1020,7 @@ stepsHtml = `
 }
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-play-180.png?v=163" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-play-180.png?v=164" alt="AiEP 搶答器新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e293b;line-height:1.3">📲 加入「AiEP 搶答器」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#0f766e;margin-top:2px">非全螢幕一般視窗・完整支援語音麥克風</div>
@@ -1059,7 +1059,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=163", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=164", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -2957,7 +2957,7 @@ const titles = {
 joinView: "學生搶答器｜登入加入",
 lobbyView: "學生搶答器｜等待室",
 playView: "學生搶答器｜作答中",
-finishView: "學生搶答器｜遊戲結束"
+finishView: "學生搶答器｜課堂結束"
 };
 document.title = titles[active] || "學生搶答器";
 if (active !== "playView") {
@@ -3340,7 +3340,7 @@ if (saved?.name) $("nameInput").value = String(saved.name);
 } else {
 banner.classList.add("hidden");
 if (topHint) topHint.textContent = "輸入大螢幕上的 6 位數字（或回家作業代碼）";
-if (joinBtn) joinBtn.textContent = "加入遊戲";
+if (joinBtn) joinBtn.textContent = "加入課堂";
 }
 }
 function buildHomeworkRoundQuestions(masterQs, origIndicesToInclude = null, shuffleChoiceOptions = false) {
@@ -3643,7 +3643,7 @@ $("myPlayerBadge").textContent = player
 showView("lobbyView");
 stopRoom = ref.onSnapshot(snapshot => {
 if (!snapshot.exists || snapshot.data().status === "closed") {
-closePlayPage("此房間或作業已關閉。");
+closePlayPage("此課堂或作業已結束。");
 return;
 }
 const incomingRoom = snapshot.data({ serverTimestamps: "estimate" });
@@ -3677,16 +3677,16 @@ if (!room.selfPaced && !isHomeworkSession && ["question", "grading", "reveal", "
 render();
 }, error => {
 if (playerSeen && room && room.status !== "lobby") {
-closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
+closePlayPage("課堂已結束，搶答畫面已自動關閉。");
 } else {
-resetSession("無法讀取房間：" + error.message, true);
+resetSession("無法讀取課堂：" + error.message, true);
 }
 });
 stopPlayer = playerRef.onSnapshot(snapshot => {
 if (!snapshot.exists) {
 if (playerSeen) {
-if (room && room.status !== "lobby") closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
-else resetSession("你已離開房間，請向主持人確認。", true);
+if (room && room.status !== "lobby") closePlayPage("課堂已結束，搶答畫面已自動關閉。");
+else resetSession("你已離開課堂，請向老師確認。", true);
 }
 return;
 }
@@ -3707,7 +3707,7 @@ player = srvPlayer;
 render();
 }, error => {
 if (playerSeen && room && room.status !== "lobby") {
-closePlayPage("遊戲已結束，搶答畫面已自動關閉。");
+closePlayPage("課堂已結束，搶答畫面已自動關閉。");
 } else {
 resetSession("無法讀取玩家資料：" + error.message, true);
 }
@@ -3718,7 +3718,7 @@ if ($("joinBtn").disabled) return;
 const pin = $("pinInput").value.trim();
 const seat = selectedSeat;
 const name = $("nameInput").value.trim() || (seat ? seatLabel(seat) : "");
-if (!/^\d{6}$/.test(pin)) return joinStatus("請輸入 6 位數房間 PIN 碼。", true);
+if (!/^\d{6}$/.test(pin)) return joinStatus("請輸入 6 位數課堂碼。", true);
 if (!name) return joinStatus("請選擇座號或輸入暱稱。", true);
 if (!prefetchedJoinInfo.isHomework && seat && seatsWatchedPin === pin && liveTakenSeats.has(String(seat))) {
 chooseSeat(0);
@@ -3737,7 +3737,7 @@ wantCam: prefetchedJoinInfo.needsCamera
 });
 }
 $("joinBtn").disabled = true;
-joinStatus("正在加入房間…");
+joinStatus("正在加入課堂…");
 try {
 if (!student) {
 await ensureStudentAnonymousAuth();
@@ -3782,7 +3782,7 @@ const roomSnap = snaps[0];
 let playerSnap = snaps[1];
 const seatSnap = seatRef ? snaps[2] : null;
 if (!roomSnap.exists || roomSnap.data().status === "closed") {
-throw new Error("找不到此房號，請確認大螢幕顯示的號碼。");
+throw new Error("找不到此課堂碼，請確認大螢幕顯示的號碼。");
 }
 const rData = roomSnap.data() || {};
 const rMediaNeeds = inspectRoomMediaNeeds(rData, seat);
@@ -4311,7 +4311,7 @@ showView("finishView");
 return;
 }
 $("hwFinishActions")?.classList.add("hidden");
-$("leaveBtn").textContent = "離開遊戲";
+$("leaveBtn").textContent = "離開課堂";
 if (room.status === "finished" && !isHomeworkSession) {
 const rank = Number(player.finalRank || 0);
 const medals = ["", "🥇 冠軍王者！", "🥈 亞軍之星！", "🥉 季軍高手！"];
@@ -9370,7 +9370,7 @@ qrScanStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: f
 vid.srcObject = qrScanStream;
 await vid.play().catch(() => {});
 } catch (err2) {
-if (hintEl) hintEl.textContent = "⚠️ 無法開啟相機（請允許相機權限，或直接輸入 6 位數房號）。";
+if (hintEl) hintEl.textContent = "⚠️ 無法開啟相機（請允許相機權限，或直接輸入 6 位數課堂碼）。";
 return;
 }
 }
@@ -9435,7 +9435,7 @@ $("pinInput").value = foundPin;
 setPinInUrl(foundPin);
 chooseSeat(0);
 watchSeats(foundPin);
-joinStatus(`✅ 已掃碼帶入代碼 ${foundPin}，請選座號或輸入暱稱後按「加入遊戲」！`);
+joinStatus(`✅ 已掃碼帶入代碼 ${foundPin}，請選座號或輸入暱稱後按「加入課堂」！`);
 return;
 }
 }
@@ -9484,14 +9484,14 @@ retryRemoteNarration();
 };
 document.addEventListener("click", unlockSpeechAndAudioOnUserGesture);
 document.addEventListener("pointerdown", unlockSpeechAndAudioOnUserGesture, { passive: true });
-function closePlayPage(reason = "遊戲已結束。") {
+function closePlayPage(reason = "課堂已結束。") {
 stopSeats?.();
 stopSeats = null;
-const cleanReason = String(reason || "此房間或作業已結束。")
+const cleanReason = String(reason || "此課堂或作業已結束。")
 .replace(/，?搶答畫面已自動關閉。?/g, "")
 .replace(/[。]+$/g, "");
-// 直接清除所有連線狀態並退回學生端首頁（輸入房號／📷 掃碼頁），徹底移除無法關閉的紫色結束死胡同畫面！
-resetSession(`✅ ${cleanReason}。可輸入新房號或按「📷 掃碼」加入下一場！`, false);
+// 直接清除所有連線狀態並退回學生端首頁（輸入課堂碼／📷 掃碼頁），徹底移除無法關閉的紫色結束死胡同畫面！
+resetSession(`✅ ${cleanReason}。可輸入新課堂碼或按「📷 掃碼」加入下一堂！`, false);
 try { window.liff?.closeWindow?.(); } catch {}
 try { window.WeixinJSBridge?.call?.("closeWindow"); } catch {}
 if (window.opener) {
@@ -9502,7 +9502,7 @@ $("leaveBtn").onclick = () => {
 const ref = playerRef;
 const prevSt = parsePlayerOnlineStatus(player?.onlineStatus);
 try { ref?.update({ onlineStatus: composePlayerOnlineStatus({ ...prevSt, presence: "left" }) }).catch(() => {}); } catch {}
-closePlayPage("已離開遊戲，搶答畫面已自動關閉。");
+closePlayPage("已離開課堂，搶答畫面已自動關閉。");
 };
 function initialAuthState() {
 return new Promise((resolve, reject) => {
@@ -9514,14 +9514,14 @@ acquireStudentScreenWakeLock();
 const pin = new URLSearchParams(location.search).get("pin") || "";
 if (/^\d{6}$/.test(pin)) {
 $("pinInput").value = pin;
-joinStatus("正在確認房間連線…");
+joinStatus("正在確認課堂連線…");
 }
 $("joinBtn").disabled = false;
 try {
 await ensureStudentAnonymousAuth();
 } catch (error) {
 student = null;
-joinStatus("連線較慢，選好座號後點擊「加入遊戲」將自動重試連線。", true);
+joinStatus("連線較慢，選好座號後點擊「加入課堂」將自動重試連線。", true);
 return;
 }
 watchSeats($("pinInput").value);
@@ -9537,7 +9537,7 @@ if (!active.exists || active.data()?.status === "closed") {
 $("pinInput").value = "";
 setPinInUrl("");
 applyHomeworkJoinBannerUI(false);
-joinStatus("⚠️ 此房間或作業已關閉，請輸入新房號或按「📷 掃碼」加入。");
+joinStatus("⚠️ 此課堂或作業已結束，請輸入新課堂碼或按「📷 掃碼」加入。");
 return;
 }
 if (active.exists) {

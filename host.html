@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AiEP主持台">
-<link rel="manifest" href="./manifest.json?v=163">
+<link rel="manifest" href="./manifest.json?v=164">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27aiepG%27%20x1%3D%270%25%27%20y1%3D%270%25%27%20x2%3D%27100%25%27%20y2%3D%27100%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23049b91%27%2F%3E%3Cstop%20offset%3D%2750%25%27%20stop-color%3D%27%231193b8%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23208ae5%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%2716%27%20y%3D%2716%27%20width%3D%27480%27%20height%3D%27480%27%20rx%3D%27118%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Crect%20x%3D%2745%27%20y%3D%2745%27%20width%3D%27422%27%20height%3D%27422%27%20rx%3D%2794%27%20fill%3D%27%23ffffff%27%2F%3E%3Crect%20x%3D%2772%27%20y%3D%2772%27%20width%3D%27368%27%20height%3D%27368%27%20rx%3D%2774%27%20fill%3D%27url%28%23aiepG%29%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M98%20316%20L138%20196%20H168%20L208%20316%20H181%20L173%20289%20H133%20L125%20316%20Z%20M140%20268%20H166%20L153%20224%20Z%27%2F%3E%3Crect%20x%3D%27222%27%20y%3D%27228%27%20width%3D%2722%27%20height%3D%2788%27%20rx%3D%273%27%20fill%3D%27%23ffffff%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20d%3D%27M266%20196%20H338%20V218%20H290%20V245%20H331%20V266%20H290%20V294%20H340%20V316%20H266%20Z%27%2F%3E%3Cpath%20fill%3D%27%23ffffff%27%20fill-rule%3D%27evenodd%27%20d%3D%27M356%20196%20H394%20A39%2039%200%200%201%20394%20274%20H380%20V316%20H356%20Z%20M380%20218%20V252%20H393%20A17%2017%200%200%200%20393%20218%20Z%27%2F%3E%3Ccircle%20cx%3D%27233%27%20cy%3D%27198%27%20r%3D%2721%27%20fill%3D%27%23ff1a24%27%2F%3E%3C%2Fsvg%3E">
-<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=163">
-<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=163">
+<link rel="icon" type="image/png" sizes="192x192" href="./aiep-host-192.png?v=164">
+<link rel="apple-touch-icon" sizes="180x180" href="./aiep-host-180.png?v=164">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
@@ -144,7 +144,7 @@
 <button id="hostHeaderSeatPhotosBtn" class="btnLight" type="button" title="在本機設定座號對應學生照片（顯示於排行榜與頒獎台，照片僅存本機不外傳）">📸 學生照片</button>
 <button id="soundToggleBtn" class="btnLight" type="button">🔊 音效：開</button>
 <button id="endAllBtn" class="btnDanger hidden" type="button">結束全部作答</button>
-<button id="endRoomBtn" class="btnDanger hidden" type="button">結束並清除房間</button>
+<button id="endRoomBtn" class="btnDanger hidden" type="button">結束並清除課堂</button>
 </div>
 </header>
 <main>
@@ -170,7 +170,7 @@
 <section id="lobbyView" class="hidden">
 <div class="lobbyGrid">
 <div class="joinPanel">
-<div style="font-size:15px;opacity:.9">請學生開啟手機掃描 QR 或輸入房號</div>
+<div style="font-size:15px;opacity:.9">請學生開啟手機掃描 QR 或輸入課堂碼</div>
 <div id="lobbyPin" class="bigPin">------</div>
 <div id="qrBox"></div>
 <div id="joinUrlText" style="font-size:12px;word-break:break-all;background:rgba(255,255,255,.14);padding:8px;border-radius:8px;margin-top:8px"></div>
@@ -182,7 +182,7 @@
 <h2 id="lobbyQuizTitle" style="margin:0;color:var(--purple)">題庫載入中</h2>
 <div id="lobbyPlayerCount" style="font-size:16px;font-weight:800;color:var(--muted);margin-top:4px">目前等待人數：0 人</div>
 </div>
-<button id="startGameBtn" class="btnGreen" style="font-size:20px;padding:14px 28px" disabled>🚀 開始遊戲</button>
+<button id="startGameBtn" class="btnGreen" style="font-size:20px;padding:14px 28px" disabled>🚀 開始課堂</button>
 </div>
 <div id="hostIepGroupBar" class="hostIepBar">
 <div class="hostModeSwitchRow">
@@ -203,7 +203,7 @@
 <div id="hostLobbyLedgerHint" class="hostLedgerHint">📊 同班組、同科目的不同學期目標測驗結果將自動合併；同目標重測依序填入「形成性1 → 形成性2 → 總結評量」。</div>
 </div>
 <div id="hostLobbyModeToolbar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px;padding:7px 11px;background:#faf5ff;border:1px solid #ddd6fe;border-radius:11px;font-size:12.5px;font-weight:900;color:var(--purple)">
-<span>🎛️ 同題個別化作答：可在下方每位學生名牌旁單獨指定「點選／語音／手寫／描紅」（已設定之座號預設模式進房自動套用）</span>
+<span>🎛️ 同題個別化作答：可在下方每位學生名牌旁單獨指定「點選／語音／手寫／描紅」（已設定之座號預設模式進入課堂自動套用）</span>
 <div style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">
 <button id="hostReapplySeatModesBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px;border-color:#a78bfa" title="重新套用本機儲存的座號預設作答方式">⚡ 套用座號預設</button>
 <button id="hostResetAllStuModesBtn" type="button" class="btnLight" style="padding:4px 10px;font-size:12px" title="將全班學生恢復為依題目預設作答方式">↺ 全班依題目預設</button>
@@ -408,7 +408,7 @@
 </div>
 </div>
 <div id="hostPhotoRulesWarn" class="status err hidden" style="margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#fee2e2;color:#991b1b;padding:10px 14px;border-radius:11px;font-size:13px;font-weight:900">
-<span>⚠️ 偵測到 Firebase 尚未開放 <code>photos</code> 子集合權限！請點右側複製規則，貼至 Firebase Console → Firestore Database → 規則（Rules）並按「發布」，發布後無須關房即可立即恢復收圖！</span>
+<span>⚠️ 偵測到 Firebase 尚未開放 <code>photos</code> 子集合權限！請點右側複製規則，貼至 Firebase Console → Firestore Database → 規則（Rules）並按「發布」，發布後無須結束課堂即可立即恢復收圖！</span>
 <button id="hostWarnCopyRulesBtn" type="button" class="btnPrimary" style="padding:6px 12px;font-size:12.5px">📋 一鍵複製完整規則</button>
 </div>
 <div id="hostPhotoAiKeyBar" class="hostPhotoAiBar hidden">
@@ -417,7 +417,7 @@
 <button id="saveHostGeminiKeyBtn" type="button" class="btnPrimary" style="padding:7px 14px;font-size:13px">儲存啟用</button>
 </div>
 <div style="font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:10px">
-☁️ 官方原生同步：學生照片經壓縮後透過 <b>Firebase Firestore 原生加密通道</b>秒傳至此畫面（支援跨 Wi-Fi 與 4G/5G 行動網路，結束清除房間時自動從資料庫徹底刪除清空）。未通過時學生手機可立即重拍直到通過；老師亦可隨時點擊卡片按鈕直接覆核！
+☁️ 官方原生同步：學生照片經壓縮後透過 <b>Firebase Firestore 原生加密通道</b>秒傳至此畫面（支援跨 Wi-Fi 與 4G/5G 行動網路，結束清除課堂時自動從資料庫徹底刪除清空）。未通過時學生手機可立即重拍直到通過；老師亦可隨時點擊卡片按鈕直接覆核！
 </div>
 <div id="hostPhotoWallGrid" class="hostPhotoWallGrid"></div>
 </section>
@@ -504,7 +504,7 @@
 <button id="nextQuestionBtn" class="btnPrimary" style="font-size:18px;padding:14px 28px">▶ 下一題</button>
 <button id="previewIepBtn" class="btnPrimary hidden" type="button" style="font-size:16px;padding:14px 22px">👁️ 線上即時預覽 IEP 評量</button>
 <button id="exportWordBtn" class="btnGreen hidden" type="button" style="font-size:16px;padding:14px 22px">📄 匯出同班同科累計 IEP 評量表 (.docx)</button>
-<button id="finishCleanupBtn" class="btnDanger hidden" style="font-size:16px;padding:14px 22px">🗑️ 結束並清除房間資料</button>
+<button id="finishCleanupBtn" class="btnDanger hidden" style="font-size:16px;padding:14px 22px">🗑️ 結束並清除課堂資料</button>
 </div>
 </section>
 <div id="hostPhotoZoomModal" class="photoZoomBackdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hostPhotoZoomCaption">
@@ -1483,7 +1483,7 @@ const stepsHtml = isIOS
 : `1️⃣ 點擊 Chrome／Edge 網址列右側的 <b>「安裝圖示（🖥️↓）」</b>，或點右上角 <b>「⋮ ➔ 投放、儲存及分享 ➔ 安裝 AiEP 智慧特教平台」</b> 即可安裝至桌面！（若已安裝舊版，可先移除後重新整理頁面再點此按鈕一鍵安裝）`;
 dlg.innerHTML = `<div style="background:#fff;color:#1e293b;max-width:420px;width:100%;border-radius:20px;padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.28);text-align:left;font-family:inherit;border:1.5px solid #e2e8f0">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1.5px solid #f1f5f9">
-<img src="./aiep-host-180.png?v=163" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
+<img src="./aiep-host-180.png?v=164" alt="AiEP 平台新圖示" width="48" height="48" style="width:48px;height:48px;border-radius:12px;border:1px solid #cbd5e1;flex-shrink:0;background:#f8fafc">
 <div>
 <div style="font-size:17px;font-weight:900;color:#1e3a8a;line-height:1.3">📲 安裝「AiEP 智慧特教平台」桌面圖示</div>
 <div style="font-size:12px;font-weight:800;color:#64748b;margin-top:2px">AiEP 智慧特教評量平台</div>
@@ -1522,7 +1522,7 @@ syncPwaInstallButtonVisibility();
 });
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
 window.addEventListener("load", () => {
-navigator.serviceWorker.register("./sw.js?v=163", { scope: "./", updateViaCache: "none" })
+navigator.serviceWorker.register("./sw.js?v=164", { scope: "./", updateViaCache: "none" })
 .then(reg => { reg.update().catch(() => {}); })
 .catch(() => {});
 syncPwaInstallButtonVisibility();
@@ -3614,7 +3614,7 @@ rq.imageBase64 = await shrinkB64(rq.imageBase64, 420, 0.72);
 }
 }
 if (new TextEncoder().encode(JSON.stringify(data)).length > 950000) {
-throw new Error("題庫太大，請減少圖片或把題庫分成兩份再開房。");
+throw new Error("題庫太大，請減少圖片或把題庫分成兩份再開啟課堂。");
 }
 for (let attempt = 0; attempt < 15; attempt++) {
 const pin = String(100000 + Math.floor(Math.random() * 900000));
@@ -3650,7 +3650,7 @@ attachRoom(ref, keys);
 return;
 }
 }
-throw new Error("暫時無法取得房號，請重試。");
+throw new Error("暫時無法取得課堂碼，請重試。");
 });
 }
 const activePlayersMap = new Map();
@@ -4030,7 +4030,7 @@ room = nextRoomData;
 lastAnswerPushAt = Date.now();
 syncCurrentQuestionAnswersFromMap();
 renderRoom();
-}, error => notice("讀取房間失敗：" + error.message));
+}, error => notice("讀取課堂失敗：" + error.message));
 ref.collection("private").doc("actionRoster").get().then(rSnap => {
 if (roomRef !== ref || !rSnap.exists) return;
 const rData = rSnap.data() || {};
@@ -4105,7 +4105,7 @@ const pCountStr = hasActionQ && players.length === 0
 ? "🏃 含動作評量題：可直接點右側開始並依座號匯入學生影片（目前手機連線：0 人）"
 : (`目前在線等待：${onlineCnt} 人` + (offlineCnt > 0 ? `（另標記離線／離開 ${offlineCnt} 人）` : ""));
 if ($("lobbyPlayerCount").textContent !== pCountStr) $("lobbyPlayerCount").textContent = pCountStr;
-$("startGameBtn").textContent = (hasActionQ && onlineCnt === 0) ? "🚀 進入動作評量" : "🚀 開始遊戲";
+$("startGameBtn").textContent = (hasActionQ && onlineCnt === 0) ? "🚀 進入動作評量" : "🚀 開始課堂";
 const order = [...players].sort((a, b) => (a.seatNumber || 99) - (b.seatNumber || 99) || a.id.localeCompare(b.id));
 const cloud = $("playerCloud");
 if (cloud.contains(document.activeElement) && document.activeElement?.tagName === "SELECT") {
@@ -5442,7 +5442,7 @@ notice(error.message);
 } else if (room.status === "closed") {
 $("hostLoginBox").classList.add("hidden");
 $("quizPickerBox").classList.add("hidden");
-$("setupStatus").textContent = "房間已關閉。若尚有資料，可按右上角繼續清除。";
+$("setupStatus").textContent = "課堂已結束。若尚有資料，可按右上角繼續清除。";
 showView("setupView");
 }
 setControls();
@@ -8118,7 +8118,7 @@ document.title = "主持已結束";
 document.body.innerHTML = `
       <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:linear-gradient(145deg,#1e3a8a,#172554);color:#fff;font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif">
         <div style="font-size:64px;margin-bottom:12px">✅</div>
-        <h2 style="margin:0 0 10px;font-size:28px">遊戲已結束並清除房間資料</h2>
+        <h2 style="margin:0 0 10px;font-size:28px">課堂已結束並清除課堂資料</h2>
         <p style="margin:0 0 20px;opacity:.88;font-size:16px">若瀏覽器未自動關閉此分頁，請點擊下方按鈕或直接關閉分頁。</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
           <button type="button" onclick="try{window.close()}catch(e){}setTimeout(function(){location.replace('host.html')},120)" style="border:0;border-radius:12px;padding:12px 24px;font-weight:900;font-size:16px;cursor:pointer;background:#fff;color:#172554">關閉／返回主持首頁</button>
@@ -8129,7 +8129,7 @@ document.body.innerHTML = `
 }, 180);
 }
 function closeRoom() {
-if (busy || !roomRef || !confirm("確定清除這場遊戲的所有玩家與作答紀錄？請先匯出需要保留的成績。")) return;
+if (busy || !roomRef || !confirm("確定清除這場課堂的所有學生與作答紀錄？請先匯出需要保留的成績。")) return;
 return run(async () => {
 const ref = roomRef;
 resetListeners();
@@ -8168,17 +8168,17 @@ const pin = params.get("room");
 if (pin && /^\d{6}$/.test(pin)) {
 const ref = db.collection("rooms").doc(pin);
 const snapshot = await getDocFresh(ref);
-if (!snapshot.exists || snapshot.data().teacherId !== teacher.uid) throw new Error("找不到可恢復的房間，請回題庫重新開房。");
+if (!snapshot.exists || snapshot.data().teacherId !== teacher.uid) throw new Error("找不到可恢復的課堂，請回題庫重新開啟課堂。");
 const keys = snapshot.data().status === "closed" ? [] :
 (await getDocFresh(ref.collection("private").doc("key"))).data()?.correctIndexes;
-if (!Array.isArray(keys)) throw new Error("此房間缺少正解資料，請回題庫重新開房。");
+if (!Array.isArray(keys)) throw new Error("此課堂缺少正解資料，請回題庫重新開啟課堂。");
 $("setupStatus").textContent = "";
 attachRoom(ref, keys);
 return;
 }
 if (params.has("quiz")) {
 if (!await createRoom(params.get("quiz"))) {
-$("setupStatus").textContent = $("gameStatus").textContent || "尚未能建立房間，請重試。";
+$("setupStatus").textContent = $("gameStatus").textContent || "尚未能建立課堂，請重試。";
 notice();
 $("retrySetupBtn").classList.remove("hidden");
 $("backToEditor").classList.remove("hidden");
@@ -8210,22 +8210,22 @@ if (cntSpan) cntSpan.textContent = `共 ${remainingRooms.length} 間`;
 if (remainingRooms.length) {
 resumeBox.classList.remove("hidden");
 resumeBox.replaceChildren();
-const statusMap = { lobby: "等待室", question: "作答進行中", grading: "結算待續傳", reveal: "已揭曉本題", leaderboard: "排行榜", finished: "已結算待匯出/關房" };
+const statusMap = { lobby: "等待室", question: "作答進行中", grading: "結算待續傳", reveal: "已揭曉本題", leaderboard: "排行榜", finished: "已結算待匯出/結束課堂" };
 const headBar = document.createElement("div");
 headBar.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap";
 const headTitle = document.createElement("div");
 headTitle.style.cssText = "font-size:15px;font-weight:900;color:#b45309";
-headTitle.innerHTML = `⚡ 偵測到尚未關閉的房間（<span data-unfinished-count>共 ${remainingRooms.length} 間</span>｜可接續計分或直接刪除清理）`;
+headTitle.innerHTML = `⚡ 偵測到尚未結束的課堂（<span data-unfinished-count>共 ${remainingRooms.length} 間</span>｜可接續計分或直接刪除清理）`;
 const clearAllRoomsBtn = document.createElement("button");
 clearAllRoomsBtn.type = "button";
 clearAllRoomsBtn.className = "btnDanger";
 clearAllRoomsBtn.style.cssText = "padding:6px 12px;font-size:12.5px";
-clearAllRoomsBtn.textContent = "🧹 一鍵清除全部未關房間";
+clearAllRoomsBtn.textContent = "🧹 一鍵清除全部未結束課堂";
 clearAllRoomsBtn.onclick = async () => {
 if (busy || !remainingRooms.length) return;
-if (!confirm(`確定一次清除全部 ${remainingRooms.length} 間尚未關閉的舊房間與作答暫存嗎？`)) return;
+if (!confirm(`確定一次清除全部 ${remainingRooms.length} 場尚未結束的舊課堂與作答暫存嗎？`)) return;
 clearAllRoomsBtn.disabled = true;
-clearAllRoomsBtn.textContent = "⏳ 正在清除全部房間…";
+clearAllRoomsBtn.textContent = "⏳ 正在清除全部課堂…";
 try {
 const snapshotList = [...remainingRooms];
 for (const item of snapshotList) {
@@ -8233,11 +8233,11 @@ await purgeRoomRecordCompletely(db.collection("rooms").doc(item.id));
 }
 remainingRooms = [];
 refreshResumeHeaderOrHide();
-notice("✅ 已清除全部未關閉的舊房間！");
+notice("✅ 已清除全部未結束的舊課堂！");
 } catch (err) {
-notice("清除部分房間時發生錯誤：" + (err?.message || err));
+notice("清除部分課堂時發生錯誤：" + (err?.message || err));
 clearAllRoomsBtn.disabled = false;
-clearAllRoomsBtn.textContent = "🧹 一鍵清除全部未關房間";
+clearAllRoomsBtn.textContent = "🧹 一鍵清除全部未結束課堂";
 }
 };
 headBar.append(headTitle, clearAllRoomsBtn);
@@ -8261,9 +8261,9 @@ delOneBtn.type = "button";
 delOneBtn.className = "btnDanger";
 delOneBtn.style.cssText = "padding:7px 12px;font-size:13px";
 delOneBtn.textContent = "🗑️ 刪除";
-delOneBtn.title = "直接關閉並刪除此舊房間";
+delOneBtn.title = "直接關閉並刪除此舊課堂";
 const performDeleteThisRow = async (skipConfirm = false) => {
-if (!skipConfirm && !confirm(`確定刪除房間「PIN ${r.id}｜${cleanRoomTitle(r.title) || "未命名"}」並清除作答暫存嗎？`)) return;
+if (!skipConfirm && !confirm(`確定刪除課堂「課堂碼 ${r.id}｜${cleanRoomTitle(r.title) || "未命名"}」並清除作答暫存嗎？`)) return;
 delOneBtn.disabled = true;
 resumeBtn.disabled = true;
 delOneBtn.textContent = "⏳ 刪除中…";
@@ -8273,7 +8273,7 @@ remainingRooms = remainingRooms.filter(x => x.id !== r.id);
 row.remove();
 refreshResumeHeaderOrHide();
 } catch (err) {
-notice("刪除房間失敗：" + (err?.message || err));
+notice("刪除課堂失敗：" + (err?.message || err));
 delOneBtn.disabled = false;
 resumeBtn.disabled = false;
 delOneBtn.textContent = "🗑️ 刪除";
@@ -8285,7 +8285,7 @@ const ref = db.collection("rooms").doc(r.id);
 const keySnap = await getDocFresh(ref.collection("private").doc("key")).catch(() => null);
 const keys = keySnap?.data()?.correctIndexes;
 if (!Array.isArray(keys)) {
-if (confirm(`此舊房間（PIN ${r.id}）已缺少正解資料無法接續，是否直接為您刪除此舊房間？`)) {
+if (confirm(`此舊課堂（課堂碼 ${r.id}）已缺少正解資料無法接續，是否直接為您刪除此舊課堂？`)) {
 await performDeleteThisRow(true);
 }
 return;
